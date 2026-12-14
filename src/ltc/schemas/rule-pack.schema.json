@@ -109,6 +109,10 @@
         "notes": {
           "type": "string",
           "description": "What a reviewer must know before sign-off, e.g. how quotes were checked."
+        },
+        "rego": {
+          "type": "string",
+          "description": "Rego file with this pack's rule logic, relative to the pack file."
         }
       }
     },
@@ -165,6 +169,30 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/rule"
+      }
+    },
+    "category_classes": {
+      "type": "object",
+      "description": "Maps law-neutral data categories to this law's classes, such as special categories.",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "categories"
+        ],
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "citation": {
+            "$ref": "#/$defs/citation"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
       }
     }
   },

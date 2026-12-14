@@ -1,0 +1,16 @@
+# Law-neutral items a privacy notice can contain (v0.1, 2026-12-14).
+# The scope question about the notice lists these ids; a pack's required_items must use them.
+version: 0.1
+notice_items:
+  - {id: controller_identity, text: "who runs the system and how to contact them"}
+  - {id: dpo_contact, text: "how to contact the data protection officer"}
+  - {id: purposes_and_legal_basis, text: "what the data is used for and the legal ground for each use"}
+  - {id: legitimate_interests, text: "the interests the company relies on, where it relies on its own or a third party's interests"}
+  - {id: recipients, text: "who receives the data"}
+  - {id: transfer_information, text: "that data goes to another country, and on what safeguard"}
+  - {id: retention_period_or_criteria, text: "how long the data is kept, or how that is decided"}
+  - {id: data_subject_rights, text: "the rights to access, correct, delete, restrict, object and take the data elsewhere"}
+  - {id: consent_withdrawal, text: "that consent can be withdrawn at any time"}
+  - {id: complaint_right, text: "the right to complain to the data protection authority"}
+  - {id: requirement_and_consequences, text: "whether giving the data is required, and what happens if it is not given"}
+  - {id: automated_decision_logic, text: "any decision made with no human involved, how it works and what it means for the person"}

@@ -49,3 +49,6 @@ select = ["E", "F", "I", "B", "UP"]
 [tool.ruff.lint.per-file-ignores]
 # Questions are written out in full so they read as one sentence each.
 "src/ltc/scope/__init__.py" = ["E501"]
+# CSS and HTML strings, and test inventories written out as one record per line.
+"src/ltc/report/html.py" = ["E501"]
+"tests/test_eval.py" = ["E501"]

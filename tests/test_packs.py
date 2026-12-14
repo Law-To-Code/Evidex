@@ -19,6 +19,8 @@ def test_example_pack_is_valid_and_unsigned(fixtures):
         ("bad-unknown-check.yaml", "unknown check"),
         ("bad-review-and-pass.yaml", "cannot have passed_if"),
         ("bad-quote-and-quotes.yaml", "should not be valid"),
+        ("bad-notice-item.yaml", "unknown notice item"),
+        ("bad-category-class.yaml", "unknown data category 'shoe_size'"),
     ],
 )
 def test_bad_packs_are_rejected(fixtures, name, message):
@@ -30,3 +32,11 @@ def test_every_shipped_pack_is_valid(root):
     """Packs in packs/ must always validate."""
     for path in sorted((root / "packs").glob("*.yaml")):
         load_pack(path)
+
+
+def test_every_shipped_pack_with_rego_has_its_file(root):
+    from ltc.packs import rego_path
+
+    for path in sorted((root / "packs").glob("*.yaml")):
+        rego = rego_path(load_pack(path), path)
+        assert rego is None or rego.is_file(), path

@@ -33,6 +33,11 @@
         "date": {"type": "string", "format": "date"}
       }
     },
+    "system": {
+      "type": "object",
+      "description": "The system's name and version, copied from the inventory.",
+      "additionalProperties": {"type": "string"}
+    },
     "scope_decisions": {
       "type": "array",
       "items": {
@@ -42,7 +47,7 @@
           "pack": {"type": "string"},
           "applies": {"enum": ["yes", "no", "needs_review"]},
           "reason": {"type": "string"},
-          "citation": {"type": "string"},
+          "citation": {"type": ["string", "null"]},
           "review_question": {"type": ["string", "null"]}
         }
       }
@@ -51,7 +56,11 @@
     "coverage": {
       "type": "object",
       "required": ["not_seen"],
-      "properties": {"not_seen": {"type": "array", "items": {"type": "string"}}}
+      "properties": {
+        "not_seen": {"type": "array", "items": {"type": "string"}},
+        "open_questions": {"type": "array", "items": {"type": "string"}, "description": "Scoping questions nobody has answered; rules that need them go to review."},
+        "checks_not_run": {"type": "array", "items": {"type": "string"}, "description": "Checks the rules name that this version cannot run yet."}
+      }
     },
     "summary_by_law": {
       "type": "object",
@@ -89,10 +98,20 @@
         "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}},
         "gap": {"type": ["string", "null"]},
         "review_question": {"type": ["string", "null"]},
+        "review_reasons": {"type": "array", "items": {"type": "string"}, "description": "Why this row needs review: the judgements and unknown facts behind it."},
         "not_applicable_reason": {"type": ["string", "null"]},
         "citation_status": {"$ref": "common.schema.json#/$defs/citation_status"},
         "pack_signed_off": {"type": "boolean"},
-        "coverage_note": {"type": ["string", "null"]}
+        "coverage_note": {"type": ["string", "null"]},
+        "checks": {
+          "type": "array",
+          "description": "The law-neutral checks the rule used, with their outcomes.",
+          "items": {
+            "type": "object",
+            "required": ["id", "outcome"],
+            "properties": {"id": {"type": "string"}, "outcome": {"enum": ["found", "missing", "unclear", "not_run"]}}
+          }
+        }
       },
       "allOf": [
         {"if": {"properties": {"result": {"const": "passed"}}}, "then": {"properties": {"evidence": {"minItems": 1}}}},

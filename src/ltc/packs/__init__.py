@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from ltc._files import ValidationFailed, load_document, schema_errors
-from ltc.core import checks, obligation_types
+from ltc.core import checks, data_categories, notice_items, obligation_types
 
 
 def binding_errors(pack: dict[str, Any]) -> list[str]:
@@ -35,9 +35,17 @@ def binding_errors(pack: dict[str, Any]) -> list[str]:
         for cid in rule.get("checks", []):
             if cid not in catalogue:
                 errors.append(f"rule {rid}: unknown check {cid!r}")
+        for item in (rule.get("parameters") or {}).get("required_items") or []:
+            if item["id"] not in notice_items():
+                errors.append(f"rule {rid}: unknown notice item {item['id']!r}")
         evaluate = rule.get("evaluate", {})
         if evaluate.get("needs_review_if", "").strip() == "true" and "passed_if" in evaluate:
             errors.append(f"rule {rid}: always goes to review, so it cannot have passed_if")
+    known_categories = data_categories()
+    for name, cls in (pack.get("category_classes") or {}).items():
+        for cid in cls["categories"]:
+            if cid not in known_categories:
+                errors.append(f"category class {name}: unknown data category {cid!r}")
     return errors
 
 
@@ -57,3 +65,9 @@ def load_pack(path: str | Path) -> dict[str, Any]:
 
 def is_signed_off(pack: dict[str, Any]) -> bool:
     return pack["pack"].get("sign_off") is not None
+
+
+def rego_path(pack: dict[str, Any], pack_path: str | Path) -> Path | None:
+    """The pack's Rego file, which sits beside the pack file."""
+    name = pack["pack"].get("rego")
+    return Path(pack_path).parent / name if name else None

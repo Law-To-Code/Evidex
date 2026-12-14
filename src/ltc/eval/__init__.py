@@ -1,12 +1,262 @@
-"""Evaluator (planned, step 4).
+"""Evaluator: runs a pack's rules over an inventory and writes the JSON report.
 
-Runs each rule's Rego predicates through Open Policy Agent and combines them in
-one fixed order:
+The law-neutral checks are computed in Python (`ltc.eval.facts`). Each pack's legal logic
+lives in its own Rego file and runs in Open Policy Agent. The results are then combined in
+one fixed order, here and not in the Rego, so no pack can change it:
 
-1. not_applicable if applies_when is false;
-2. failed if any failed_if holds on confirmed facts;
-3. needs_review if any judgement predicate holds or a needed fact is missing;
-4. passed only if passed_if holds and nothing above fired.
+1. not_applicable if the rule does not apply to these facts;
+2. failed if the rule's failure holds and every check it rests on is confirmed by a person;
+   a failure on unconfirmed facts becomes needs_review;
+3. needs_review if any judgement or unknown fact is reported, or a needed check returned
+   unclear or not_run;
+4. passed only if the rule has a passed_if, the Rego says it passes, and nothing above fired.
 
-A check that returns unclear or not_run always leads to needs_review.
+A rule that reaches none of these goes to needs_review: the tool never passes by default.
 """
+
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+from ltc import __version__
+from ltc.eval.facts import NOT_RUN, UNCLEAR, build_facts, run_checks
+from ltc.packs import is_signed_off, rego_path
+from ltc.report import READING_RULES, validate_report
+
+
+class EvaluationError(RuntimeError):
+    pass
+
+
+class OpaMissing(EvaluationError):
+    pass
+
+
+def find_opa(explicit: str | None = None) -> str:
+    """The OPA binary: --opa, then LTC_OPA, then `opa` on PATH."""
+    for candidate in (explicit, os.environ.get("LTC_OPA"), shutil.which("opa")):
+        if candidate and Path(candidate).is_file():
+            return str(candidate)
+    raise OpaMissing(
+        "Open Policy Agent (opa) was not found. Install OPA 1.x from "
+        "https://www.openpolicyagent.org/docs/latest/#running-opa and put it on PATH, "
+        "or pass --opa PATH or set LTC_OPA."
+    )
+
+
+def run_rego(rego: Path, package: str, data: dict[str, Any], opa: str) -> dict[str, Any]:
+    query = f"data.{package}.result"
+    proc = subprocess.run(
+        [opa, "eval", "--format", "json", "--stdin-input", "--data", str(rego), query],
+        input=json.dumps(data),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise EvaluationError(f"OPA failed on {rego}: {proc.stderr.strip() or proc.stdout.strip()}")
+    out = json.loads(proc.stdout)
+    try:
+        return out["result"][0]["expressions"][0]["value"]
+    except (KeyError, IndexError) as exc:
+        raise EvaluationError(f"{rego} gave no value for {query}") from exc
+
+
+def package_name(pack_id: str) -> str:
+    return "ltc.packs." + pack_id.replace("-", "_")
+
+
+def inventory_hash(inv: dict[str, Any]) -> str:
+    canon = json.dumps(inv, sort_keys=True, separators=(",", ":"), default=str)
+    return "sha256:" + hashlib.sha256(canon.encode("utf-8")).hexdigest()
+
+
+def _in_force(pack: dict[str, Any], on: dt.date) -> bool:
+    start, end = pack["pack"].get("effective_from"), pack["pack"].get("effective_to")
+    as_date = lambda v: v if isinstance(v, dt.date) else dt.date.fromisoformat(str(v))  # noqa: E731
+    return (start is None or as_date(start) <= on) and (end is None or on <= as_date(end))
+
+
+def evaluate_pack(
+    inv: dict[str, Any], pack: dict[str, Any], pack_path: str | Path, opa: str
+) -> tuple[dict[str, Any], list[dict[str, Any]], set[str]]:
+    """Return the scope decision, one finding per rule, and the checks this run could not do."""
+    rego = rego_path(pack, pack_path)
+    if rego is None or not rego.is_file():
+        raise EvaluationError(f"pack {pack['pack']['id']} has no Rego file (pack.rego)")
+    classes = {k: v["categories"] for k, v in (pack.get("category_classes") or {}).items()}
+    facts = build_facts(inv)
+    checks = run_checks(facts, classes)
+    rego_input = {
+        "facts": facts,
+        "checks": checks,
+        "rules": {r["id"]: {"parameters": r.get("parameters") or {}} for r in pack["rules"]},
+        "classes": classes,
+    }
+    out = run_rego(rego, package_name(pack["pack"]["id"]), rego_input, opa)
+    decisions = out.get("rules", {})
+    scope = {"pack": pack["pack"]["id"], **out["scope"]}
+    signed = is_signed_off(pack)
+    findings, not_run = [], set()
+    for rule in pack["rules"]:
+        if rule["id"] not in decisions:
+            raise EvaluationError(f"{rego} gives no decision for rule {rule['id']}")
+        finding = combine(rule, decisions[rule["id"]], checks, pack["pack"]["id"], signed)
+        if scope["applies"] == "no":
+            finding = {
+                **_base(rule, pack["pack"]["id"], signed),
+                "result": "not_applicable",
+                "evidence": [],
+                "not_applicable_reason": "The law does not apply: " + scope["reason"],
+            }
+        elif scope["applies"] == "needs_review":
+            note = "Whether this law applies at all is still open; see the scope decision."
+            finding["coverage_note"] = " ".join(x for x in (note, finding.get("coverage_note")) if x)
+        not_run |= {c for c in rule["checks"] if checks[c]["outcome"] == NOT_RUN}
+        findings.append(finding)
+    return scope, findings, not_run
+
+
+def _base(rule: dict[str, Any], law: str, signed: bool) -> dict[str, Any]:
+    return {
+        "rule_id": rule["id"],
+        "law": law,
+        "article": rule["citation"]["article"],
+        "core_obligation": rule["core_obligation"],
+        "citation_status": rule["citation"]["verified"],
+        "pack_signed_off": signed,
+    }
+
+
+def _evidence(check_ids: list[str], checks: dict[str, dict]) -> list[dict[str, Any]]:
+    seen, out = set(), []
+    for cid in check_ids:
+        for e in checks[cid]["evidence"]:
+            key = (e["locator"], e.get("fact_id"))
+            if key not in seen:
+                seen.add(key)
+                out.append({**e, "excerpt": f"{cid}: {checks[cid]['outcome']}"})
+    return out
+
+
+def combine(
+    rule: dict[str, Any], decision: dict[str, Any], checks: dict[str, dict], law: str, signed: bool
+) -> dict[str, Any]:
+    """Apply the fixed order to one rule's Rego decision."""
+    evaluate = rule["evaluate"]
+    base = _base(rule, law, signed)
+    rule_checks = rule["checks"]
+    not_run = [c for c in rule_checks if checks[c]["outcome"] == NOT_RUN]
+    unclear = [c for c in rule_checks if checks[c]["outcome"] == UNCLEAR]
+    base["checks"] = [{"id": c, "outcome": checks[c]["outcome"]} for c in rule_checks]
+    base["coverage_note"] = f"Not checked in this version: {', '.join(not_run)}." if not_run else None
+
+    if not decision["applies"]:
+        return {
+            **base,
+            "result": "not_applicable",
+            "evidence": [],
+            "not_applicable_reason": decision["not_applicable_reason"],
+        }
+
+    gaps = list(decision["gaps"])
+    review = list(decision["review"])
+    failed_on = decision["failed_on"]
+    if failed_on:
+        unconfirmed = [c for c in failed_on if not checks[c]["confirmed"]]
+        if not unconfirmed:
+            return {
+                **base,
+                "result": "failed",
+                "evidence": _evidence(failed_on, checks),
+                "gap": " ".join(gaps) or evaluate.get("gap") or "The rule's failure condition holds.",
+                "review_question": None,
+                # Judgements that remain once the failure is fixed, so the lawyer sees them now.
+                "review_reasons": review,
+            }
+        review.insert(
+            0, "The failure rests on facts nobody has confirmed yet: " + ", ".join(unconfirmed) + "."
+        )
+
+    passed_on = decision["passed_on"]
+    if "passed_if" in evaluate and passed_on and not review and not unclear and not not_run:
+        return {
+            **base,
+            "result": "passed",
+            "evidence": _evidence(passed_on, checks),
+            "gap": None,
+            "review_question": None,
+        }
+
+    if not review:
+        open_checks = unclear + not_run
+        review = [f"Needed checks gave no answer: {', '.join(open_checks)}."] if open_checks else []
+    return {
+        **base,
+        "result": "needs_review",
+        "evidence": _evidence(rule_checks, checks),
+        "gap": " ".join(gaps) or None,
+        "review_question": evaluate.get("review_question") or "What does a lawyer conclude on these facts?",
+        "review_reasons": review,
+    }
+
+
+def evaluate(
+    inv: dict[str, Any],
+    packs: list[tuple[dict[str, Any], str | Path]],
+    *,
+    on: dt.date | None = None,
+    opa: str | None = None,
+) -> dict[str, Any]:
+    """Run every pack over the inventory and return a report that validates against its schema."""
+    on = on or dt.date.today()
+    binary = find_opa(opa)
+    scopes, findings, not_run = [], [], set()
+    for pack, path in packs:
+        if not _in_force(pack, on):
+            raise EvaluationError(f"pack {pack['pack']['id']} is not in force on {on.isoformat()}")
+        scope, rows, missed = evaluate_pack(inv, pack, path, binary)
+        scopes.append(scope)
+        findings.extend(rows)
+        not_run |= missed
+    coverage = inv.get("coverage") or {}
+    summary: dict[str, dict[str, int]] = {}
+    for f in findings:
+        counts = summary.setdefault(
+            f["law"], {"passed": 0, "failed": 0, "needs_review": 0, "not_applicable": 0}
+        )
+        counts[f["result"]] += 1
+    report = {
+        "reading_rules": list(READING_RULES),
+        "run": {
+            "tool_version": __version__,
+            "packs": [
+                {
+                    "id": p["pack"]["id"],
+                    "version_of_text": p["pack"]["version_of_text"],
+                    "sign_off_status": "signed_off" if is_signed_off(p) else "not_signed_off",
+                }
+                for p, _ in packs
+            ],
+            "inventory_hash": inventory_hash(inv),
+            "date": on.isoformat(),
+        },
+        "system": {k: str(v) for k, v in (inv.get("system") or {}).items()},
+        "scope_decisions": scopes,
+        "findings": findings,
+        "coverage": {
+            "not_seen": list(coverage.get("not_seen", [])),
+            "open_questions": list(coverage.get("open_questions", [])),
+            "checks_not_run": sorted(not_run),
+        },
+        "summary_by_law": summary,
+    }
+    validate_report(report)
+    return report

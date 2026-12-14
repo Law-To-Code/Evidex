@@ -8,8 +8,9 @@
 # a reviewer must check each quote against the Official Journal text and change the status.
 #
 # Predicates (applies_when, passed_if, failed_if, needs_review_if) are written as plain
-# conditions over check outcomes and inventory facts. The evaluator (step 4) turns them into
-# Rego. A rule with no passed_if can never return passed.
+# conditions over check outcomes and inventory facts, for the reviewer. The same logic runs as
+# Rego in eu-gdpr.rego; the two must say the same thing. A rule with no passed_if can never
+# return passed, whatever the Rego says.
 pack:
   id: eu-gdpr
   instrument: "Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 (General Data Protection Regulation)"
@@ -22,10 +23,21 @@ pack:
     - url: https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX%3A02016R0679-20160504
       retrieved_on: 2026-12-14
   sign_off: null
+  rego: eu-gdpr.rego
   notes: >-
     Open before sign-off: (1) whether any amendment after 2016 changes these articles (EUR-Lex
     marks the act as changed); (2) the adequacy list in eu-gdpr/A44-46 is unverified;
     (3) every quote needs a character-level check against the Official Journal.
+
+# Which law-neutral data categories fall in this law's classes. Not quoted; cited for the reviewer.
+category_classes:
+  special_categories:
+    categories: [racial_or_ethnic_origin, political_opinion, religion_or_belief, trade_union_membership, genetic, biometric, health, sex_life_or_orientation]
+    citation: {article: "9", clause: "1", verified: unverified}
+    note: "Biometric data counts only when processed to uniquely identify a person; a biometric column goes to review, not straight in."
+  criminal_data:
+    categories: [criminal_record]
+    citation: {article: "10", verified: unverified}
 
 scope:
   territorial:

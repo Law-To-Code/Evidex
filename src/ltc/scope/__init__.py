@@ -15,7 +15,7 @@ import copy
 from dataclasses import dataclass, field
 from typing import Any
 
-from ltc.core import data_categories
+from ltc.core import data_categories, notice_items
 
 
 @dataclass(frozen=True)
@@ -107,28 +107,44 @@ def questions(inv: dict[str, Any]) -> list[Question]:
             "Kinds of data without a period yet: " + "; ".join(f"{cid} ({_hint(cid)})" for cid in no_period) + ".",
         ))  # fmt: skip
     for store in inv.get("stores", []):
-        if store.get("region") is None or store.get("encryption_at_rest") is None:
+        if (
+            store.get("region") is None
+            or store.get("encryption_at_rest") is None
+            or store.get("public") is None
+        ):
             ask(Question(
                 f"store.{store['id']}",
-                f"Where is the {store['id']} database hosted (provider and region), and is it encrypted at rest?",
+                f"Where is the {store['id']} database hosted (provider, region and country), is it encrypted at rest, and can anyone read it without signing in?",
                 ("security", "cross_border_transfer"),
-                {"type": "postgres", "region": "eu-central-1", "country": "DE", "encryption_at_rest": True},
+                {"type": "postgres", "region": "eu-central-1", "country": "DE", "encryption_at_rest": True, "public": False},
             ))  # fmt: skip
     if not inv.get("flows"):
         ask(Question(
             "recipients",
             "Which outside companies or services receive data from the system (for example CV parsing, background checks, e-mail, analytics), in which country, and under what transfer arrangement?",
             ("cross_border_transfer", "processor_contract", "notice"),
-            [{"id": "cv_parser", "to": "CV-parsing SaaS", "data_categories": ["cv_document"], "destination_country": "US", "mechanism": "standard contractual clauses"}],
-            "List none if no outside service receives personal data.",
+            [{"id": "cv_parser", "to": "CV-parsing SaaS", "data_categories": ["cv_document"], "destination_country": "US", "mechanism": "standard contractual clauses", "derogation_claimed": None}],
+            "List none if no outside service receives personal data. Leave mechanism and derogation_claimed empty if there is no arrangement.",
         ))  # fmt: skip
     if not inv.get("automated_decisions"):
         ask(Question(
             "automated_decisions",
             "Does the system make any decision about a person with no human involved, such as rejecting an application below a score? If so, what goes in and can a person review it?",
             ("automated_decision_making",),
-            [{"id": "auto_reject", "component": "screening service", "inputs": ["assessment_result"], "output": "application rejected", "human_review_step": False}],
-            "List none if every decision about a person is made or checked by a person.",
+            [{"id": "auto_reject", "component": "screening service", "inputs": ["assessment_result"], "output": "application rejected", "human_review_step": False, "contest_channel": False, "significant_effect": True, "exception_claimed": None}],
+            "List none if every decision about a person is made or checked by a person. "
+            "contest_channel: can the person give their view and challenge the decision? "
+            "significant_effect: does the decision have a legal effect on the person, or affect them as seriously (for example losing a job chance)? "
+            "exception_claimed: contract, authorised_by_law, explicit_consent, or empty.",
+        ))  # fmt: skip
+    if not any(d.get("kind") == "notice" for d in inv.get("documents", [])):
+        ask(Question(
+            "notice",
+            "Where do people read the privacy notice for this system (a link or a file), do they see it before they submit their data, and which of the items below does it contain?",
+            ("notice",),
+            {"path_or_url": "https://example.com/privacy", "shown_before_submit": True, "items_present": ["controller_identity", "purposes_and_legal_basis"], "already_informed": False},
+            "Items: " + "; ".join(f"{i.id} ({i.text})" for i in notice_items().values()) + ". "
+            "Answer none if there is no notice. Set already_informed only if people have all this information before the system collects anything.",
         ))  # fmt: skip
     guesses = [
         f"{e['locator']}: {_hint(cat['id'])}"
@@ -237,7 +253,7 @@ def apply_answers(inv: dict[str, Any], answers_doc: dict[str, Any], answers_path
             store = stores.get(qid.split(".", 1)[1])
             if store is None:
                 raise AnswerError(f"{qid}: no such store in the inventory")
-            for key in ("type", "region", "country", "encryption_at_rest", "ttl_days"):
+            for key in ("type", "region", "country", "encryption_at_rest", "ttl_days", "public"):
                 if key in value:
                     store[key] = value[key]
             store["confirmed"] = prov
@@ -249,6 +265,18 @@ def apply_answers(inv: dict[str, Any], answers_doc: dict[str, Any], answers_path
             decisions = inv.setdefault("automated_decisions", [])
             for item in [] if _none(value) else value:
                 decisions.append({**item, "provenance": prov})
+        elif qid == "notice":
+            if not _none(value):
+                unknown = set(value.get("items_present") or []) - set(notice_items())
+                if unknown:
+                    raise AnswerError(f"notice: unknown items {sorted(unknown)}")
+                doc = {"kind": "notice", "path_or_url": str(value.get("path_or_url") or "not given")}
+                for key in ("shown_before_submit", "already_informed"):
+                    if key in value:
+                        doc[key] = value[key]
+                if "items_present" in value:
+                    doc["items_present"] = list(value["items_present"] or [])
+                inv.setdefault("documents", []).append({**doc, "provenance": prov})
         elif qid == "confirm_categories":
             reject = set() if _none(value) else set((value or {}).get("reject", []))
             _confirm(inv, reject, who)

@@ -1,0 +1,9 @@
+# A category class that names a data category the core does not have.
+pack: {id: xx-example, instrument: "Example Data Act (fictional)", version_of_text: "test fixture", sources: [{url: "https://example.org/a"}], sign_off: null}
+category_classes:
+  sensitive: {categories: [health, shoe_size]}
+rules:
+  - id: xx-example/s4
+    core_obligation: retention
+    citation: {article: "4", verified: unverified}
+    checks: [retention.period_documented]

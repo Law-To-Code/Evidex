@@ -282,3 +282,48 @@ def test_cli_discover_writes_inventory_and_questions(tmp_path, capsys):
 def test_cli_discover_needs_a_source(capsys):
     assert main(["discover", "--name", "X"]) == 1
     assert "at least one" in capsys.readouterr().err
+
+
+def _answer(inv, answers):
+    return apply_answers(inv, {"answered_by": "x", "answered_on": "2026-12-14", "answers": answers}, "a.yaml")
+
+
+def test_notice_question_lists_the_core_items():
+    from ltc.core import notice_items
+
+    _, open_qs = discover("HireFlow", ddl=[DDL])
+    q = next(q for q in open_qs if q.id == "notice")
+    assert all(item in q.note for item in notice_items())
+
+
+def test_notice_answer_becomes_a_confirmed_document():
+    inv, _ = discover("HireFlow", ddl=[DDL])
+    notice = {
+        "path_or_url": "https://example.com/privacy",
+        "shown_before_submit": True,
+        "items_present": ["recipients"],
+    }
+    inv = _answer(inv, {"notice": notice})
+    validate_inventory(inv)
+    doc = inv["documents"][0]
+    assert doc["kind"] == "notice" and doc["items_present"] == ["recipients"]
+    assert doc["provenance"]["confirmed_by"] == "x (2026-12-14)"
+    assert "notice" not in [q.id for q in questions(inv)]
+
+
+def test_notice_answer_none_records_no_notice():
+    inv, _ = discover("HireFlow", ddl=[DDL])
+    inv = _answer(inv, {"notice": "none"})
+    assert "documents" not in inv and "notice" in inv["coverage"]["answered"]
+
+
+def test_notice_answer_rejects_unknown_items():
+    inv, _ = discover("HireFlow", ddl=[DDL])
+    with pytest.raises(AnswerError, match="unknown items"):
+        _answer(inv, {"notice": {"items_present": ["privacy_stuff"]}})
+
+
+def test_store_answer_records_public_access():
+    inv, _ = discover("HireFlow", ddl=[DDL])
+    inv = _answer(inv, {"store.hr_schema": {"country": "DE", "public": False}})
+    assert next(s for s in inv["stores"] if s["id"] == "hr_schema")["public"] is False

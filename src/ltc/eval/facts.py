@@ -1,0 +1,229 @@
+"""Turn an inventory into the input the rules read: facts and law-neutral check results.
+
+Every check returns one of found, missing, unclear or not_run, and says whether the facts
+behind it were confirmed by a person. Checks that need a collector this version does not
+have (code flows, IaC, traffic, UI, documents) return not_run, never missing.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from ltc.core import CheckOutcome, checks
+
+FOUND, MISSING, UNCLEAR, NOT_RUN = (o.value for o in CheckOutcome)
+_NONE_WORDS = {"", "none", "none yet", "no", "nothing", "not yet", "n/a", "na", "manual review only"}
+
+
+def _confirmed(prov: dict[str, Any] | None) -> bool:
+    return bool(prov and prov.get("confirmed_by"))
+
+
+def _result(outcome: str, confirmed: bool = False, evidence: list[dict] | None = None, **detail: Any) -> dict:
+    return {"outcome": outcome, "confirmed": confirmed, "evidence": evidence or [], "detail": detail}
+
+
+def build_facts(inv: dict[str, Any]) -> dict[str, Any]:
+    coverage = inv.get("coverage") or {}
+    open_qs = set(coverage.get("open_questions", []))
+    answered = set(coverage.get("answered", []))
+    org = inv.get("organisation") or {}
+    cats = inv.get("data_categories") or []
+    store_ids_with_data = {sid for c in cats for sid in c.get("stores", [])}
+    stores = [
+        {
+            "id": s["id"],
+            "country": s.get("country"),
+            "public": s.get("public"),
+            "encryption_at_rest": s.get("encryption_at_rest"),
+            "holds_personal_data": s.get("holds_personal_data", s["id"] in store_ids_with_data),
+            "confirmed": _confirmed(s.get("confirmed")) or _confirmed(s.get("provenance")),
+            "locator": (s.get("confirmed") or s.get("provenance") or {}).get("locator", s["id"]),
+        }
+        for s in inv.get("stores") or []
+    ]
+    flows = [
+        {
+            "id": f["id"],
+            "to": f.get("to"),
+            "destination_country": f.get("destination_country"),
+            "mechanism": f.get("mechanism"),
+            "derogation_claimed": f.get("derogation_claimed"),
+            "confirmed": _confirmed(f.get("provenance")),
+            "locator": f["provenance"]["locator"],
+        }
+        for f in inv.get("flows") or []
+    ]
+    decisions = [
+        {
+            "id": d["id"],
+            "component": d.get("component"),
+            "inputs": d.get("inputs") or [],
+            "human_review_step": d.get("human_review_step"),
+            "contest_channel": d.get("contest_channel"),
+            "significant_effect": d.get("significant_effect"),
+            "exception_claimed": d.get("exception_claimed"),
+            "confirmed": _confirmed(d.get("provenance")),
+            "locator": d["provenance"]["locator"],
+        }
+        for d in inv.get("automated_decisions") or []
+    ]
+    categories = []
+    for c in cats:
+        ret = c.get("retention") or {}
+        deleted_by = str(ret.get("deleted_by", "")).strip().lower() if ret else ""
+        categories.append(
+            {
+                "id": c["id"],
+                "has_period": bool(ret.get("period")),
+                "deletion_named": bool(ret) and "deleted_by" in ret and deleted_by not in _NONE_WORDS,
+                "deletion_absent": bool(ret) and "deleted_by" in ret and deleted_by in _NONE_WORDS,
+                "locator": (ret.get("provenance") or {}).get("locator")
+                or (c.get("evidence") or [{}])[0].get("locator", c["id"]),
+                "confirmed": _confirmed(ret.get("provenance")),
+            }
+        )
+    notices = [d for d in inv.get("documents") or [] if d.get("kind") == "notice"]
+    notice = None
+    if notices:
+        n = notices[0]
+        notice = {
+            "locator": n["path_or_url"],
+            "shown_before_submit": n.get("shown_before_submit"),
+            "items_present": n.get("items_present"),
+            "already_informed": n.get("already_informed") is True,
+            "confirmed": _confirmed(n.get("provenance")),
+        }
+    bases = [str(p.get("lawful_basis_claimed") or "").lower() for p in inv.get("purposes") or []]
+    return {
+        "open_questions": sorted(open_qs),
+        "organisation": {
+            "establishment_countries": [e["country"] for e in org.get("establishments") or []],
+            "establishments_known": bool(org.get("establishments")),
+            "offers_to": org.get("offers_to"),
+            "dpo_appointed": org.get("dpo_appointed"),
+        },
+        "subjects_known": bool(inv.get("data_subjects")),
+        "subject_countries": sorted(
+            {c for s in inv.get("data_subjects") or [] for c in s.get("countries") or []}
+        ),
+        "purposes_known": bool(inv.get("purposes")),
+        "bases": bases,
+        "categories": categories,
+        "stores": stores,
+        "flows": flows,
+        "recipients_known": bool(inv.get("flows")) or "recipients" in answered,
+        "decisions": decisions,
+        "decisions_known": bool(inv.get("automated_decisions")) or "automated_decisions" in answered,
+        "notice": notice,
+        "notice_known": notice is not None or "notice" in answered,
+    }
+
+
+def run_checks(facts: dict[str, Any], classes: dict[str, list[str]]) -> dict[str, dict]:
+    """Compute every catalogue check this version can answer from the inventory."""
+    out = {cid: _result(NOT_RUN) for cid in checks()}
+    cats, stores, decisions = facts["categories"], facts["stores"], facts["decisions"]
+
+    # retention
+    if cats:
+        lacking = [c["id"] for c in cats if not c["has_period"]]
+        ev = [{"locator": c["locator"], "fact_id": f"retention.{c['id']}"} for c in cats if c["has_period"]]
+        if not lacking:
+            out["retention.period_documented"] = _result(FOUND, all(c["confirmed"] for c in cats), ev)
+        else:
+            out["retention.period_documented"] = _result(UNCLEAR, False, ev, lacking=lacking)
+        absent = [c["id"] for c in cats if c["deletion_absent"]]
+        named = [c for c in cats if c["deletion_named"]]
+        if absent:
+            out["retention.deletion_job"] = _result(MISSING, True, [], lacking=absent)
+        elif named and len(named) == len(cats):
+            ev = [{"locator": c["locator"], "fact_id": f"retention.{c['id']}"} for c in named]
+            out["retention.deletion_job"] = _result(FOUND, all(c["confirmed"] for c in named), ev)
+        else:
+            out["retention.deletion_job"] = _result(
+                UNCLEAR, lacking=[c["id"] for c in cats if not c["deletion_named"]]
+            )
+
+    # notice
+    n = facts["notice"]
+    if n is None:
+        if facts["notice_known"]:
+            out["notice.shown_before_submit"] = _result(MISSING, True, [], note="no notice")
+            out["notice.items_present"] = _result(MISSING, True, [], items=[])
+        else:
+            out["notice.shown_before_submit"] = _result(UNCLEAR)
+            out["notice.items_present"] = _result(UNCLEAR)
+    else:
+        ev = [{"locator": n["locator"], "fact_id": "notice"}]
+        sbs = n["shown_before_submit"]
+        out["notice.shown_before_submit"] = _result(
+            UNCLEAR if sbs is None else FOUND if sbs else MISSING, n["confirmed"], ev
+        )
+        items = n["items_present"]
+        out["notice.items_present"] = (
+            _result(UNCLEAR, False, ev) if items is None else _result(FOUND, n["confirmed"], ev, items=items)
+        )
+
+    # automated decisions
+    if decisions:
+        ev = [{"locator": d["locator"], "fact_id": d["id"]} for d in decisions]
+        conf = all(d["confirmed"] for d in decisions)
+        solely = [d["id"] for d in decisions if d["human_review_step"] is False]
+        out["adm.solely_automated_path"] = _result(FOUND if solely else MISSING, conf, ev, decisions=solely)
+        out["adm.human_review_step"] = _tri([d["human_review_step"] for d in decisions], conf, ev)
+        out["adm.contest_channel"] = _tri([d["contest_channel"] for d in decisions], conf, ev)
+        special = set(classes.get("special_categories", [])) | set(classes.get("criminal_data", []))
+        hits = sorted({i for d in decisions for i in d["inputs"] if i in special})
+        out["adm.special_category_inputs"] = _result(FOUND if hits else MISSING, conf, ev, categories=hits)
+    elif facts["decisions_known"]:
+        out["adm.solely_automated_path"] = _result(MISSING, True)
+
+    # security
+    held = [s for s in stores if s["holds_personal_data"]]
+    if held:
+        ev = [{"locator": s["locator"], "fact_id": s["id"]} for s in held]
+        conf = all(s["confirmed"] for s in held)
+        public = [s["id"] for s in held if s["public"] is True]
+        if public:
+            out["sec.public_buckets"] = _result(FOUND, conf, ev, stores=public)
+        elif all(s["public"] is False for s in held):
+            out["sec.public_buckets"] = _result(MISSING, conf, ev)
+        else:
+            out["sec.public_buckets"] = _result(UNCLEAR, False, ev)
+        enc = [s["encryption_at_rest"] for s in held]
+        out["sec.encryption_at_rest"] = _tri(
+            enc, conf, ev, lacking=[s["id"] for s in held if s["encryption_at_rest"] is not True]
+        )
+
+    # transfers
+    located = [s for s in stores if s["country"]]
+    if located:
+        out["xfer.store_region"] = _result(
+            FOUND if len(located) == len(stores) else UNCLEAR,
+            all(s["confirmed"] for s in located),
+            [{"locator": s["locator"], "fact_id": s["id"]} for s in located],
+        )
+    flows = facts["flows"]
+    if flows:
+        ev = [{"locator": f["locator"], "fact_id": f["id"]} for f in flows]
+        conf = all(f["confirmed"] for f in flows)
+        out["xfer.vendor_country"] = _tri([bool(f["destination_country"]) or None for f in flows], conf, ev)
+        out["xfer.mechanism_recorded"] = _result(
+            FOUND if all(f["mechanism"] for f in flows) else MISSING,
+            conf,
+            ev,
+            lacking=[f["id"] for f in flows if not f["mechanism"]],
+        )
+    elif facts["recipients_known"]:
+        out["xfer.vendor_country"] = _result(MISSING, True)
+    return out
+
+
+def _tri(values: list, confirmed: bool, evidence: list[dict], **detail: Any) -> dict:
+    """found if every value is True, missing if any is False, else unclear."""
+    if any(v is False for v in values):
+        return _result(MISSING, confirmed, evidence, **detail)
+    if values and all(v is True for v in values):
+        return _result(FOUND, confirmed, evidence, **detail)
+    return _result(UNCLEAR, False, evidence, **detail)

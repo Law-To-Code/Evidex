@@ -1,0 +1,9 @@
+# A notice rule that requires an item the core list does not have.
+pack: {id: xx-example, instrument: "Example Data Act (fictional)", version_of_text: "test fixture", sources: [{url: "https://example.org/a"}], sign_off: null}
+rules:
+  - id: xx-example/s5
+    core_obligation: notice
+    citation: {article: "5", verified: unverified}
+    parameters:
+      required_items: [{id: favourite_colour, required_when: always}]
+    checks: [notice.items_present]

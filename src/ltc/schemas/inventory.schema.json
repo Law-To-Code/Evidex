@@ -261,6 +261,19 @@
           "confirmed": {
             "$ref": "common.schema.json#/$defs/provenance",
             "description": "Set when a person confirmed the store's hosting facts."
+          },
+          "public": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Readable by anyone without signing in."
+          },
+          "holds_personal_data": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         }
       }
@@ -307,6 +320,13 @@
           },
           "provenance": {
             "$ref": "common.schema.json#/$defs/provenance"
+          },
+          "derogation_claimed": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A ground for an occasional transfer without safeguards, as the user states it."
           }
         }
       }
@@ -407,6 +427,32 @@
           },
           "provenance": {
             "$ref": "common.schema.json#/$defs/provenance"
+          },
+          "contest_channel": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Can the person give their view and contest the decision?"
+          },
+          "significant_effect": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Does the decision have legal or similarly significant effects on the person, as the user confirms?"
+          },
+          "exception_claimed": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "contract",
+              "authorised_by_law",
+              "explicit_consent",
+              null
+            ]
           }
         }
       }
@@ -436,6 +482,30 @@
           },
           "version": {
             "type": "string"
+          },
+          "shown_before_submit": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "For a notice: shown before people submit their data."
+          },
+          "items_present": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "For a notice: the items it contains, as ids a pack lists."
+          },
+          "provenance": {
+            "$ref": "common.schema.json#/$defs/provenance"
+          },
+          "already_informed": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "For a notice: the user states that people already have this information before the system collects it."
           }
         }
       }

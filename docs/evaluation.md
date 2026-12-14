@@ -1,0 +1,53 @@
+# Evaluation and the report (step 4)
+
+`ltc evaluate` runs one or more rule packs over a data inventory and writes the report.
+
+```
+ltc evaluate --inventory inventory.yaml --pack packs/eu-gdpr.yaml -o report.json --html report.html
+```
+
+It needs [Open Policy Agent](https://www.openpolicyagent.org/) 1.x. The tool looks for `opa` in this order: `--opa PATH`, the `LTC_OPA` environment variable, then `PATH`. `--date YYYY-MM-DD` sets the run date; a pack that is not in force on that date is refused.
+
+## How a rule is decided
+
+Three parts, each with one job:
+
+1. **Law-neutral checks** (Python, [src/ltc/eval/facts.py](../src/ltc/eval/facts.py)). Each check in the catalogue returns `found`, `missing`, `unclear` or `not_run`, the evidence behind it, and whether a person confirmed those facts. A check the tool cannot run yet (for example backups, or traffic to outside services) returns `not_run`, never `missing`.
+2. **The law** (Rego, one file per pack, for example [packs/eu-gdpr.rego](../packs/eu-gdpr.rego)). For each rule it says whether the rule applies, which checks a failure rests on and what is missing, which checks a pass rests on, and why a lawyer must look. It also decides whether the law applies at all (for the GDPR, Art 3).
+3. **The fixed order** (Python, [src/ltc/eval/\_\_init\_\_.py](../src/ltc/eval/__init__.py)). No pack can change it:
+   1. `not_applicable` if the rule does not apply;
+   2. `failed` if the failure holds **and every check it rests on was confirmed by a person**; a failure on unconfirmed facts becomes `needs_review`, with a line saying which facts need confirming;
+   3. `needs_review` if any judgement or unknown fact is reported, or a needed check gave no answer;
+   4. `passed` only if the pack's rule has `passed_if`, the Rego says it passes, and nothing above fired.
+
+   Anything else is `needs_review`. The tool never passes by default.
+
+If the law's scope is `no`, every rule of that pack is `not_applicable`, with the scope reason. If the scope is `needs_review`, the rules still run, and every row says the scope is still open.
+
+## What the five GDPR rules do in this version
+
+| Rule | Can fail when | Can pass | Always reviewed because |
+|---|---|---|---|
+| Art 5(1)(e) storage limitation | never | never | the GDPR sets no fixed period |
+| Art 13 notice | no notice, notice shown after submit, or a required item is missing | yes | only if the purposes rely on legitimate interests or the system makes automated decisions |
+| Art 22 automated decisions | a decision has no human step, the owner confirms a significant effect, there is no way to contest, and no Art 22(2)(b) claim | never | safeguards and exceptions are judgements |
+| Art 32 security | a store holding personal data can be read by anyone | never | "appropriate to the risk" is a judgement |
+| Art 44-46 transfers | a recipient outside the EEA, not on the adequacy list, with no safeguard and no derogation | never | adequacy coverage, safeguards and derogations are judgements |
+
+Notes for the reviewer:
+
+- Art 13 is treated as applying whenever the inventory holds personal data. Data obtained from someone other than the person (Art 14) is not covered yet.
+- Which Art 13 items are required depends on the facts: the DPO contact if a DPO is named, legitimate interests if a purpose relies on them, recipients if there is a flow, transfer information if data leaves the EEA, consent withdrawal if a purpose relies on consent, and the logic of automated decisions if there is one. The items are law-neutral ids listed in [src/ltc/core/notice_items.yaml](../src/ltc/core/notice_items.yaml).
+- A store hosted outside the EEA goes to review, not to failure, because whether it is a transfer depends on who the controller and the host are.
+- The adequacy list in the pack is **not verified**. It is used only to choose between `failed` and `needs_review`, and every row that relies on it says so. The partial decisions (Canada, the United States) always go to review and name what the decision covers.
+- Special category and criminal data are mapped to law-neutral categories in the pack's `category_classes` (Art 9(1), Art 10; citations unverified). An automated decision that uses them gets an Art 22(4) review line.
+
+## The report
+
+The JSON report validates against [report.schema.json](../src/ltc/schemas/report.schema.json). Each row carries the rule, article, result, evidence (locators, never data values), the gap, the question for a lawyer and the reasons behind it, the checks used and their outcomes, the citation status and whether the pack is signed off. The `coverage` block lists what the inventory did not see, the questions nobody answered, and the checks this version cannot run.
+
+The HTML view shows the same report for people. It is a single file with no scripts, and every value from the scanned system is escaped.
+
+## New questions and answers
+
+Discovery now also asks about the privacy notice (where it is, whether people see it before they submit, which items it has) and whether each store can be read without signing in. The examples for outside recipients and automated decisions show the new fields: `derogation_claimed`, `contest_channel`, `significant_effect` and `exception_claimed`.

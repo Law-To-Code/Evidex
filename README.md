@@ -9,7 +9,7 @@ It is built to take any data protection law. A jurisdiction-neutral core defines
 
 ## Status
 
-Pre-alpha, at step 3 of the [roadmap](docs/roadmap.md). The repository has the formal schemas, the core obligation types, a law-neutral check catalogue, the first GDPR pack (five rules, **not signed off**: its quotes were compared with EUR-Lex by machine and still need a person's check), and discovery: `ltc discover` reads SQL schemas, SQLite databases and ORM models, finds personal data, and asks short questions for what it cannot see (see [docs/discovery.md](docs/discovery.md)). The tool cannot yet evaluate a rule; that is step 4.
+Pre-alpha, at step 4 of the [roadmap](docs/roadmap.md). The repository has the formal schemas, the core obligation types, a law-neutral check catalogue, the first GDPR pack (five rules, **not signed off**: its quotes were compared with EUR-Lex by machine and still need a person's check), and discovery: `ltc discover` reads SQL schemas, SQLite databases and ORM models, finds personal data, and asks short questions for what it cannot see (see [docs/discovery.md](docs/discovery.md)), and evaluation: `ltc evaluate` runs the GDPR rules through Open Policy Agent and writes a JSON report with an HTML view (see [docs/evaluation.md](docs/evaluation.md)). Because the pack is not signed off, every row of the report says so.
 
 ## How it works
 
@@ -50,14 +50,14 @@ Every rule cites the exact article and clause, quotes the text in the source lan
 src/ltc/
   core/          jurisdiction-neutral obligation types (obligation_types.yaml) and result enums
   schemas/       JSON Schemas: inventory, rule pack, report (plus shared definitions)
-  scope/         scoping questionnaire (planned)
-  discover/      one collector per artifact type (planned, step 3)
+  scope/         short questions for what discovery cannot see, and applying the answers
+  discover/      collectors: SQL schemas, SQLite, ORM models, value sampling
   inventory/     inventory loading and reference checks
   packs/         rule-pack loading and binding to the core
-  eval/          OPA evaluator and result combiner (planned, step 4)
-  report/        report validation; JSON, HTML and SARIF output (step 4)
+  eval/          law-neutral checks, the OPA runner and the fixed-order combiner
+  report/        report validation and the HTML view (SARIF later)
   cli.py         `ltc` command line
-packs/           shipped rule packs, one YAML file per law version (GDPR arrives in step 2)
+packs/           shipped rule packs: one YAML file per law version, with its Rego logic beside it
 examples/        example inventories (HireFlow, a made-up HR recruitment platform)
 docs/design/     the design document and its design-stage sketches
 tests/           pytest suite and fixtures
@@ -65,7 +65,7 @@ tests/           pytest suite and fixtures
 
 ## Quick start
 
-Requires Python 3.10 or later.
+Requires Python 3.10 or later, and [Open Policy Agent](https://www.openpolicyagent.org/docs/latest/#running-opa) 1.x on `PATH` for `ltc evaluate`.
 
 ```
 python -m venv .venv
@@ -75,7 +75,10 @@ pytest
 ltc validate inventory examples/hireflow/inventory.yaml
 ltc validate pack packs/eu-gdpr.yaml
 ltc discover --name Demo --ddl tests/fixtures/discover/hr_schema.sql -o inventory.yaml --questions questions.yaml
+ltc evaluate --inventory inventory.yaml --pack packs/eu-gdpr.yaml -o report.json --html report.html
 ```
+
+Without OPA, the tests that need it are skipped; set `LTC_REQUIRE_OPA=1` to make them fail instead (CI does).
 
 ## Design
 

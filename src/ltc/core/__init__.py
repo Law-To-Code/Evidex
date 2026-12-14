@@ -125,3 +125,17 @@ def data_categories() -> dict[str, DataCategory]:
             entities=tuple(item.get("entities", [])),
         )
     return out
+
+
+@dataclass(frozen=True)
+class NoticeItem:
+    id: str
+    text: str
+
+
+@lru_cache(maxsize=1)
+def notice_items() -> dict[str, NoticeItem]:
+    """Law-neutral items a notice can contain; a pack's required_items must use these ids."""
+    raw = resources.files("ltc.core").joinpath("notice_items.yaml").read_text(encoding="utf-8")
+    data = yaml.safe_load(raw)
+    return {i["id"]: NoticeItem(i["id"], i["text"]) for i in data["notice_items"]}

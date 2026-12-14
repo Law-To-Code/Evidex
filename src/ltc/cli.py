@@ -1,4 +1,4 @@
-"""Command line: `ltc validate {inventory,pack,report} FILE` and `ltc discover`."""
+"""Command line: `ltc validate {inventory,pack,report} FILE`, `ltc discover` and `ltc evaluate`."""
 
 from __future__ import annotations
 
@@ -53,10 +53,21 @@ def main(argv: list[str] | None = None) -> int:
     dis.add_argument("--spacy-model", help="spaCy model for Presidio, e.g. en_core_web_sm")
     dis.add_argument("-o", "--out", default="inventory.yaml")
     dis.add_argument("--questions", default="questions.yaml", help="where to write the open questions")
+    ev = sub.add_parser("evaluate", help="run rule packs over an inventory and write the report")
+    ev.add_argument("--inventory", required=True, metavar="FILE")
+    ev.add_argument(
+        "--pack", action="append", required=True, metavar="FILE", help="rule pack; repeat for more"
+    )
+    ev.add_argument("--date", help="run date, YYYY-MM-DD (default today); picks the law in force then")
+    ev.add_argument("--opa", help="path to the opa binary (default: LTC_OPA, then PATH)")
+    ev.add_argument("-o", "--out", default="report.json")
+    ev.add_argument("--html", metavar="FILE", help="also write an HTML view")
     args = parser.parse_args(argv)
 
     if args.command == "discover":
         return _discover(args)
+    if args.command == "evaluate":
+        return _evaluate(args)
 
     status = 0
     for path in args.files:
@@ -110,4 +121,31 @@ def _discover(args: argparse.Namespace) -> int:
         f"{inv['coverage']['columns_seen']} columns seen"
     )
     print(f"{args.questions}: {len(open_qs)} open question(s)")
+    return 0
+
+
+def _evaluate(args: argparse.Namespace) -> int:
+    import datetime as dt
+    import json
+
+    from ltc.eval import EvaluationError, evaluate
+    from ltc.report.html import render_html
+
+    try:
+        on = dt.date.fromisoformat(args.date) if args.date else None
+        inv = load_inventory(args.inventory)
+        packs = [(load_pack(p), p) for p in args.pack]
+        report = evaluate(inv, packs, on=on, opa=args.opa)
+    except (ValidationFailed, EvaluationError, OSError, ValueError) as exc:
+        print(f"evaluate: {exc}", file=sys.stderr)
+        return 1
+    Path(args.out).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if args.html:
+        Path(args.html).write_text(render_html(report), encoding="utf-8")
+    for law, c in report["summary_by_law"].items():
+        print(
+            f"{law}: {c['failed']} failed, {c['needs_review']} need review, "
+            f"{c['passed']} passed, {c['not_applicable']} not applicable"
+        )
+    print(f"{args.out}: report written" + (f"; {args.html}: HTML view" if args.html else ""))
     return 0
