@@ -198,6 +198,13 @@ a13_gaps contains "No privacy notice was found." if {
 a13_gaps contains "The notice is not shown before people submit their data." if {
 	facts.notice != null
 	outcome("notice.shown_before_submit") == "missing"
+	not checks["notice.shown_before_submit"].detail.forms
+}
+
+a13_gaps contains sprintf("The notice is not shown before people submit their data: no link to it on the page of %s.", [join(forms)]) if {
+	outcome("notice.shown_before_submit") == "missing"
+	forms := {f | some f in checks["notice.shown_before_submit"].detail.forms}
+	count(forms) > 0
 }
 
 a13_gaps contains sprintf("The notice leaves out: %s.", [join(a13_missing)]) if {
@@ -293,6 +300,11 @@ default a32_applies := false
 
 a32_applies if count(held) > 0
 
+# A public store whose contents nobody has confirmed still needs a look.
+public_unknown := {s.id | some s in facts.stores; s.holds_personal_data == null; s.public == true}
+
+a32_applies if count(public_unknown) > 0
+
 public_stores := {s.id | some s in held; s.public == true}
 
 a32_failed_on := {"sec.public_buckets"} if count(public_stores) > 0
@@ -307,6 +319,10 @@ a32_gaps contains sprintf("Not encrypted at rest: %s.", [join(ids)]) if {
 }
 
 a32_review contains "Whether the measures are appropriate to the risk is a judgement (Art 32(1))."
+
+a32_review contains sprintf("%s can be read without signing in; whether it holds personal data is not known.", [id]) if {
+	some id in public_unknown
+}
 
 a32_review contains sprintf("Whether %s can be read without signing in is not known.", [s.id]) if {
 	some s in held

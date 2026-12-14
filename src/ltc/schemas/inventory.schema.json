@@ -274,6 +274,13 @@
               "boolean",
               "null"
             ]
+          },
+          "found_fields": {
+            "type": "object",
+            "description": "Fields a reader filled in, each with the file, line and setting it rests on. Unconfirmed until a person confirms the store.",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       }
@@ -304,7 +311,7 @@
             "items": {
               "type": "string"
             },
-            "minItems": 1
+            "description": "Empty when a reader found the flow but could not tell what it sends."
           },
           "destination_country": {
             "$ref": "common.schema.json#/$defs/country"
@@ -506,6 +513,99 @@
               "null"
             ],
             "description": "For a notice: the user states that people already have this information before the system collects it."
+          }
+        }
+      }
+    },
+    "collection_points": {
+      "type": "array",
+      "description": "Places where people hand over data, such as web forms, found by a reader.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "fields",
+          "provenance"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "kind": {
+            "enum": [
+              "web_form",
+              "other"
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "data_categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notice_link": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The link to a privacy notice on the same page, if one was seen."
+          },
+          "notice_link_seen": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "false only when the reader saw the whole page and found no link; null when part of the page was not found."
+          },
+          "provenance": {
+            "$ref": "common.schema.json#/$defs/provenance"
+          }
+        }
+      }
+    },
+    "deletion_jobs": {
+      "type": "array",
+      "description": "Code that deletes data, found by a reader.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "deletes",
+          "provenance"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "deletes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tables the job deletes from."
+          },
+          "data_categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "after_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "provenance": {
+            "$ref": "common.schema.json#/$defs/provenance"
           }
         }
       }

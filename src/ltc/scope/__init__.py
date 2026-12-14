@@ -104,46 +104,100 @@ def questions(inv: dict[str, Any]) -> list[Question]:
             "How long does the company keep each kind of data below, and what deletes it when that time is up?",
             ("retention", "data_subject_rights", "notice"),
             {cid: {"period": "6 months after the application is closed", "deleted_by": "nightly cleanup job"} for cid in no_period[:2]},
-            "Kinds of data without a period yet: " + "; ".join(f"{cid} ({_hint(cid)})" for cid in no_period) + ".",
+            "Kinds of data without a period yet: " + "; ".join(f"{cid} ({_hint(cid)})" for cid in no_period) + "."
+            + "".join(
+                f" Found in code: {j['id']} deletes {', '.join(j.get('data_categories') or j['deletes'])}"
+                + (f" after {j['after_days']} days" if j.get("after_days") is not None else "") + "."
+                for j in inv.get("deletion_jobs", [])
+            ),
         ))  # fmt: skip
+    linked = {sid for c in inv.get("data_categories", []) for sid in c.get("stores", [])}
     for store in inv.get("stores", []):
+        found = store.get("found_fields") or {}
+        unknown_content = store.get("holds_personal_data", True) is None and store["id"] not in linked
         if (
             store.get("region") is None
             or store.get("encryption_at_rest") is None
             or store.get("public") is None
+            or (found and store.get("country") is None)
+            or unknown_content
         ):
+            seen = "; ".join(f"{k}: {v}" for k, v in found.items())
+            kind = "database" if "database" in store.get("type", "") else "store"
             ask(Question(
                 f"store.{store['id']}",
-                f"Where is the {store['id']} database hosted (provider, region and country), is it encrypted at rest, and can anyone read it without signing in?",
+                f"Where is the {store['id']} {kind} hosted (provider, region and country), is it encrypted at rest, and can anyone read it without signing in?"
+                + (" Which kinds of data are kept in it?" if unknown_content else ""),
                 ("security", "cross_border_transfer"),
-                {"type": "postgres", "region": "eu-central-1", "country": "DE", "encryption_at_rest": True, "public": False},
+                {"type": "postgres", "region": "eu-central-1", "country": "DE", "encryption_at_rest": True, "public": False}
+                | ({"data_categories": ["cv_document"]} if unknown_content else {}),
+                (f"The infrastructure code shows {seen}. Answer only what is missing or wrong; confirm the rest under confirm_findings." if found else ""),
             ))  # fmt: skip
     ask(Question(
         "other_stores",
         "Where else does the system keep personal data that a database schema does not show, such as file buckets for CVs, backups or spreadsheets? For each: where is it hosted, is it encrypted at rest, can anyone read it without signing in, and which kinds of data are in it?",
         ("security", "cross_border_transfer", "retention"),
         [{"id": "cv_bucket", "type": "object_store", "region": "eu-central-1", "country": "DE", "encryption_at_rest": True, "public": False, "data_categories": ["cv_document"]}],
-        "List none if there is nowhere else. Use data kinds already found: " + (", ".join(c["id"] for c in inv.get("data_categories", [])) or "none found yet") + ".",
+        "List none if there is nowhere else. Use data kinds already found: " + (", ".join(c["id"] for c in inv.get("data_categories", [])) or "none found yet") + "."
+        + (" Already found in infrastructure code, so leave out: " + ", ".join(s["id"] for s in inv.get("stores", []) if s.get("found_fields") or (s.get("provenance") or {}).get("source") == "iac") + "." if any(s.get("found_fields") for s in inv.get("stores", [])) else ""),
     ))  # fmt: skip
-    if not inv.get("flows"):
-        ask(Question(
-            "recipients",
-            "Which outside companies or services receive data from the system (for example CV parsing, background checks, e-mail, analytics), in which country, and under what transfer arrangement?",
-            ("cross_border_transfer", "processor_contract", "notice"),
-            [{"id": "cv_parser", "to": "CV-parsing SaaS", "data_categories": ["cv_document"], "destination_country": "US", "mechanism": "standard contractual clauses", "derogation_claimed": None}],
-            "List none if no outside service receives personal data. Leave mechanism and derogation_claimed empty if there is no arrangement.",
-        ))  # fmt: skip
-    if not inv.get("automated_decisions"):
-        ask(Question(
-            "automated_decisions",
-            "Does the system make any decision about a person with no human involved, such as rejecting an application below a score? If so, what goes in and can a person review it?",
-            ("automated_decision_making",),
-            [{"id": "auto_reject", "component": "screening service", "inputs": ["assessment_result"], "output": "application rejected", "human_review_step": False, "contest_channel": False, "significant_effect": True, "exception_claimed": None}],
-            "List none if every decision about a person is made or checked by a person. "
-            "contest_channel: can the person give their view and challenge the decision? "
-            "significant_effect: does the decision have a legal effect on the person, or affect them as seriously (for example losing a job chance)? "
-            "exception_claimed: contract, authorised_by_law, explicit_consent, or empty.",
-        ))  # fmt: skip
+    code_flows = [
+        f for f in inv.get("flows", []) if (f.get("provenance") or {}).get("source") != "user_answer"
+    ]
+    ask(Question(
+        "recipients",
+        "Which outside companies or services receive data from the system (for example CV parsing, background checks, e-mail, analytics), in which country, and under what transfer arrangement?",
+        ("cross_border_transfer", "processor_contract", "notice"),
+        [{"id": "cv_parser", "to": "CV-parsing SaaS", "data_categories": ["cv_document"], "destination_country": "US", "mechanism": "standard contractual clauses", "derogation_claimed": None}],
+        "List none if no outside service receives personal data. Leave mechanism and derogation_claimed empty if there is no arrangement."
+        + (" Already found in code, so list only others: " + ", ".join(f"{f['id']} ({f['to']})" for f in code_flows) + "." if code_flows else ""),
+    ))  # fmt: skip
+    for flow in code_flows:
+        if not flow.get("destination_country") or "mechanism" not in flow or not flow.get("data_categories"):
+            sends = ", ".join(flow.get("data_categories") or []) or "something the reader could not tell"
+            ask(Question(
+                f"flow.{flow['id']}",
+                f"The code sends data to {flow['to']}. Which company runs it, in which country is the data handled, and under what transfer arrangement?",
+                ("cross_border_transfer", "processor_contract"),
+                {"vendor": "CV-parsing vendor", "destination_country": "IN", "mechanism": None, "derogation_claimed": None, "data_categories": flow.get("data_categories") or ["cv_document"]},
+                f"Found at {flow['provenance']['locator']}; it appears to send: {sends}. Leave mechanism and derogation_claimed empty if there is no arrangement.",
+            ))  # fmt: skip
+    code_decisions = [
+        d
+        for d in inv.get("automated_decisions", [])
+        if (d.get("provenance") or {}).get("source") != "user_answer"
+    ]
+    ask(Question(
+        "automated_decisions",
+        "Does the system make any decision about a person with no human involved, such as rejecting an application below a score? If so, what goes in and can a person review it?",
+        ("automated_decision_making",),
+        [{"id": "auto_reject", "component": "screening service", "inputs": ["assessment_result"], "output": "application rejected", "human_review_step": False, "contest_channel": False, "significant_effect": True, "exception_claimed": None}],
+        "List none if every decision about a person is made or checked by a person. "
+        "contest_channel: can the person give their view and challenge the decision? "
+        "significant_effect: does the decision have a legal effect on the person, or affect them as seriously (for example losing a job chance)? "
+        "exception_claimed: contract, authorised_by_law, explicit_consent, or empty."
+        + (" Already found in code, so list only others: " + ", ".join(d["id"] for d in code_decisions) + "." if code_decisions else ""),
+    ))  # fmt: skip
+    for d in code_decisions:
+        if (
+            d.get("significant_effect") is None
+            or d.get("contest_channel") is None
+            or "exception_claimed" not in d
+        ):
+            step = (
+                "with no human step seen in that branch"
+                if d.get("human_review_step") is False
+                else "and may involve a person"
+            )
+            ask(Question(
+                f"decision.{d['id']}",
+                f"The code at {d['provenance']['locator']} sets {d.get('output')} from a score, {step}. Does this decision affect people seriously, can they give their view and contest it, and does the company rely on an exception for it?",
+                ("automated_decision_making",),
+                {"significant_effect": True, "contest_channel": False, "exception_claimed": None},
+                "significant_effect: a legal effect, or one as serious, such as losing a job chance. "
+                "Add human_review_step: true if a person checks every such decision before it takes effect. "
+                "exception_claimed: contract, authorised_by_law, explicit_consent, or empty.",
+            ))  # fmt: skip
     if not any(d.get("kind") == "notice" for d in inv.get("documents", [])):
         ask(Question(
             "notice",
@@ -151,7 +205,18 @@ def questions(inv: dict[str, Any]) -> list[Question]:
             ("notice",),
             {"path_or_url": "https://example.com/privacy", "shown_before_submit": True, "items_present": ["controller_identity", "purposes_and_legal_basis"], "already_informed": False},
             "Items: " + "; ".join(f"{i.id} ({i.text})" for i in notice_items().values()) + ". "
-            "Answer none if there is no notice. Set already_informed only if people have all this information before the system collects anything.",
+            "Answer none if there is no notice. Set already_informed only if people have all this information before the system collects anything."
+            + _forms_note(inv),
+        ))  # fmt: skip
+    leads = findings_to_confirm(inv)
+    if leads:
+        out.append(Question(
+            "confirm_findings",
+            "The tool read the code, infrastructure and templates and found the items below. Which of them are wrong?",
+            ("security", "cross_border_transfer", "automated_decision_making", "notice", "retention"),
+            {"reject": [leads[0].split(": ")[0]]},
+            "Answer none if all are right. Every item you do not reject is stored as confirmed by you, and a failure may then rest on it.",
+            tuple(leads),
         ))  # fmt: skip
     guesses = [
         f"{e['locator']}: {_hint(cat['id'])}"
@@ -168,6 +233,65 @@ def questions(inv: dict[str, Any]) -> list[Question]:
             "Answer none if all are right. Every guess you do not reject is stored as confirmed.",
             tuple(guesses),
         ))  # fmt: skip
+    return out
+
+
+def _forms_note(inv: dict[str, Any]) -> str:
+    forms = inv.get("collection_points", [])
+    if not forms:
+        return ""
+    parts = []
+    for f in forms:
+        seen = f.get("notice_link_seen")
+        link = (
+            f"links to {f['notice_link']}"
+            if seen
+            else (
+                "has no link to a privacy notice"
+                if seen is False
+                else "may link to a notice in a part the reader could not find"
+            )
+        )
+        parts.append(f"{f['id']} ({f['provenance']['locator']}) {link}")
+    return " Forms found in templates: " + "; ".join(parts) + "."
+
+
+def _unconfirmed(item: dict[str, Any]) -> bool:
+    prov = item.get("provenance") or {}
+    return prov.get("source") != "user_answer" and not prov.get("confirmed_by")
+
+
+def findings_to_confirm(inv: dict[str, Any]) -> list[str]:
+    """One line per reader finding a person has not confirmed yet: 'id: what was found'."""
+    out = []
+    for s in inv.get("stores", []):
+        if s.get("found_fields") and not (s.get("confirmed") or {}).get("confirmed_by"):
+            seen = "; ".join(f"{k} {s[k]!r} ({v})" for k, v in s["found_fields"].items())
+            out.append(f"store:{s['id']}: {seen}")
+    for f in inv.get("flows", []):
+        if _unconfirmed(f):
+            out.append(f"flow:{f['id']}: the code sends data to {f['to']} ({f['provenance']['locator']})")
+    for d in inv.get("automated_decisions", []):
+        if _unconfirmed(d):
+            step = "no human step seen" if d.get("human_review_step") is False else "a person may be involved"
+            out.append(
+                f"decision:{d['id']}: sets {d.get('output')} from a score, {step} ({d['provenance']['locator']})"
+            )
+    for j in inv.get("deletion_jobs", []):
+        if _unconfirmed(j):
+            out.append(
+                f"job:{j['id']}: deletes from {', '.join(j['deletes'])} ({j['provenance']['locator']})"
+            )
+    for f in inv.get("collection_points", []):
+        if _unconfirmed(f):
+            link = {
+                True: f"links to {f.get('notice_link')}",
+                False: "no link to a privacy notice on the page",
+                None: "link not known",
+            }[f.get("notice_link_seen")]
+            out.append(
+                f"form:{f['id']}: collects {', '.join(f['fields'])}; {link} ({f['provenance']['locator']})"
+            )
     return out
 
 
@@ -260,10 +384,33 @@ def apply_answers(inv: dict[str, Any], answers_doc: dict[str, Any], answers_path
             store = stores.get(qid.split(".", 1)[1])
             if store is None:
                 raise AnswerError(f"{qid}: no such store in the inventory")
-            for key in ("type", "region", "country", "encryption_at_rest", "ttl_days", "public"):
+            found = store.get("found_fields") or {}
+            for key in (
+                "type",
+                "region",
+                "country",
+                "encryption_at_rest",
+                "ttl_days",
+                "public",
+                "holds_personal_data",
+            ):
                 if key in value:
                     store[key] = value[key]
-            store["confirmed"] = prov
+                    found.pop(key, None)  # the person's answer replaces what a reader found
+            kinds = list(value.get("data_categories") or [])
+            unknown = [c for c in kinds if c not in cats]
+            if unknown:
+                raise AnswerError(f"{qid}: no data category {unknown} in the inventory")
+            for cid in kinds:
+                if store["id"] not in cats[cid].setdefault("stores", []):
+                    cats[cid]["stores"].append(store["id"])
+            if kinds and "holds_personal_data" not in value:
+                store["holds_personal_data"] = True
+            if found:
+                store["found_fields"] = found  # reader facts still wait for confirm_findings
+            else:
+                store.pop("found_fields", None)
+                store["confirmed"] = prov
         elif qid == "other_stores":
             for item in [] if _none(value) else value:
                 sid = str(item.get("id") or "")
@@ -288,6 +435,42 @@ def apply_answers(inv: dict[str, Any], answers_doc: dict[str, Any], answers_path
             flows = inv.setdefault("flows", [])
             for item in [] if _none(value) else value:
                 flows.append({"from": "app", **item, "provenance": prov})
+        elif qid.startswith("flow."):
+            flow = next((f for f in inv.get("flows", []) if f["id"] == qid.split(".", 1)[1]), None)
+            if flow is None:
+                raise AnswerError(f"{qid}: no such flow in the inventory")
+            unknown = [c for c in value.get("data_categories") or [] if c not in cats]
+            if unknown:
+                raise AnswerError(f"{qid}: no data category {unknown} in the inventory")
+            for key in (
+                "vendor",
+                "destination_country",
+                "mechanism",
+                "derogation_claimed",
+                "data_categories",
+            ):
+                if key in value:
+                    flow[key] = value[key]
+        elif qid.startswith("decision."):
+            dec = next(
+                (d for d in inv.get("automated_decisions", []) if d["id"] == qid.split(".", 1)[1]), None
+            )
+            if dec is None:
+                raise AnswerError(f"{qid}: no such decision in the inventory")
+            for key in (
+                "significant_effect",
+                "contest_channel",
+                "exception_claimed",
+                "human_review_step",
+                "inputs",
+                "output",
+            ):
+                if key in value:
+                    dec[key] = value[key]
+        elif qid == "confirm_findings":
+            reject = set() if _none(value) else set((value or {}).get("reject", []))
+            _confirm_findings(inv, reject, who, prov)
+            stores = {st["id"]: st for st in inv.get("stores", [])}
         elif qid == "automated_decisions":
             decisions = inv.setdefault("automated_decisions", [])
             for item in [] if _none(value) else value:
@@ -316,6 +499,45 @@ def apply_answers(inv: dict[str, Any], answers_doc: dict[str, Any], answers_path
         inv.pop("organisation")
     inv["coverage"]["answered"] = sorted(answered)
     return inv
+
+
+def _confirm_findings(inv: dict[str, Any], reject: set[str], who: str, prov: dict[str, Any]) -> None:
+    """Remove the reader findings a person rejected and mark the rest as confirmed by them."""
+    known = {line.split(": ", 1)[0] for line in findings_to_confirm(inv)}
+    unknown = reject - known
+    if unknown:
+        raise AnswerError(f"confirm_findings: unknown items {sorted(unknown)}")
+    kept_stores = []
+    for st in inv.get("stores", []):
+        if f"store:{st['id']}" in reject:
+            answered = st.get("holds_personal_data") is not None or (st.get("confirmed") or {}).get(
+                "confirmed_by"
+            )
+            if (st.get("provenance") or {}).get("source") == "iac" and not answered:
+                for cat in inv.get("data_categories", []):
+                    cat["stores"] = [x for x in cat.get("stores", []) if x != st["id"]]
+                continue  # the store came only from the reader: a person ruled it out
+            for key in st.pop("found_fields", {}):
+                st.pop(key, None)  # a person ruled the reader out, so the fact is unknown again
+        elif st.get("found_fields") and not (st.get("confirmed") or {}).get("confirmed_by"):
+            st["confirmed"] = prov
+        kept_stores.append(st)
+    inv["stores"] = kept_stores
+    for key, prefix in (
+        ("flows", "flow"),
+        ("automated_decisions", "decision"),
+        ("deletion_jobs", "job"),
+        ("collection_points", "form"),
+    ):
+        items = []
+        for item in inv.get(key, []):
+            if f"{prefix}:{item['id']}" in reject and _unconfirmed(item):
+                continue
+            if _unconfirmed(item):
+                item["provenance"] = {**item["provenance"], "confirmed_by": who}
+            items.append(item)
+        if key in inv:
+            inv[key] = items
 
 
 def _confirm(inv: dict[str, Any], reject: set[str], who: str) -> None:

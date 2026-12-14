@@ -9,6 +9,11 @@ scored against its labels:
 - unsafe passes: a rule that passed where the label says it should not;
 - mismatches: any rule whose result differs from the label.
 
+Cases marked `readers: true` also run the code, infrastructure and template readers over the
+system's files, so their answers leave out what the readers find. The readers are scored on
+their own as well: each planted violation in `reader_expected` must be found in the file that
+holds it, and no finding that points at a violation may come from any other file.
+
 The labels are written by people and say nothing about the law on their own: a lawyer must
 review them, as for the rules.
 """
@@ -62,23 +67,38 @@ def case_answers(bench: dict[str, Any], case: dict[str, Any]) -> dict[str, Any]:
     doc = copy.deepcopy(bench["base_answers"])
     if case.get("drop_all_answers"):
         doc["answers"] = {}
+    for qid in case.get("drop_answers") or []:
+        doc["answers"].pop(qid, None)
     doc["answers"].update(copy.deepcopy(case.get("answers") or {}))
     return doc
 
 
-def run_case(bench: dict[str, Any], case: dict[str, Any], pack: dict[str, Any], opa: str | None) -> dict:
+def _discover(bench: dict[str, Any], readers: bool) -> dict[str, Any]:
     folder: Path = bench["_folder"]
     src = bench["sources"]
-    on = dt.date.fromisoformat(str(bench["run_date"]))
+
+    def paths(key: str) -> list[str]:
+        return [str(folder / p) for p in src.get(key, [])]
+
     inv, _ = discover(
         bench["system"]["name"],
-        ddl=[str(folder / p) for p in src.get("ddl", [])],
-        sqlite=[str(folder / p) for p in src.get("sqlite", [])],
-        models=[str(folder / p) for p in src.get("models", [])],
+        ddl=paths("ddl"),
+        sqlite=paths("sqlite"),
+        models=paths("models"),
+        code=paths("code") if readers else [],
+        iac=paths("iac") if readers else [],
+        ui=paths("ui") if readers else [],
         store=src.get("store"),
-        scanned_on=on.isoformat(),
+        scanned_on=dt.date.fromisoformat(str(bench["run_date"])).isoformat(),
         version=str(bench["system"].get("version") or ""),
     )
+    return inv
+
+
+def run_case(bench: dict[str, Any], case: dict[str, Any], pack: dict[str, Any], opa: str | None) -> dict:
+    folder: Path = bench["_folder"]
+    on = dt.date.fromisoformat(str(bench["run_date"]))
+    inv = _discover(bench, bool(case.get("readers")))
     answers = case_answers(bench, case)
     if answers["answers"]:
         inv = apply_answers(inv, answers, f"cases.yaml#{case['id']}")
@@ -161,8 +181,69 @@ def summarise(bench: dict[str, Any], scored: list[dict[str, Any]]) -> dict[str, 
     }
 
 
+# What a reader finding says, for the fields that point at a violation.
+_ALARMS = {
+    "stores": lambda x: x.get("public") is True or x.get("encryption_at_rest") is False,
+    "automated_decisions": lambda x: x.get("human_review_step") is False,
+    "collection_points": lambda x: x.get("notice_link_seen") is False,
+}
+_KINDS = {
+    "store": "stores",
+    "flow": "flows",
+    "decision": "automated_decisions",
+    "deletion_job": "deletion_jobs",
+    "form": "collection_points",
+}
+
+
+def _file(item: dict[str, Any], folder: Path) -> str:
+    """The planted file a finding points at, relative to the benchmark folder."""
+    notes = list((item.get("found_fields") or {}).values())
+    where = (
+        notes[0]
+        if notes and item.get("provenance", {}).get("source") != "iac"
+        else item["provenance"]["locator"]
+    )
+    path = where.split(":", 1)[0]
+    try:
+        return Path(path).resolve().relative_to(folder.resolve()).as_posix()
+    except ValueError:
+        return path
+
+
+def score_readers(bench: dict[str, Any]) -> dict[str, Any] | None:
+    """Score what the readers find in the system's files before anyone answers a question."""
+    expected = bench.get("reader_expected")
+    if not expected:
+        return None
+    folder: Path = bench["_folder"]
+    inv = _discover(bench, True)
+    found = []
+    for e in expected:
+        items = [x for x in inv.get(_KINDS[e["kind"]], []) if x["id"] == e["id"]]
+        item = items[0] if items else None
+        ok = bool(item) and _file(item, folder) == e["where"]
+        if ok and "field" in e:
+            ok = item.get(e["field"]) == e["value"]
+        found.append({**e, "found": ok})
+    planted_files = {e["where"] for e in expected}
+    false_alarms = [
+        {"kind": key, "id": x["id"], "where": _file(x, folder)}
+        for key, alarm in _ALARMS.items()
+        for x in inv.get(key, [])
+        if alarm(x) and _file(x, folder) not in planted_files
+    ]
+    recall = sum(f["found"] for f in found) / len(found)
+    return {"expected": found, "recall": recall, "false_alarms": false_alarms}
+
+
 def run_benchmark(folder: str | Path, opa: str | None = None) -> dict[str, Any]:
     bench = load_benchmark(folder)
     pack = load_pack(bench["_folder"] / bench["pack"])
     scored = [score_case(c, run_case(bench, c, pack, opa)) for c in bench["cases"]]
-    return summarise(bench, scored)
+    out = summarise(bench, scored)
+    readers = score_readers(bench)
+    if readers is not None:
+        out["readers"] = readers
+        out["ok"] = out["ok"] and readers["recall"] == 1.0 and not readers["false_alarms"]
+    return out

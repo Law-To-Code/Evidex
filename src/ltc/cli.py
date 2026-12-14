@@ -37,6 +37,27 @@ def main(argv: list[str] | None = None) -> int:
         "--models", action="append", default=[], metavar="PATH", help="Python file or folder with ORM models"
     )
     dis.add_argument(
+        "--code",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="Python source to read for calls, decisions and deletion jobs",
+    )
+    dis.add_argument(
+        "--iac",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="Terraform files to read for buckets and databases",
+    )
+    dis.add_argument(
+        "--ui",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="HTML or server-side templates to read for forms",
+    )
+    dis.add_argument(
         "--answers", action="append", default=[], metavar="FILE", help="answers to earlier questions"
     )
     dis.add_argument(
@@ -101,6 +122,9 @@ def _discover(args: argparse.Namespace) -> int:
             ddl=args.ddl,
             sqlite=args.sqlite,
             models=args.models,
+            code=args.code,
+            iac=args.iac,
+            ui=args.ui,
             answers=args.answers,
             store=args.store,
             sample=args.sample,
@@ -126,6 +150,16 @@ def _discover(args: argparse.Namespace) -> int:
         f"{args.out}: {cats} data categories in {len(inv['stores'])} store(s), "
         f"{inv['coverage']['columns_seen']} columns seen"
     )
+    found = {
+        k: sum((x.get("provenance") or {}).get("source") != "user_answer" for x in inv.get(k, []))
+        for k in ("flows", "automated_decisions", "deletion_jobs", "collection_points")
+    }
+    if any(found.values()):
+        print(
+            f"  readers found {found['flows']} outside service(s), "
+            f"{found['automated_decisions']} decision(s), {found['deletion_jobs']} deletion job(s), "
+            f"{found['collection_points']} form(s); none confirmed yet"
+        )
     print(f"{args.questions}: {len(open_qs)} open question(s)")
     return 0
 
@@ -189,5 +223,17 @@ def _benchmark(args: argparse.Namespace) -> int:
         for p in case["planted"]:
             if not p["caught"]:
                 print(f"  {case['id']}: missed {p['rule']} ({p['where']})")
+    readers = result.get("readers")
+    if readers:
+        print(
+            f"readers: found {sum(e['found'] for e in readers['expected'])} of {len(readers['expected'])} "
+            f"planted violations in their files ({pct(readers['recall'])}), "
+            f"{len(readers['false_alarms'])} false alarm(s)"
+        )
+        for e in readers["expected"]:
+            if not e["found"]:
+                print(f"  readers missed {e['rule']} ({e['where']})")
+        for a in readers["false_alarms"]:
+            print(f"  readers: false alarm {a['kind']} {a['id']} ({a['where']})")
     print("all planted violations caught, no false failures" if result["ok"] else "benchmark FAILED")
     return 0 if result["ok"] else 1

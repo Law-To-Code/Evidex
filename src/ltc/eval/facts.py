@@ -80,16 +80,32 @@ def build_facts(inv: dict[str, Any]) -> dict[str, Any]:
         }
         for d in inv.get("automated_decisions") or []
     ]
+    jobs = [
+        {
+            "id": j["id"],
+            "categories": j.get("data_categories") or [],
+            "confirmed": _confirmed(j.get("provenance")),
+            "locator": j["provenance"]["locator"],
+        }
+        for j in inv.get("deletion_jobs") or []
+    ]
     categories = []
     for c in cats:
         ret = c.get("retention") or {}
         deleted_by = str(ret.get("deleted_by", "")).strip().lower() if ret else ""
+        by_job = [j for j in jobs if c["id"] in j["categories"]]
         categories.append(
             {
                 "id": c["id"],
                 "has_period": str(ret.get("period", "")).strip().lower() not in _NONE_WORDS,
                 "deletion_named": bool(ret) and "deleted_by" in ret and deleted_by not in _NONE_WORDS,
-                "deletion_absent": bool(ret) and "deleted_by" in ret and deleted_by in _NONE_WORDS,
+                # a reader can show that something deletes a category, never that nothing does
+                "deletion_found": [j["locator"] for j in by_job],
+                "deletion_found_confirmed": bool(by_job) and all(j["confirmed"] for j in by_job),
+                "deletion_absent": bool(ret)
+                and "deleted_by" in ret
+                and deleted_by in _NONE_WORDS
+                and not by_job,
                 "locator": (ret.get("provenance") or {}).get("locator")
                 or (c.get("evidence") or [{}])[0].get("locator", c["id"]),
                 "confirmed": _confirmed(ret.get("provenance")),
@@ -106,6 +122,15 @@ def build_facts(inv: dict[str, Any]) -> dict[str, Any]:
             "already_informed": n.get("already_informed") is True,
             "confirmed": _confirmed(n.get("provenance")),
         }
+    forms = [
+        {
+            "id": f["id"],
+            "link_seen": f.get("notice_link_seen"),
+            "confirmed": _confirmed(f.get("provenance")),
+            "locator": f["provenance"]["locator"],
+        }
+        for f in inv.get("collection_points") or []
+    ]
     bases = [str(p.get("lawful_basis_claimed") or "").lower() for p in inv.get("purposes") or []]
     return {
         "open_questions": sorted(open_qs),
@@ -129,6 +154,8 @@ def build_facts(inv: dict[str, Any]) -> dict[str, Any]:
         "decisions_known": bool(inv.get("automated_decisions")) or "automated_decisions" in answered,
         "notice": notice,
         "notice_known": notice is not None or "notice" in answered,
+        "forms": forms,
+        "deletion_jobs": jobs,
     }
 
 
@@ -146,19 +173,32 @@ def run_checks(facts: dict[str, Any], classes: dict[str, list[str]]) -> dict[str
         else:
             out["retention.period_documented"] = _result(UNCLEAR, False, ev, lacking=lacking)
         absent = [c["id"] for c in cats if c["deletion_absent"]]
-        named = [c for c in cats if c["deletion_named"]]
+        named = [c for c in cats if c["deletion_named"] or c["deletion_found"]]
         if absent:
             out["retention.deletion_job"] = _result(MISSING, True, [], lacking=absent)
         elif named and len(named) == len(cats):
-            ev = [{"locator": c["locator"], "fact_id": f"retention.{c['id']}"} for c in named]
-            out["retention.deletion_job"] = _result(FOUND, all(c["confirmed"] for c in named), ev)
+            ev = [
+                {"locator": c["locator"], "fact_id": f"retention.{c['id']}"}
+                for c in named
+                if c["deletion_named"]
+            ]
+            ev += [
+                {"locator": loc, "fact_id": f"deletion.{c['id']}"}
+                for c in named
+                for loc in c["deletion_found"]
+            ]
+            conf = all(
+                (c["deletion_named"] and c["confirmed"]) or c["deletion_found_confirmed"] for c in named
+            )
+            out["retention.deletion_job"] = _result(FOUND, conf, ev)
         else:
             out["retention.deletion_job"] = _result(
-                UNCLEAR, lacking=[c["id"] for c in cats if not c["deletion_named"]]
+                UNCLEAR, lacking=[c["id"] for c in cats if c not in named]
             )
 
     # notice
     n = facts["notice"]
+    no_link = [f for f in facts.get("forms", []) if f["link_seen"] is False]
     if n is None:
         if facts["notice_known"]:
             out["notice.shown_before_submit"] = _result(MISSING, True, [], note="no notice")
@@ -175,6 +215,15 @@ def run_checks(facts: dict[str, Any], classes: dict[str, list[str]]) -> dict[str
         items = n["items_present"]
         out["notice.items_present"] = (
             _result(UNCLEAR, False, ev) if items is None else _result(FOUND, n["confirmed"], ev, items=items)
+        )
+    if no_link and not (n is None and facts["notice_known"]):
+        # A form whose whole page has no link raises the gap, whatever the notice answer says;
+        # only a person rejecting that finding clears it.
+        out["notice.shown_before_submit"] = _result(
+            MISSING,
+            all(f["confirmed"] for f in no_link),
+            [{"locator": f["locator"], "fact_id": f["id"]} for f in no_link],
+            forms=[f["id"] for f in no_link],
         )
 
     # automated decisions

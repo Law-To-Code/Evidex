@@ -9,7 +9,7 @@ It is built to take any data protection law. A jurisdiction-neutral core defines
 
 ## Status
 
-Pre-alpha, at step 5 of the [roadmap](docs/roadmap.md). The repository has the formal schemas, the core obligation types, a law-neutral check catalogue, the first GDPR pack (five rules, **not signed off**: its quotes were compared with EUR-Lex by machine and still need a person's check), and discovery: `ltc discover` reads SQL schemas, SQLite databases and ORM models, finds personal data, and asks short questions for what it cannot see (see [docs/discovery.md](docs/discovery.md)), and evaluation: `ltc evaluate` runs the GDPR rules through Open Policy Agent and writes a JSON report with an HTML view (see [docs/evaluation.md](docs/evaluation.md)). Because the pack is not signed off, every row of the report says so. A made-up recruitment platform with planted violations ([benchmark/hireflow](benchmark/hireflow/README.md)) checks on every change that the tool catches each one and fails nothing else; its labels still need a lawyer's review.
+Pre-alpha, past step 5 of the [roadmap](docs/roadmap.md). The repository has the formal schemas, the core obligation types, a law-neutral check catalogue, the first GDPR pack (five rules, **not signed off**: its quotes were compared with EUR-Lex by machine and still need a person's check), and discovery: `ltc discover` reads SQL schemas, SQLite databases and ORM models, finds personal data, reads Python code, Terraform files and HTML templates for outside calls, automated rejections, deletion jobs, storage settings and forms, and asks short questions for what it cannot see (see [docs/discovery.md](docs/discovery.md)), and evaluation: `ltc evaluate` runs the GDPR rules through Open Policy Agent and writes a JSON report with an HTML view (see [docs/evaluation.md](docs/evaluation.md)). Because the pack is not signed off, every row of the report says so. A made-up recruitment platform with planted violations ([benchmark/hireflow](benchmark/hireflow/README.md)) checks on every change that the tool catches each one and fails nothing else; its labels still need a lawyer's review.
 
 ## How it works
 
@@ -77,6 +77,9 @@ pytest
 ltc validate inventory examples/hireflow/inventory.yaml
 ltc validate pack packs/eu-gdpr.yaml
 ltc discover --name Demo --ddl tests/fixtures/discover/hr_schema.sql -o inventory.yaml --questions questions.yaml
+ltc discover --name HireFlow --ddl benchmark/hireflow/app/db/schema.sql --store hireflow_db \
+  --code benchmark/hireflow/app --iac benchmark/hireflow/infra --ui benchmark/hireflow/app/templates \
+  -o hireflow.yaml --questions hireflow-questions.yaml
 ltc evaluate --inventory inventory.yaml --pack packs/eu-gdpr.yaml -o report.json --html report.html
 ltc benchmark benchmark/hireflow
 ```

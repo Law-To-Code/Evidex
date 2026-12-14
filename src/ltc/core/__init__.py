@@ -139,3 +139,11 @@ def notice_items() -> dict[str, NoticeItem]:
     raw = resources.files("ltc.core").joinpath("notice_items.yaml").read_text(encoding="utf-8")
     data = yaml.safe_load(raw)
     return {i["id"]: NoticeItem(i["id"], i["text"]) for i in data["notice_items"]}
+
+
+@lru_cache(maxsize=1)
+def regions() -> dict[str, dict[str, str]]:
+    """Cloud region to country, per provider (aws, gcp, azure). Missing regions are asked about."""
+    raw = resources.files("ltc.core").joinpath("regions.yaml").read_text(encoding="utf-8")
+    data = yaml.safe_load(raw)
+    return {p: {str(k): str(v) for k, v in data[p].items()} for p in ("aws", "gcp", "azure")}

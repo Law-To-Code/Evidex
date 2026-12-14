@@ -1,4 +1,4 @@
-# Discovery (roadmap step 3)
+# Discovery (roadmap step 3, readers added after step 5)
 
 Discovery reads a system's own artifacts and writes a draft data inventory. It then lists the short questions that only a person can answer. The answers go back in as facts confirmed by that person.
 
@@ -6,11 +6,13 @@ Discovery reads a system's own artifacts and writes a draft data inventory. It t
 ltc discover --name HireFlow \
   --ddl db/schema.sql \
   --models app/models \
+  --code app --iac infra --ui app/templates \
   --store main_db \
   -o inventory.yaml --questions questions.yaml
 
 # answer the questions in answers.yaml, then run again with the answers
-ltc discover --name HireFlow --ddl db/schema.sql --models app/models --store main_db \
+ltc discover --name HireFlow --ddl db/schema.sql --models app/models \
+  --code app --iac infra --ui app/templates --store main_db \
   --answers answers.yaml -o inventory.yaml --questions questions.yaml
 ```
 
@@ -22,7 +24,23 @@ ltc discover --name HireFlow --ddl db/schema.sql --models app/models --store mai
 | SQLite database | `--sqlite FILE` | tables and columns, opened read-only | `schema`, `file:table.column` |
 | ORM models | `--models PATH` | SQLAlchemy `Column` / `mapped_column` and Django `models.*Field`, read with `ast`, never imported | `code`, `file:line (table.column)` |
 
-Each source is its own store unless `--store ID` says they are all one database seen several ways.
+| Python code | `--code PATH` | outside calls, score-based rejections and deletion jobs (see below), read with `ast`, never run | `code`, `file:line` |
+| Terraform | `--iac PATH` | storage and databases on AWS, Google Cloud and Azure: region and country, public access, encryption at rest, expiry rules | `iac`, `file:line` |
+| HTML templates | `--ui PATH` | forms, the fields they collect, and whether the page links to a privacy notice | `ui`, `file:line` |
+
+Each schema source is its own store unless `--store ID` says they are all one database seen several ways. A Terraform resource with the same name as that store adds its settings to it.
+
+## The readers
+
+The code, infrastructure and template readers fill in what the questions would otherwise ask. Each finding is a lead with `confirmed_by: null`, exactly like a column-name guess, until a person confirms it.
+
+- **Outside calls** (`flows`): calls through `requests`, `httpx`, `urllib` or `aiohttp`, or a client's `get`/`post`/... method, to an address written in the code (a literal, a module constant, an f-string, `+` or `urljoin`). Local and private-network addresses are skipped. The fields in the payload, or the function's parameters, become data categories.
+- **Score-based rejections** (`automated_decisions`): an `if` that compares a score, rating, rank, probability or match and, in that branch, sets a status to something like rejected, or calls `reject`, `decline` or `disqualify`. If the branch also mentions review, a queue, a recruiter or an approval, the human step is left unknown; otherwise it is recorded as absent.
+- **Deletion jobs** (`deletion_jobs`): `delete`, `purge` or `truncate` calls, and `DELETE` or `TRUNCATE` statements, on a table the schema shows, with the age from a `timedelta`. The tables tell which data categories each job deletes.
+- **Infrastructure** (`stores`): Terraform resources `aws_s3_bucket` (with its separate ACL, policy, public access block, encryption and lifecycle resources), `aws_db_instance`, `aws_rds_cluster`, `google_storage_bucket` (with IAM and ACL resources), `google_sql_database_instance`, and `azurerm_storage_account` with its containers. Regions map to countries through `src/ltc/core/regions.yaml`, which leaves out locations that span several countries and is not yet checked against the providers' current lists. Settings left out take the provider's documented default, and the inventory says so: S3 has encrypted new objects by default since January 2023; RDS is unencrypted and private unless set.
+- **Forms** (`collection_points`): every `<form>` in an HTML template, its fields (hidden fields, buttons and tokens left out) and whether the page links to a privacy notice. The reader follows `{% extends %}` and `{% include %}` to the layout, so a footer link counts. If a layout it needs is missing, it records that it could not tell.
+
+A reader never overwrites a value that is already known, never clears a fact, and never decides that data is personal: a bucket found only in Terraform has `holds_personal_data: null` until someone says what it holds.
 
 ## How columns become data categories
 
@@ -52,6 +70,8 @@ The tool asks only what it cannot see, in one question per topic, without naming
 - where each database is hosted and whether it is encrypted at rest
 - which outside services receive data, where, and under what transfer arrangement
 - whether any decision about a person is made with no human involved
+- for each thing a reader found, only what the files cannot show: the country and arrangement behind an outside call, the effect of a decision and whether it can be contested, what a bucket holds
+- which of the readers' findings are wrong (`confirm_findings`)
 - which of the column-name guesses are wrong
 
 The answers file names who answered and when. Every answer becomes a fact with source `user_answer` and `confirmed_by` set to that person. Rejecting a guess removes it; every guess not rejected becomes confirmed. A collector can add a fact but never clear one. Only a person can.
@@ -66,10 +86,17 @@ answers:
     cv_document: {period: "6 months after the application is closed", deleted_by: "nightly cleanup job"}
   confirm_categories:
     reject: ["db/schema.sql:33 (health_declarations.medical_notes)"]
+  flow.cvparse.example: {vendor: CV-parsing service, destination_country: IN, mechanism: null}
+  confirm_findings:
+    reject: ["store:cv_bucket"]   # a bucket policy outside these files blocks public reads
 ```
+
+`confirm_findings` works like `confirm_categories`: each item it lists can be rejected by its key (`store:ID`, `flow:ID`, `decision:ID`, `job:ID`, `form:ID`), and every item not rejected becomes confirmed by the person who answered. Rejecting a finding removes it, or, for a store the person has described, makes the reader's settings unknown again. In evaluation a failure that rests on an unconfirmed finding goes to review, with the gap named.
 
 Unanswered questions stay in `coverage.open_questions`. In step 4, a rule that needs one of those facts goes to review.
 
 ## What discovery cannot see yet
 
-`coverage.not_seen` lists it in every inventory: data flows in code or network traffic, storage settings in infrastructure code, the user interface, documents, and anything outside the scanned paths. These are the planned collectors (Semgrep taint rules, IaC parsers, mitmproxy, headless browser capture, document upload). Until they exist, the questions cover the same ground.
+`coverage.not_seen` lists it in every inventory. With the readers on, that is: outside calls whose address is built in another function or read from settings, code in languages other than Python, network traffic, Terraform modules and state, infrastructure the reader does not know or that was changed by hand, pages built by JavaScript, consent boxes and privacy links worded in ways the reader does not recognise, documents, and anything outside the scanned paths. The readers follow names within one file, not data through the program, so a flow that passes through several functions can be missed. Without a reader for a source, its whole area is listed as not seen and the questions cover it.
+
+The planned next collectors are Semgrep taint rules for cross-function flows, traffic capture, headless browser capture of rendered pages, and document upload.

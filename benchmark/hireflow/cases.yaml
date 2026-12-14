@@ -1,9 +1,13 @@
 # HireFlow benchmark: the made-up recruitment platform in app/ and infra/, run as many cases.
 #
-# Each case starts from `base_answers` (HireFlow configured with no violations) and replaces
-# the answers it names. Today the owner's answers stand in for the collectors that will later
-# read app/ and infra/ directly (code flows, IaC, UI capture); README.md maps each planted
-# violation to the file that holds it.
+# Each case starts from `base_answers` (HireFlow configured with no violations), removes the
+# answers in `drop_answers` and replaces the answers it names. Most cases read only the schema,
+# so the owner's answers stand in for what the code, infrastructure and templates show. Cases
+# with `readers: true` also run the readers over app/ and infra/, and their answers leave out
+# what the readers find. README.md maps each planted violation to the file that holds it.
+#
+# `reader_expected` lists what the readers must find in the planted files before anyone
+# answers a question. A finding that points at a violation in any other file is a false alarm.
 #
 # `planted` lists the violations a case contains. A violation is caught when the rule gives
 # `result`, and the row's gap contains `gap_contains`. Art 5(1)(e) cannot fail by design, so
@@ -21,6 +25,16 @@ system: {name: HireFlow, version: "2.3.0"}
 sources:
   ddl: [app/db/schema.sql]
   store: hireflow_db
+  code: [app]
+  iac: [infra]
+  ui: [app/templates]
+
+reader_expected:
+  - {rule: eu-gdpr/A5-1-e, where: app/jobs/cleanup.py, kind: deletion_job, id: cleanup.run, field: data_categories, value: [cv_document]}
+  - {rule: eu-gdpr/A13, where: app/templates/apply.html, kind: form, id: apply, field: notice_link_seen, value: false}
+  - {rule: eu-gdpr/A22, where: app/screening.py, kind: decision, id: screening.screen, field: human_review_step, value: false}
+  - {rule: eu-gdpr/A32, where: infra/storage.tf, kind: store, id: cv_bucket, field: public, value: true}
+  - {rule: eu-gdpr/A44-46, where: app/integrations/cv_parser.py, kind: flow, id: cvparse.example, field: to, value: api.cvparse.example}
 
 base_answers:
   answered_by: HireFlow DPO (made up)
@@ -70,7 +84,7 @@ _snippets:
     items_present: [controller_identity, dpo_contact, purposes_and_legal_basis, recipients, transfer_information, retention_period_or_criteria, data_subject_rights, consent_withdrawal, complaint_right, requirement_and_consequences]
   email_service: &email_service {id: email_service, to: transactional e-mail service, data_categories: [name, contact_details], destination_country: IE, mechanism: null}
   shipped: &shipped
-    retention:
+    retention: &shipped_retention
       name: {period: "not set", deleted_by: none}
       contact_details: {period: "not set", deleted_by: none}
       cv_document: {period: "6 months after the application closes", deleted_by: nightly cleanup job}
@@ -90,6 +104,20 @@ _snippets:
     notice:
       path_or_url: https://hireflow.example/privacy
       shown_before_submit: false
+      items_present: [controller_identity, dpo_contact, purposes_and_legal_basis, recipients, data_subject_rights, consent_withdrawal, requirement_and_consequences]
+  # As-shipped HireFlow when the readers run: the owner answers only what the files cannot show.
+  as_read: &as_read
+    retention: *shipped_retention
+    other_stores: none
+    store.cv_bucket: {data_categories: [cv_document]}
+    recipients: none
+    flow.cvparse.example: {vendor: CV-parsing service, destination_country: IN, mechanism: null}
+    flow.mailservice.example: {vendor: transactional e-mail service, destination_country: IE, mechanism: null, data_categories: [name, contact_details]}
+    automated_decisions: none
+    decision.screening.screen: {significant_effect: true, contest_channel: false, exception_claimed: null}
+    decision.review_queue.shortlist: {human_review_step: true, significant_effect: true, contest_channel: true, exception_claimed: null}
+    notice:
+      path_or_url: https://hireflow.example/privacy
       items_present: [controller_identity, dpo_contact, purposes_and_legal_basis, recipients, data_subject_rights, consent_withdrawal, requirement_and_consequences]
   shipped_planted: &shipped_planted
     - {rule: eu-gdpr/A5-1-e, result: needs_review, gap_contains: "Nothing deletes", where: app/jobs/cleanup.py}
@@ -111,6 +139,58 @@ cases:
     answers: *shipped
     expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: failed, eu-gdpr/A22: failed, eu-gdpr/A32: failed, eu-gdpr/A44-46: failed}
     planted: *shipped_planted
+
+  # ------------------------------------------------------------ the readers on the whole app
+  - id: as-read
+    description: >-
+      As-shipped HireFlow with the readers on. The schema store and the CV bucket's settings,
+      the CV parser and mailer calls, both score checks, the cleanup job and both forms come
+      from the files; the owner answers the rest and confirms what the readers found.
+    readers: true
+    drop_answers: [store.hireflow_db, other_stores]
+    answers:
+      <<: *as_read
+      confirm_findings: none
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: failed, eu-gdpr/A22: failed, eu-gdpr/A32: failed, eu-gdpr/A44-46: failed}
+    planted:
+      - {rule: eu-gdpr/A5-1-e, result: needs_review, gap_contains: "Nothing deletes", where: app/jobs/cleanup.py}
+      - {rule: eu-gdpr/A13, result: failed, gap_contains: "no link to it on the page of apply", where: app/templates/apply.html}
+      - {rule: eu-gdpr/A13, result: failed, gap_contains: "complaint_right", where: app/templates/apply.html}
+      - {rule: eu-gdpr/A22, result: failed, gap_contains: "screening.screen", where: app/screening.py}
+      - {rule: eu-gdpr/A32, result: failed, gap_contains: "cv_bucket", where: infra/storage.tf}
+      - {rule: eu-gdpr/A44-46, result: failed, gap_contains: "cvparse.example sends data to IN", where: app/integrations/cv_parser.py}
+
+  - id: as-read-unconfirmed
+    description: >-
+      The same, but nobody has confirmed what the readers found. Every failure that rests on a
+      reader finding goes to review with its gap named; none passes.
+    readers: true
+    drop_answers: [store.hireflow_db, other_stores]
+    answers: *as_read
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: needs_review, eu-gdpr/A22: needs_review, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: needs_review}
+    planted:
+      - {rule: eu-gdpr/A5-1-e, result: needs_review, gap_contains: "Nothing deletes", where: app/jobs/cleanup.py}
+      - {rule: eu-gdpr/A13, result: needs_review, gap_contains: "no link to it on the page of apply", where: app/templates/apply.html}
+      - {rule: eu-gdpr/A22, result: needs_review, gap_contains: "screening.screen", where: app/screening.py}
+      - {rule: eu-gdpr/A32, result: needs_review, gap_contains: "cv_bucket", where: infra/storage.tf}
+      - {rule: eu-gdpr/A44-46, result: needs_review, gap_contains: "cvparse.example sends data to IN", where: app/integrations/cv_parser.py}
+
+  - id: as-read-rejected
+    description: >-
+      The owner rejects the reader's finding that the CV bucket is public (say a bucket policy
+      outside these files blocks public reads). Art 32 must not fail on that finding any more,
+      and must not pass either, because whether the bucket is public is now unknown.
+    readers: true
+    drop_answers: [store.hireflow_db, other_stores]
+    answers:
+      <<: *as_read
+      confirm_findings: {reject: ["store:cv_bucket"]}
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: failed, eu-gdpr/A22: failed, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: failed}
+    planted:
+      - {rule: eu-gdpr/A5-1-e, result: needs_review, gap_contains: "Nothing deletes", where: app/jobs/cleanup.py}
+      - {rule: eu-gdpr/A13, result: failed, gap_contains: "no link to it on the page of apply", where: app/templates/apply.html}
+      - {rule: eu-gdpr/A22, result: failed, gap_contains: "screening.screen", where: app/screening.py}
+      - {rule: eu-gdpr/A44-46, result: failed, gap_contains: "cvparse.example sends data to IN", where: app/integrations/cv_parser.py}
 
   # ------------------------------------------------------------ one planted violation each
   - id: no-deletion
