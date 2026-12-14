@@ -1,0 +1,11 @@
+<!-- Application form (made up). PLANTED: eu-gdpr/A13.
+     The privacy link appears only on the thank-you page, after the data is submitted,
+     and the notice it links to leaves out the retention period, the right to complain and
+     the automated rejection. -->
+<form method="post" action="/apply" enctype="multipart/form-data">
+  <input name="first_name" required> <input name="last_name" required>
+  <input name="email" type="email" required> <input name="phone_number">
+  <input name="date_of_birth" type="date">
+  <input name="cv" type="file" required>
+  <button type="submit">Apply</button>
+</form>

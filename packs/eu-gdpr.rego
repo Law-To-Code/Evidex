@@ -146,7 +146,9 @@ relies_on_consent if {
 	contains(b, "consent")
 }
 
-any_transfer if count(xfer_outside_flows) + count(xfer_outside_stores) > 0
+# A recipient outside the EEA is a transfer. A store hosted outside the EEA may or may not be
+# one (it depends on who hosts it), so it adds a review line instead of a required item.
+any_transfer if count(xfer_outside_flows) > 0
 
 a13_required contains item.id if {
 	some item in a13_items
@@ -163,7 +165,8 @@ a13_required contains "transfer_information" if any_transfer
 
 a13_required contains "consent_withdrawal" if relies_on_consent
 
-a13_required contains "automated_decision_logic" if count(facts.decisions) > 0
+# Art 13(2)(f) covers decisions referred to in Art 22(1) and (4): solely automated ones.
+a13_required contains "automated_decision_logic" if count(solely) > 0
 
 a13_missing := a13_required - notice_items
 
@@ -206,9 +209,14 @@ a13_review contains "People are said to already have the information (Art 13(4))
 
 a13_review contains "A purpose relies on legitimate interests; whether the notice describes them meaningfully is a judgement (Art 13(1)(d))." if relies_on_interests
 
-a13_review contains "The system makes decisions with no human involved; whether the notice explains the logic and consequences meaningfully is a judgement (Art 13(2)(f))." if count(facts.decisions) > 0
+a13_review contains "The system makes decisions with no human involved; whether the notice explains the logic and consequences meaningfully is a judgement (Art 13(2)(f))." if count(solely) + count(step_unknown) > 0
 
 a13_review contains "Whether a notice is shown before people submit their data is not known." if outcome("notice.shown_before_submit") == "unclear"
+
+a13_review contains "A store is hosted outside the EEA; if that is a transfer, the notice must say so (Art 13(1)(f))." if {
+	count(xfer_outside_stores) > 0
+	not any_transfer
+}
 
 a13_review contains "What the notice contains is not known." if outcome("notice.items_present") == "unclear"
 

@@ -29,7 +29,7 @@ If the law's scope is `no`, every rule of that pack is `not_applicable`, with th
 | Rule | Can fail when | Can pass | Always reviewed because |
 |---|---|---|---|
 | Art 5(1)(e) storage limitation | never | never | the GDPR sets no fixed period |
-| Art 13 notice | no notice, notice shown after submit, or a required item is missing | yes | only if the purposes rely on legitimate interests or the system makes automated decisions |
+| Art 13 notice | no notice, notice shown after submit, or a required item is missing | yes | only if a purpose relies on legitimate interests or the system makes solely automated decisions |
 | Art 22 automated decisions | a decision has no human step, the owner confirms a significant effect, there is no way to contest, and no Art 22(2)(b) claim | never | safeguards and exceptions are judgements |
 | Art 32 security | a store holding personal data can be read by anyone | never | "appropriate to the risk" is a judgement |
 | Art 44-46 transfers | a recipient outside the EEA, not on the adequacy list, with no safeguard and no derogation | never | adequacy coverage, safeguards and derogations are judgements |
@@ -37,7 +37,7 @@ If the law's scope is `no`, every rule of that pack is `not_applicable`, with th
 Notes for the reviewer:
 
 - Art 13 is treated as applying whenever the inventory holds personal data. Data obtained from someone other than the person (Art 14) is not covered yet.
-- Which Art 13 items are required depends on the facts: the DPO contact if a DPO is named, legitimate interests if a purpose relies on them, recipients if there is a flow, transfer information if data leaves the EEA, consent withdrawal if a purpose relies on consent, and the logic of automated decisions if there is one. The items are law-neutral ids listed in [src/ltc/core/notice_items.yaml](../src/ltc/core/notice_items.yaml).
+- Which Art 13 items are required depends on the facts: the DPO contact if a DPO is named, legitimate interests if a purpose relies on them, recipients if there is a flow, transfer information if data leaves the EEA, consent withdrawal if a purpose relies on consent, and the logic of automated decisions if a decision is solely automated (Art 13(2)(f) refers to Art 22(1) and (4)). The items are law-neutral ids listed in [src/ltc/core/notice_items.yaml](../src/ltc/core/notice_items.yaml).
 - A store hosted outside the EEA goes to review, not to failure, because whether it is a transfer depends on who the controller and the host are.
 - The adequacy list in the pack is **not verified**. It is used only to choose between `failed` and `needs_review`, and every row that relies on it says so. The partial decisions (Canada, the United States) always go to review and name what the decision covers.
 - Special category and criminal data are mapped to law-neutral categories in the pack's `category_classes` (Art 9(1), Art 10; citations unverified). An automated decision that uses them gets an Art 22(4) review line.
@@ -50,4 +50,4 @@ The HTML view shows the same report for people. It is a single file with no scri
 
 ## New questions and answers
 
-Discovery now also asks about the privacy notice (where it is, whether people see it before they submit, which items it has) and whether each store can be read without signing in. The examples for outside recipients and automated decisions show the new fields: `derogation_claimed`, `contest_channel`, `significant_effect` and `exception_claimed`.
+Discovery now also asks where else personal data is kept (file buckets, backups, spreadsheets), about the privacy notice (where it is, whether people see it before they submit, which items it has) and whether each store can be read without signing in. The examples for outside recipients and automated decisions show the new fields: `derogation_claimed`, `contest_channel`, `significant_effect` and `exception_claimed`.

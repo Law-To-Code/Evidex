@@ -327,3 +327,27 @@ def test_store_answer_records_public_access():
     inv, _ = discover("HireFlow", ddl=[DDL])
     inv = _answer(inv, {"store.hr_schema": {"country": "DE", "public": False}})
     assert next(s for s in inv["stores"] if s["id"] == "hr_schema")["public"] is False
+
+
+def test_other_stores_answer_adds_a_confirmed_store_linked_to_its_data():
+    inv, _ = discover("HireFlow", ddl=[DDL])
+    store = {
+        "id": "cv_bucket",
+        "type": "object_store",
+        "country": "DE",
+        "public": True,
+        "data_categories": ["cv_document"],
+    }
+    inv = _answer(inv, {"other_stores": [store]})
+    validate_inventory(inv)
+    added = next(s for s in inv["stores"] if s["id"] == "cv_bucket")
+    assert added["public"] is True and added["confirmed"]["confirmed_by"] == "x (2026-12-14)"
+    assert "cv_bucket" in next(c for c in inv["data_categories"] if c["id"] == "cv_document")["stores"]
+
+
+def test_other_stores_answer_rejects_unknown_data_and_duplicate_ids():
+    inv, _ = discover("HireFlow", ddl=[DDL])
+    with pytest.raises(AnswerError, match="no data category"):
+        _answer(inv, {"other_stores": [{"id": "b", "data_categories": ["shoe_size"]}]})
+    with pytest.raises(AnswerError, match="new id"):
+        _answer(inv, {"other_stores": [{"id": "hr_schema"}]})

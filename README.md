@@ -9,7 +9,7 @@ It is built to take any data protection law. A jurisdiction-neutral core defines
 
 ## Status
 
-Pre-alpha, at step 4 of the [roadmap](docs/roadmap.md). The repository has the formal schemas, the core obligation types, a law-neutral check catalogue, the first GDPR pack (five rules, **not signed off**: its quotes were compared with EUR-Lex by machine and still need a person's check), and discovery: `ltc discover` reads SQL schemas, SQLite databases and ORM models, finds personal data, and asks short questions for what it cannot see (see [docs/discovery.md](docs/discovery.md)), and evaluation: `ltc evaluate` runs the GDPR rules through Open Policy Agent and writes a JSON report with an HTML view (see [docs/evaluation.md](docs/evaluation.md)). Because the pack is not signed off, every row of the report says so.
+Pre-alpha, at step 5 of the [roadmap](docs/roadmap.md). The repository has the formal schemas, the core obligation types, a law-neutral check catalogue, the first GDPR pack (five rules, **not signed off**: its quotes were compared with EUR-Lex by machine and still need a person's check), and discovery: `ltc discover` reads SQL schemas, SQLite databases and ORM models, finds personal data, and asks short questions for what it cannot see (see [docs/discovery.md](docs/discovery.md)), and evaluation: `ltc evaluate` runs the GDPR rules through Open Policy Agent and writes a JSON report with an HTML view (see [docs/evaluation.md](docs/evaluation.md)). Because the pack is not signed off, every row of the report says so. A made-up recruitment platform with planted violations ([benchmark/hireflow](benchmark/hireflow/README.md)) checks on every change that the tool catches each one and fails nothing else; its labels still need a lawyer's review.
 
 ## How it works
 
@@ -55,10 +55,12 @@ src/ltc/
   inventory/     inventory loading and reference checks
   packs/         rule-pack loading and binding to the core
   eval/          law-neutral checks, the OPA runner and the fixed-order combiner
+  bench/         benchmark runner: precision and recall per rule against planted violations
   report/        report validation and the HTML view (SARIF later)
   cli.py         `ltc` command line
 packs/           shipped rule packs: one YAML file per law version, with its Rego logic beside it
 examples/        example inventories (HireFlow, a made-up HR recruitment platform)
+benchmark/       made-up systems with planted violations, and the cases that score the tool
 docs/design/     the design document and its design-stage sketches
 tests/           pytest suite and fixtures
 ```
@@ -76,6 +78,7 @@ ltc validate inventory examples/hireflow/inventory.yaml
 ltc validate pack packs/eu-gdpr.yaml
 ltc discover --name Demo --ddl tests/fixtures/discover/hr_schema.sql -o inventory.yaml --questions questions.yaml
 ltc evaluate --inventory inventory.yaml --pack packs/eu-gdpr.yaml -o report.json --html report.html
+ltc benchmark benchmark/hireflow
 ```
 
 Without OPA, the tests that need it are skipped; set `LTC_REQUIRE_OPA=1` to make them fail instead (CI does).

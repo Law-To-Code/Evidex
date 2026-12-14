@@ -12,7 +12,19 @@ from typing import Any
 from ltc.core import CheckOutcome, checks
 
 FOUND, MISSING, UNCLEAR, NOT_RUN = (o.value for o in CheckOutcome)
-_NONE_WORDS = {"", "none", "none yet", "no", "nothing", "not yet", "n/a", "na", "manual review only"}
+_NONE_WORDS = {
+    "",
+    "none",
+    "none yet",
+    "no",
+    "nothing",
+    "not yet",
+    "not set",
+    "unknown",
+    "n/a",
+    "na",
+    "manual review only",
+}
 
 
 def _confirmed(prov: dict[str, Any] | None) -> bool:
@@ -75,7 +87,7 @@ def build_facts(inv: dict[str, Any]) -> dict[str, Any]:
         categories.append(
             {
                 "id": c["id"],
-                "has_period": bool(ret.get("period")),
+                "has_period": str(ret.get("period", "")).strip().lower() not in _NONE_WORDS,
                 "deletion_named": bool(ret) and "deleted_by" in ret and deleted_by not in _NONE_WORDS,
                 "deletion_absent": bool(ret) and "deleted_by" in ret and deleted_by in _NONE_WORDS,
                 "locator": (ret.get("provenance") or {}).get("locator")

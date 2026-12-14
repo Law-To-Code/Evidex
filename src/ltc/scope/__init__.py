@@ -118,6 +118,13 @@ def questions(inv: dict[str, Any]) -> list[Question]:
                 ("security", "cross_border_transfer"),
                 {"type": "postgres", "region": "eu-central-1", "country": "DE", "encryption_at_rest": True, "public": False},
             ))  # fmt: skip
+    ask(Question(
+        "other_stores",
+        "Where else does the system keep personal data that a database schema does not show, such as file buckets for CVs, backups or spreadsheets? For each: where is it hosted, is it encrypted at rest, can anyone read it without signing in, and which kinds of data are in it?",
+        ("security", "cross_border_transfer", "retention"),
+        [{"id": "cv_bucket", "type": "object_store", "region": "eu-central-1", "country": "DE", "encryption_at_rest": True, "public": False, "data_categories": ["cv_document"]}],
+        "List none if there is nowhere else. Use data kinds already found: " + (", ".join(c["id"] for c in inv.get("data_categories", [])) or "none found yet") + ".",
+    ))  # fmt: skip
     if not inv.get("flows"):
         ask(Question(
             "recipients",
@@ -257,6 +264,26 @@ def apply_answers(inv: dict[str, Any], answers_doc: dict[str, Any], answers_path
                 if key in value:
                     store[key] = value[key]
             store["confirmed"] = prov
+        elif qid == "other_stores":
+            for item in [] if _none(value) else value:
+                sid = str(item.get("id") or "")
+                if not sid or sid in stores:
+                    raise AnswerError(f"other_stores: each store needs a new id, got {sid!r}")
+                kinds = list(item.get("data_categories") or [])
+                unknown = [c for c in kinds if c not in cats]
+                if unknown:
+                    raise AnswerError(f"other_stores/{sid}: no data category {unknown} in the inventory")
+                keys = ("region", "country", "encryption_at_rest", "ttl_days", "public")
+                store = {
+                    "id": sid,
+                    "type": str(item.get("type") or "other"),
+                    **{k: item[k] for k in keys if k in item},
+                }
+                store.update(provenance=prov, confirmed=prov)
+                inv.setdefault("stores", []).append(store)
+                stores[sid] = store
+                for cid in kinds:
+                    cats[cid].setdefault("stores", []).append(sid)
         elif qid == "recipients":
             flows = inv.setdefault("flows", [])
             for item in [] if _none(value) else value:

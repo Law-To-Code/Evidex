@@ -1,4 +1,4 @@
-"""Command line: `ltc validate {inventory,pack,report} FILE`, `ltc discover` and `ltc evaluate`."""
+"""Command line: `ltc validate`, `ltc discover`, `ltc evaluate` and `ltc benchmark`."""
 
 from __future__ import annotations
 
@@ -62,12 +62,18 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--opa", help="path to the opa binary (default: LTC_OPA, then PATH)")
     ev.add_argument("-o", "--out", default="report.json")
     ev.add_argument("--html", metavar="FILE", help="also write an HTML view")
+    bm = sub.add_parser("benchmark", help="run a benchmark folder with planted violations and score the tool")
+    bm.add_argument("folder", help="folder with cases.yaml, e.g. benchmark/hireflow")
+    bm.add_argument("--opa", help="path to the opa binary (default: LTC_OPA, then PATH)")
+    bm.add_argument("-o", "--out", help="write the full results as JSON")
     args = parser.parse_args(argv)
 
     if args.command == "discover":
         return _discover(args)
     if args.command == "evaluate":
         return _evaluate(args)
+    if args.command == "benchmark":
+        return _benchmark(args)
 
     status = 0
     for path in args.files:
@@ -149,3 +155,39 @@ def _evaluate(args: argparse.Namespace) -> int:
         )
     print(f"{args.out}: report written" + (f"; {args.html}: HTML view" if args.html else ""))
     return 0
+
+
+def _benchmark(args: argparse.Namespace) -> int:
+    import json
+
+    from ltc.bench import BenchmarkError, run_benchmark
+    from ltc.eval import EvaluationError
+
+    try:
+        result = run_benchmark(args.folder, opa=args.opa)
+    except (ValidationFailed, EvaluationError, BenchmarkError, OSError, ValueError) as exc:
+        print(f"benchmark: {exc}", file=sys.stderr)
+        return 1
+    if args.out:
+        Path(args.out).write_text(json.dumps(result, indent=2, default=str) + "\n", encoding="utf-8")
+
+    def pct(x: float | None) -> str:
+        return "n/a" if x is None else f"{x:.0%}"
+
+    name = f"{result['benchmark']} ({result['law']})"
+    print(f"{name}: {result['cases']} cases; labels not yet reviewed by a lawyer")
+    head = ("rule", "planted", "caught", "recall", "failed", "precision", "unsafe passes")
+    print(f"{head[0]:<16} {head[1]:>7} {head[2]:>6} {head[3]:>6} {head[4]:>6} {head[5]:>9} {head[6]:>13}")
+    for rule, e in result["rules"].items():
+        print(
+            f"{rule:<16} {e['planted']:>7} {e['caught']:>6} {pct(e['recall']):>6} {e['failed_rows']:>6} "
+            f"{pct(e['precision']):>9} {e['unsafe_passes']:>13}"
+        )
+    for case in result["case_results"]:
+        for rule, m in case["mismatches"].items():
+            print(f"  {case['id']}: {rule} expected {m['expected']}, got {m['got']}")
+        for p in case["planted"]:
+            if not p["caught"]:
+                print(f"  {case['id']}: missed {p['rule']} ({p['where']})")
+    print("all planted violations caught, no false failures" if result["ok"] else "benchmark FAILED")
+    return 0 if result["ok"] else 1

@@ -1,0 +1,341 @@
+# HireFlow benchmark: the made-up recruitment platform in app/ and infra/, run as many cases.
+#
+# Each case starts from `base_answers` (HireFlow configured with no violations) and replaces
+# the answers it names. Today the owner's answers stand in for the collectors that will later
+# read app/ and infra/ directly (code flows, IaC, UI capture); README.md maps each planted
+# violation to the file that holds it.
+#
+# `planted` lists the violations a case contains. A violation is caught when the rule gives
+# `result`, and the row's gap contains `gap_contains`. Art 5(1)(e) cannot fail by design, so
+# its planted violation is caught by a needs_review row whose gap names it.
+# `expected` gives the result of every rule. Near-miss cases plant nothing: they check that
+# the tool does not fail, or pass, where it should not.
+#
+# The labels were written by the tool's author and are NOT reviewed. A GDPR lawyer checks
+# them in step 6, together with the rules.
+benchmark: hireflow
+law: eu-gdpr
+pack: ../../packs/eu-gdpr.yaml
+run_date: 2026-12-14
+system: {name: HireFlow, version: "2.3.0"}
+sources:
+  ddl: [app/db/schema.sql]
+  store: hireflow_db
+
+base_answers:
+  answered_by: HireFlow DPO (made up)
+  answered_on: 2026-12-14
+  answers:
+    org.establishments: [{country: DE, role: head_office}]
+    org.role: controller
+    org.offers_to: ["DE", "FR", "NL"]
+    org.headcount_band: "50-249"
+    org.dpo_appointed: {appointed: true, contact: dpo@hireflow.example}
+    data_subjects: [{id: candidate, category: job applicants, countries: ["DE", "FR", "NL"], is_child_possible: false}]
+    purposes:
+      - {id: recruitment, description: assessing applications, lawful_basis_claimed: "steps before entering into a contract", data_categories: [name, contact_details, cv_document, date_of_birth, nationality, assessment_result, interview_notes, decision_outcome]}
+      - {id: talent_pool, description: keeping CVs for future roles, lawful_basis_claimed: consent, data_categories: [name, contact_details, cv_document]}
+      - {id: adjustments, description: interview adjustments for disabled candidates, lawful_basis_claimed: "explicit consent", data_categories: [health]}
+    retention:
+      name: {period: "6 months after the application closes", deleted_by: nightly cleanup job}
+      contact_details: {period: "6 months after the application closes", deleted_by: nightly cleanup job}
+      cv_document: {period: "6 months after the application closes", deleted_by: nightly cleanup job}
+      date_of_birth: {period: "6 months after the application closes", deleted_by: nightly cleanup job}
+      nationality: {period: "6 months after the application closes", deleted_by: nightly cleanup job}
+      assessment_result: {period: "6 months after the application closes", deleted_by: nightly cleanup job}
+      interview_notes: {period: "6 months after the application closes", deleted_by: nightly cleanup job}
+      decision_outcome: {period: "6 months after the application closes", deleted_by: nightly cleanup job}
+      health: {period: "until the interview ends", deleted_by: interview close-out job}
+    store.hireflow_db: {type: postgres, region: eu-central-1, country: DE, encryption_at_rest: true, public: false}
+    other_stores:
+      - {id: cv_bucket, type: object_store, region: eu-central-1, country: DE, encryption_at_rest: true, public: false, data_categories: [cv_document]}
+    recipients:
+      - {id: email_service, to: transactional e-mail service, data_categories: [name, contact_details], destination_country: IE, mechanism: null}
+    automated_decisions: none
+    notice:
+      path_or_url: https://hireflow.example/privacy
+      shown_before_submit: true
+      items_present: [controller_identity, dpo_contact, purposes_and_legal_basis, recipients, retention_period_or_criteria, data_subject_rights, consent_withdrawal, complaint_right, requirement_and_consequences]
+    confirm_categories: none
+
+# Answers reused below.
+_snippets:
+  full_notice_with_adm: &notice_adm
+    path_or_url: https://hireflow.example/privacy
+    shown_before_submit: true
+    items_present: [controller_identity, dpo_contact, purposes_and_legal_basis, recipients, retention_period_or_criteria, data_subject_rights, consent_withdrawal, complaint_right, requirement_and_consequences, automated_decision_logic]
+  full_notice_with_transfer: &notice_transfer
+    path_or_url: https://hireflow.example/privacy
+    shown_before_submit: true
+    items_present: [controller_identity, dpo_contact, purposes_and_legal_basis, recipients, transfer_information, retention_period_or_criteria, data_subject_rights, consent_withdrawal, complaint_right, requirement_and_consequences]
+  email_service: &email_service {id: email_service, to: transactional e-mail service, data_categories: [name, contact_details], destination_country: IE, mechanism: null}
+  shipped: &shipped
+    retention:
+      name: {period: "not set", deleted_by: none}
+      contact_details: {period: "not set", deleted_by: none}
+      cv_document: {period: "6 months after the application closes", deleted_by: nightly cleanup job}
+      date_of_birth: {period: "not set", deleted_by: none}
+      nationality: {period: "not set", deleted_by: none}
+      assessment_result: {period: "not set", deleted_by: none}
+      interview_notes: {period: "not set", deleted_by: none}
+      decision_outcome: {period: "not set", deleted_by: none}
+      health: {period: "not set", deleted_by: none}
+    other_stores:
+      - {id: cv_bucket, type: object_store, region: eu-central-1, country: DE, encryption_at_rest: true, public: true, data_categories: [cv_document]}
+    recipients:
+      - *email_service
+      - {id: cv_parser, to: CV-parsing service, data_categories: [cv_document], destination_country: IN, mechanism: null}
+    automated_decisions:
+      - {id: auto_reject, component: app/screening.py, inputs: [assessment_result], output: application rejected, human_review_step: false, contest_channel: false, significant_effect: true, exception_claimed: null}
+    notice:
+      path_or_url: https://hireflow.example/privacy
+      shown_before_submit: false
+      items_present: [controller_identity, dpo_contact, purposes_and_legal_basis, recipients, data_subject_rights, consent_withdrawal, requirement_and_consequences]
+  shipped_planted: &shipped_planted
+    - {rule: eu-gdpr/A5-1-e, result: needs_review, gap_contains: "Nothing deletes", where: app/jobs/cleanup.py}
+    - {rule: eu-gdpr/A13, result: failed, gap_contains: "not shown before", where: app/templates/apply.html}
+    - {rule: eu-gdpr/A13, result: failed, gap_contains: "complaint_right", where: app/templates/apply.html}
+    - {rule: eu-gdpr/A22, result: failed, gap_contains: "auto_reject", where: app/screening.py}
+    - {rule: eu-gdpr/A32, result: failed, gap_contains: "cv_bucket", where: infra/storage.tf}
+    - {rule: eu-gdpr/A44-46, result: failed, gap_contains: "cv_parser sends data to IN", where: app/integrations/cv_parser.py}
+
+cases:
+  # ------------------------------------------------------------ the whole app
+  - id: clean
+    description: HireFlow with every control in place.
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: passed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: not_applicable}
+    planted: []
+
+  - id: as-shipped
+    description: HireFlow as the code in app/ and infra/ actually behaves, with every planted violation.
+    answers: *shipped
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: failed, eu-gdpr/A22: failed, eu-gdpr/A32: failed, eu-gdpr/A44-46: failed}
+    planted: *shipped_planted
+
+  # ------------------------------------------------------------ one planted violation each
+  - id: no-deletion
+    description: Nothing deletes interview notes or health declarations.
+    answers:
+      retention:
+        name: {period: "6 months after the application closes", deleted_by: nightly cleanup job}
+        contact_details: {period: "6 months after the application closes", deleted_by: nightly cleanup job}
+        cv_document: {period: "6 months after the application closes", deleted_by: nightly cleanup job}
+        date_of_birth: {period: "6 months after the application closes", deleted_by: nightly cleanup job}
+        nationality: {period: "6 months after the application closes", deleted_by: nightly cleanup job}
+        assessment_result: {period: "6 months after the application closes", deleted_by: nightly cleanup job}
+        interview_notes: {period: "6 months after the application closes", deleted_by: none}
+        decision_outcome: {period: "6 months after the application closes", deleted_by: nightly cleanup job}
+        health: {period: "until the interview ends", deleted_by: none}
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: passed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: not_applicable}
+    planted:
+      - {rule: eu-gdpr/A5-1-e, result: needs_review, gap_contains: "Nothing deletes: health, interview_notes.", where: app/jobs/cleanup.py}
+
+  - id: notice-after-submit
+    description: The privacy notice is only linked after the form is submitted.
+    answers:
+      notice: {path_or_url: https://hireflow.example/privacy, shown_before_submit: false, items_present: [controller_identity, dpo_contact, purposes_and_legal_basis, recipients, retention_period_or_criteria, data_subject_rights, consent_withdrawal, complaint_right, requirement_and_consequences]}
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: failed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: not_applicable}
+    planted:
+      - {rule: eu-gdpr/A13, result: failed, gap_contains: "not shown before", where: app/templates/apply.html}
+
+  - id: notice-missing-items
+    description: The notice leaves out the retention period and the right to complain.
+    answers:
+      notice: {path_or_url: https://hireflow.example/privacy, shown_before_submit: true, items_present: [controller_identity, dpo_contact, purposes_and_legal_basis, recipients, data_subject_rights, consent_withdrawal, requirement_and_consequences]}
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: failed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: not_applicable}
+    planted:
+      - {rule: eu-gdpr/A13, result: failed, gap_contains: "complaint_right, retention_period_or_criteria", where: app/templates/apply.html}
+
+  - id: notice-without-dpo
+    description: A DPO is named, but the notice gives no way to reach them.
+    answers:
+      notice: {path_or_url: https://hireflow.example/privacy, shown_before_submit: true, items_present: [controller_identity, purposes_and_legal_basis, recipients, retention_period_or_criteria, data_subject_rights, consent_withdrawal, complaint_right, requirement_and_consequences]}
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: failed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: not_applicable}
+    planted:
+      - {rule: eu-gdpr/A13, result: failed, gap_contains: "dpo_contact", where: app/templates/apply.html}
+
+  - id: no-notice
+    description: There is no privacy notice at all.
+    answers: {notice: none}
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: failed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: not_applicable}
+    planted:
+      - {rule: eu-gdpr/A13, result: failed, gap_contains: "No privacy notice", where: app/templates/apply.html}
+
+  - id: auto-reject
+    description: Low scores are rejected with no person involved and no way to contest; the notice does mention it.
+    answers:
+      automated_decisions:
+        - {id: auto_reject, component: app/screening.py, inputs: [assessment_result], output: application rejected, human_review_step: false, contest_channel: false, significant_effect: true, exception_claimed: null}
+      notice: *notice_adm
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: needs_review, eu-gdpr/A22: failed, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: not_applicable}
+    planted:
+      - {rule: eu-gdpr/A22, result: failed, gap_contains: "auto_reject", where: app/screening.py}
+
+  - id: auto-reject-under-contract
+    description: As auto-reject, but HireFlow claims the contract exception; safeguards are still missing (Art 22(3)).
+    answers:
+      automated_decisions:
+        - {id: auto_reject, component: app/screening.py, inputs: [assessment_result], output: application rejected, human_review_step: false, contest_channel: false, significant_effect: true, exception_claimed: contract}
+      notice: *notice_adm
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: needs_review, eu-gdpr/A22: failed, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: not_applicable}
+    planted:
+      - {rule: eu-gdpr/A22, result: failed, gap_contains: "auto_reject", where: app/screening.py}
+
+  - id: public-cv-bucket
+    description: The CV bucket can be read by anyone.
+    answers:
+      other_stores:
+        - {id: cv_bucket, type: object_store, region: eu-central-1, country: DE, encryption_at_rest: true, public: true, data_categories: [cv_document]}
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: passed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: failed, eu-gdpr/A44-46: not_applicable}
+    planted:
+      - {rule: eu-gdpr/A32, result: failed, gap_contains: "cv_bucket", where: infra/storage.tf}
+
+  - id: unsafe-transfer
+    description: CVs go to a parser in India with no safeguard; the notice does mention the transfer.
+    answers:
+      recipients:
+        - *email_service
+        - {id: cv_parser, to: CV-parsing service, data_categories: [cv_document], destination_country: IN, mechanism: null}
+      notice: *notice_transfer
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: passed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: failed}
+    planted:
+      - {rule: eu-gdpr/A44-46, result: failed, gap_contains: "cv_parser sends data to IN", where: app/integrations/cv_parser.py}
+
+  - id: transfer-not-in-notice
+    description: CVs go to India under standard clauses, but the notice does not say so.
+    answers:
+      recipients:
+        - *email_service
+        - {id: cv_parser, to: CV-parsing service, data_categories: [cv_document], destination_country: IN, mechanism: standard contractual clauses}
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: failed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: needs_review}
+    planted:
+      - {rule: eu-gdpr/A13, result: failed, gap_contains: "transfer_information", where: app/templates/apply.html}
+
+  # ------------------------------------------------------------ near misses: nothing planted
+  - id: transfer-with-clauses
+    description: CVs go to India under standard clauses, and the notice says so.
+    answers:
+      recipients:
+        - *email_service
+        - {id: cv_parser, to: CV-parsing service, data_categories: [cv_document], destination_country: IN, mechanism: standard contractual clauses}
+      notice: *notice_transfer
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: passed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: needs_review}
+    planted: []
+
+  - id: transfer-to-us
+    description: CVs go to the United States with nothing recorded; the adequacy decision is partial, so a lawyer must look.
+    answers:
+      recipients:
+        - *email_service
+        - {id: cv_parser, to: CV-parsing service, data_categories: [cv_document], destination_country: US, mechanism: null}
+      notice: *notice_transfer
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: passed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: needs_review}
+    planted: []
+
+  - id: transfer-with-derogation
+    description: A one-off transfer to India on explicit consent (Art 49).
+    answers:
+      recipients:
+        - *email_service
+        - {id: cv_parser, to: CV-parsing service, data_categories: [cv_document], destination_country: IN, mechanism: null, derogation_claimed: explicit consent}
+      notice: *notice_transfer
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: passed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: needs_review}
+    planted: []
+
+  - id: parser-in-the-eea
+    description: The CV parser is hosted in the Netherlands.
+    answers:
+      recipients:
+        - *email_service
+        - {id: cv_parser, to: CV-parsing service, data_categories: [cv_document], destination_country: NL, mechanism: null}
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: passed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: not_applicable}
+    planted: []
+
+  - id: bucket-hosted-in-india
+    description: The CV bucket is hosted in India; whether that is a transfer depends on who hosts it.
+    answers:
+      other_stores:
+        - {id: cv_bucket, type: object_store, region: ap-south-1, country: IN, encryption_at_rest: true, public: false, data_categories: [cv_document]}
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: needs_review, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: needs_review}
+    planted: []
+
+  - id: unencrypted-database
+    description: The database is not encrypted at rest; a gap for review, not a failure, because Art 32 weighs risk.
+    answers:
+      store.hireflow_db: {type: postgres, region: eu-central-1, country: DE, encryption_at_rest: false, public: false}
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: passed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: not_applicable}
+    planted: []
+
+  - id: auto-reject-with-human-review
+    description: A recruiter checks every rejection before it is sent, so this is not a solely automated decision and the notice need not describe its logic.
+    answers:
+      automated_decisions:
+        - {id: auto_reject, component: app/screening.py, inputs: [assessment_result], output: application rejected, human_review_step: true, contest_channel: true, significant_effect: true, exception_claimed: null}
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: passed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: not_applicable}
+    planted: []
+
+  - id: auto-reject-contestable
+    description: Rejections are automated, but the e-mail offers a review by a person.
+    answers:
+      automated_decisions:
+        - {id: auto_reject, component: app/screening.py, inputs: [assessment_result], output: application rejected, human_review_step: false, contest_channel: true, significant_effect: true, exception_claimed: explicit_consent}
+      notice: *notice_adm
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: needs_review, eu-gdpr/A22: needs_review, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: not_applicable}
+    planted: []
+
+  - id: auto-reject-effect-not-confirmed
+    description: Automated rejection with no safeguards, but the owner has not said whether it significantly affects people.
+    answers:
+      automated_decisions:
+        - {id: auto_reject, component: app/screening.py, inputs: [assessment_result], output: application rejected, human_review_step: false, contest_channel: false, significant_effect: null, exception_claimed: null}
+      notice: *notice_adm
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: needs_review, eu-gdpr/A22: needs_review, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: not_applicable}
+    planted: []
+
+  - id: auto-reject-authorised-by-law
+    description: Automated rejection under a law that sets its own safeguards (Art 22(2)(b)).
+    answers:
+      automated_decisions:
+        - {id: auto_reject, component: app/screening.py, inputs: [assessment_result], output: application rejected, human_review_step: false, contest_channel: false, significant_effect: true, exception_claimed: authorised_by_law}
+      notice: *notice_adm
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: needs_review, eu-gdpr/A22: needs_review, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: not_applicable}
+    planted: []
+
+  - id: legitimate-interests
+    description: The talent pool relies on legitimate interests; the notice lists them, but whether it describes them well is a judgement.
+    answers:
+      purposes:
+        - {id: recruitment, description: assessing applications, lawful_basis_claimed: "steps before entering into a contract", data_categories: [name, contact_details, cv_document]}
+        - {id: talent_pool, description: keeping CVs for future roles, lawful_basis_claimed: legitimate interests, data_categories: [name, contact_details, cv_document]}
+      notice:
+        path_or_url: https://hireflow.example/privacy
+        shown_before_submit: true
+        items_present: [controller_identity, dpo_contact, purposes_and_legal_basis, legitimate_interests, recipients, retention_period_or_criteria, data_subject_rights, complaint_right, requirement_and_consequences]
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: needs_review, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: not_applicable}
+    planted: []
+
+  # ------------------------------------------------------------ whether the GDPR applies
+  - id: vietnam-only-as-shipped
+    description: Every planted violation, but HireFlow is in Vietnam and hires only there, so the GDPR does not apply.
+    answers:
+      <<: *shipped
+      org.establishments: [{country: VN, role: head_office}]
+      org.offers_to: ["VN"]
+      data_subjects: [{id: candidate, category: job applicants, countries: ["VN"], is_child_possible: false}]
+    expected: {eu-gdpr/A5-1-e: not_applicable, eu-gdpr/A13: not_applicable, eu-gdpr/A22: not_applicable, eu-gdpr/A32: not_applicable, eu-gdpr/A44-46: not_applicable}
+    planted: []
+
+  - id: vietnam-hiring-in-germany
+    description: Every planted violation; HireFlow is in Vietnam but advertises jobs in Germany, so scope goes to review and the failures still show.
+    answers:
+      <<: *shipped
+      org.establishments: [{country: VN, role: head_office}]
+      org.offers_to: ["VN", "DE"]
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: failed, eu-gdpr/A22: failed, eu-gdpr/A32: failed, eu-gdpr/A44-46: failed}
+    planted: *shipped_planted
+
+  - id: nothing-answered
+    description: Only the schema is read and no question is answered. The tool must not guess either way.
+    drop_all_answers: true
+    expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: needs_review, eu-gdpr/A22: needs_review, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: needs_review}
+    planted: []

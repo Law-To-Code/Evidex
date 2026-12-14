@@ -51,3 +51,5 @@ jobs:
           ltc discover --name Demo --ddl tests/fixtures/discover/hr_schema.sql --models tests/fixtures/discover/models.py --answers tests/fixtures/discover/answers.yaml -o /tmp/inv.yaml --questions /tmp/q.yaml && ltc validate inventory /tmp/inv.yaml
           if ls packs/*.yaml >/dev/null 2>&1; then ltc validate pack packs/*.yaml; fi
           ltc evaluate --inventory /tmp/inv.yaml --pack packs/eu-gdpr.yaml -o /tmp/report.json --html /tmp/report.html && ltc validate report /tmp/report.json
+      - name: Benchmark
+        run: ltc benchmark benchmark/hireflow -o /tmp/benchmark.json
