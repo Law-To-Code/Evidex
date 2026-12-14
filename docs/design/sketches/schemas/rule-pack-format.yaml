@@ -1,0 +1,36 @@
+# Rule pack format (v0.1 draft). One YAML file per law version.
+pack:
+  id: string            # e.g. vn-pdpl-2025
+  instrument: string    # official title
+  version_of_text: string   # gazette / OJ reference
+  effective_from: date
+  effective_to: date|null
+  language_of_source: string
+  sources: [{url, retrieved_on, sha256_of_text}]
+  sign_off: {reviewer, role, jurisdiction, date, scope}   # empty until a lawyer signs
+scope:
+  territorial:          # Rego predicate over the scoping answers + inventory
+    rego: string
+    citation: citation
+  thresholds: [ {id, rego, citation} ]   # e.g. small-business exemptions
+rules:
+  - id: string                    # vn-pdpl-2025/A25-1-c
+    core_obligation: string       # id from core-obligations.yaml
+    modality: obligation|prohibition|permission|right   # LegalRuleML deontic operators
+    citation:
+      article: string
+      clause: string
+      quote: string               # exact text in the source language
+      translation: string|null
+      verified: official_text|unofficial_translation|text_extraction|unverified
+      verified_on: date
+    applies_when: rego            # over inventory facts
+    parameters: map               # deadline_hours, days, thresholds ...
+    exceptions: [ {id, rego, citation} ]
+    checks: [check_id]
+    evaluate:
+      passed_if: rego
+      failed_if: rego
+      needs_review_if: rego       # always true when a legal judgement is needed
+      review_question: string
+    dpv: iri|null                 # DPV concept where one exists

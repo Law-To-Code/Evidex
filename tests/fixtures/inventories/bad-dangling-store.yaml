@@ -1,0 +1,5 @@
+system: {name: Broken}
+data_categories:
+  - {id: cv_document, stores: [missing_store]}
+stores:
+  - {id: s1, type: postgres, provenance: {source: iac, locator: "infra/db.tf:1", collector: iac-parser, confidence: high}}

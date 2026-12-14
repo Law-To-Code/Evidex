@@ -1,0 +1,18 @@
+# Report format (v0.1). One section per applicable law; one row per rule.
+report:
+  run: {tool_version, packs: [{id, version_of_text, sign_off_status}], inventory_hash, date}
+  scope_decisions: [{pack, applies: yes|no|needs_review, reason, citation}]
+  findings:
+    - rule_id: vn-pdpl-2025/A25-1-c
+      law: Vietnam Law 91/2025/QH15
+      article: "Art. 25(1)(c)"
+      core_obligation: retention
+      result: failed            # passed | failed | needs_review | not_applicable
+      evidence: [{fact_id, locator, excerpt}]
+      gap: "Rejected candidates' CVs have no deletion path; 1,240 rows older than the hiring decision."
+      review_question: null
+      citation_status: official_text
+      coverage_note: "Semgrep OSS traces data within one file only."
+  coverage:
+    not_seen: ["batch jobs outside scanned repos", "vendor-side processing"]
+  summary_by_law: {passed: n, failed: n, needs_review: n, not_applicable: n}

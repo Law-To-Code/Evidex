@@ -1,0 +1,19 @@
+# Roadmap
+
+GDPR first. Each step ends with tests that run on every change.
+
+1. **Repository skeleton** (done in this version): README, licence files, the "evidence, not legal advice" notice, formal schemas for the inventory, rule packs and reports, the jurisdiction-neutral core obligation types, the package layout, and CI running the tests.
+2. **GDPR pack, first five rules**: storage limitation (Art 5(1)(e)), notice to candidates (Art 13), automated decisions (Art 22), security (Art 32) and transfers abroad (Art 44 to 46). Each rule quotes its article from EUR-Lex and records its citation status.
+3. **Discovery**: reading the database schema, Presidio to find personal data, and short questions for whatever the code cannot show.
+4. **Evaluator and report**: OPA runs the rules, and the tool writes a JSON and an HTML report.
+5. **A test HR app**: a small made-up recruitment platform with violations planted on purpose. The tool must catch every one, and the tests check this on each change.
+6. **Review**: a second GDPR lawyer checks the five rules. Then Vietnam goes in as the test that the core holds.
+
+## Open decisions (from the design)
+
+- Runtime rule language: Rego with LegalRuleML-style modalities, or Catala once a Python backend is confirmed.
+- A namespace for Vietnam and Thailand article concepts, since DPV 2.1 has none.
+- Semgrep open-source only (taint within one function), or also Semgrep Pro or CodeQL for cross-file flows. CodeQL's licence terms for private code are unchecked.
+- Who signs off each pack: two qualified reviewers per jurisdiction are proposed.
+- The release gate numbers in the design's validation section.
+- Licensing: Apache-2.0 for code and CC BY 4.0 for packs is proposed and not yet confirmed.

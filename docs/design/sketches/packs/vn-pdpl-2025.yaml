@@ -1,0 +1,79 @@
+# Excerpt pack: rules used by the HR worked example. Not signed off.
+pack:
+  id: vn-pdpl-2025
+  instrument: "Law on Personal Data Protection No. 91/2025/QH15 + Decree 356/2025/ND-CP"
+  version_of_text: "Cong bao No. 971+972, 24-7-2025 (Law); MoJ vbpl attachment ND.356.2025.doc (Decree)"
+  effective_from: 2026-01-01
+  sources:
+    - url: https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm
+    - url: https://vbpl.moj.gov.vn/TW/Lists/vbpq/Attachments/187276/ND.356.2025.doc
+  sign_off: null
+scope:
+  territorial:
+    citation: {article: "Art. 1-2", verified: unverified}   # only an unofficial English text was read
+  thresholds:
+    - id: sme_opt_out
+      citation: {article: "Art. 38(2)-(3)", verified: official_text}
+      note: "Small/startup: may opt out of Art 21, 22, 33(2) for 5 years; household/micro: exempt; not if processing services, directly processing sensitive data, or a large number of subjects."
+    - id: large_number
+      citation: {article: "Decree 356 Art. 41", verified: text_extraction}
+      parameters: {subjects: 100000}
+rules:
+  - id: vn-pdpl-2025/A25-1-a
+    core_obligation: lawful_basis
+    modality: prohibition
+    citation: {article: "25", clause: "1(a)", verified: official_text,
+      quote: "Chỉ được yêu cầu cung cấp các thông tin phục vụ cho mục đích tuyển dụng ..."}
+    applies_when: 'input.purposes[_].id == "recruitment"'
+    evaluate:
+      needs_review_if: "true"
+      review_question: "Is each field on the application form needed for this recruitment? List fields not obviously needed."
+  - id: vn-pdpl-2025/A25-1-b
+    core_obligation: consent
+    modality: obligation
+    citation: {article: "25", clause: "1(b)", verified: official_text,
+      quote: "... và phải được sự đồng ý của người dự tuyển"}
+    checks: [consent.capture_at_application, consent.record_persisted]
+    evaluate:
+      passed_if: "both checks pass"
+      failed_if: "no consent captured or not stored"
+  - id: vn-pdpl-2025/A25-1-c
+    core_obligation: retention
+    modality: obligation
+    citation: {article: "25", clause: "1(c)", verified: official_text,
+      quote: "Phải xóa, hủy thông tin đã cung cấp của người dự tuyển trong trường hợp không tuyển dụng, trừ trường hợp có thỏa thuận khác với người đã dự tuyển"}
+    checks: [retention.rejected_candidate_deletion_path, retention.db_age_sample, consent.talent_pool_agreement]
+    evaluate:
+      passed_if: "deletion path exists and runs, or a recorded candidate agreement covers kept records"
+      failed_if: "rejected candidates' data kept with no deletion path and no agreement"
+  - id: vn-pdpl-2025/A26-1-a
+    core_obligation: sensitive_data
+    citation: {article: "26", clause: "1(a)", verified: official_text,
+      quote: "Phải có sự đồng ý của chủ thể dữ liệu cá nhân trong quá trình thu thập, xử lý dữ liệu cá nhân, trừ trường hợp quy định tại khoản 1 Điều 19"}
+    applies_when: "health data present"
+  - id: vn-pdpl-2025/A30-4
+    core_obligation: automated_decision_making
+    citation: {article: "30", clause: "4", verified: official_text,
+      quote: "Việc xử lý dữ liệu cá nhân bằng trí tuệ nhân tạo phải thực hiện phân loại theo mức độ rủi ro ..."}
+    checks: [adm.risk_classification_document]
+  - id: vn-pdpl-2025/A23-1
+    core_obligation: breach_notification
+    citation: {article: "23", clause: "1", verified: official_text}
+    parameters: {deadline_hours: 72, clock_starts: discovery,
+      trigger: "may harm national defence/security/order or the subject's life, health, honour, dignity, property"}
+  - id: vn-pdpl-2025/D356-A5
+    core_obligation: data_subject_rights
+    citation: {article: "Decree 356 Art. 5", clause: "2-4", verified: text_extraction}
+    parameters: {acknowledge_working_days: 2, access_correction_days: 10, deletion_days: 20, withdrawal_restriction_days: 15}
+  - id: vn-pdpl-2025/D356-A17
+    core_obligation: cross_border_transfer
+    citation: {article: "Decree 356 Art. 17(1), 17(3)(d), 18(4)", verified: text_extraction}
+    parameters: {foreign_cloud_storage_is_transfer: true, filing_deadline_days: 60,
+      exemption_candidates: ["cross-border HR management (17(3)(d))"]}
+    evaluate:
+      needs_review_if: "exemption claimed"
+      review_question: "Does handling job applicants count as 'quản lý nhân sự xuyên biên giới' under Decree 356 Art 17(3)(d), or only employees?"
+  - id: vn-pdpl-2025/A33-2
+    core_obligation: dpo
+    citation: {article: "33", clause: "2", verified: official_text}
+    exceptions: [sme_opt_out]

@@ -1,0 +1,3 @@
+pack: {id: xx-bad, instrument: "Bad pack", version_of_text: "test", sources: [{url: "https://example.org"}], sign_off: null}
+rules:
+  - {id: xx-bad/s1, core_obligation: gdpr_legitimate_interest, citation: {article: "1", verified: unverified}}

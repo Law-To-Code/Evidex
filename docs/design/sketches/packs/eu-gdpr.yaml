@@ -1,0 +1,61 @@
+pack:
+  id: eu-gdpr
+  instrument: "Regulation (EU) 2016/679"
+  version_of_text: "OJ L 119, 4.5.2016; EUR-Lex shows consolidated version 04/05/2016"
+  effective_from: 2018-05-25    # date of application: not re-read this session
+  sources: [{url: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng}]
+  sign_off: null
+scope:
+  territorial:
+    citation: {article: "3(1), 3(2)(a)-(b)", verified: official_text}
+    rego_sketch: |
+      applies if establishment_in_eu
+      applies_needs_review if offers_to_eu_subjects   # targeting is a judgement
+      applies_needs_review if monitors_behaviour_in_eu
+rules:
+  - id: eu-gdpr/A5-1-e
+    core_obligation: retention
+    citation: {article: "5", clause: "1(e)", verified: official_text}
+    evaluate:
+      failed_if: "no retention period or deletion job for a category"
+      needs_review_if: "a period exists"
+      review_question: "Is the stated period for rejected candidates' CVs justified by the purpose?"
+  - id: eu-gdpr/A6-1
+    core_obligation: lawful_basis
+    citation: {article: "6", clause: "1", verified: official_text}
+    dpv: https://w3id.org/dpv/legal/eu/gdpr#A6-1-b
+    evaluate: {needs_review_if: "true", review_question: "Which Art 6(1) ground covers each recruitment purpose; if consent, can it be freely given here?"}
+  - id: eu-gdpr/A10
+    core_obligation: sensitive_data
+    citation: {article: "10", verified: official_text}
+    applies_when: "criminal record data present"
+    evaluate: {needs_review_if: "true", review_question: "Which Union or Member State law authorises this background check?"}
+  - id: eu-gdpr/A13
+    core_obligation: notice
+    citation: {article: "13", clause: "1-2", verified: official_text}
+    parameters: {timing: at_collection}
+  - id: eu-gdpr/A22
+    core_obligation: automated_decision_making
+    citation: {article: "22", clause: "1, 3", verified: official_text}
+    dpv: https://w3id.org/dpv/legal/eu/gdpr#A22-3-a
+    checks: [adm.solely_automated_rejection_path, adm.human_review_step, adm.contest_channel]
+  - id: eu-gdpr/A35-3-a
+    core_obligation: impact_assessment
+    citation: {article: "35", clause: "3(a)", verified: official_text}
+  - id: eu-gdpr/A33-1
+    core_obligation: breach_notification
+    citation: {article: "33", clause: "1", verified: official_text}
+    parameters: {deadline_hours: 72, clock_starts: awareness, unless: "unlikely to result in a risk"}
+  - id: eu-gdpr/A12-3
+    core_obligation: data_subject_rights
+    citation: {article: "12", clause: "3", verified: official_text}
+    parameters: {response: "one month, extendable by two further months"}
+  - id: eu-gdpr/A45-1
+    core_obligation: cross_border_transfer
+    citation: {article: "45-49", verified: "45(1) official_text; 46-49 unverified this session"}
+  - id: eu-gdpr/A37-1
+    core_obligation: dpo
+    citation: {article: "37", clause: "1", verified: official_text}
+  - id: eu-gdpr/A30-5
+    core_obligation: records_of_processing
+    citation: {article: "30", clause: "5", verified: official_text}

@@ -1,0 +1,3 @@
+system: {name: Broken}
+data_categories: [{id: cv_document, stores: [s1]}]
+stores: [{id: s1, type: postgres}]

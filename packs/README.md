@@ -1,0 +1,7 @@
+# Rule packs
+
+Shipped rule packs live here, one YAML file per version of one law. Each must validate against `src/ltc/schemas/rule-pack.schema.json`, and the test suite checks every file in this folder.
+
+The first pack, `eu-gdpr.yaml`, arrives in step 2 of the [roadmap](../docs/roadmap.md). Design-stage excerpt packs for GDPR, Vietnam and Thailand are in [docs/design/sketches/packs](../docs/design/sketches/packs/); they are drafts, not shipped packs.
+
+Rule packs are proposed to be licensed under CC BY 4.0 (see the README's licensing section).

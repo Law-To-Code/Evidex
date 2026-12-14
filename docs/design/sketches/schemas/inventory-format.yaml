@@ -1,0 +1,26 @@
+# Data inventory format (v0.1). Every fact carries where it came from and who confirmed it.
+inventory:
+  system: {name, version, scanned_at, scan_scope: [repos, environments]}
+  organisation:
+    establishments: [{country, role}]          # user-confirmed
+    headcount_band: string                      # user-confirmed
+    enterprise_size_class: {value, law, confirmed_by}
+  data_subjects: [{id, category, countries, is_child_possible: bool}]
+  data_categories:
+    - id: string               # e.g. cv_document
+      dpv: iri                 # dpv-pd concept where one exists
+      sensitive: {gdpr: bool, vn: bool, th: bool}   # set by pack mapping, not by collector
+      stores: [store_id]
+  stores: [{id, type, region, encryption_at_rest, ttl_days|null, provenance}]
+  flows:
+    - {id, from, to, data_categories, destination_country, vendor, mechanism, provenance}
+  purposes: [{id, description, lawful_basis_claimed, data_categories}]
+  consents: [{purpose, capture_point, record_table, withdraw_endpoint, provenance}]
+  automated_decisions: [{id, component, inputs, output, human_review_step: bool|null, provenance}]
+  documents: [{kind: notice|ropa|dpia|runbook|contract|dossier, path_or_url, version}]
+fact_provenance:
+  source: code|schema|iac|traffic|ui|document|user_answer
+  locator: string            # file:line, table.column, URL, HAR entry
+  collector: string          # semgrep|codeql|presidio|mitmproxy|iac-parser|questionnaire
+  confidence: high|medium|low
+  confirmed_by: user|null    # facts the tool cannot see must be confirmed by the user

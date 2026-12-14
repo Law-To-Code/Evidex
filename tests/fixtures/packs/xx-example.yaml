@@ -1,0 +1,29 @@
+# A made-up law for tests. It cites nothing real.
+pack:
+  id: xx-example
+  instrument: "Example Data Act (fictional)"
+  version_of_text: "test fixture"
+  effective_from: 2026-01-01
+  effective_to: null
+  language_of_source: en
+  sources: [{url: "https://example.org/example-data-act"}]
+  sign_off: null
+scope:
+  territorial:
+    rego: "applies if input.organisation.establishments[_].country == \"XX\""
+    citation: {article: "1", verified: unverified}
+rules:
+  - id: xx-example/s4
+    core_obligation: retention
+    modality: obligation
+    citation: {article: "4", clause: "1", quote: "Data shall not be kept longer than needed.", verified: unverified}
+    checks: [retention.ttl_configured, retention.deletion_job]
+    evaluate:
+      failed_if: "no ttl and no deletion job"
+      needs_review_if: "a period exists"
+      review_question: "Is the period needed for the purpose?"
+  - id: xx-example/s7
+    core_obligation: automated_decision_making
+    modality: right
+    citation: {article: "7", verified: unverified}
+    checks: [adm.solely_automated_path, adm.human_review_step]
