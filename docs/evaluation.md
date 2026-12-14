@@ -1,18 +1,24 @@
-# Evaluation and the report (step 4)
+# Evaluation and the report
 
-`ltc evaluate` runs one or more rule packs over a data inventory and writes the report.
+This page explains how `ltc evaluate` decides each rule and what goes in the report. It is for reviewers and developers. To just run the tool, see [Check your own system](your-system.md). Terms are explained in [Words used in ltc](glossary.md).
+
+`ltc evaluate` checks an inventory against one or more rule packs and writes the report.
 
 ```
-ltc evaluate --inventory inventory.yaml --pack packs/eu-gdpr.yaml -o report.json --html report.html
+ltc evaluate --inventory inventory.yaml --html report.html
 ```
 
-It needs [Open Policy Agent](https://www.openpolicyagent.org/) 1.x. The tool looks for `opa` in this order: `--opa PATH`, the `LTC_OPA` environment variable, then `PATH`. `--date YYYY-MM-DD` sets the run date; a pack that is not in force on that date is refused.
+Without `--pack`, it uses the GDPR pack in the repository (`packs/eu-gdpr.yaml`).
+
+It needs OPA (Open Policy Agent) 1.x, the program that runs the rules. `ltc get-opa` downloads it. The tool looks for OPA in this order: `--opa PATH`, the `LTC_OPA` environment variable, `opa` on your `PATH`, then the copy `ltc get-opa` saved in `~/.ltc/bin`. `--date YYYY-MM-DD` checks the law as it stood on that date; a rule pack that was not in force then is refused.
+
+In the JSON report the four results are written `passed`, `failed`, `needs_review` and `not_applicable`. The HTML report shows them as Passed, Failed, Needs review and Does not apply.
 
 ## How a rule is decided
 
 Three parts, each with one job:
 
-1. **Law-neutral checks** (Python, [src/ltc/eval/facts.py](../src/ltc/eval/facts.py)). Each check in the catalogue returns `found`, `missing`, `unclear` or `not_run`, the evidence behind it, and whether a person confirmed those facts. A check the tool cannot run yet (for example backups, or traffic to outside services) returns `not_run`, never `missing`.
+1. **Checks that work for any law** (Python, [src/ltc/eval/facts.py](../src/ltc/eval/facts.py)). Each check answers one question about the system with `found` (yes), `missing` (no), `unclear` (not sure) or `not_run` (not checked in this version), the evidence behind it, and whether a person confirmed those facts. A check the tool cannot run yet (for example backups, or traffic to outside services) returns `not_run`, never `missing`.
 2. **The law** (Rego, one file per pack, for example [packs/eu-gdpr.rego](../packs/eu-gdpr.rego)). For each rule it says whether the rule applies, which checks a failure rests on and what is missing, which checks a pass rests on, and why a lawyer must look. It also decides whether the law applies at all (for the GDPR, Art 3).
 3. **The fixed order** (Python, [src/ltc/eval/\_\_init\_\_.py](../src/ltc/eval/__init__.py)). No pack can change it:
    1. `not_applicable` if the rule does not apply;
@@ -45,9 +51,9 @@ Notes for the reviewer:
 
 ## The report
 
-The JSON report validates against [report.schema.json](../src/ltc/schemas/report.schema.json). Each row carries the rule, article, result, evidence (locators, never data values), the gap, the question for a lawyer and the reasons behind it, the checks used and their outcomes, the citation status and whether the pack is signed off. Evidence lists only what the result rests on: one entry per file line and fact, with every check it backs and who confirmed it (the HTML says "not confirmed yet" where nobody has). A failed row lists only the stores, flows or decisions the failure is about, which the pack's Rego returns as `about`; a reader finding points at the line that set the fact (for a bucket, the ACL line), not at the answer that confirmed it. The `coverage` block lists what the inventory did not see, the questions nobody answered, and the checks this version cannot run.
+The JSON report validates against [report.schema.json](../src/ltc/schemas/report.schema.json). Each row carries the rule, article, result, evidence (locators, never data values), the gap, the question for a lawyer and the reasons behind it, the checks used and their outcomes, the citation status and whether the pack is signed off. Evidence lists only what the result rests on: one entry per file line and fact, with every check it backs and who confirmed it (the HTML says "not confirmed by a person yet" where nobody has). A failed row lists only the stores, flows or decisions the failure is about, which the pack's Rego returns as `about`; a reader finding points at the line that set the fact (for a bucket, the ACL line), not at the answer that confirmed it. The `coverage` block lists what the inventory did not see, the questions nobody answered, and the checks this version cannot run.
 
-The HTML view shows the same report for people. It is a single file with no scripts, and every value from the scanned system is escaped.
+The HTML view shows the same report for people, in plain words: each check appears as its question and answer (for example "Can anyone read stored data without signing in? Yes."), and the page ends with a short glossary. It is a single file with no scripts, and every value from the scanned system is escaped, so it cannot run code from the system.
 
 ## New questions and answers
 

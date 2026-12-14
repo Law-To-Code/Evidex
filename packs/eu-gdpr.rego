@@ -37,14 +37,21 @@ blank(x) if x == ""
 
 join(xs) := concat(", ", sort(xs))
 
+# Display names for ids and codes, passed in by the tool (input.names). Only for messages.
+name(x) := n if {
+	n := input.names[x]
+} else := x
+
+names(xs) := concat(", ", sort([name(x) | some x in xs]))
+
 result := {
 	"scope": scope,
 	"rules": {
-		"eu-gdpr/A5-1-e": decision(a5_applies, "No personal data category was found in the inventory.", set(), a5_gaps, set(), a5_review, set()),
-		"eu-gdpr/A13": decision(a13_applies, "No personal data category was found in the inventory.", a13_failed_on, a13_gaps, a13_passed_on, a13_review, set()),
-		"eu-gdpr/A22": decision(a22_applies, "Every decision about a person listed in the inventory has a human step.", a22_failed_on, a22_gaps, set(), a22_review, a22_breaches),
-		"eu-gdpr/A32": decision(a32_applies, "No store holding personal data was found in the inventory.", a32_failed_on, a32_gaps, set(), a32_review, a32_about),
-		"eu-gdpr/A44-46": decision(xfer_applies, "Every store and recipient in the inventory is in the EEA.", xfer_failed_on, xfer_gaps, set(), xfer_review, {f.id | some f in xfer_breaches}),
+		"eu-gdpr/A5-1-e": decision(a5_applies, "The tool found no personal data in this system.", set(), a5_gaps, set(), a5_review, set()),
+		"eu-gdpr/A13": decision(a13_applies, "The tool found no personal data in this system.", a13_failed_on, a13_gaps, a13_passed_on, a13_review, set()),
+		"eu-gdpr/A22": decision(a22_applies, "A person is involved in every decision about people that the tool found.", a22_failed_on, a22_gaps, set(), a22_review, a22_breaches),
+		"eu-gdpr/A32": decision(a32_applies, "The tool found no place that stores personal data.", a32_failed_on, a32_gaps, set(), a32_review, a32_about),
+		"eu-gdpr/A44-46": decision(xfer_applies, "All data is stored, and sent, inside the EEA (the EU countries plus Iceland, Liechtenstein and Norway).", xfer_failed_on, xfer_gaps, set(), xfer_review, {f.id | some f in xfer_breaches}),
 	},
 }
 
@@ -72,7 +79,7 @@ offers_known if facts.organisation.offers_to != null
 
 scope := {
 	"applies": "yes",
-	"reason": sprintf("The company has an establishment in %s, in the EEA (Art 3(1)).", [join(eea_establishments)]),
+	"reason": sprintf("The company has an office or legal entity in %s, inside the EEA, so the GDPR applies (Art 3(1)).", [names(eea_establishments)]),
 	"citation": "Art 3(1)",
 	"review_question": null,
 } if {
@@ -81,14 +88,14 @@ scope := {
 
 else := {
 	"applies": "needs_review",
-	"reason": sprintf("The company has no establishment in the EEA, but aims the service at, or holds data on people in, %s.", [join(eea_targets)]),
+	"reason": sprintf("The company has no office or legal entity in the EEA, but it aims the service at, or holds data on people in, %s.", [names(eea_targets)]),
 	"citation": "Art 3(2)",
-	"review_question": "Does the company offer goods or services to people in the EU, or monitor their behaviour there (Art 3(2))? If so, has it named a representative in the EU (Art 27)?",
+	"review_question": "Does the company offer goods or services to people in the EU, or track their behaviour there (Art 3(2))? If so, has it named a representative in the EU (Art 27)?",
 } if count(eea_targets) > 0
 
 else := {
 	"applies": "no",
-	"reason": "The company has no establishment in the EEA, does not aim the service at EEA countries, and holds no data on people there.",
+	"reason": "The company has no office or legal entity in the EEA, does not aim the service at EEA countries, and holds no data on people there.",
 	"citation": "Art 3",
 	"review_question": null,
 } if {
@@ -99,9 +106,9 @@ else := {
 
 else := {
 	"applies": "needs_review",
-	"reason": "Where the company is established, or which countries it aims the service at, is not yet known.",
+	"reason": "Nobody has said yet where the company has offices, or which countries it aims the service at.",
 	"citation": "Art 3",
-	"review_question": "In which countries is the company established, and does it offer goods or services to people in the EU or monitor their behaviour there (Art 3)?",
+	"review_question": "In which countries does the company have offices or legal entities, and does it offer goods or services to people in the EU or track their behaviour there (Art 3)?",
 }
 
 # ------------------------------------------------------------------ Art 5(1)(e) storage limitation
@@ -110,17 +117,17 @@ default a5_applies := false
 
 a5_applies if count(facts.categories) > 0
 
-a5_review contains "Art 5(1)(e) sets no fixed period, so whether each period is necessary for its purpose is a judgement."
+a5_review contains "The GDPR sets no fixed keeping period (Art 5(1)(e)), so a person has to judge whether each period is needed for its purpose."
 
-a5_gaps contains sprintf("No documented period for: %s.", [join(checks["retention.period_documented"].detail.lacking)]) if {
+a5_gaps contains sprintf("No keeping period is written down for: %s.", [names(checks["retention.period_documented"].detail.lacking)]) if {
 	outcome("retention.period_documented") == "unclear"
 }
 
-a5_gaps contains sprintf("Nothing deletes: %s.", [join(checks["retention.deletion_job"].detail.lacking)]) if {
+a5_gaps contains sprintf("Nothing deletes this data when it is no longer needed: %s.", [names(checks["retention.deletion_job"].detail.lacking)]) if {
 	outcome("retention.deletion_job") == "missing"
 }
 
-a5_gaps contains sprintf("Not known what deletes: %s.", [join(checks["retention.deletion_job"].detail.lacking)]) if {
+a5_gaps contains sprintf("It is not known what deletes this data: %s.", [names(checks["retention.deletion_job"].detail.lacking)]) if {
 	outcome("retention.deletion_job") == "unclear"
 }
 
@@ -198,37 +205,37 @@ a13_gaps contains "No privacy notice was found." if {
 	outcome("notice.items_present") == "missing"
 }
 
-a13_gaps contains "The notice is not shown before people submit their data." if {
+a13_gaps contains "The privacy notice is not shown before people send their data." if {
 	facts.notice != null
 	outcome("notice.shown_before_submit") == "missing"
 	not checks["notice.shown_before_submit"].detail.forms
 }
 
-a13_gaps contains sprintf("The notice is not shown before people submit their data: no link to it on the page of %s.", [join(forms)]) if {
+a13_gaps contains sprintf("The privacy notice is not shown before people send their data. These form pages have no link to it: %s.", [join(forms)]) if {
 	outcome("notice.shown_before_submit") == "missing"
 	forms := {f | some f in checks["notice.shown_before_submit"].detail.forms}
 	count(forms) > 0
 }
 
-a13_gaps contains sprintf("The notice leaves out: %s.", [join(a13_missing)]) if {
+a13_gaps contains sprintf("The privacy notice does not tell people: %s.", [concat("; ", sort([name(i) | some i in a13_missing]))]) if {
 	outcome("notice.items_present") == "found"
 	count(a13_missing) > 0
 }
 
-a13_review contains "People are said to already have the information (Art 13(4)); whether that holds is a judgement." if already_informed
+a13_review contains "The company says people already have this information (Art 13(4)). A person has to judge whether that is true." if already_informed
 
-a13_review contains "A purpose relies on legitimate interests; whether the notice describes them meaningfully is a judgement (Art 13(1)(d))." if relies_on_interests
+a13_review contains "One use of the data relies on the company's own interests ('legitimate interests'). A person has to judge whether the notice explains them well enough (Art 13(1)(d))." if relies_on_interests
 
-a13_review contains "The system makes decisions with no human involved; whether the notice explains the logic and consequences meaningfully is a judgement (Art 13(2)(f))." if count(solely) + count(step_unknown) > 0
+a13_review contains "The system makes decisions about people with no person involved. A person has to judge whether the notice explains how they work and what they mean for people (Art 13(2)(f))." if count(solely) + count(step_unknown) > 0
 
-a13_review contains "Whether a notice is shown before people submit their data is not known." if outcome("notice.shown_before_submit") == "unclear"
+a13_review contains "It is not known whether a privacy notice is shown before people send their data." if outcome("notice.shown_before_submit") == "unclear"
 
-a13_review contains "A store is hosted outside the EEA; if that is a transfer, the notice must say so (Art 13(1)(f))." if {
+a13_review contains "Some data is stored outside the EEA. If that counts as sending data abroad, the notice must say so (Art 13(1)(f))." if {
 	count(xfer_outside_stores) > 0
 	not any_transfer
 }
 
-a13_review contains "What the notice contains is not known." if outcome("notice.items_present") == "unclear"
+a13_review contains "It is not known what the privacy notice says." if outcome("notice.items_present") == "unclear"
 
 a13_passed_on := {"notice.shown_before_submit", "notice.items_present"} if {
 	outcome("notice.shown_before_submit") == "found"
@@ -263,33 +270,33 @@ a22_failed_on := {"adm.solely_automated_path", "adm.human_review_step", "adm.con
 
 else := set()
 
-a22_gaps contains sprintf("%s decides with no human step, has legal or similarly significant effects, and gives no way to contest the decision.", [id]) if some id in a22_breaches
+a22_gaps contains sprintf("The decision %s is made with no person involved, has a legal or similarly serious effect on people, and gives them no way to challenge it.", [id]) if some id in a22_breaches
 
-a22_review contains "Nobody has said whether the system makes decisions about people with no human involved." if not facts.decisions_known
+a22_review contains "Nobody has said whether the system makes decisions about people with no person involved." if not facts.decisions_known
 
-a22_review contains sprintf("Whether %s has a human step is not known.", [d.id]) if some d in step_unknown
+a22_review contains sprintf("It is not known whether a person checks the decision %s.", [d.id]) if some d in step_unknown
 
-a22_review contains sprintf("Whether %s has legal or similarly significant effects is not confirmed.", [d.id]) if {
+a22_review contains sprintf("Nobody has confirmed whether the decision %s has a legal or similarly serious effect on people.", [d.id]) if {
 	some d in solely
 	d.significant_effect != true
 }
 
-a22_review contains sprintf("Whether people can give their view on, and contest, %s is not known.", [d.id]) if {
+a22_review contains sprintf("It is not known whether people can give their view on, and challenge, the decision %s.", [d.id]) if {
 	some d in solely
 	d.contest_channel == null
 }
 
-a22_review contains sprintf("%s lets people contest it; whether the safeguards are suitable is a judgement (Art 22(3)).", [d.id]) if {
+a22_review contains sprintf("People can challenge the decision %s. A person has to judge whether the safeguards are enough (Art 22(3)).", [d.id]) if {
 	some d in solely
 	d.contest_channel == true
 }
 
-a22_review contains sprintf("%s relies on the exception '%s' in Art 22(2); whether it holds is a judgement.", [d.id, d.exception_claimed]) if {
+a22_review contains sprintf("The decision %s relies on the exception '%s' in Art 22(2). A person has to judge whether it applies.", [d.id, d.exception_claimed]) if {
 	some d in solely
 	not blank(d.exception_claimed)
 }
 
-a22_review contains sprintf("%s uses %s, which is special category or criminal data (Art 22(4)).", [d.id, join(hits)]) if {
+a22_review contains sprintf("The decision %s uses sensitive data (special category or criminal data): %s (Art 22(4)).", [d.id, names(hits)]) if {
 	some d in solely
 	hits := {i | some i in d.inputs; special[i]}
 	count(hits) > 0
@@ -314,26 +321,26 @@ a32_failed_on := {"sec.public_buckets"} if count(public_stores) > 0
 
 else := set()
 
-a32_gaps contains sprintf("Readable by anyone without signing in: %s.", [join(public_stores)]) if count(public_stores) > 0
+a32_gaps contains sprintf("Anyone can read this storage without signing in: %s.", [join(public_stores)]) if count(public_stores) > 0
 
 unencrypted := {s.id | some s in held; s.encryption_at_rest == false}
 
-a32_gaps contains sprintf("Not encrypted at rest: %s.", [join(unencrypted)]) if count(unencrypted) > 0
+a32_gaps contains sprintf("This storage is not encrypted: %s.", [join(unencrypted)]) if count(unencrypted) > 0
 
 a32_about := public_stores | unencrypted
 
-a32_review contains "Whether the measures are appropriate to the risk is a judgement (Art 32(1))."
+a32_review contains "A person has to judge whether the security measures fit the risk (Art 32(1))."
 
-a32_review contains sprintf("%s can be read without signing in; whether it holds personal data is not known.", [id]) if {
+a32_review contains sprintf("Anyone can read %s without signing in. It is not known whether it holds personal data.", [id]) if {
 	some id in public_unknown
 }
 
-a32_review contains sprintf("Whether %s can be read without signing in is not known.", [s.id]) if {
+a32_review contains sprintf("It is not known whether anyone can read %s without signing in.", [s.id]) if {
 	some s in held
 	s.public == null
 }
 
-a32_review contains sprintf("Whether %s is encrypted at rest is not known.", [s.id]) if {
+a32_review contains sprintf("It is not known whether %s is encrypted.", [s.id]) if {
 	some s in held
 	s.encryption_at_rest == null
 }
@@ -367,17 +374,17 @@ xfer_failed_on := {"xfer.vendor_country", "xfer.mechanism_recorded"} if count(xf
 
 else := set()
 
-xfer_gaps contains sprintf("%s sends data to %s, which is not on the pack's adequacy list (not yet verified), with no safeguard recorded and no derogation claimed.", [f.id, f.destination_country]) if some f in xfer_breaches
+xfer_gaps contains sprintf("The outside service %s sends data to %s. The EU has not approved that country's protection (it is not on this tool's adequacy list, which a lawyer has not checked yet), no safeguard such as standard contract clauses is written down, and no exception is claimed.", [f.id, name(f.destination_country)]) if some f in xfer_breaches
 
 xfer_review contains "Nobody has said which outside services receive data from the system." if not facts.recipients_known
 
-xfer_review contains sprintf("The destination country of %s is not known.", [f.id]) if some f in flows_unknown
+xfer_review contains sprintf("It is not known which country the outside service %s sends data to.", [f.id]) if some f in flows_unknown
 
-xfer_review contains sprintf("Where %s is hosted is not known.", [s.id]) if some s in stores_unknown
+xfer_review contains sprintf("It is not known which country %s is stored in.", [s.id]) if some s in stores_unknown
 
-xfer_review contains sprintf("%s is hosted in %s, outside the EEA; who hosts it and on what ground the data goes there is a judgement.", [s.id, s.country]) if some s in xfer_outside_stores
+xfer_review contains sprintf("%s is stored in %s, outside the EEA. A person has to judge who hosts it and on what legal ground the data goes there.", [s.id, name(s.country)]) if some s in xfer_outside_stores
 
-xfer_review contains sprintf("%s goes to %s, which is on the pack's adequacy list (not yet verified); whether the decision covers this recipient is a judgement%s.", [f.id, f.destination_country, scope_note]) if {
+xfer_review contains sprintf("%s sends data to %s, which is on this tool's list of countries the EU has approved (the list is not checked by a lawyer yet). A person has to judge whether the EU decision covers this service%s.", [f.id, name(f.destination_country), scope_note]) if {
 	some f in xfer_outside_flows
 	adequate[f.destination_country]
 	scope_note := partial_note(f.destination_country)
@@ -387,12 +394,12 @@ partial_note(c) := sprintf(" (the decision covers only %s)", [partial[c]]) if pa
 
 else := ""
 
-xfer_review contains sprintf("%s relies on '%s'; whether it is in place and effective is a judgement (Art 46).", [f.id, f.mechanism]) if {
+xfer_review contains sprintf("%s relies on the safeguard '%s'. A person has to judge whether it is in place and works (Art 46).", [f.id, f.mechanism]) if {
 	some f in xfer_outside_flows
 	not blank(f.mechanism)
 }
 
-xfer_review contains sprintf("%s relies on the derogation '%s'; whether it holds is a judgement (Art 49).", [f.id, f.derogation_claimed]) if {
+xfer_review contains sprintf("%s relies on the exception '%s' (a derogation). A person has to judge whether it applies (Art 49).", [f.id, f.derogation_claimed]) if {
 	some f in xfer_outside_flows
 	not blank(f.derogation_claimed)
 }

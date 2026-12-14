@@ -47,6 +47,7 @@ class ObligationType:
     question: str
     evidence_kinds: tuple[str, ...]
     parameters: tuple[str, ...] = field(default_factory=tuple)
+    name: str = ""
 
 
 @lru_cache(maxsize=1)
@@ -63,6 +64,7 @@ def obligation_types() -> dict[str, ObligationType]:
             question=item["question"],
             evidence_kinds=tuple(item.get("evidence_kinds", [])),
             parameters=tuple(item.get("parameters", [])),
+            name=item.get("name", ""),
         )
     return types
 
@@ -75,6 +77,7 @@ class Check:
     obligation_type: str
     technique: str
     can_settle: bool  # False: a found/missing result still needs a person's judgement
+    ask: str = ""  # the check as a plain question; found reads as yes, missing as no
 
 
 @lru_cache(maxsize=1)
@@ -95,8 +98,24 @@ def checks() -> dict[str, Check]:
             obligation_type=item["obligation_type"],
             technique=item["technique"],
             can_settle=bool(item["can_settle"]),
+            ask=item.get("ask", ""),
         )
     return out
+
+
+# How each check outcome reads as the answer to the check's question.
+ANSWERS = {"found": "Yes", "missing": "No", "unclear": "Not sure", "not_run": "Not checked in this version"}
+
+
+def check_question(check_id: str) -> str:
+    """The plain question a check answers, or its id if the catalogue has none."""
+    c = checks().get(check_id)
+    return c.ask if c and c.ask else check_id
+
+
+def describe_check(check_id: str, outcome: str) -> str:
+    """A check and its outcome as a question and its answer, for people to read."""
+    return f"{check_question(check_id)} {ANSWERS.get(outcome, outcome)}."
 
 
 @dataclass(frozen=True)
@@ -147,3 +166,16 @@ def regions() -> dict[str, dict[str, str]]:
     raw = resources.files("ltc.core").joinpath("regions.yaml").read_text(encoding="utf-8")
     data = yaml.safe_load(raw)
     return {p: {str(k): str(v) for k, v in data[p].items()} for p in ("aws", "gcp", "azure")}
+
+
+@lru_cache(maxsize=1)
+def country_names() -> dict[str, str]:
+    """English names for the country codes the tool shows; codes with no entry show as the code."""
+    raw = resources.files("ltc.core").joinpath("countries.yaml").read_text(encoding="utf-8")
+    return dict(yaml.safe_load(raw)["countries"])
+
+
+def country_label(code: str) -> str:
+    """'India (IN)' for a known code, else the code itself."""
+    name = country_names().get(code)
+    return f"{name} ({code})" if name else code

@@ -10,7 +10,7 @@
       "type": "array",
       "minItems": 3,
       "items": {"type": "string"},
-      "description": "Printed at the top of every report: passed is evidence, not legal advice; needs_review is a question for a lawyer; unsigned packs and unchecked citations say so."
+      "description": "Printed at the top of every report: the report is evidence, not legal advice; passed is evidence, not proof; needs review is a question for a lawyer; unchecked packs and quotes say so."
     },
     "run": {
       "type": "object",

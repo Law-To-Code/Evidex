@@ -1,0 +1,106 @@
+"""Getting started: `ltc get-opa`, `ltc doctor` and `ltc demo`."""
+
+import hashlib
+import json
+import os
+
+import pytest
+
+from ltc.cli import main
+from ltc.setup import (
+    OPA_URL,
+    OPA_VERSION,
+    SetupError,
+    default_pack,
+    doctor_checks,
+    download_opa,
+    opa_asset,
+)
+
+
+def test_opa_asset_names_match_github():
+    assert opa_asset("Linux", "x86_64") == "opa_linux_amd64_static"
+    assert opa_asset("Linux", "aarch64") == "opa_linux_arm64_static"
+    assert opa_asset("Darwin", "arm64") == "opa_darwin_arm64_static"
+    assert opa_asset("Darwin", "x86_64") == "opa_darwin_amd64"
+    assert opa_asset("Windows", "AMD64") == "opa_windows_amd64.exe"
+    with pytest.raises(SetupError, match="Install OPA 1.x yourself"):
+        opa_asset("Plan9", "mips")
+
+
+def fake_github(binary: bytes, checksum: str | None = None):
+    url = OPA_URL.format(version=OPA_VERSION, asset="opa_linux_amd64_static")
+    files = {
+        url: binary,
+        url
+        + ".sha256": f"{checksum or hashlib.sha256(binary).hexdigest()}  opa_linux_amd64_static\n".encode(),
+    }
+    return lambda u: files[u]
+
+
+def test_download_checks_the_checksum_and_saves_a_program(tmp_path):
+    dest = tmp_path / "bin" / "opa"
+    got = download_opa(dest, asset="opa_linux_amd64_static", fetch=fake_github(b"opa program"))
+    assert got == dest and dest.read_bytes() == b"opa program"
+    assert os.access(dest, os.X_OK)
+
+
+def test_download_with_wrong_checksum_saves_nothing(tmp_path):
+    dest = tmp_path / "bin" / "opa"
+    with pytest.raises(SetupError, match="does not match the checksum"):
+        download_opa(dest, asset="opa_linux_amd64_static", fetch=fake_github(b"changed", "0" * 64))
+    assert not dest.exists()
+
+
+def test_download_error_says_what_to_do(tmp_path):
+    def offline(url):
+        raise OSError("no network")
+
+    with pytest.raises(SetupError, match="Check your internet connection"):
+        download_opa(tmp_path / "opa", asset="opa_linux_amd64_static", fetch=offline)
+
+
+def without_opa(monkeypatch, tmp_path):
+    monkeypatch.delenv("LTC_OPA", raising=False)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    monkeypatch.setenv("LTC_HOME", str(tmp_path / "home"))
+
+
+def test_doctor_names_the_fix_when_opa_is_missing(monkeypatch, tmp_path, capsys):
+    without_opa(monkeypatch, tmp_path)
+    checks = {c["name"]: c for c in doctor_checks()}
+    assert checks["OPA (runs the rules)"]["ok"] is False
+    assert checks["GDPR rule pack"]["ok"] is True
+    assert main(["doctor"]) == 1
+    out = capsys.readouterr().out
+    assert "[ missing] OPA" in out and "ltc get-opa" in out
+
+
+def test_doctor_passes_with_opa(opa, capsys):
+    assert main(["doctor", "--opa", opa]) == 0
+    assert "All set" in capsys.readouterr().out
+
+
+def test_evaluate_uses_the_gdpr_pack_by_default(opa, root, tmp_path):
+    assert default_pack() == root / "packs" / "eu-gdpr.yaml"
+
+
+def test_demo_runs_every_step(opa, tmp_path, capsys):
+    out = tmp_path / "demo"
+    assert main(["demo", "--out", str(out), "--opa", opa]) == 0
+    printed = capsys.readouterr().out
+    assert "Step 1 of 3" in printed and "Step 3 of 3" in printed and "report.html" in printed
+    for name in ("draft-inventory.yaml", "questions.yaml", "answers.yaml", "inventory.yaml", "report.json"):
+        assert (out / name).is_file(), name
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    results = {f["rule_id"]: f["result"] for f in report["findings"]}
+    assert results["eu-gdpr/A13"] == "failed" and results["eu-gdpr/A32"] == "failed"
+    page = (out / "report.html").read_text(encoding="utf-8")
+    assert "Is it known what the privacy notice says? Yes." in page
+    assert "items present" not in page
+
+
+def test_demo_without_opa_says_how_to_get_it(monkeypatch, tmp_path, capsys):
+    without_opa(monkeypatch, tmp_path)
+    assert main(["demo", "--out", str(tmp_path / "demo")]) == 1
+    assert "ltc get-opa" in capsys.readouterr().err

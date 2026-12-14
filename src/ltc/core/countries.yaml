@@ -1,0 +1,55 @@
+# Country names for the two-letter codes the tool shows (ISO 3166-1 alpha-2, English short names).
+# Used only to make reports readable; a code with no name here is shown as the code.
+version: 0.1
+countries:
+  AD: Andorra
+  AE: United Arab Emirates
+  AR: Argentina
+  AT: Austria
+  AU: Australia
+  BE: Belgium
+  BG: Bulgaria
+  BR: Brazil
+  CA: Canada
+  CH: Switzerland
+  CN: China
+  CY: Cyprus
+  CZ: Czechia
+  DE: Germany
+  DK: Denmark
+  EE: Estonia
+  ES: Spain
+  FI: Finland
+  FO: Faroe Islands
+  FR: France
+  GB: United Kingdom
+  GG: Guernsey
+  GR: Greece
+  HR: Croatia
+  HU: Hungary
+  IE: Ireland
+  IL: Israel
+  IM: Isle of Man
+  IN: India
+  IS: Iceland
+  IT: Italy
+  JE: Jersey
+  JP: Japan
+  KR: South Korea
+  LI: Liechtenstein
+  LT: Lithuania
+  LU: Luxembourg
+  LV: Latvia
+  MT: Malta
+  NL: Netherlands
+  NO: Norway
+  NZ: New Zealand
+  PL: Poland
+  PT: Portugal
+  RO: Romania
+  SE: Sweden
+  SG: Singapore
+  SI: Slovenia
+  SK: Slovakia
+  US: United States
+  UY: Uruguay

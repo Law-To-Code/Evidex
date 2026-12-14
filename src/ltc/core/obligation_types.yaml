@@ -1,63 +1,78 @@
 # Jurisdiction-neutral core obligation types (v0.1, 2026-12-14)
 # Each type is defined by what a system must show, not by any one law's wording.
-# Packs bind a type to articles and set its parameters.
+# Packs bind a type to articles and set its parameters. `name` is the plain title shown in reports.
 version: 0.1
 obligation_types:
   - id: lawful_basis
+    name: "Legal reason for using the data"
     question: "Does each processing purpose have a legal ground recorded for it?"
     evidence_kinds: [ropa_entry, consent_record_schema, contract_link, config]
   - id: notice
+    name: "Telling people about their data (privacy notice)"
     question: "Is the data subject told the required items before or at collection?"
     evidence_kinds: [deployed_notice_text, ui_capture, form_flow]
     parameters: [required_items, timing]
   - id: consent
+    name: "Consent"
     question: "Where consent is the ground, is it captured, specific, provable and withdrawable?"
     evidence_kinds: [consent_record_schema, ui_capture, api_trace]
     parameters: [form_requirements, explicit_required_for]
   - id: data_subject_rights
+    name: "People's rights over their data"
     question: "Can each right be exercised and answered within the deadline?"
     evidence_kinds: [endpoint, workflow_config, ticket_sla]
     parameters: [rights, response_deadline, acknowledgement_deadline]
   - id: security
+    name: "Keeping the data secure"
     question: "Are technical and organisational measures in place for the data held?"
     evidence_kinds: [iac_config, encryption_settings, access_policy]
   - id: breach_notification
+    name: "Reporting data breaches"
     question: "Is there a process that can notify the authority (and people) within the deadline?"
     evidence_kinds: [runbook, alerting_config, contact_register]
     parameters: [deadline_hours, trigger, notify_subjects_when]
   - id: cross_border_transfer
+    name: "Sending data to other countries"
     question: "Does data leave the jurisdiction, and is a transfer ground or filing in place?"
     evidence_kinds: [cloud_region, network_trace, vendor_list, dossier]
     parameters: [mechanisms, filing_deadline_days, exemptions]
   - id: retention
+    name: "Keeping data only as long as needed"
     question: "Is each data category deleted when its period ends?"
     evidence_kinds: [ttl_config, deletion_job, db_age_sample]
     parameters: [fixed_periods, deletion_triggers]
   - id: records_of_processing
+    name: "Records of what data is used and why"
     question: "Is a record of processing kept with the required fields?"
     evidence_kinds: [ropa_document]
     parameters: [required_fields, small_org_exemption]
   - id: dpo
+    name: "Data protection officer"
     question: "Is a DPO or PDP function appointed where the law requires one?"
     evidence_kinds: [org_declaration]
     parameters: [required_when, qualifications]
   - id: impact_assessment
+    name: "Risk assessment before high-risk use (DPIA)"
     question: "Is an impact assessment done (and filed where required) for the processing?"
     evidence_kinds: [dpia_document, filing_receipt]
     parameters: [required_when, filing_deadline_days]
   - id: automated_decision_making
+    name: "Decisions made by a computer alone"
     question: "Are solely automated decisions identified and safeguarded?"
     evidence_kinds: [code_path, model_config, ui_capture, workflow_config]
     parameters: [safeguards, risk_classification]
   - id: sensitive_data
+    name: "Sensitive data (such as health or religion)"
     question: "Is sensitive data identified and processed only on a permitted ground?"
     evidence_kinds: [schema_column, pii_scan, consent_record_schema]
     parameters: [categories, permitted_grounds]
   - id: children_data
+    name: "Children's data"
     question: "Is children's data identified and handled under the special rules?"
     evidence_kinds: [age_field, ui_capture]
     parameters: [age_threshold, guardian_consent]
   - id: processor_contract
+    name: "Contracts with service providers that handle the data"
     question: "Does every processor receive data only under a contract with the required terms?"
     evidence_kinds: [vendor_list, contract_register, network_trace]
 results: [passed, failed, needs_review, not_applicable]

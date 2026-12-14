@@ -1,71 +1,72 @@
 # Law-neutral check catalogue (v0.1, 2026-12-14), from the design's Part 4.
 # A check turns artifacts into evidence and knows nothing about any law.
 # It returns found | missing | unclear | not_run; only found and missing can drive passed or failed.
+# ask is the check as a plain question, worded so that found reads as yes and missing as no.
 # can_settle says whether a found/missing result is a fact a rule may rely on alone,
 # or whether the thing checked always needs a person's judgement.
 version: 0.1
 checks:
   # lawful_basis
-  - {id: purpose.inventory_complete, obligation_type: lawful_basis, technique: inventory query, can_settle: true}
-  - {id: purpose.basis_recorded, obligation_type: lawful_basis, technique: inventory query and documents, can_settle: false}
+  - {id: purpose.inventory_complete, ask: "Is every use of the data listed?", obligation_type: lawful_basis, technique: inventory query, can_settle: true}
+  - {id: purpose.basis_recorded, ask: "Is a legal ground written down for each use of the data?", obligation_type: lawful_basis, technique: inventory query and documents, can_settle: false}
   # notice
-  - {id: notice.shown_before_submit, obligation_type: notice, technique: headless browser capture of the form flow, can_settle: true}
-  - {id: notice.items_present, obligation_type: notice, technique: pack item list matched against the notice text, can_settle: true}
+  - {id: notice.shown_before_submit, ask: "Is the privacy notice shown, or linked, before people send their data?", obligation_type: notice, technique: headless browser capture of the form flow, can_settle: true}
+  - {id: notice.items_present, ask: "Is it known what the privacy notice says?", obligation_type: notice, technique: pack item list matched against the notice text, can_settle: true}
   # consent
-  - {id: consent.capture_at_point, obligation_type: consent, technique: browser capture, can_settle: true}
-  - {id: consent.record_persisted, obligation_type: consent, technique: Semgrep write of a consent record; DB schema, can_settle: true}
-  - {id: consent.withdraw_path, obligation_type: consent, technique: routes and UI capture, can_settle: true}
-  - {id: consent.not_preticked, obligation_type: consent, technique: browser capture, can_settle: true}
-  - {id: consent.talent_pool_agreement, obligation_type: consent, technique: DB schema and documents, can_settle: true}
+  - {id: consent.capture_at_point, ask: "Is consent asked for where the data is collected?", obligation_type: consent, technique: browser capture, can_settle: true}
+  - {id: consent.record_persisted, ask: "Is a record of each consent kept?", obligation_type: consent, technique: Semgrep write of a consent record; DB schema, can_settle: true}
+  - {id: consent.withdraw_path, ask: "Can people withdraw their consent?", obligation_type: consent, technique: routes and UI capture, can_settle: true}
+  - {id: consent.not_preticked, ask: "Is the consent box left unticked by default?", obligation_type: consent, technique: browser capture, can_settle: true}
+  - {id: consent.talent_pool_agreement, ask: "Is there a record that candidates agreed to their data being kept for future jobs?", obligation_type: consent, technique: DB schema and documents, can_settle: true}
   # data_subject_rights
-  - {id: dsr.endpoint_exists, obligation_type: data_subject_rights, technique: code and routes, can_settle: true}
-  - {id: dsr.workflow_sla, obligation_type: data_subject_rights, technique: ticket or workflow config, can_settle: true}
-  - {id: dsr.deletion_reaches_all_stores, obligation_type: data_subject_rights, technique: inventory join of stores per category, can_settle: false}
+  - {id: dsr.endpoint_exists, ask: "Is there a way for people to ask for their data, or ask for it to be corrected or deleted?", obligation_type: data_subject_rights, technique: code and routes, can_settle: true}
+  - {id: dsr.workflow_sla, ask: "Is there a set deadline for answering those requests?", obligation_type: data_subject_rights, technique: ticket or workflow config, can_settle: true}
+  - {id: dsr.deletion_reaches_all_stores, ask: "Does a deletion request reach every place the data is kept?", obligation_type: data_subject_rights, technique: inventory join of stores per category, can_settle: false}
   # security
-  - {id: sec.encryption_at_rest, obligation_type: security, technique: IaC and cloud config parsers, can_settle: true}
-  - {id: sec.public_buckets, obligation_type: security, technique: IaC and cloud config parsers, can_settle: true}
-  - {id: sec.access_policy, obligation_type: security, technique: IaC and cloud config parsers, can_settle: false}
-  - {id: sec.backup_restore, obligation_type: security, technique: IaC backup and snapshot settings, can_settle: true}
-  - {id: sec.security_testing, obligation_type: security, technique: documents and CI config, can_settle: false}
+  - {id: sec.encryption_at_rest, ask: "Is the stored data encrypted?", obligation_type: security, technique: IaC and cloud config parsers, can_settle: true}
+  - {id: sec.public_buckets, ask: "Can anyone read stored data without signing in?", obligation_type: security, technique: IaC and cloud config parsers, can_settle: true}
+  - {id: sec.access_policy, ask: "Is access to the data limited to the people who need it?", obligation_type: security, technique: IaC and cloud config parsers, can_settle: false}
+  - {id: sec.backup_restore, ask: "Are there backups that can be restored?", obligation_type: security, technique: IaC backup and snapshot settings, can_settle: true}
+  - {id: sec.security_testing, ask: "Is security tested regularly?", obligation_type: security, technique: documents and CI config, can_settle: false}
   # breach_notification
-  - {id: breach.runbook_present, obligation_type: breach_notification, technique: document check, can_settle: true}
-  - {id: breach.deadline_matches_pack, obligation_type: breach_notification, technique: document check against the pack deadline, can_settle: true}
-  - {id: breach.alerting_wired, obligation_type: breach_notification, technique: alerting config, can_settle: true}
+  - {id: breach.runbook_present, ask: "Is there a written plan for handling a data breach?", obligation_type: breach_notification, technique: document check, can_settle: true}
+  - {id: breach.deadline_matches_pack, ask: "Does that plan meet the legal deadline for reporting a breach?", obligation_type: breach_notification, technique: document check against the pack deadline, can_settle: true}
+  - {id: breach.alerting_wired, ask: "Do alerts reach the people who handle breaches?", obligation_type: breach_notification, technique: alerting config, can_settle: true}
   # cross_border_transfer
-  - {id: xfer.store_region, obligation_type: cross_border_transfer, technique: IaC regions mapped to countries, can_settle: true}
-  - {id: xfer.observed_destinations, obligation_type: cross_border_transfer, technique: mitmproxy log of outbound hosts, can_settle: true}
-  - {id: xfer.vendor_country, obligation_type: cross_border_transfer, technique: vendor list, can_settle: true}
-  - {id: xfer.mechanism_recorded, obligation_type: cross_border_transfer, technique: inventory flows and documents, can_settle: true}
-  - {id: xfer.dossier_filed, obligation_type: cross_border_transfer, technique: documents, can_settle: true}
+  - {id: xfer.store_region, ask: "Is it known in which country each place that stores data is located?", obligation_type: cross_border_transfer, technique: IaC regions mapped to countries, can_settle: true}
+  - {id: xfer.observed_destinations, ask: "Was the system's outgoing traffic recorded to see where data goes?", obligation_type: cross_border_transfer, technique: mitmproxy log of outbound hosts, can_settle: true}
+  - {id: xfer.vendor_country, ask: "Is it known which country each outside service sends data to?", obligation_type: cross_border_transfer, technique: vendor list, can_settle: true}
+  - {id: xfer.mechanism_recorded, ask: "Is a legal safeguard written down for each outside service?", obligation_type: cross_border_transfer, technique: inventory flows and documents, can_settle: true}
+  - {id: xfer.dossier_filed, ask: "Is the paperwork for sending data abroad on file?", obligation_type: cross_border_transfer, technique: documents, can_settle: true}
   # retention
-  - {id: retention.ttl_configured, obligation_type: retention, technique: IaC lifecycle rules, can_settle: true}
-  - {id: retention.deletion_job, obligation_type: retention, technique: scheduled jobs in code, can_settle: true}
-  - {id: retention.db_age_sample, obligation_type: retention, technique: SQL count of rows older than a period, can_settle: true}
-  - {id: retention.period_documented, obligation_type: retention, technique: documents and config, can_settle: true}
-  - {id: retention.rejected_candidate_deletion_path, obligation_type: retention, technique: code path and scheduled jobs, can_settle: true}
+  - {id: retention.ttl_configured, ask: "Is an automatic expiry set on each place that stores data?", obligation_type: retention, technique: IaC lifecycle rules, can_settle: true}
+  - {id: retention.deletion_job, ask: "Does something delete the data when it is no longer needed?", obligation_type: retention, technique: scheduled jobs in code, can_settle: true}
+  - {id: retention.db_age_sample, ask: "Are there no records older than the set period?", obligation_type: retention, technique: SQL count of rows older than a period, can_settle: true}
+  - {id: retention.period_documented, ask: "Is a keeping period written down for each kind of data?", obligation_type: retention, technique: documents and config, can_settle: true}
+  - {id: retention.rejected_candidate_deletion_path, ask: "Is a rejected candidate's data deleted?", obligation_type: retention, technique: code path and scheduled jobs, can_settle: true}
   # records_of_processing
-  - {id: ropa.present, obligation_type: records_of_processing, technique: document parse, can_settle: true}
-  - {id: ropa.fields_complete, obligation_type: records_of_processing, technique: document parse, can_settle: true}
-  - {id: ropa.matches_inventory, obligation_type: records_of_processing, technique: diff against discovered categories and flows, can_settle: true}
+  - {id: ropa.present, ask: "Is there a record of processing (a list of what data is used, why and by whom)?", obligation_type: records_of_processing, technique: document parse, can_settle: true}
+  - {id: ropa.fields_complete, ask: "Does that record have every required field?", obligation_type: records_of_processing, technique: document parse, can_settle: true}
+  - {id: ropa.matches_inventory, ask: "Does that record match what the tool found?", obligation_type: records_of_processing, technique: diff against discovered categories and flows, can_settle: true}
   # dpo
-  - {id: dpo.declared, obligation_type: dpo, technique: questionnaire and documents, can_settle: true}
-  - {id: dpo.qualifications_recorded, obligation_type: dpo, technique: documents, can_settle: false}
+  - {id: dpo.declared, ask: "Has the company named a data protection officer?", obligation_type: dpo, technique: questionnaire and documents, can_settle: true}
+  - {id: dpo.qualifications_recorded, ask: "Are the data protection officer's qualifications written down?", obligation_type: dpo, technique: documents, can_settle: false}
   # impact_assessment
-  - {id: dpia.present, obligation_type: impact_assessment, technique: documents, can_settle: true}
-  - {id: dpia.covers_processing, obligation_type: impact_assessment, technique: documents and inventory triggers, can_settle: false}
-  - {id: dpia.filed, obligation_type: impact_assessment, technique: documents, can_settle: true}
+  - {id: dpia.present, ask: "Is there an impact assessment for risky processing?", obligation_type: impact_assessment, technique: documents, can_settle: true}
+  - {id: dpia.covers_processing, ask: "Does the impact assessment cover what the system does?", obligation_type: impact_assessment, technique: documents and inventory triggers, can_settle: false}
+  - {id: dpia.filed, ask: "Has the impact assessment been sent where it must go?", obligation_type: impact_assessment, technique: documents, can_settle: true}
   # automated_decision_making
-  - {id: adm.solely_automated_path, obligation_type: automated_decision_making, technique: Semgrep for a score leading to a status change with no human step, can_settle: true}
-  - {id: adm.human_review_step, obligation_type: automated_decision_making, technique: code path and workflow config, can_settle: true}
-  - {id: adm.contest_channel, obligation_type: automated_decision_making, technique: UI capture and routes, can_settle: true}
-  - {id: adm.special_category_inputs, obligation_type: automated_decision_making, technique: inventory join of decision inputs with sensitive categories, can_settle: true}
-  - {id: adm.risk_classification_document, obligation_type: automated_decision_making, technique: documents, can_settle: true}
+  - {id: adm.solely_automated_path, ask: "Does the system make decisions about people with no person involved?", obligation_type: automated_decision_making, technique: Semgrep for a score leading to a status change with no human step, can_settle: true}
+  - {id: adm.human_review_step, ask: "Does a person check each automated decision?", obligation_type: automated_decision_making, technique: code path and workflow config, can_settle: true}
+  - {id: adm.contest_channel, ask: "Can people give their view on, and challenge, an automated decision?", obligation_type: automated_decision_making, technique: UI capture and routes, can_settle: true}
+  - {id: adm.special_category_inputs, ask: "Do automated decisions use sensitive data, such as health or criminal records?", obligation_type: automated_decision_making, technique: inventory join of decision inputs with sensitive categories, can_settle: true}
+  - {id: adm.risk_classification_document, ask: "Is there a document rating the risk of the automated processing?", obligation_type: automated_decision_making, technique: documents, can_settle: true}
   # sensitive_data
-  - {id: sens.columns_detected, obligation_type: sensitive_data, technique: Presidio on samples and schema names, can_settle: false}
-  - {id: sens.ground_recorded, obligation_type: sensitive_data, technique: inventory and documents, can_settle: true}
-  - {id: sens.consent_explicit, obligation_type: sensitive_data, technique: browser capture and consent records, can_settle: true}
+  - {id: sens.columns_detected, ask: "Does the system hold sensitive data, such as health or criminal records?", obligation_type: sensitive_data, technique: Presidio on samples and schema names, can_settle: false}
+  - {id: sens.ground_recorded, ask: "Is a legal ground written down for each use of sensitive data?", obligation_type: sensitive_data, technique: inventory and documents, can_settle: true}
+  - {id: sens.consent_explicit, ask: "Where consent is the ground for sensitive data, is it explicit?", obligation_type: sensitive_data, technique: browser capture and consent records, can_settle: true}
   # children_data
-  - {id: child.age_field, obligation_type: children_data, technique: schema, can_settle: true}
-  - {id: child.guardian_flow, obligation_type: children_data, technique: UI capture, can_settle: true}
+  - {id: child.age_field, ask: "Does the system ask for, or record, people's age?", obligation_type: children_data, technique: schema, can_settle: true}
+  - {id: child.guardian_flow, ask: "Is there a step for a parent or guardian to agree?", obligation_type: children_data, technique: UI capture, can_settle: true}
   # processor_contract
-  - {id: proc.vendor_has_contract, obligation_type: processor_contract, technique: destinations joined with the contract register, can_settle: true}
+  - {id: proc.vendor_has_contract, ask: "Does each outside service that handles the data have a contract?", obligation_type: processor_contract, technique: destinations joined with the contract register, can_settle: true}

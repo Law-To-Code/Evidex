@@ -1,6 +1,10 @@
-# Discovery (roadmap step 3, readers added after step 5)
+# Discovery
 
-Discovery reads a system's own artifacts and writes a draft data inventory. It then lists the short questions that only a person can answer. The answers go back in as facts confirmed by that person.
+Discovery is the first step: `ltc discover` reads a system's own files and writes a draft inventory, the list of personal data the system holds, where it goes and why. It then lists the short questions that only a person can answer. The answers go back in as facts confirmed by that person.
+
+This page explains in detail what the tool reads and how. It is for developers and reviewers. For the steps alone, see [Check your own system](your-system.md). Terms are explained in [Words used in ltc](glossary.md).
+
+A few technical words on this page: *DDL* is the SQL that creates database tables. An *ORM model* is a Python class that describes a database table (SQLAlchemy and Django use them). *Provenance* is the record of where a fact came from. The tool reads Python files with Python's own `ast` module, which reads code without running it.
 
 ```sh
 ltc discover --name HireFlow \
@@ -18,12 +22,11 @@ ltc discover --name HireFlow --ddl db/schema.sql --models app/models \
 
 ## What it reads
 
-| Source | Option | What it finds | Provenance |
+| Source | Option | What it finds | Where the fact is recorded as coming from |
 |---|---|---|---|
 | SQL files | `--ddl FILE` | `CREATE TABLE` columns and `ALTER TABLE ... ADD COLUMN` | `schema`, `file:line (table.column)` |
 | SQLite database | `--sqlite FILE` | tables and columns, opened read-only | `schema`, `file:table.column` |
 | ORM models | `--models PATH` | SQLAlchemy `Column` / `mapped_column` and Django `models.*Field`, read with `ast`, never imported | `code`, `file:line (table.column)` |
-
 | Python code | `--code PATH` | outside calls, score-based rejections and deletion jobs (see below), read with `ast`, never run | `code`, `file:line` |
 | Terraform | `--iac PATH` | storage and databases on AWS, Google Cloud and Azure: region and country, public access, encryption at rest, expiry rules | `iac`, `file:line` |
 | HTML templates | `--ui PATH` | forms, the fields they collect, and whether the page links to a privacy notice | `ui`, `file:line` |
@@ -68,11 +71,11 @@ The tool asks only what it cannot see, in one question per topic, without naming
 
 - where the company is established, whether it is controller or processor, which countries it aims at, its size, and whether it has a DPO
 - whose data the system holds, where they live, and whether any could be children
-- what each purpose is, which data it uses and what ground it relies on
+- what each purpose is, which data it uses and what legal reason it relies on
 - how long each kind of data is kept and what deletes it
-- where each database is hosted and whether it is encrypted at rest
-- which outside services receive data, where, and under what transfer arrangement
-- whether any decision about a person is made with no human involved
+- where each database is hosted and whether it is stored encrypted
+- which outside services receive data, where, and what legal safeguard covers sending it there
+- whether any decision about a person is made with no person involved
 - for each thing a reader found, only what the files cannot show: the country and arrangement behind an outside call, the effect of a decision and whether it can be contested, what a bucket holds
 - which of the readers' findings are wrong (`confirm_findings`)
 - which of the column-name guesses are wrong
@@ -96,7 +99,7 @@ answers:
 
 `confirm_findings` works like `confirm_categories`: each item it lists can be rejected by its key (`store:ID`, `flow:ID`, `decision:ID`, `job:ID`, `form:ID`), and every item not rejected becomes confirmed by the person who answered. Rejecting a finding removes it, or, for a store the person has described, makes the reader's settings unknown again. In evaluation a failure that rests on an unconfirmed finding goes to review, with the gap named.
 
-Unanswered questions stay in `coverage.open_questions`. In step 4, a rule that needs one of those facts goes to review.
+Unanswered questions stay in `coverage.open_questions`. When the rules are checked, a rule that needs one of those facts goes to review.
 
 ## What discovery cannot see yet
 

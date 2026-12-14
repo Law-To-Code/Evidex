@@ -1,8 +1,9 @@
 {
   "reading_rules": [
-    "A passed result means the tool found evidence of the control. It is not legal advice and does not mean the system complies.",
-    "A needs_review result is a question for a lawyer, not a soft failure.",
-    "A finding from a pack that is not signed off, or a clause whose text was not checked against the official version, says so on its row."
+    "This report is evidence for a person to review. It is not legal advice.",
+    "Passed means the tool found evidence that the control is in place. It does not prove that the system complies with the law.",
+    "Needs review is a question for a lawyer or privacy officer to answer. It is not a softer kind of failure.",
+    "If a rule pack has not been checked by a lawyer, or a quote from the law has not been checked against the official text, the row says so."
   ],
   "run": {
     "tool_version": "fixture",

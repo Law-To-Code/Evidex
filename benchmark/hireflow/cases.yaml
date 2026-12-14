@@ -129,10 +129,10 @@ _snippets:
   shipped_planted: &shipped_planted
     - {rule: eu-gdpr/A5-1-e, result: needs_review, gap_contains: "Nothing deletes", where: app/jobs/cleanup.py}
     - {rule: eu-gdpr/A13, result: failed, gap_contains: "not shown before", where: app/templates/apply.html}
-    - {rule: eu-gdpr/A13, result: failed, gap_contains: "complaint_right", where: app/templates/apply.html}
+    - {rule: eu-gdpr/A13, result: failed, gap_contains: "the right to complain to the data protection authority", where: app/templates/apply.html}
     - {rule: eu-gdpr/A22, result: failed, gap_contains: "auto_reject", where: app/screening.py}
     - {rule: eu-gdpr/A32, result: failed, gap_contains: "cv_bucket", where: infra/storage.tf}
-    - {rule: eu-gdpr/A44-46, result: failed, gap_contains: "cv_parser sends data to IN", where: app/integrations/cv_parser.py}
+    - {rule: eu-gdpr/A44-46, result: failed, gap_contains: "cv_parser sends data to India (IN)", where: app/integrations/cv_parser.py}
 
 cases:
   # ------------------------------------------------------------ the whole app
@@ -161,11 +161,11 @@ cases:
     expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: failed, eu-gdpr/A22: failed, eu-gdpr/A32: failed, eu-gdpr/A44-46: failed}
     planted:
       - {rule: eu-gdpr/A5-1-e, result: needs_review, gap_contains: "Nothing deletes", where: app/jobs/cleanup.py}
-      - {rule: eu-gdpr/A13, result: failed, gap_contains: "no link to it on the page of apply", where: app/templates/apply.html}
-      - {rule: eu-gdpr/A13, result: failed, gap_contains: "complaint_right", where: app/templates/apply.html}
+      - {rule: eu-gdpr/A13, result: failed, gap_contains: "These form pages have no link to it: apply", where: app/templates/apply.html}
+      - {rule: eu-gdpr/A13, result: failed, gap_contains: "the right to complain to the data protection authority", where: app/templates/apply.html}
       - {rule: eu-gdpr/A22, result: failed, gap_contains: "screening.screen", where: app/screening.py}
       - {rule: eu-gdpr/A32, result: failed, gap_contains: "cv_bucket", where: infra/storage.tf}
-      - {rule: eu-gdpr/A44-46, result: failed, gap_contains: "cvparse.example sends data to IN", where: app/integrations/cv_parser.py}
+      - {rule: eu-gdpr/A44-46, result: failed, gap_contains: "cvparse.example sends data to India (IN)", where: app/integrations/cv_parser.py}
 
   - id: as-read-unconfirmed
     description: >-
@@ -177,10 +177,10 @@ cases:
     expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: needs_review, eu-gdpr/A22: needs_review, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: needs_review}
     planted:
       - {rule: eu-gdpr/A5-1-e, result: needs_review, gap_contains: "Nothing deletes", where: app/jobs/cleanup.py}
-      - {rule: eu-gdpr/A13, result: needs_review, gap_contains: "no link to it on the page of apply", where: app/templates/apply.html}
+      - {rule: eu-gdpr/A13, result: needs_review, gap_contains: "These form pages have no link to it: apply", where: app/templates/apply.html}
       - {rule: eu-gdpr/A22, result: needs_review, gap_contains: "screening.screen", where: app/screening.py}
       - {rule: eu-gdpr/A32, result: needs_review, gap_contains: "cv_bucket", where: infra/storage.tf}
-      - {rule: eu-gdpr/A44-46, result: needs_review, gap_contains: "cvparse.example sends data to IN", where: app/integrations/cv_parser.py}
+      - {rule: eu-gdpr/A44-46, result: needs_review, gap_contains: "cvparse.example sends data to India (IN)", where: app/integrations/cv_parser.py}
 
   - id: as-read-rejected
     description: >-
@@ -195,9 +195,9 @@ cases:
     expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: failed, eu-gdpr/A22: failed, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: failed}
     planted:
       - {rule: eu-gdpr/A5-1-e, result: needs_review, gap_contains: "Nothing deletes", where: app/jobs/cleanup.py}
-      - {rule: eu-gdpr/A13, result: failed, gap_contains: "no link to it on the page of apply", where: app/templates/apply.html}
+      - {rule: eu-gdpr/A13, result: failed, gap_contains: "These form pages have no link to it: apply", where: app/templates/apply.html}
       - {rule: eu-gdpr/A22, result: failed, gap_contains: "screening.screen", where: app/screening.py}
-      - {rule: eu-gdpr/A44-46, result: failed, gap_contains: "cvparse.example sends data to IN", where: app/integrations/cv_parser.py}
+      - {rule: eu-gdpr/A44-46, result: failed, gap_contains: "cvparse.example sends data to India (IN)", where: app/integrations/cv_parser.py}
 
   # ------------------------------------------------------------ one planted violation each
   - id: no-deletion
@@ -215,7 +215,7 @@ cases:
         health: {period: "until the interview ends", deleted_by: none}
     expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: passed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: not_applicable}
     planted:
-      - {rule: eu-gdpr/A5-1-e, result: needs_review, gap_contains: "Nothing deletes: health, interview_notes.", where: app/jobs/cleanup.py}
+      - {rule: eu-gdpr/A5-1-e, result: needs_review, gap_contains: "Nothing deletes this data when it is no longer needed: health, interview notes.", where: app/jobs/cleanup.py}
 
   - id: notice-after-submit
     description: The privacy notice is only linked after the form is submitted.
@@ -231,7 +231,7 @@ cases:
       notice: {path_or_url: https://hireflow.example/privacy, shown_before_submit: true, items_present: [controller_identity, dpo_contact, purposes_and_legal_basis, recipients, data_subject_rights, consent_withdrawal, requirement_and_consequences]}
     expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: failed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: not_applicable}
     planted:
-      - {rule: eu-gdpr/A13, result: failed, gap_contains: "complaint_right, retention_period_or_criteria", where: app/templates/apply.html}
+      - {rule: eu-gdpr/A13, result: failed, gap_contains: "how long the data is kept, or how that is decided; the right to complain to the data protection authority", where: app/templates/apply.html}
 
   - id: notice-without-dpo
     description: A DPO is named, but the notice gives no way to reach them.
@@ -239,7 +239,7 @@ cases:
       notice: {path_or_url: https://hireflow.example/privacy, shown_before_submit: true, items_present: [controller_identity, purposes_and_legal_basis, recipients, retention_period_or_criteria, data_subject_rights, consent_withdrawal, complaint_right, requirement_and_consequences]}
     expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: failed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: not_applicable}
     planted:
-      - {rule: eu-gdpr/A13, result: failed, gap_contains: "dpo_contact", where: app/templates/apply.html}
+      - {rule: eu-gdpr/A13, result: failed, gap_contains: "how to contact the data protection officer", where: app/templates/apply.html}
 
   - id: no-notice
     description: There is no privacy notice at all.
@@ -286,7 +286,7 @@ cases:
       notice: *notice_transfer
     expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: passed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: failed}
     planted:
-      - {rule: eu-gdpr/A44-46, result: failed, gap_contains: "cv_parser sends data to IN", where: app/integrations/cv_parser.py}
+      - {rule: eu-gdpr/A44-46, result: failed, gap_contains: "cv_parser sends data to India (IN)", where: app/integrations/cv_parser.py}
 
   - id: transfer-not-in-notice
     description: CVs go to India under standard clauses, but the notice does not say so.
@@ -296,7 +296,7 @@ cases:
         - {id: cv_parser, to: CV-parsing service, data_categories: [cv_document], destination_country: IN, mechanism: standard contractual clauses}
     expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: failed, eu-gdpr/A22: not_applicable, eu-gdpr/A32: needs_review, eu-gdpr/A44-46: needs_review}
     planted:
-      - {rule: eu-gdpr/A13, result: failed, gap_contains: "transfer_information", where: app/templates/apply.html}
+      - {rule: eu-gdpr/A13, result: failed, gap_contains: "that data goes to another country, and on what safeguard", where: app/templates/apply.html}
 
   # ------------------------------------------------------------ near misses: nothing planted
   - id: transfer-with-clauses

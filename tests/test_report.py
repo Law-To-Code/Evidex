@@ -20,7 +20,7 @@ def test_reading_rules_are_required(sample):
     broken["reading_rules"] = ["x", "y", "z"]
     with pytest.raises(ValidationFailed, match="reading_rules"):
         validate_report(broken)
-    assert len(READING_RULES) == 3
+    assert len(READING_RULES) == 4
 
 
 def test_passed_needs_evidence(sample):

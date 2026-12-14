@@ -53,3 +53,7 @@ jobs:
           ltc evaluate --inventory /tmp/inv.yaml --pack packs/eu-gdpr.yaml -o /tmp/report.json --html /tmp/report.html && ltc validate report /tmp/report.json
       - name: Benchmark
         run: ltc benchmark benchmark/hireflow -o /tmp/benchmark.json
+      - name: Getting-started commands
+        run: |
+          ltc doctor
+          ltc demo --out /tmp/demo

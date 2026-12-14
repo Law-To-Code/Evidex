@@ -13,4 +13,4 @@ notice_items:
   - {id: consent_withdrawal, text: "that consent can be withdrawn at any time"}
   - {id: complaint_right, text: "the right to complain to the data protection authority"}
   - {id: requirement_and_consequences, text: "whether giving the data is required, and what happens if it is not given"}
-  - {id: automated_decision_logic, text: "any decision made with no human involved, how it works and what it means for the person"}
+  - {id: automated_decision_logic, text: "any decision made with no person involved, how it works and what it means for the person"}

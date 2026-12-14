@@ -1,0 +1,24 @@
+# ltc guides
+
+`ltc` checks a software system against the GDPR and writes a report of evidence for a person to review. It does not give legal advice.
+
+## Getting started
+
+1. [Installation](installation.md): what you need, how to install, and how to check it worked.
+2. [Quickstart](quickstart.md): run the tool on HireFlow, a made-up recruitment app, and read the report.
+3. [Check your own system](your-system.md): the four steps on your own files, and what to do when something goes wrong.
+4. [Words used in ltc](glossary.md): short explanations of the terms.
+
+## How it works
+
+- [Discovery](discovery.md): what the tool reads, how it spots personal data, and the questions it asks.
+- [Evaluation](evaluation.md): how each rule is decided, and what is in the report.
+- [Notes on the GDPR pack](gdpr-pack-notes.md): for the lawyer who reviews the rules.
+- [HireFlow](../benchmark/hireflow/README.md): the made-up app with planted problems that tests the tool.
+
+## The project
+
+- [Roadmap](roadmap.md): what is done and what comes next.
+- [Design document](design/design.md): the full design.
+- [Disclaimer](../DISCLAIMER.md): evidence, not legal advice.
+- [Contributing](../CONTRIBUTING.md): how to change a rule or the code.

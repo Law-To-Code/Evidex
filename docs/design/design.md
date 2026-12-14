@@ -2,6 +2,8 @@
 
 > Copied into the repository on 2026-12-14 from the working design document, and narrowed on the same day to cover GDPR only. Paths in the text that start with `law-to-code-tool/` now live under [`docs/design/sketches/`](sketches/). The sketches are design-stage drafts; the formal schemas used by the code are in [`src/ltc/schemas/`](../../src/ltc/schemas/).
 
+> This is the technical design, written for developers and reviewers. To use the tool, start with the [guides](../index.md). Terms are explained in [Words used in ltc](../glossary.md).
+
 2026-12-14
 
 ## Summary

@@ -442,8 +442,8 @@ def test_cli_discover_with_readers(tmp_path, capsys):
     assert main(args) == 0, capsys.readouterr().err
     text = capsys.readouterr().out
     assert (
-        "readers found 2 outside service(s), 2 decision(s), 1 deletion job(s), 2 form(s); none confirmed yet"
-        in text
+        "in the files: 2 outside service(s), 2 automated decision(s), 1 deletion job(s), 2 form(s); "
+        "none confirmed yet" in text
     )
     assert main(["validate", "inventory", str(out)]) == 0
     doc = yaml.safe_load(qs.read_text())
@@ -480,12 +480,12 @@ def test_rules_on_unconfirmed_reader_facts(opa):
     a32 = rows["eu-gdpr/A32"]
     assert a32["result"] == "needs_review"
     assert any(
-        "cv_bucket can be read without signing in; whether it holds personal data is not known" in r
+        "Anyone can read cv_bucket without signing in. It is not known whether it holds personal data." in r
         for r in a32["review_reasons"]
     )
     # The form without a privacy link raises the notice gap, but nobody confirmed it yet.
     a13 = rows["eu-gdpr/A13"]
-    assert a13["result"] == "needs_review" and "no link to it on the page of apply" in a13["gap"]
+    assert a13["result"] == "needs_review" and "These form pages have no link to it: apply" in a13["gap"]
     # Confirmed, the same form fails the rule.
     report = evaluate(
         _answer(inv, {"confirm_findings": "none"}), [(load_pack(pack_path), pack_path)], opa=opa

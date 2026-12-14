@@ -93,7 +93,7 @@ def questions(inv: dict[str, Any]) -> list[Question]:
         found = ", ".join(c["id"] for c in inv.get("data_categories", [])) or "none found yet"
         ask(Question(
             "purposes",
-            "What does the company use the data for, which data does each purpose use, and on what ground does it rely for each?",
+            "What does the company use the data for, which data does each purpose use, and what legal reason does it rely on for each, such as consent or a contract?",
             ("lawful_basis", "consent", "notice", "records_of_processing"),
             [{"id": "recruitment", "description": "assessing applications", "lawful_basis_claimed": "consent", "data_categories": ["name", "cv_document"]}],
             f"Data categories found: {found}.",
@@ -127,7 +127,7 @@ def questions(inv: dict[str, Any]) -> list[Question]:
             kind = "database" if "database" in store.get("type", "") else "store"
             ask(Question(
                 f"store.{store['id']}",
-                f"Where is the {store['id']} {kind} hosted (provider, region and country), is it encrypted at rest, and can anyone read it without signing in?"
+                f"Where is the {store['id']} {kind} hosted (provider, region and country), is it stored encrypted, and can anyone read it without signing in?"
                 + (" Which kinds of data are kept in it?" if unknown_content else ""),
                 ("security", "cross_border_transfer"),
                 {"type": "postgres", "region": "eu-central-1", "country": "DE", "encryption_at_rest": True, "public": False}
@@ -136,7 +136,7 @@ def questions(inv: dict[str, Any]) -> list[Question]:
             ))  # fmt: skip
     ask(Question(
         "other_stores",
-        "Where else does the system keep personal data that a database schema does not show, such as file buckets for CVs, backups or spreadsheets? For each: where is it hosted, is it encrypted at rest, can anyone read it without signing in, and which kinds of data are in it?",
+        "Where else does the system keep personal data that a database schema does not show, such as file buckets for CVs, backups or spreadsheets? For each: where is it hosted, is it stored encrypted, can anyone read it without signing in, and which kinds of data are in it?",
         ("security", "cross_border_transfer", "retention"),
         [{"id": "cv_bucket", "type": "object_store", "region": "eu-central-1", "country": "DE", "encryption_at_rest": True, "public": False, "data_categories": ["cv_document"]}],
         "List none if there is nowhere else. Use data kinds already found: " + (", ".join(c["id"] for c in inv.get("data_categories", [])) or "none found yet") + "."
@@ -152,7 +152,7 @@ def questions(inv: dict[str, Any]) -> list[Question]:
     ]
     ask(Question(
         "recipients",
-        "Which outside companies or services receive data from the system (for example CV parsing, background checks, e-mail, analytics), in which country, and under what transfer arrangement?",
+        "Which outside companies or services receive data from the system (for example CV parsing, background checks, e-mail, analytics), in which country, and what legal safeguard covers sending the data there (for example standard contract clauses)?",
         ("cross_border_transfer", "processor_contract", "notice"),
         [{"id": "cv_parser", "to": "CV-parsing SaaS", "data_categories": ["cv_document"], "destination_country": "US", "mechanism": "standard contractual clauses", "derogation_claimed": None}],
         "List none if no outside service receives personal data. Leave mechanism and derogation_claimed empty if there is no arrangement."
@@ -164,7 +164,7 @@ def questions(inv: dict[str, Any]) -> list[Question]:
             sends = ", ".join(flow.get("data_categories") or []) or "something the reader could not tell"
             ask(Question(
                 f"flow.{flow['id']}",
-                f"The code sends data to {flow['to']}. Which company runs it, in which country is the data handled, and under what transfer arrangement?",
+                f"The code sends data to {flow['to']}. Which company runs it, in which country is the data handled, and what legal safeguard covers sending the data there?",
                 ("cross_border_transfer", "processor_contract"),
                 {"vendor": "CV-parsing vendor", "destination_country": "IN", "mechanism": None, "derogation_claimed": None, "data_categories": flow.get("data_categories") or ["cv_document"]},
                 f"Found at {flow['provenance']['locator']}; it appears to send: {sends}. Leave mechanism and derogation_claimed empty if there is no arrangement.",
@@ -176,7 +176,7 @@ def questions(inv: dict[str, Any]) -> list[Question]:
     ]
     ask(Question(
         "automated_decisions",
-        "Does the system make any decision about a person with no human involved, such as rejecting an application below a score? If so, what goes in and can a person review it?",
+        "Does the system make any decision about a person with no person involved, such as rejecting an application below a score? If so, what goes in and can a person review it?",
         ("automated_decision_making",),
         [{"id": "auto_reject", "component": "screening service", "inputs": ["assessment_result"], "output": "application rejected", "human_review_step": False, "contest_channel": False, "significant_effect": True, "exception_claimed": None}],
         "List none if every decision about a person is made or checked by a person. "
@@ -198,7 +198,7 @@ def questions(inv: dict[str, Any]) -> list[Question]:
             )
             ask(Question(
                 f"decision.{d['id']}",
-                f"The code at {d['provenance']['locator']} sets {d.get('output')} from a score, {step}. Does this decision affect people seriously, can they give their view and contest it, and does the company rely on an exception for it?",
+                f"The code at {d['provenance']['locator']} sets {d.get('output')} from a score, {step}. Does this decision affect people seriously, can they give their view and challenge it, and does the company rely on an exception for it?",
                 ("automated_decision_making",),
                 {"significant_effect": True, "contest_channel": False, "exception_claimed": None},
                 "significant_effect: a legal effect, or one as serious, such as losing a job chance. "
@@ -306,8 +306,11 @@ def questions_document(qs: list[Question]) -> dict[str, Any]:
     """A YAML-ready list of questions and an answers template."""
     return {
         "note": (
-            "Answer in a separate file with answered_by, answered_on and answers: {question id: answer}. "
-            "Answers are stored as facts confirmed by the person named in answered_by."
+            "These are questions only a person at the company can answer. Write the answers in a new "
+            "YAML file with three parts: answered_by (your name and role), answered_on (today's date, "
+            "YYYY-MM-DD) and answers (each question's id, then the answer, shaped like its "
+            "example_answer). Then run `ltc discover` again with --answers and that file. The report "
+            "names the person in answered_by as the one who confirmed each answer."
         ),
         "questions": [
             {

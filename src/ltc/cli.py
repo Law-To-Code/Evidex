@@ -1,4 +1,4 @@
-"""Command line: `ltc validate`, `ltc discover`, `ltc evaluate` and `ltc benchmark`."""
+"""Command line: `ltc get-opa`, `doctor`, `demo`, `discover`, `evaluate`, `validate` and `benchmark`."""
 
 from __future__ import annotations
 
@@ -17,84 +17,143 @@ from ltc.report import load_report
 LOADERS = {"inventory": load_inventory, "pack": load_pack, "report": load_report}
 
 
+DESCRIPTION = """\
+ltc checks a software system against data protection law (the EU GDPR for now) and writes a
+report of evidence for a person to review. It does not give legal advice.
+
+New here? Run these three commands:
+  ltc get-opa    download OPA, the program that runs the rules
+  ltc doctor     check that everything is installed
+  ltc demo       run the tool on HireFlow, a made-up recruitment app
+"""
+
+EPILOG = "Run `ltc COMMAND --help` to see the options for one command. Guide: docs/index.md"
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="ltc", description="Data protection compliance evidence tool.")
+    parser = argparse.ArgumentParser(
+        prog="ltc",
+        description=DESCRIPTION,
+        epilog=EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--version", action="version", version=f"ltc {__version__}")
-    sub = parser.add_subparsers(dest="command", required=True)
-    val = sub.add_parser("validate", help="check a file against its schema")
-    val.add_argument("kind", choices=sorted(LOADERS))
-    val.add_argument("files", nargs="+")
-    dis = sub.add_parser("discover", help="build a draft data inventory and list the open questions")
+    sub = parser.add_subparsers(title="commands", dest="command", required=True, metavar="COMMAND")
+
+    gop = sub.add_parser("get-opa", help="download OPA, the program that runs the rules")
+    gop.add_argument("--to", metavar="FILE", help="where to save it (default: ~/.ltc/bin/opa)")
+    doc = sub.add_parser("doctor", help="check that Python, the rule pack and OPA are ready")
+    doc.add_argument("--opa", help="path to the opa program, if it is somewhere else")
+    dem = sub.add_parser("demo", help="run every step on HireFlow, a made-up recruitment app")
+    dem.add_argument(
+        "-o", "--out", default="ltc-demo", help="folder for the demo's files (default: ltc-demo)"
+    )
+    dem.add_argument("--opa", help="path to the opa program, if it is somewhere else")
+
+    dis = sub.add_parser(
+        "discover",
+        help="step 1: read a system's files and list the questions for a person",
+        description=(
+            "Read a system's files and write a draft list of the personal data it holds, where it "
+            "goes and what it is used for (the inventory). Also write the questions that only a "
+            "person can answer. Give at least one source."
+        ),
+    )
     dis.add_argument("--name", required=True, help="the system's name")
     dis.add_argument("--version", dest="system_version", help="the system's version")
     dis.add_argument(
-        "--ddl", action="append", default=[], metavar="FILE", help="SQL file with CREATE TABLE statements"
+        "--ddl", action="append", default=[], metavar="FILE", help="SQL file that creates the tables"
     )
     dis.add_argument(
-        "--sqlite", action="append", default=[], metavar="FILE", help="SQLite database, opened read-only"
+        "--sqlite", action="append", default=[], metavar="FILE", help="SQLite database (opened read-only)"
     )
     dis.add_argument(
-        "--models", action="append", default=[], metavar="PATH", help="Python file or folder with ORM models"
+        "--models",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="Python file or folder with database models (SQLAlchemy or Django)",
     )
     dis.add_argument(
         "--code",
         action="append",
         default=[],
         metavar="PATH",
-        help="Python source to read for calls, decisions and deletion jobs",
+        help="Python code, to find outside services, automated decisions and deletion jobs",
     )
     dis.add_argument(
         "--iac",
         action="append",
         default=[],
         metavar="PATH",
-        help="Terraform files to read for buckets and databases",
+        help="Terraform files, to find storage and databases and their settings",
     )
     dis.add_argument(
         "--ui",
         action="append",
         default=[],
         metavar="PATH",
-        help="HTML or server-side templates to read for forms",
+        help="HTML pages or templates, to find forms and privacy notice links",
     )
     dis.add_argument(
-        "--answers", action="append", default=[], metavar="FILE", help="answers to earlier questions"
+        "--answers", action="append", default=[], metavar="FILE", help="a file with answers to the questions"
     )
     dis.add_argument(
-        "--store", help="put every source in one store with this id (one database seen several ways)"
+        "--store", help="treat every source as one data store with this name (one database seen several ways)"
     )
     dis.add_argument(
         "--sample",
         type=int,
         default=0,
         metavar="N",
-        help="read up to N values per text column of a SQLite database; values are never saved",
+        help="look at up to N values in each text column of a SQLite database; values are never saved",
     )
-    dis.add_argument("--detector", choices=["patterns", "presidio"], default="patterns")
-    dis.add_argument("--spacy-model", help="spaCy model for Presidio, e.g. en_core_web_sm")
-    dis.add_argument("-o", "--out", default="inventory.yaml")
+    dis.add_argument(
+        "--detector",
+        choices=["patterns", "presidio"],
+        default="patterns",
+        help="how --sample spots personal data (presidio needs the optional extra)",
+    )
+    dis.add_argument("--spacy-model", help="spaCy language model for Presidio, e.g. en_core_web_sm")
+    dis.add_argument("-o", "--out", default="inventory.yaml", help="where to write the inventory")
     dis.add_argument("--questions", default="questions.yaml", help="where to write the open questions")
-    ev = sub.add_parser("evaluate", help="run rule packs over an inventory and write the report")
-    ev.add_argument("--inventory", required=True, metavar="FILE")
-    ev.add_argument(
-        "--pack", action="append", required=True, metavar="FILE", help="rule pack; repeat for more"
+
+    ev = sub.add_parser(
+        "evaluate",
+        help="step 2: check an inventory against the GDPR rules and write the report",
+        description="Check an inventory against a rule pack and write the report.",
     )
-    ev.add_argument("--date", help="run date, YYYY-MM-DD (default today); picks the law in force then")
-    ev.add_argument("--opa", help="path to the opa binary (default: LTC_OPA, then PATH)")
-    ev.add_argument("-o", "--out", default="report.json")
-    ev.add_argument("--html", metavar="FILE", help="also write an HTML view")
-    bm = sub.add_parser("benchmark", help="run a benchmark folder with planted violations and score the tool")
+    ev.add_argument("--inventory", required=True, metavar="FILE", help="the inventory from `ltc discover`")
+    ev.add_argument(
+        "--pack",
+        action="append",
+        metavar="FILE",
+        help="rule pack to use; repeat for more (default: the GDPR pack in this repository)",
+    )
+    ev.add_argument("--date", help="check the law in force on this date, YYYY-MM-DD (default: today)")
+    ev.add_argument("--opa", help="path to the opa program, if it is somewhere else")
+    ev.add_argument("-o", "--out", default="report.json", help="where to write the report (JSON)")
+    ev.add_argument("--html", metavar="FILE", help="also write the report as a web page")
+
+    val = sub.add_parser("validate", help="check that a file has the right shape")
+    val.add_argument("kind", choices=sorted(LOADERS), help="what kind of file it is")
+    val.add_argument("files", nargs="+")
+    bm = sub.add_parser("benchmark", help="for developers: score the tool on an app with planted problems")
     bm.add_argument("folder", help="folder with cases.yaml, e.g. benchmark/hireflow")
-    bm.add_argument("--opa", help="path to the opa binary (default: LTC_OPA, then PATH)")
+    bm.add_argument("--opa", help="path to the opa program, if it is somewhere else")
     bm.add_argument("-o", "--out", help="write the full results as JSON")
     args = parser.parse_args(argv)
 
-    if args.command == "discover":
-        return _discover(args)
-    if args.command == "evaluate":
-        return _evaluate(args)
-    if args.command == "benchmark":
-        return _benchmark(args)
+    commands = {
+        "discover": _discover,
+        "evaluate": _evaluate,
+        "benchmark": _benchmark,
+        "doctor": _doctor,
+        "get-opa": _get_opa,
+        "demo": _demo,
+    }
+    if args.command in commands:
+        return commands[args.command](args)
 
     status = 0
     for path in args.files:
@@ -109,6 +168,55 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(f"{path}: valid {args.kind}")
     return status
+
+
+def _doctor(args: argparse.Namespace) -> int:
+    from ltc.setup import doctor_checks
+
+    checks = doctor_checks(args.opa)
+    for c in checks:
+        mark = {True: "ok", False: "missing", None: "optional"}[c["ok"]]
+        print(f"[{mark:>8}] {c['name']}: {c['detail']}")
+        if c["ok"] is not True and c["fix"]:
+            print(f"           {c['fix']}")
+    if all(c["ok"] is not False for c in checks):
+        print("\nAll set. Try `ltc demo` next.")
+        return 0
+    print("\nFix the items marked missing, then run `ltc doctor` again.")
+    return 1
+
+
+def _get_opa(args: argparse.Namespace) -> int:
+    from ltc.setup import OPA_VERSION, SetupError, download_opa, opa_version
+
+    print(f"Downloading OPA {OPA_VERSION} from GitHub...")
+    try:
+        path = download_opa(Path(args.to) if args.to else None)
+    except SetupError as exc:
+        print(f"get-opa: {exc}", file=sys.stderr)
+        return 1
+    version = opa_version(str(path))
+    if not version:
+        print(f"get-opa: saved {path}, but it does not run on this computer.", file=sys.stderr)
+        return 1
+    print(f"Saved OPA {version} to {path} and checked its checksum.")
+    if args.to:
+        print(f"Pass --opa {path} or set LTC_OPA={path} so ltc can find it.")
+    print("Next: run `ltc doctor`.")
+    return 0
+
+
+def _demo(args: argparse.Namespace) -> int:
+    from ltc.demo import run_demo
+    from ltc.eval import EvaluationError
+    from ltc.setup import SetupError
+
+    try:
+        run_demo(args.out, opa=args.opa)
+    except (SetupError, EvaluationError, ValidationFailed, OSError, ValueError) as exc:
+        print(f"demo: {exc}", file=sys.stderr)
+        return 1
+    return 0
 
 
 def _discover(args: argparse.Namespace) -> int:
@@ -135,8 +243,9 @@ def _discover(args: argparse.Namespace) -> int:
         print(f"discover: {exc}", file=sys.stderr)
         return 1
     header = (
-        "# Draft data inventory written by ltc discover.\n"
-        "# Facts marked confirmed_by: null are leads, not findings.\n"
+        "# Draft inventory written by ltc discover: the personal data this system holds,\n"
+        "# where it goes and what it is used for. A fact with confirmed_by: null is something the\n"
+        "# tool read in a file and nobody has confirmed yet. Treat it as a lead, not a finding.\n"
     )
     Path(args.out).write_text(
         header + yaml.safe_dump(inv, sort_keys=False, allow_unicode=True), encoding="utf-8"
@@ -147,8 +256,8 @@ def _discover(args: argparse.Namespace) -> int:
     )
     cats = len(inv["data_categories"])
     print(
-        f"{args.out}: {cats} data categories in {len(inv['stores'])} store(s), "
-        f"{inv['coverage']['columns_seen']} columns seen"
+        f"{args.out}: found {cats} kind(s) of personal data in {len(inv['stores'])} data store(s), "
+        f"from {inv['coverage']['columns_seen']} database column(s)"
     )
     kinds = ("flows", "automated_decisions", "deletion_jobs", "collection_points")
     read = {
@@ -167,11 +276,18 @@ def _discover(args: argparse.Namespace) -> int:
             else f"{open_} not confirmed yet"
         )
         print(
-            f"  readers found {found['flows']} outside service(s), "
-            f"{found['automated_decisions']} decision(s), {found['deletion_jobs']} deletion job(s), "
+            f"  in the files: {found['flows']} outside service(s), "
+            f"{found['automated_decisions']} automated decision(s), "
+            f"{found['deletion_jobs']} deletion job(s), "
             f"{found['collection_points']} form(s); {state}"
         )
-    print(f"{args.questions}: {len(open_qs)} open question(s)")
+    if open_qs:
+        print(
+            f"{args.questions}: {len(open_qs)} question(s) only a person can answer. Answer them in a "
+            "new file, then run this command again with --answers FILE."
+        )
+    else:
+        print(f"{args.questions}: no open questions. Next: run `ltc evaluate --inventory {args.out}`.")
     return 0
 
 
@@ -185,7 +301,7 @@ def _evaluate(args: argparse.Namespace) -> int:
     try:
         on = dt.date.fromisoformat(args.date) if args.date else None
         inv = load_inventory(args.inventory)
-        packs = [(load_pack(p), p) for p in args.pack]
+        packs = [(load_pack(p), p) for p in _packs(args.pack)]
         report = evaluate(inv, packs, on=on, opa=args.opa)
     except (ValidationFailed, EvaluationError, OSError, ValueError) as exc:
         print(f"evaluate: {exc}", file=sys.stderr)
@@ -195,11 +311,24 @@ def _evaluate(args: argparse.Namespace) -> int:
         Path(args.html).write_text(render_html(report), encoding="utf-8")
     for law, c in report["summary_by_law"].items():
         print(
-            f"{law}: {c['failed']} failed, {c['needs_review']} need review, "
-            f"{c['passed']} passed, {c['not_applicable']} not applicable"
+            f"{law}: {c['failed']} rule(s) failed, {c['needs_review']} need a person to review, "
+            f"{c['passed']} passed, {c['not_applicable']} do not apply"
         )
-    print(f"{args.out}: report written" + (f"; {args.html}: HTML view" if args.html else ""))
+    print(f"{args.out}: report written" + (f"; {args.html}: open it in a web browser" if args.html else ""))
     return 0
+
+
+def _packs(given: list[str] | None) -> list[str]:
+    if given:
+        return given
+    from ltc.setup import default_pack
+
+    pack = default_pack()
+    if pack is None:
+        raise ValueError(
+            "no rule pack given. Pass --pack FILE, for example --pack packs/eu-gdpr.yaml from the repository."
+        )
+    return [str(pack)]
 
 
 def _benchmark(args: argparse.Namespace) -> int:

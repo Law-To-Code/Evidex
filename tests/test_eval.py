@@ -131,7 +131,7 @@ def test_every_row_says_the_pack_is_not_signed_off(run):
 def test_checks_not_run_are_reported(run):
     r = run(base())
     assert "sec.backup_restore" in r["coverage"]["checks_not_run"]
-    assert "sec.backup_restore" in row(r, "eu-gdpr/A32")["coverage_note"]
+    assert "Are there backups that can be restored?" in row(r, "eu-gdpr/A32")["coverage_note"]
 
 
 def test_same_inventory_same_hash(run):
@@ -177,7 +177,7 @@ def test_retention_never_passes_or_fails(run):
     inv["data_categories"][0]["retention"]["deleted_by"] = "none yet"
     f = row(run(inv), "eu-gdpr/A5-1-e")
     assert f["result"] == "needs_review"
-    assert "Nothing deletes: cv_document." in f["gap"]
+    assert "Nothing deletes this data when it is no longer needed: cv document." in f["gap"]
 
 
 def test_retention_not_applicable_without_data(run):
@@ -194,7 +194,7 @@ def test_notice_missing_items_fails(run):
     inv["documents"][0]["items_present"] = ALWAYS
     f = row(run(inv), "eu-gdpr/A13")
     assert f["result"] == "failed"
-    assert f["gap"] == "The notice leaves out: consent_withdrawal."
+    assert f["gap"] == ("The privacy notice does not tell people: that consent can be withdrawn at any time.")
 
 
 def test_notice_shown_after_submit_fails(run):
@@ -222,7 +222,9 @@ def test_unconfirmed_notice_failure_goes_to_review(run):
     inv["documents"][0].update(items_present=ALWAYS, provenance=prov("ui/apply.png", False))
     f = row(run(inv), "eu-gdpr/A13")
     assert f["result"] == "needs_review"
-    assert f["review_reasons"][0].startswith("The failure rests on facts nobody has confirmed yet")
+    assert f["review_reasons"][0].startswith(
+        "This would be a failure, but it rests on findings nobody has confirmed yet"
+    )
 
 
 def test_already_informed_goes_to_review(run):
@@ -235,7 +237,7 @@ def test_dpo_contact_required_when_dpo_appointed(run):
     inv = base()
     inv["organisation"]["dpo_appointed"] = True
     f = row(run(inv), "eu-gdpr/A13")
-    assert f["result"] == "failed" and "dpo_contact" in f["gap"]
+    assert f["result"] == "failed" and "how to contact the data protection officer" in f["gap"]
 
 
 def test_legitimate_interests_block_a_pass(run):
@@ -321,7 +323,7 @@ def test_public_store_fails(run):
     inv = base()
     inv["stores"][0]["public"] = True
     f = row(run(inv), "eu-gdpr/A32")
-    assert f["result"] == "failed" and f["gap"] == "Readable by anyone without signing in: db."
+    assert f["result"] == "failed" and f["gap"] == "Anyone can read this storage without signing in: db."
 
 
 def test_public_store_from_a_collector_goes_to_review(run):
@@ -335,7 +337,7 @@ def test_unencrypted_store_is_a_gap_not_a_failure(run):
     inv = base()
     inv["stores"][0]["encryption_at_rest"] = False
     f = row(run(inv), "eu-gdpr/A32")
-    assert f["result"] == "needs_review" and "Not encrypted at rest: db." in f["gap"]
+    assert f["result"] == "needs_review" and "This storage is not encrypted: db." in f["gap"]
 
 
 def test_store_without_personal_data_not_applicable(run):
@@ -369,7 +371,7 @@ def with_flow(**kw) -> dict:
 
 def test_transfer_without_ground_fails(run):
     f = row(run(with_flow()), "eu-gdpr/A44-46")
-    assert f["result"] == "failed" and "cv_parser sends data to IN" in f["gap"]
+    assert f["result"] == "failed" and "cv_parser sends data to India (IN)" in f["gap"]
 
 
 @pytest.mark.parametrize(
@@ -410,7 +412,7 @@ def test_transfer_needs_the_notice_to_say_so(run):
     inv = with_flow(mechanism="standard contractual clauses")
     inv["documents"][0]["items_present"].remove("transfer_information")
     f = row(run(inv), "eu-gdpr/A13")
-    assert f["result"] == "failed" and "transfer_information" in f["gap"]
+    assert f["result"] == "failed" and "that data goes to another country" in f["gap"]
 
 
 # ---------------------------------------------------------------- the fixed order, without OPA
@@ -451,7 +453,8 @@ def test_pack_not_in_force(pack, opa):
 def test_missing_opa_says_how_to_install(monkeypatch, tmp_path):
     monkeypatch.setenv("LTC_OPA", str(tmp_path / "nothing"))
     monkeypatch.setenv("PATH", str(tmp_path))
-    with pytest.raises(OpaMissing, match="Install OPA"):
+    monkeypatch.setenv("LTC_HOME", str(tmp_path / "home"))
+    with pytest.raises(OpaMissing, match="ltc get-opa"):
         find_opa()
 
 
@@ -465,7 +468,7 @@ def test_html_escapes_scanned_text(run):
     assert "<script>alert" not in page and "&lt;script&gt;" in page
     assert "<img" not in page and "&lt;img src=x&gt;" in page
     assert "<b>DPO" not in page and "confirmed by &lt;b&gt;DPO" in page
-    assert "not signed off" in page
+    assert "A lawyer has not checked this rule yet." in page
 
 
 def test_cli_evaluate(tmp_path, opa, capsys):
@@ -483,7 +486,7 @@ def test_cli_evaluate(tmp_path, opa, capsys):
     validate_report(report)
     assert results(report)["eu-gdpr/A44-46"] == "failed"
     assert page.read_text(encoding="utf-8").startswith("<!DOCTYPE html>")
-    assert "1 failed" in capsys.readouterr().out
+    assert "1 rule(s) failed" in capsys.readouterr().out
 
 
 def test_base_is_not_changed_by_a_run(run):
@@ -516,7 +519,7 @@ def test_evidence_lists_only_what_each_failure_is_about(opa):
     assert where("eu-gdpr/A22") == ["app/screening.py:11"]
     # One row per file line, listing every check it backs, and who confirmed it.
     (a22,) = rows["eu-gdpr/A22"]["evidence"]
-    assert a22["excerpt"].count(";") == 2 and a22["confirmed_by"]
+    assert a22["excerpt"].count("?") == 3 and a22["confirmed_by"]
     # The retention row points at the categories without a period, not at the ones with one.
     assert not any("cv_document" in e["locator"] for e in rows["eu-gdpr/A5-1-e"]["evidence"])
 
@@ -533,4 +536,4 @@ def test_unconfirmed_evidence_says_so(opa):
     row = next(f for f in report["findings"] if f["rule_id"] == "eu-gdpr/A32")
     reader_rows = [e for e in row["evidence"] if "storage.tf" in e["locator"]]
     assert reader_rows and not any(e.get("confirmed_by") for e in reader_rows)
-    assert "not confirmed yet" in render_html(report)
+    assert "not confirmed by a person yet" in render_html(report)

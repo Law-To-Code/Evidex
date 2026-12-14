@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from ltc import __version__
+from ltc.core import check_question, country_label, country_names, describe_check, notice_items
 from ltc.eval.facts import NOT_RUN, UNCLEAR, build_facts, run_checks
 from ltc.packs import is_signed_off, rego_path
 from ltc.report import READING_RULES, validate_report
@@ -40,14 +41,19 @@ class OpaMissing(EvaluationError):
 
 
 def find_opa(explicit: str | None = None) -> str:
-    """The OPA binary: --opa, then LTC_OPA, then `opa` on PATH."""
-    for candidate in (explicit, os.environ.get("LTC_OPA"), shutil.which("opa")):
+    """The OPA binary: --opa, then LTC_OPA, then `opa` on PATH, then the copy `ltc get-opa` saved."""
+    from ltc.setup import opa_install_path
+
+    saved = opa_install_path()
+    for candidate in (explicit, os.environ.get("LTC_OPA"), shutil.which("opa"), str(saved)):
         if candidate and Path(candidate).is_file():
             return str(candidate)
+    if explicit:
+        raise OpaMissing(f"There is no OPA program at {explicit}. Check the path you gave with --opa.")
     raise OpaMissing(
-        "Open Policy Agent (opa) was not found. Install OPA 1.x from "
-        "https://www.openpolicyagent.org/docs/latest/#running-opa and put it on PATH, "
-        "or pass --opa PATH or set LTC_OPA."
+        "OPA (Open Policy Agent), the program that runs the rules, was not found. "
+        "Run `ltc get-opa` to download it. Or install OPA 1.x yourself and put it on PATH, "
+        "pass --opa PATH, or set LTC_OPA."
     )
 
 
@@ -84,6 +90,15 @@ def _in_force(pack: dict[str, Any], on: dt.date) -> bool:
     return (start is None or as_date(start) <= on) and (end is None or on <= as_date(end))
 
 
+def display_names(inv: dict[str, Any]) -> dict[str, str]:
+    """Readable names for ids and codes, used only in the messages a rule writes."""
+    names = {code: country_label(code) for code in country_names()}
+    names.update({i.id: i.text for i in notice_items().values()})
+    for cat in inv.get("data_categories", []):
+        names.setdefault(cat["id"], cat["id"].replace("_", " "))
+    return names
+
+
 def evaluate_pack(
     inv: dict[str, Any], pack: dict[str, Any], pack_path: str | Path, opa: str
 ) -> tuple[dict[str, Any], list[dict[str, Any]], set[str]]:
@@ -99,6 +114,7 @@ def evaluate_pack(
         "checks": checks,
         "rules": {r["id"]: {"parameters": r.get("parameters") or {}} for r in pack["rules"]},
         "classes": classes,
+        "names": display_names(inv),
     }
     out = run_rego(rego, package_name(pack["pack"]["id"]), rego_input, opa)
     decisions = out.get("rules", {})
@@ -150,11 +166,13 @@ def _evidence(
             if about and e.get("fact_id") not in about:
                 continue
             note = f" ({e['note']})" if e.get("note") else ""
-            line = f"{cid}: {checks[cid]['outcome'].replace('_', ' ')}{note}"
+            line = describe_check(cid, checks[cid]["outcome"])
+            if note:
+                line = line[:-1] + note + "."
             key = (e["locator"], e.get("fact_id"))
             if key in seen:  # one row per file line and fact, listing every check it backs
-                if line not in seen[key]["excerpt"].split("; "):
-                    seen[key]["excerpt"] += "; " + line
+                if line not in seen[key]["excerpt"]:
+                    seen[key]["excerpt"] += " " + line
                 continue
             entry = {k: v for k, v in e.items() if k != "note" and v is not None}
             entry["excerpt"] = line
@@ -175,7 +193,9 @@ def combine(
     not_run = [c for c in rule_checks if checks[c]["outcome"] == NOT_RUN]
     unclear = [c for c in rule_checks if checks[c]["outcome"] == UNCLEAR]
     base["checks"] = [{"id": c, "outcome": checks[c]["outcome"]} for c in rule_checks]
-    base["coverage_note"] = f"Not checked in this version: {', '.join(not_run)}." if not_run else None
+    base["coverage_note"] = (
+        "This version cannot check yet: " + " ".join(check_question(c) for c in not_run) if not_run else None
+    )
 
     if not decision["applies"]:
         return {
@@ -201,7 +221,9 @@ def combine(
                 "review_reasons": review,
             }
         review.insert(
-            0, "The failure rests on facts nobody has confirmed yet: " + ", ".join(unconfirmed) + "."
+            0,
+            "This would be a failure, but it rests on findings nobody has confirmed yet: "
+            + " ".join(check_question(c) for c in unconfirmed),
         )
 
     passed_on = decision["passed_on"]
@@ -216,7 +238,11 @@ def combine(
 
     if not review:
         open_checks = unclear + not_run
-        review = [f"Needed checks gave no answer: {', '.join(open_checks)}."] if open_checks else []
+        review = (
+            ["The tool could not answer these questions: " + " ".join(check_question(c) for c in open_checks)]
+            if open_checks
+            else []
+        )
     return {
         **base,
         "result": "needs_review",
