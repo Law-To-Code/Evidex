@@ -11,6 +11,10 @@ GDPR first. Each step ends with tests that run on every change.
    - **Code flows** (added after the readers, at the owner's request): the Python reader follows addresses and data through helper functions, settings modules and client classes in other files, and lists the outside calls it cannot trace. HireFlow's CV upload now goes through a helper in another file; the earlier reader missed it, this one finds it.
 6. **Review**: a second GDPR lawyer checks the five rules. Then Vietnam goes in as the test that the core holds.
 
+## Decided
+
+- Licensing (14 December 2026): Apache-2.0 for code, CC BY 4.0 for rule packs.
+
 ## Open decisions (from the design)
 
 - Runtime rule language: Rego with LegalRuleML-style modalities, or Catala once a Python backend is confirmed.
@@ -18,4 +22,3 @@ GDPR first. Each step ends with tests that run on every change.
 - Semgrep open-source only (taint within one function), or also Semgrep Pro or CodeQL for cross-file flows. CodeQL's licence terms for private code are unchecked.
 - Who signs off each pack: two qualified reviewers per jurisdiction are proposed.
 - The release gate numbers in the design's validation section.
-- Licensing: Apache-2.0 for code and CC BY 4.0 for packs is proposed and not yet confirmed.

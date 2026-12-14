@@ -95,14 +95,12 @@ Two changes from the sketches were made when the schemas were formalised:
 - The inventory's `sensitive` flags are keyed by rule-pack id (for example `eu-gdpr: true`) instead of fixed `gdpr`, `vn` and `th` fields, so that no law is built into the inventory format.
 - Report rows carry `pack_signed_off` and, for `not_applicable`, a `not_applicable_reason`, and every report starts with the three reading rules.
 
-## Licensing (proposed, not yet confirmed)
-
-The proposed split is:
+## Licensing
 
 - **Code** under the [Apache License 2.0](LICENSE).
 - **Rule packs** (files in `packs/`) under [Creative Commons Attribution 4.0 International](LICENSES/CC-BY-4.0.txt), so that others can reuse the legal mappings with credit.
 
-The project owner has not yet confirmed this choice. The licence files are in place so the split is visible, and they will be changed if a different choice is made. The repository stays private until the first GDPR rules have been reviewed by a second lawyer.
+The project owner confirmed this split on 14 December 2026. See [NOTICE](NOTICE). The repository stays private until the first GDPR rules have been reviewed by a second lawyer.
 
 ## Contributing
 
