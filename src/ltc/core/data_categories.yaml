@@ -1,0 +1,124 @@
+# Law-neutral personal data categories (v0.1, 2026-12-14), used by discovery.
+#
+# A category says what kind of data a column holds, never whether a law treats it as sensitive:
+# each rule pack maps categories to its own sensitive classes. `names` are tokens matched against
+# table and column names (snake_case and camelCase are split into tokens first). A token list
+# such as [date, of, birth] must appear in that order. `entities` are the detector entity types
+# (Presidio's names, also used by the built-in pattern detector) that point to the category.
+#
+# A name match is a lead, not proof: discovery marks it medium or low confidence until a person
+# confirms it. Finding no match never proves a column holds no personal data.
+version: 0.1
+categories:
+  - id: name
+    question_hint: a person's name
+    names: [[first, name], [last, name], [full, name], [given, name], [family, name], [surname], [forename], [middle, name], [maiden, name], [display, name], [candidate, name], [contact, name], [applicant, name], [employee, name]]
+    entities: [PERSON]
+  - id: contact_details
+    question_hint: email, phone or postal address
+    names: [[email], [e, mail], [phone], [mobile], [telephone], [tel], [fax], [address], [street], [postcode], [postal, code], [zip], [zipcode], [city], [contact]]
+    entities: [EMAIL_ADDRESS, PHONE_NUMBER]
+  - id: date_of_birth
+    question_hint: date of birth or age
+    names: [[dob], [date, of, birth], [birth, date], [birthdate], [birthday], [birth, year], [age]]
+    entities: []
+  - id: government_id
+    question_hint: national ID, passport, tax or social security number
+    names: [[national, id], [passport], [ssn], [social, security], [tax, id], [tin], [nin], [id, number], [id, card], [identity, card], [cccd], [cmnd], [driving, licence], [driving, license], [drivers, license], [visa], [residence, permit]]
+    entities: [US_SSN, US_PASSPORT, US_DRIVER_LICENSE, UK_NHS, IT_FISCAL_CODE, ES_NIF, IN_PAN, IN_AADHAAR, SG_NRIC_FIN, AU_TFN]
+  - id: identity_document_scan
+    question_hint: a scan or photo of an identity document
+    names: [[id, scan], [id, document], [id, doc], [passport, scan], [passport, image], [identity, document]]
+    entities: []
+  - id: photo_or_image
+    question_hint: a photo or video of a person
+    names: [[photo], [avatar], [selfie], [profile, picture], [profile, image], [headshot], [video]]
+    entities: []
+  - id: biometric
+    question_hint: fingerprint, face template or voice print
+    names: [[fingerprint], [biometric], [face, template], [face, embedding], [voice, print], [voiceprint], [iris]]
+    entities: []
+  - id: genetic
+    question_hint: genetic or DNA data
+    names: [[genetic], [dna], [genome]]
+    entities: []
+  - id: health
+    question_hint: health, medical or disability information
+    names: [[health], [medical], [diagnosis], [disability], [illness], [sick], [sickness], [allergy], [allergies], [blood, type], [vaccination], [vaccine], [pregnancy], [pregnant], [medication], [prescription], [fitness, to, work]]
+    entities: []
+  - id: racial_or_ethnic_origin
+    question_hint: race or ethnicity
+    names: [[race], [ethnicity], [ethnic], [ethnic, origin]]
+    entities: []
+  - id: religion_or_belief
+    question_hint: religion or philosophical belief
+    names: [[religion], [religious], [belief], [faith]]
+    entities: []
+  - id: political_opinion
+    question_hint: political opinions or party membership
+    names: [[political], [party, membership]]
+    entities: []
+  - id: trade_union_membership
+    question_hint: trade union membership
+    names: [[trade, union], [union, member], [union, membership]]
+    entities: []
+  - id: sex_life_or_orientation
+    question_hint: sex life or sexual orientation
+    names: [[sexual, orientation], [orientation], [sex, life]]
+    entities: []
+  - id: gender
+    question_hint: sex or gender
+    names: [[gender], [sex]]
+    entities: []
+  - id: nationality
+    question_hint: nationality or citizenship
+    names: [[nationality], [citizenship], [country, of, birth], [place, of, birth]]
+    entities: [NRP]
+  - id: criminal_record
+    question_hint: criminal convictions, offences or background checks
+    names: [[criminal], [conviction], [convictions], [offence], [offense], [background, check], [police, record], [police, clearance]]
+    entities: []
+  - id: financial
+    question_hint: bank account, card, salary or other financial data
+    names: [[iban], [bank, account], [account, number], [card, number], [credit, card], [salary], [wage], [wages], [income], [expected, salary], [current, salary], [bonus], [payroll], [tax]]
+    entities: [CREDIT_CARD, IBAN_CODE, US_BANK_NUMBER, CRYPTO]
+  - id: location
+    question_hint: precise location
+    names: [[latitude], [longitude], [lat], [lng], [lon], [geolocation], [geo], [gps], [location]]
+    entities: [LOCATION]
+  - id: online_identifier
+    question_hint: IP address, device or cookie identifier
+    names: [[ip], [ip, address], [ip, addr], [device, id], [cookie], [user, agent], [session, id], [mac, address], [advertising, id]]
+    entities: [IP_ADDRESS]
+  - id: account_credentials
+    question_hint: login name or password
+    names: [[username], [user, name], [login], [password], [password, hash], [passwd]]
+    entities: []
+  - id: employment_history
+    question_hint: work history, employer or job title
+    names: [[employer], [work, history], [employment, history], [job, title], [previous, employer], [experience], [years, of, experience], [references], [referee]]
+    entities: []
+  - id: education
+    question_hint: education, degrees or qualifications
+    names: [[education], [degree], [university], [school], [qualification], [qualifications], [diploma], [gpa], [grade]]
+    entities: []
+  - id: cv_document
+    question_hint: a CV, resume or cover letter
+    names: [[cv], [resume], [curriculum, vitae], [cover, letter]]
+    entities: []
+  - id: assessment_result
+    question_hint: a score, rating or evaluation of a person
+    names: [[score], [rating], [assessment], [evaluation], [test, result], [ranking], [fit, score], [match, score]]
+    entities: []
+  - id: interview_notes
+    question_hint: notes written about a person
+    names: [[interview, notes], [interviewer, notes], [feedback], [recruiter, notes], [notes], [comments], [remarks]]
+    entities: []
+  - id: decision_outcome
+    question_hint: a decision about a person, such as rejected or hired
+    names: [[rejection, reason], [reject, reason], [decision], [outcome], [hiring, decision], [application, status]]
+    entities: []
+  - id: family_details
+    question_hint: details of family members or dependants
+    names: [[spouse], [dependant], [dependants], [dependent], [dependents], [children], [next, of, kin], [emergency, contact], [marital, status]]
+    entities: []

@@ -3,8 +3,8 @@
 GDPR first. Each step ends with tests that run on every change.
 
 1. **Repository skeleton** (done): README, licence files, the "evidence, not legal advice" notice, formal schemas for the inventory, rule packs and reports, the jurisdiction-neutral core obligation types, the package layout, and CI running the tests.
-2. **GDPR pack, first five rules**: storage limitation (Art 5(1)(e)), notice to candidates (Art 13), automated decisions (Art 22), security (Art 32) and transfers abroad (Art 44 to 46). Each rule quotes its article from EUR-Lex and records its citation status. Done in this version: see [packs/eu-gdpr.yaml](../packs/eu-gdpr.yaml) and [the notes on the pack](gdpr-pack-notes.md). Not signed off.
-3. **Discovery**: reading the database schema, Presidio to find personal data, and short questions for whatever the code cannot show.
+2. **GDPR pack, first five rules**: storage limitation (Art 5(1)(e)), notice to candidates (Art 13), automated decisions (Art 22), security (Art 32) and transfers abroad (Art 44 to 46). Each rule quotes its article from EUR-Lex and records its citation status. Done: see [packs/eu-gdpr.yaml](../packs/eu-gdpr.yaml) and [the notes on the pack](gdpr-pack-notes.md). Not signed off.
+3. **Discovery**: reading the database schema, Presidio to find personal data, and short questions for whatever the code cannot show. Done in this version: SQL, SQLite and ORM model readers, a law-neutral category catalogue, optional value sampling (built-in patterns or Presidio), and the questions and answers loop. See [discovery.md](discovery.md). Semgrep code flows, IaC, traffic, UI and document collectors come later; until then the questions cover that ground.
 4. **Evaluator and report**: OPA runs the rules, and the tool writes a JSON and an HTML report.
 5. **A test HR app**: a small made-up recruitment platform with violations planted on purpose. The tool must catch every one, and the tests check this on each change.
 6. **Review**: a second GDPR lawyer checks the five rules. Then Vietnam goes in as the test that the core holds.

@@ -97,3 +97,31 @@ def checks() -> dict[str, Check]:
             can_settle=bool(item["can_settle"]),
         )
     return out
+
+
+@dataclass(frozen=True)
+class DataCategory:
+    """A law-neutral kind of personal data. Packs decide which categories are sensitive."""
+
+    id: str
+    question_hint: str
+    names: tuple[tuple[str, ...], ...]
+    entities: tuple[str, ...]
+
+
+@lru_cache(maxsize=1)
+def data_categories() -> dict[str, DataCategory]:
+    """Load the data category catalogue bundled with the package."""
+    raw = resources.files("ltc.core").joinpath("data_categories.yaml").read_text(encoding="utf-8")
+    data = yaml.safe_load(raw)
+    out: dict[str, DataCategory] = {}
+    for item in data["categories"]:
+        if item["id"] in out:
+            raise ValueError(f"duplicate data category: {item['id']}")
+        out[item["id"]] = DataCategory(
+            id=item["id"],
+            question_hint=item["question_hint"],
+            names=tuple(tuple(str(t) for t in seq) for seq in item.get("names", [])),
+            entities=tuple(item.get("entities", [])),
+        )
+    return out

@@ -1,0 +1,101 @@
+"""Assemble collector output into a draft data inventory.
+
+Every data category carries the columns it was found in as evidence, each with its provenance.
+Merging never drops evidence: a later collector can add a fact, never clear one.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Any
+
+from ltc.discover import Collected
+from ltc.discover._ids import slug
+from ltc.discover.classify import classify, unclassified
+
+# What this version of discovery cannot see. The evaluator copies these into the report.
+NOT_SEEN_ALWAYS = [
+    "data flows to outside services in code or network traffic (no code-flow or traffic collector yet)",
+    "storage regions, encryption, backups and lifecycle rules in infrastructure code (no IaC collector yet)",
+    "notices, consent boxes and rights links in the user interface (no UI capture yet)",
+    "documents such as the privacy notice, records of processing, DPIA and contracts (not read yet)",
+    "batch jobs, vendor-side processing, paper records and code outside the scanned paths",
+]
+
+
+def build_inventory(
+    system_name: str,
+    collected: list[Collected],
+    scanned_on: str | None = None,
+    version: str | None = None,
+) -> dict[str, Any]:
+    stores: dict[str, dict[str, Any]] = {}
+    cats: dict[str, dict[str, Any]] = {}
+    unclassified_cols: list[str] = []
+    sampled_any = False
+
+    for found in collected:
+        store = stores.setdefault(
+            found.store_id,
+            {
+                "id": slug(found.store_id),
+                "type": found.store_type,
+                "region": None,
+                "encryption_at_rest": None,
+                "ttl_days": None,
+                "provenance": {
+                    "source": found.source,
+                    "locator": found.store_locator,
+                    "collector": found.collector,
+                    "confidence": "medium",
+                    "confirmed_by": None,
+                },
+            },
+        )
+        if store["type"] == "relational_database" and found.store_type != "relational_database":
+            store["type"] = found.store_type
+        sampled_any = sampled_any or bool(found.sampled)
+        for m in classify(found):
+            cat = cats.setdefault(m.category, {"id": m.category, "stores": [], "evidence": []})
+            if store["id"] not in cat["stores"]:
+                cat["stores"].append(store["id"])
+            locator = m.column.locator
+            if ":" in locator and not locator.rsplit(":", 1)[-1].isdigit():
+                where = locator
+            else:
+                where = f"{locator} ({m.column.table}.{m.column.name})"
+            collector = found.collector if m.basis == "name" else f"{found.collector}+values"
+            cat["evidence"].append(
+                {
+                    "source": m.column.source,
+                    "locator": where,
+                    "collector": collector,
+                    "confidence": m.confidence,
+                    "confirmed_by": None,
+                }
+            )
+        unclassified_cols += [f"{c.table}.{c.name}" for c in unclassified(found, classify(found))]
+
+    system: dict[str, Any] = {"name": system_name, "scanned_at": scanned_on or date.today().isoformat()}
+    if version:
+        system["version"] = version
+    system["scan_scope"] = {"repos": sorted({f.store_locator for f in collected})}
+
+    not_seen = list(NOT_SEEN_ALWAYS)
+    if not sampled_any:
+        not_seen.insert(
+            0, "values stored in columns (no samples were read, so only column names were checked)"
+        )
+    return {
+        "system": system,
+        "data_categories": sorted(cats.values(), key=lambda c: c["id"]),
+        "stores": sorted(stores.values(), key=lambda s: s["id"]),
+        "coverage": {
+            "collectors_run": sorted({f.collector for f in collected}),
+            "columns_seen": sum(len(f.columns) for f in collected),
+            "unclassified_columns": sorted(set(unclassified_cols)),
+            "not_seen": not_seen,
+            "open_questions": [],
+            "answered": [],
+        },
+    }

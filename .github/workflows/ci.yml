@@ -39,4 +39,5 @@ jobs:
       - name: Validate examples and packs
         run: |
           ltc validate inventory examples/*/inventory.yaml
+          ltc discover --name Demo --ddl tests/fixtures/discover/hr_schema.sql --models tests/fixtures/discover/models.py --answers tests/fixtures/discover/answers.yaml -o /tmp/inv.yaml --questions /tmp/q.yaml && ltc validate inventory /tmp/inv.yaml
           if ls packs/*.yaml >/dev/null 2>&1; then ltc validate pack packs/*.yaml; fi

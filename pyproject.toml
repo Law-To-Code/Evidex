@@ -23,6 +23,7 @@ classifiers = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5"]
+presidio = ["presidio-analyzer>=2.2"]
 
 [project.scripts]
 ltc = "ltc.cli:main"
@@ -44,3 +45,7 @@ target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Questions are written out in full so they read as one sentence each.
+"src/ltc/scope/__init__.py" = ["E501"]

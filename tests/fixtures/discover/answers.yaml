@@ -1,0 +1,16 @@
+answered_by: Test DPO
+answered_on: 2026-12-14
+answers:
+  org.establishments: [{country: VN, role: head_office}]
+  org.role: controller
+  org.offers_to: ["VN", "TH", "DE"]
+  org.dpo_appointed: {appointed: false}
+  retention:
+    cv_document: {period: "6 months after the application is closed", deleted_by: "none yet"}
+  store.hr_schema: {type: postgres, region: eu-central-1, country: DE, encryption_at_rest: true}
+  recipients:
+    - {id: cv_parser, to: CV-parsing SaaS, data_categories: [cv_document], destination_country: US, mechanism: null}
+  automated_decisions:
+    - {id: auto_reject, component: screening service, inputs: [assessment_result], output: rejected, human_review_step: false}
+  confirm_categories:
+    reject: ["tests/fixtures/discover/hr_schema.sql:33 (health_declarations.medical_notes)"]

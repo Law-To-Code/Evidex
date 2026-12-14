@@ -4,20 +4,43 @@
   "title": "Data inventory (v0.1)",
   "description": "What discovery found in a system. Every fact about stores, flows, consents and automated decisions carries its provenance. Law-specific labels (such as whether a category is sensitive) are keyed by rule-pack id, so no law is built into the format.",
   "type": "object",
-  "required": ["system", "data_categories", "stores"],
+  "required": [
+    "system",
+    "data_categories",
+    "stores"
+  ],
   "properties": {
     "system": {
       "type": "object",
-      "required": ["name"],
+      "required": [
+        "name"
+      ],
       "properties": {
-        "name": {"type": "string", "minLength": 1},
-        "version": {"type": "string"},
-        "scanned_at": {"type": "string"},
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string"
+        },
+        "scanned_at": {
+          "type": "string"
+        },
         "scan_scope": {
           "type": "object",
           "properties": {
-            "repos": {"type": "array", "items": {"type": "string"}},
-            "environments": {"type": "array", "items": {"type": "string"}}
+            "repos": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "environments": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         }
       }
@@ -29,36 +52,108 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["country"],
+            "required": [
+              "country"
+            ],
             "properties": {
-              "country": {"$ref": "common.schema.json#/$defs/country"},
-              "role": {"type": "string"}
+              "country": {
+                "$ref": "common.schema.json#/$defs/country"
+              },
+              "role": {
+                "type": "string"
+              }
             }
           }
         },
-        "headcount_band": {"type": "string"},
+        "headcount_band": {
+          "type": "string"
+        },
         "enterprise_size_class": {
           "type": "object",
-          "required": ["value"],
+          "required": [
+            "value"
+          ],
           "properties": {
-            "value": {"type": "string"},
-            "law": {"type": "string"},
-            "confirmed_by": {"type": ["string", "null"]}
+            "value": {
+              "type": "string"
+            },
+            "law": {
+              "type": "string"
+            },
+            "confirmed_by": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
           }
         },
-        "offers_to": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/country"}}
+        "offers_to": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/country"
+          }
+        },
+        "role": {
+          "enum": [
+            "controller",
+            "processor",
+            "both"
+          ]
+        },
+        "dpo_appointed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "dpo_contact": {
+          "type": "string"
+        },
+        "answered": {
+          "type": "object",
+          "required": [
+            "by",
+            "on"
+          ],
+          "properties": {
+            "by": {
+              "type": "string"
+            },
+            "on": {
+              "type": "string"
+            }
+          },
+          "description": "Who answered the scoping questions, and when."
+        }
       }
     },
     "data_subjects": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id"],
+        "required": [
+          "id"
+        ],
         "properties": {
-          "id": {"$ref": "common.schema.json#/$defs/id"},
-          "category": {"type": "string"},
-          "countries": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/country"}},
-          "is_child_possible": {"type": ["boolean", "null"]}
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "category": {
+            "type": "string"
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/country"
+            }
+          },
+          "is_child_possible": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
         }
       }
     },
@@ -66,16 +161,59 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id"],
+        "required": [
+          "id"
+        ],
         "properties": {
-          "id": {"$ref": "common.schema.json#/$defs/id"},
-          "dpv": {"type": "string", "format": "iri"},
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "dpv": {
+            "type": "string",
+            "format": "iri"
+          },
           "sensitive": {
             "type": "object",
             "description": "Set by each pack's mapping, keyed by pack id, never by a collector.",
-            "additionalProperties": {"enum": [true, false, "needs_review"]}
+            "additionalProperties": {
+              "enum": [
+                true,
+                false,
+                "needs_review"
+              ]
+            }
           },
-          "stores": {"type": "array", "items": {"type": "string"}}
+          "stores": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/provenance"
+            },
+            "description": "Each column or field where the category was found."
+          },
+          "retention": {
+            "type": "object",
+            "required": [
+              "period",
+              "provenance"
+            ],
+            "properties": {
+              "period": {
+                "type": "string"
+              },
+              "deleted_by": {
+                "type": "string"
+              },
+              "provenance": {
+                "$ref": "common.schema.json#/$defs/provenance"
+              }
+            }
+          }
         }
       }
     },
@@ -83,14 +221,47 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "type", "provenance"],
+        "required": [
+          "id",
+          "type",
+          "provenance"
+        ],
         "properties": {
-          "id": {"$ref": "common.schema.json#/$defs/id"},
-          "type": {"type": "string"},
-          "region": {"type": ["string", "null"]},
-          "encryption_at_rest": {"type": ["boolean", "null"]},
-          "ttl_days": {"type": ["integer", "null"], "minimum": 0},
-          "provenance": {"$ref": "common.schema.json#/$defs/provenance"}
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "type": {
+            "type": "string"
+          },
+          "region": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "encryption_at_rest": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "ttl_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "provenance": {
+            "$ref": "common.schema.json#/$defs/provenance"
+          },
+          "country": {
+            "$ref": "common.schema.json#/$defs/country"
+          },
+          "confirmed": {
+            "$ref": "common.schema.json#/$defs/provenance",
+            "description": "Set when a person confirmed the store's hosting facts."
+          }
         }
       }
     },
@@ -98,16 +269,45 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "from", "to", "data_categories", "provenance"],
+        "required": [
+          "id",
+          "from",
+          "to",
+          "data_categories",
+          "provenance"
+        ],
         "properties": {
-          "id": {"$ref": "common.schema.json#/$defs/id"},
-          "from": {"type": "string"},
-          "to": {"type": "string"},
-          "data_categories": {"type": "array", "items": {"type": "string"}, "minItems": 1},
-          "destination_country": {"$ref": "common.schema.json#/$defs/country"},
-          "vendor": {"type": "string"},
-          "mechanism": {"type": ["string", "null"]},
-          "provenance": {"$ref": "common.schema.json#/$defs/provenance"}
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "data_categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "destination_country": {
+            "$ref": "common.schema.json#/$defs/country"
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "mechanism": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provenance": {
+            "$ref": "common.schema.json#/$defs/provenance"
+          }
         }
       }
     },
@@ -115,12 +315,28 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id"],
+        "required": [
+          "id"
+        ],
         "properties": {
-          "id": {"$ref": "common.schema.json#/$defs/id"},
-          "description": {"type": "string"},
-          "lawful_basis_claimed": {"type": ["string", "null"]},
-          "data_categories": {"type": "array", "items": {"type": "string"}}
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "description": {
+            "type": "string"
+          },
+          "lawful_basis_claimed": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data_categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         }
       }
     },
@@ -128,13 +344,33 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["purpose", "capture_point", "provenance"],
+        "required": [
+          "purpose",
+          "capture_point",
+          "provenance"
+        ],
         "properties": {
-          "purpose": {"type": "string"},
-          "capture_point": {"type": "string"},
-          "record_table": {"type": ["string", "null"]},
-          "withdraw_endpoint": {"type": ["string", "null"]},
-          "provenance": {"$ref": "common.schema.json#/$defs/provenance"}
+          "purpose": {
+            "type": "string"
+          },
+          "capture_point": {
+            "type": "string"
+          },
+          "record_table": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "withdraw_endpoint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provenance": {
+            "$ref": "common.schema.json#/$defs/provenance"
+          }
         }
       }
     },
@@ -142,14 +378,36 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "component", "provenance"],
+        "required": [
+          "id",
+          "component",
+          "provenance"
+        ],
         "properties": {
-          "id": {"$ref": "common.schema.json#/$defs/id"},
-          "component": {"type": "string"},
-          "inputs": {"type": "array", "items": {"type": "string"}},
-          "output": {"type": "string"},
-          "human_review_step": {"type": ["boolean", "null"]},
-          "provenance": {"$ref": "common.schema.json#/$defs/provenance"}
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "component": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "output": {
+            "type": "string"
+          },
+          "human_review_step": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "provenance": {
+            "$ref": "common.schema.json#/$defs/provenance"
+          }
         }
       }
     },
@@ -157,11 +415,69 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["kind", "path_or_url"],
+        "required": [
+          "kind",
+          "path_or_url"
+        ],
         "properties": {
-          "kind": {"enum": ["notice", "ropa", "dpia", "runbook", "contract", "dossier", "other"]},
-          "path_or_url": {"type": "string"},
-          "version": {"type": "string"}
+          "kind": {
+            "enum": [
+              "notice",
+              "ropa",
+              "dpia",
+              "runbook",
+              "contract",
+              "dossier",
+              "other"
+            ]
+          },
+          "path_or_url": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "description": "What discovery looked at, what it could not see, and which questions are still open.",
+      "properties": {
+        "collectors_run": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "columns_seen": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unclassified_columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Columns no rule matched. Not proven to hold no personal data."
+        },
+        "not_seen": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "open_questions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "answered": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     }

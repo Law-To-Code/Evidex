@@ -9,7 +9,7 @@ It is built to take any data protection law. A jurisdiction-neutral core defines
 
 ## Status
 
-Pre-alpha, at step 2 of the [roadmap](docs/roadmap.md). The repository has the formal schemas, the core obligation types, a law-neutral check catalogue and the first GDPR pack: five rules (Art 5(1)(e), 13, 22, 32 and 44 to 46), each quoting its article. The pack is **not signed off**: its quotes were compared with EUR-Lex by machine and still need a person's check. The tool cannot yet scan a system or evaluate a rule; that is steps 3 and 4.
+Pre-alpha, at step 3 of the [roadmap](docs/roadmap.md). The repository has the formal schemas, the core obligation types, a law-neutral check catalogue, the first GDPR pack (five rules, **not signed off**: its quotes were compared with EUR-Lex by machine and still need a person's check), and discovery: `ltc discover` reads SQL schemas, SQLite databases and ORM models, finds personal data, and asks short questions for what it cannot see (see [docs/discovery.md](docs/discovery.md)). The tool cannot yet evaluate a rule; that is step 4.
 
 ## How it works
 
@@ -73,7 +73,8 @@ python -m venv .venv
 pip install -e ".[dev]"
 pytest
 ltc validate inventory examples/hireflow/inventory.yaml
-ltc validate pack tests/fixtures/packs/xx-example.yaml
+ltc validate pack packs/eu-gdpr.yaml
+ltc discover --name Demo --ddl tests/fixtures/discover/hr_schema.sql -o inventory.yaml --questions questions.yaml
 ```
 
 ## Design
