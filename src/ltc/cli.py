@@ -150,15 +150,26 @@ def _discover(args: argparse.Namespace) -> int:
         f"{args.out}: {cats} data categories in {len(inv['stores'])} store(s), "
         f"{inv['coverage']['columns_seen']} columns seen"
     )
-    found = {
-        k: sum((x.get("provenance") or {}).get("source") != "user_answer" for x in inv.get(k, []))
-        for k in ("flows", "automated_decisions", "deletion_jobs", "collection_points")
+    kinds = ("flows", "automated_decisions", "deletion_jobs", "collection_points")
+    read = {
+        k: [x for x in inv.get(k, []) if (x.get("provenance") or {}).get("source") != "user_answer"]
+        for k in kinds
     }
+    found = {k: len(v) for k, v in read.items()}
     if any(found.values()):
+        open_ = sum(not (x.get("provenance") or {}).get("confirmed_by") for v in read.values() for x in v)
+        total = sum(found.values())
+        state = (
+            "none confirmed yet"
+            if open_ == total
+            else "all confirmed"
+            if not open_
+            else f"{open_} not confirmed yet"
+        )
         print(
             f"  readers found {found['flows']} outside service(s), "
             f"{found['automated_decisions']} decision(s), {found['deletion_jobs']} deletion job(s), "
-            f"{found['collection_points']} form(s); none confirmed yet"
+            f"{found['collection_points']} form(s); {state}"
         )
     print(f"{args.questions}: {len(open_qs)} open question(s)")
     return 0

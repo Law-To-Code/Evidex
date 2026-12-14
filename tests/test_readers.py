@@ -441,10 +441,25 @@ def test_cli_discover_with_readers(tmp_path, capsys):
     ]
     assert main(args) == 0, capsys.readouterr().err
     text = capsys.readouterr().out
-    assert "readers found 2 outside service(s), 2 decision(s), 1 deletion job(s), 2 form(s)" in text
+    assert (
+        "readers found 2 outside service(s), 2 decision(s), 1 deletion job(s), 2 form(s); none confirmed yet"
+        in text
+    )
     assert main(["validate", "inventory", str(out)]) == 0
     doc = yaml.safe_load(qs.read_text())
     assert all("example_answer" in q for q in doc["questions"])
+    answers = tmp_path / "answers.yaml"
+    answers.write_text(
+        yaml.safe_dump(
+            {
+                "answered_by": "Test owner",
+                "answered_on": "2026-12-14",
+                "answers": {"confirm_findings": "none"},
+            }
+        )
+    )
+    assert main([*args, "--answers", str(answers)]) == 0, capsys.readouterr().err
+    assert "; all confirmed" in capsys.readouterr().out
 
 
 # ---------------------------------------------------------------- rules on reader facts
