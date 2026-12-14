@@ -1,0 +1,44 @@
+{
+  "reading_rules": [
+    "A passed result means the tool found evidence of the control. It is not legal advice and does not mean the system complies.",
+    "A needs_review result is a question for a lawyer, not a soft failure.",
+    "A finding from a pack that is not signed off, or a clause whose text was not checked against the official version, says so on its row."
+  ],
+  "run": {
+    "tool_version": "fixture",
+    "packs": [
+      {"id": "eu-gdpr", "version_of_text": "OJ L 119, 4.5.2016", "sign_off_status": "not_signed_off"},
+      {"id": "vn-pdpl-2025", "version_of_text": "Cong bao No. 971+972, 24-7-2025", "sign_off_status": "not_signed_off"}
+    ],
+    "inventory_hash": "sha256:fixture",
+    "date": "2026-12-14"
+  },
+  "scope_decisions": [
+    {"pack": "vn-pdpl-2025", "applies": "yes", "reason": "Head office in Vietnam (user-confirmed)."},
+    {"pack": "eu-gdpr", "applies": "needs_review", "reason": "No EU establishment; job ads target Germany.", "citation": "Art 3(2)(a)",
+     "review_question": "Does advertising jobs to candidates in Germany amount to offering services to data subjects in the Union?"}
+  ],
+  "findings": [
+    {
+      "rule_id": "vn-pdpl-2025/A25-1-c", "law": "Vietnam Law 91/2025/QH15", "article": "Art. 25(1)(c)",
+      "core_obligation": "retention", "result": "failed",
+      "evidence": [{"fact_id": "stores/pg_main", "locator": "infra/rds.tf:4", "excerpt": "no lifecycle or TTL rule"}],
+      "gap": "Rejected candidates' data has no deletion path and no recorded candidate agreement.",
+      "review_question": null, "citation_status": "official_text", "pack_signed_off": false,
+      "coverage_note": "Semgrep OSS traces data within one function only."
+    },
+    {
+      "rule_id": "eu-gdpr/A5-1-e", "law": "Regulation (EU) 2016/679", "article": "Art. 5(1)(e)",
+      "core_obligation": "retention", "result": "needs_review",
+      "evidence": [{"fact_id": "stores/pg_main", "locator": "infra/rds.tf:4"}],
+      "gap": "No deletion job was found.",
+      "review_question": "What period is necessary for rejected candidates' CVs, and why?",
+      "citation_status": "official_text", "pack_signed_off": false
+    }
+  ],
+  "coverage": {"not_seen": ["batch jobs outside scanned repos", "vendor-side processing"]},
+  "summary_by_law": {
+    "vn-pdpl-2025": {"passed": 0, "failed": 1, "needs_review": 0, "not_applicable": 0},
+    "eu-gdpr": {"passed": 0, "failed": 0, "needs_review": 1, "not_applicable": 0}
+  }
+}
