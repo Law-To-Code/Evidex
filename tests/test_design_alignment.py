@@ -1,4 +1,4 @@
-"""The design-stage excerpt packs must only use obligation types the core defines."""
+"""The design-stage excerpt pack must only use obligation types the core defines."""
 
 from ltc._files import load_document
 from ltc.core import obligation_types
@@ -7,7 +7,7 @@ from ltc.core import obligation_types
 def test_design_excerpt_packs_bind_known_core_types(root):
     known = obligation_types()
     paths = sorted((root / "docs" / "design" / "sketches" / "packs").glob("*.yaml"))
-    assert len(paths) == 3
+    assert [p.name for p in paths] == ["eu-gdpr.yaml"]
     for path in paths:
         pack = load_document(path)
         for rule in pack["rules"]:

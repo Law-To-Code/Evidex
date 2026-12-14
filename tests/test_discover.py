@@ -78,7 +78,7 @@ def make_db(path):
     )
     rows = [
         ("an@example.com", "card 4111 1111 1111 1111", "2024-03-01 10:22:33", 1),
-        ("+84 912 345 678", "IBAN DE89 3704 0044 0532 0130 00", "2024-03-02", 2),
+        ("+49 30 1234 5678", "IBAN DE89 3704 0044 0532 0130 00", "2024-03-02", 2),
         ("bo@example.org", "nothing here", "2024-03-03 08:00:00", 3),
     ]
     con.executemany("INSERT INTO users (contact, memo, joined, n) VALUES (?, ?, ?, ?)", rows)
@@ -156,7 +156,7 @@ def test_catalogue_is_law_neutral(root):
     body = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
     import re
 
-    assert not re.search(r"\b(GDPR|PDPL|PDPA|Art\.?|Article|sensitive|special)\b", body)
+    assert not re.search(r"\b(GDPR|Art\.?|Article|sensitive|special)\b", body)
     assert len(data_categories()) >= 25
 
 
@@ -188,14 +188,14 @@ def test_questions_are_few_law_neutral_and_feed_core_types():
     for q in open_qs:
         assert set(q.feeds) <= set(known), q.id
         assert q.text.endswith("?"), q.id
-        assert not re.search(r"\b(GDPR|Art\.?|Article|Decree|lawful basis)\b", q.text), q.id
+        assert not re.search(r"\b(GDPR|Art\.?|Article|lawful basis)\b", q.text), q.id
 
 
 def test_answers_become_confirmed_facts_and_close_questions():
     before, _ = discover("HireFlow", ddl=[DDL], models=[MODELS])
     inv, open_qs = discover("HireFlow", ddl=[DDL], models=[MODELS], answers=[ANSWERS])
     validate_inventory(inv)
-    assert inv["organisation"]["establishments"] == [{"country": "VN", "role": "head_office"}]
+    assert inv["organisation"]["establishments"] == [{"country": "US", "role": "head_office"}]
     assert inv["organisation"]["answered"] == {"by": "Test DPO", "on": "2026-12-14"}
     store = next(s for s in inv["stores"] if s["id"] == "hr_schema")
     assert store["encryption_at_rest"] is True and store["confirmed"]["source"] == "user_answer"

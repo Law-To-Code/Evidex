@@ -2,7 +2,7 @@
 
 `ltc` is an open-source Python tool that a company runs on its own software system. It reads the system (code, database schema, infrastructure config, test-run traffic, the deployed UI and the company's documents), builds a data inventory, and reports, law by law and rule by rule, what it found against each data protection obligation.
 
-It is built to take any data protection law. A jurisdiction-neutral core defines the obligation types, and each law is a versioned rule pack. GDPR is the first pack. Vietnam (Law 91/2025/QH15 with Decree 356/2025/NĐ-CP) and Thailand (PDPA B.E. 2562) follow, to test that the core holds.
+It covers the GDPR (Regulation (EU) 2016/679). The core that defines the obligation types is jurisdiction-neutral, and the GDPR's articles, deadlines and exemptions live in a versioned rule pack, so the legal content stays separate from the code.
 
 > [!IMPORTANT]
 > **Evidence, not legal advice.** The report is evidence for a lawyer or data protection officer to assess. A *passed* result means the tool found evidence of a control. It does not mean the system complies with any law, and nothing the tool produces is legal advice. See [DISCLAIMER.md](DISCLAIMER.md).
@@ -88,11 +88,11 @@ Without OPA, the tests that need it are skipped; set `LTC_REQUIRE_OPA=1` to make
 
 ## Design
 
-The full design, including the HR recruitment worked example and the validation plan, is in [docs/design/design.md](docs/design/design.md). The design-stage schema sketches and the three excerpt packs (GDPR, Vietnam, Thailand) are in [docs/design/sketches/](docs/design/sketches/). The excerpt packs are drafts for the worked example and are not shipped packs.
+The full design, including the HR recruitment worked example and the validation plan, is in [docs/design/design.md](docs/design/design.md). The design-stage schema sketches and the GDPR excerpt pack are in [docs/design/sketches/](docs/design/sketches/). The excerpt pack is a draft for the worked example and is not the shipped pack.
 
 Two changes from the sketches were made when the schemas were formalised:
 
-- The inventory's `sensitive` flags are keyed by rule-pack id (for example `eu-gdpr: true`) instead of fixed `gdpr`, `vn` and `th` fields, so that no law is built into the inventory format.
+- The inventory's `sensitive` flags are keyed by rule-pack id (for example `eu-gdpr: true`) instead of a fixed `gdpr` field, so that no law is built into the inventory format.
 - Report rows carry `pack_signed_off` and, for `not_applicable`, a `not_applicable_reason`, and every report starts with the three reading rules.
 
 ## Licensing

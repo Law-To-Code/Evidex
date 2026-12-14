@@ -83,7 +83,7 @@ The answers file names who answered and when. Every answer becomes a fact with s
 answered_by: Jane Doe (DPO)
 answered_on: 2026-12-14
 answers:
-  org.establishments: [{country: VN, role: head_office}]
+  org.establishments: [{country: DE, role: head_office}]
   org.role: controller
   retention:
     cv_document: {period: "6 months after the application is closed", deleted_by: "nightly cleanup job"}

@@ -22,7 +22,7 @@
         "id": {
           "type": "string",
           "pattern": "^[a-z]{2}-[a-z0-9-]+$",
-          "description": "jurisdiction code, then the law, e.g. eu-gdpr, vn-pdpl-2025"
+          "description": "jurisdiction code, then the law, e.g. eu-gdpr"
         },
         "instrument": {
           "type": "string",

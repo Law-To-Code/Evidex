@@ -9,7 +9,7 @@ GDPR first. Each step ends with tests that run on every change.
 5. **A test HR app**: a small made-up recruitment platform with violations planted on purpose. The tool must catch every one, and the tests check this on each change. Done: [benchmark/hireflow](../benchmark/hireflow/README.md), 29 cases with precision and recall per rule. Its labels are not yet reviewed by a lawyer.
    - **Readers** (added after step 5, at the owner's request): Python code (outside calls, score-based rejections, deletion jobs), Terraform (storage and databases on AWS, Google Cloud and Azure) and HTML templates (forms and privacy links). Their findings stay unconfirmed until a person confirms them. See [discovery.md](discovery.md#the-readers). The benchmark now also runs them over HireFlow's files.
    - **Code flows** (added after the readers, at the owner's request): the Python reader follows addresses and data through helper functions, settings modules and client classes in other files, and lists the outside calls it cannot trace. HireFlow's CV upload now goes through a helper in another file; the earlier reader missed it, this one finds it.
-6. **Review**: a second GDPR lawyer checks the five rules. Then Vietnam goes in as the test that the core holds.
+6. **Review**: a second GDPR lawyer checks the five rules.
 
 ## Decided
 
@@ -18,7 +18,6 @@ GDPR first. Each step ends with tests that run on every change.
 ## Open decisions (from the design)
 
 - Runtime rule language: Rego with LegalRuleML-style modalities, or Catala once a Python backend is confirmed.
-- A namespace for Vietnam and Thailand article concepts, since DPV 2.1 has none.
 - Semgrep open-source only (taint within one function), or also Semgrep Pro or CodeQL for cross-file flows. CodeQL's licence terms for private code are unchecked.
-- Who signs off each pack: two qualified reviewers per jurisdiction are proposed.
+- Who signs off the GDPR pack: two qualified reviewers are proposed.
 - The release gate numbers in the design's validation section.

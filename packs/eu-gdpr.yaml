@@ -70,7 +70,7 @@ rules:
     checks: [retention.period_documented, retention.ttl_configured, retention.deletion_job, retention.db_age_sample]
     evaluate:
       # No failed_if: Art 5(1)(e) sets no fixed period, so the tool cannot decide that data is kept
-      # too long (design, Part 5 and the differential test in Part 6). Missing deletion controls
+      # too long (design, Part 5 and the validation section in Part 6). Missing deletion controls
       # are reported as the gap on the needs_review row.
       needs_review_if: "true"
       review_question: "For each data category, what period is necessary for its purpose, and is that period documented and enforced?"

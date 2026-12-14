@@ -34,7 +34,7 @@ TEMPLATE_SUFFIXES = (
 )
 PRIVACY = re.compile(
     r"privacy|data[-_ ]?protection|datenschutz|confidentialit|privacidad|privacit|personal[-_ ]data"
-    r"|rieng[-_ ]tu|bao[-_ ]mat|quyền riêng tư|bảo mật|ឯកជន",
+    r"|ឯកជន",
     re.I,
 )
 SKIP_INPUT_TYPES = {"hidden", "submit", "button", "reset", "image"}

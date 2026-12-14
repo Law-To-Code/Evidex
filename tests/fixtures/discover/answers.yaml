@@ -1,9 +1,9 @@
 answered_by: Test DPO
 answered_on: 2026-12-14
 answers:
-  org.establishments: [{country: VN, role: head_office}]
+  org.establishments: [{country: US, role: head_office}]
   org.role: controller
-  org.offers_to: ["VN", "TH", "DE"]
+  org.offers_to: ["US", "DE"]
   org.dpo_appointed: {appointed: false}
   retention:
     cv_document: {period: "6 months after the application is closed", deleted_by: "none yet"}

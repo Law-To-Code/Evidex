@@ -9,7 +9,7 @@ inventory:
   data_categories:
     - id: string               # e.g. cv_document
       dpv: iri                 # dpv-pd concept where one exists
-      sensitive: {gdpr: bool, vn: bool, th: bool}   # set by pack mapping, not by collector
+      sensitive: {gdpr: bool}   # set by pack mapping, not by collector
       stores: [store_id]
   stores: [{id, type, region, encryption_at_rest, ttl_days|null, provenance}]
   flows:

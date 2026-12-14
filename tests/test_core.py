@@ -5,8 +5,8 @@ from ltc.core import CheckOutcome, Result, obligation_types
 # Words that would tie the core to one law. The core must stay jurisdiction-neutral,
 # so that GDPR concepts do not become defaults for every other law.
 LAW_SPECIFIC = re.compile(
-    r"\b(GDPR|DSGVO|PDPL|PDPA|PIPL|LGPD|CCPA|CPRA|EU|Union|Member State|Vietnam|Thailand|"
-    r"Art\.?|Article|Section|Decree|Regulation \(EU\))\b"
+    r"\b(GDPR|DSGVO|PIPL|LGPD|CCPA|CPRA|EU|Union|Member State|"
+    r"Art\.?|Article|Section|Regulation \(EU\))\b"
 )
 
 

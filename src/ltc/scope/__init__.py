@@ -48,7 +48,7 @@ def questions(inv: dict[str, Any]) -> list[Question]:
             "org.establishments",
             "In which countries does the company have an office or legal entity, and is each the head office, a branch or a subsidiary?",
             ("lawful_basis", "cross_border_transfer"),
-            [{"country": "VN", "role": "head_office"}],
+            [{"country": "DE", "role": "head_office"}],
             "Use two-letter country codes.",
         ))  # fmt: skip
     if not org.get("role"):
@@ -63,7 +63,7 @@ def questions(inv: dict[str, Any]) -> list[Question]:
             "org.offers_to",
             "Which countries does the company aim this service at on purpose, for example with job ads, a language version or local currency?",
             ("lawful_basis",),
-            ["VN", "TH", "DE"],
+            ["DE", "FR"],
             "List none if it aims at no country outside its own.",
         ))  # fmt: skip
     if not org.get("headcount_band"):
@@ -87,7 +87,7 @@ def questions(inv: dict[str, Any]) -> list[Question]:
             "data_subjects",
             "Whose data does the system hold, in which countries do they live, and could any of them be under 18?",
             ("children_data", "lawful_basis", "cross_border_transfer"),
-            [{"id": "candidate", "category": "job applicants", "countries": ["VN", "TH", "DE"], "is_child_possible": False}],
+            [{"id": "candidate", "category": "job applicants", "countries": ["DE", "FR"], "is_child_possible": False}],
         ))  # fmt: skip
     if not inv.get("purposes"):
         found = ", ".join(c["id"] for c in inv.get("data_categories", [])) or "none found yet"

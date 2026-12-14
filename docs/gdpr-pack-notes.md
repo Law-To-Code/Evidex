@@ -20,7 +20,7 @@ So every citation is marked `text_extraction`, not `official_text`. Before sign-
 
 ## Choices a reviewer may want to change
 
-- **Art 5(1)(e) never fails.** The design's excerpt had a `failed_if` for "no TTL and no deletion job". The design's own worked example and differential test say the opposite: the GDPR sets no fixed period, so the tool cannot decide that data is kept too long. The pack follows the worked example and lists the missing controls as the gap on the review row.
+- **Art 5(1)(e) never fails.** The design's excerpt had a `failed_if` for "no TTL and no deletion job". The design's own worked example and validation section say the opposite: the GDPR sets no fixed period, so the tool cannot decide that data is kept too long. The pack follows the worked example and lists the missing controls as the gap on the review row.
 - **Art 13 is the only rule that can pass.** It passes on presence and timing only. Whether the wording is clear enough is not checked.
 - **Art 22 fails only after the user confirms significance**, and not when Art 22(2)(b) is claimed, because the safeguards then come from the authorising law.
 - **Art 22(3) safeguards**: the rule fails only when both the human step and the contest channel are missing. A system with one but not the other goes to review.

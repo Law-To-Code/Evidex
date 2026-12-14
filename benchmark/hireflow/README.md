@@ -47,7 +47,7 @@ Most cases read only the schema and give the owner's answers for the rest, as a 
 - **as-read-rejected**: the owner rejects the finding that the CV bucket is public. Art 32 no longer fails, and does not pass either.
 - **One violation each**: for example a notice without the DPO contact, a transfer that the notice does not mention, or an automated rejection under the contract exception (still failed, because Art 22(3) safeguards are missing).
 - **Near misses** that must not fail: a transfer under standard clauses, to the United States (partial adequacy), or on an Art 49 derogation; a bucket hosted in India; an unencrypted database; automated rejections with a human check, a way to contest, an unconfirmed effect, or a law that authorises them; a purpose on legitimate interests.
-- **Scope**: the same violations in a company that is only in Vietnam (the GDPR does not apply, so every rule is not applicable), and in a Vietnamese company advertising jobs in Germany (scope goes to review, and the failures still show).
+- **Scope**: the same violations in a company that is only in the United States (the GDPR does not apply, so every rule is not applicable), and in a United States company advertising jobs in Germany (scope goes to review, and the failures still show).
 - **nothing-answered**: only the schema is read. The tool must not guess either way.
 
 ## Scores

@@ -1,6 +1,6 @@
 # Rule pack format (v0.1 draft). One YAML file per law version.
 pack:
-  id: string            # e.g. vn-pdpl-2025
+  id: string            # e.g. eu-gdpr
   instrument: string    # official title
   version_of_text: string   # gazette / OJ reference
   effective_from: date
@@ -14,7 +14,7 @@ scope:
     citation: citation
   thresholds: [ {id, rego, citation} ]   # e.g. small-business exemptions
 rules:
-  - id: string                    # vn-pdpl-2025/A25-1-c
+  - id: string                    # eu-gdpr/A22-1
     core_obligation: string       # id from core-obligations.yaml
     modality: obligation|prohibition|permission|right   # LegalRuleML deontic operators
     citation:

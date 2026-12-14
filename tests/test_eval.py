@@ -143,9 +143,9 @@ def test_same_inventory_same_hash(run):
 
 def test_no_eu_link_makes_every_rule_not_applicable(run):
     inv = base()
-    inv["organisation"].update(establishments=[{"country": "VN"}], offers_to=["VN"])
-    inv["data_subjects"] = [{"id": "candidate", "countries": ["VN"]}]
-    inv["stores"][0]["country"] = "VN"
+    inv["organisation"].update(establishments=[{"country": "US"}], offers_to=["US"])
+    inv["data_subjects"] = [{"id": "candidate", "countries": ["US"]}]
+    inv["stores"][0]["country"] = "US"
     r = run(inv)
     assert r["scope_decisions"][0]["applies"] == "no"
     assert set(results(r).values()) == {"not_applicable"}
@@ -154,7 +154,7 @@ def test_no_eu_link_makes_every_rule_not_applicable(run):
 
 def test_targeting_the_eu_goes_to_review(run):
     inv = base()
-    inv["organisation"].update(establishments=[{"country": "VN"}], offers_to=["VN", "DE"])
+    inv["organisation"].update(establishments=[{"country": "US"}], offers_to=["US", "DE"])
     r = run(inv)
     scope = r["scope_decisions"][0]
     assert scope["applies"] == "needs_review" and "Art 3(2)" in scope["review_question"]
@@ -165,7 +165,7 @@ def test_unknown_establishment_is_not_a_no(run):
     inv = base()
     del inv["organisation"]["establishments"]
     inv["organisation"]["offers_to"] = []
-    inv["data_subjects"][0]["countries"] = ["VN"]
+    inv["data_subjects"][0]["countries"] = ["US"]
     assert run(inv)["scope_decisions"][0]["applies"] == "needs_review"
 
 

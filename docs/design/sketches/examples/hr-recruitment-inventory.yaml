@@ -1,10 +1,9 @@
 # Synthetic HR recruitment platform ("HireFlow"), used for the worked example. Not a real company.
 system: {name: HireFlow, version: 2.3.0, scanned_at: 2026-12-14}
 organisation:
-  establishments: [{country: VN, role: head_office}]            # user-confirmed
-  enterprise_size_class: {value: small, law: vn, confirmed_by: user}
-  offers_to: [VN, TH, DE]                                       # user answer: job ads targeted at these countries
-data_subjects: [{id: candidate, countries: [VN, TH, DE]}]
+  establishments: [{country: DE, role: head_office}]            # user-confirmed
+  offers_to: [DE, FR]                                           # user answer: job ads targeted at these countries
+data_subjects: [{id: candidate, countries: [DE, FR]}]
 data_categories:
   - {id: cv_document, stores: [s3_cvs]}
   - {id: contact_details, stores: [pg_main]}
@@ -14,7 +13,7 @@ data_categories:
   - {id: health_declaration, stores: [pg_main]}
   - {id: background_check_result, stores: [pg_main]}
 stores:
-  - {id: s3_cvs, type: object_store, region: ap-southeast-1, ttl_days: null,
+  - {id: s3_cvs, type: object_store, region: eu-central-1, ttl_days: null,
      provenance: {source: iac, locator: "infra/s3.tf:12", collector: iac-parser, confidence: high}}
   - {id: pg_main, type: postgres, region: eu-central-1, ttl_days: null,
      provenance: {source: iac, locator: "infra/rds.tf:4", collector: iac-parser, confidence: high}}

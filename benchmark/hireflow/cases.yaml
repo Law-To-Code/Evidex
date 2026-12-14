@@ -402,22 +402,22 @@ cases:
     planted: []
 
   # ------------------------------------------------------------ whether the GDPR applies
-  - id: vietnam-only-as-shipped
-    description: Every planted violation, but HireFlow is in Vietnam and hires only there, so the GDPR does not apply.
+  - id: outside-eu-only-as-shipped
+    description: Every planted violation, but HireFlow is in the United States and hires only there, so the GDPR does not apply.
     answers:
       <<: *shipped
-      org.establishments: [{country: VN, role: head_office}]
-      org.offers_to: ["VN"]
-      data_subjects: [{id: candidate, category: job applicants, countries: ["VN"], is_child_possible: false}]
+      org.establishments: [{country: US, role: head_office}]
+      org.offers_to: ["US"]
+      data_subjects: [{id: candidate, category: job applicants, countries: ["US"], is_child_possible: false}]
     expected: {eu-gdpr/A5-1-e: not_applicable, eu-gdpr/A13: not_applicable, eu-gdpr/A22: not_applicable, eu-gdpr/A32: not_applicable, eu-gdpr/A44-46: not_applicable}
     planted: []
 
-  - id: vietnam-hiring-in-germany
-    description: Every planted violation; HireFlow is in Vietnam but advertises jobs in Germany, so scope goes to review and the failures still show.
+  - id: outside-eu-hiring-in-germany
+    description: Every planted violation; HireFlow is in the United States but advertises jobs in Germany, so scope goes to review and the failures still show.
     answers:
       <<: *shipped
-      org.establishments: [{country: VN, role: head_office}]
-      org.offers_to: ["VN", "DE"]
+      org.establishments: [{country: US, role: head_office}]
+      org.offers_to: ["US", "DE"]
     expected: {eu-gdpr/A5-1-e: needs_review, eu-gdpr/A13: failed, eu-gdpr/A22: failed, eu-gdpr/A32: failed, eu-gdpr/A44-46: failed}
     planted: *shipped_planted
 
