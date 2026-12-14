@@ -9,6 +9,7 @@ import pytest
 import yaml
 
 from ltc.cli import main
+from ltc.discover.findings import UNRESOLVED_CALL
 from ltc.discover.readers.forms import read_forms
 from ltc.discover.readers.hcl import HclError, parse_hcl
 from ltc.discover.readers.python_code import read_python
@@ -183,6 +184,117 @@ def test_python_reader_sees_sql_deletes(tmp_path):
     )
     (job,) = read_python(tmp_path, {"interviews"}).deletions
     assert (job.tables, job.after_days) == (["interviews"], 30)
+
+
+def test_python_reader_follows_calls_across_files(tmp_path):
+    write(
+        tmp_path,
+        "app/config.py",
+        """
+        import os
+        PARSER_URL = os.getenv("PARSER_URL", "https://api.parser.example/v1")
+        """,
+    )
+    write(
+        tmp_path,
+        "app/net.py",
+        """
+        import requests
+        def send(url, payload):
+            return requests.post(url, json=payload, timeout=5)
+        """,
+    )
+    write(
+        tmp_path,
+        "app/jobs/upload.py",
+        """
+        from ..config import PARSER_URL
+        from app.net import send
+        def parse(candidate):
+            return send(PARSER_URL, {"cv": candidate.cv, "email": candidate.email})
+        def score(candidate):
+            return send("https://scoring.vendor.example/score", {"name": candidate.name})
+        def ping():
+            return send("http://localhost:9000/health", {})
+        """,
+    )
+    found = read_python(tmp_path)
+    flows = {f.id: f for f in found.flows}
+    assert sorted(flows) == ["parser.example", "scoring.vendor.example"]
+    assert flows["parser.example"].host == "api.parser.example"
+    assert sorted(flows["parser.example"].fields) == ["cv", "email"]
+    # The flow points at the line in the caller, where the data and the address meet.
+    assert flows["parser.example"].locator.endswith("upload.py:5")
+    assert flows["scoring.vendor.example"].locator.endswith("upload.py:7")
+    assert found.unresolved == []  # the localhost call is internal, not unknown
+
+
+def test_python_reader_follows_client_classes_and_lists_unknown_addresses(tmp_path):
+    write(
+        tmp_path,
+        "svc/settings.py",
+        """
+        class Settings:
+            MAIL_API = "https://api.mailer.example"
+        """,
+    )
+    write(
+        tmp_path,
+        "svc/mail.py",
+        """
+        import os
+        import httpx
+        import redis
+        from svc.settings import Settings
+        class Mailer:
+            def __init__(self):
+                self.client = httpx.Client(base_url=Settings.MAIL_API)
+                self.cache = redis.Redis()
+            def welcome(self, user):
+                self.cache.get(user.id)
+                return self.client.post("/send", json={"to": user.email})
+        def hook(event):
+            httpx.post(os.environ["HOOK_URL"], json={"id": event.id})
+        """,
+    )
+    found = read_python(tmp_path)
+    assert [(f.id, sorted(f.fields)) for f in found.flows] == [("mailer.example", ["email", "to"])]
+    (line,) = found.unresolved
+    assert "mail.py:14" in line and "environment variable" in line
+
+
+def test_python_reader_follows_a_score_through_a_helper(tmp_path):
+    write(
+        tmp_path,
+        "screen.py",
+        """
+        def passes(app):
+            return app.score >= 0.7
+        def screen(app):
+            if not passes(app):
+                app.status = "rejected"
+        """,
+    )
+    (decision,) = read_python(tmp_path).decisions
+    assert decision.human_review_step is False
+    assert "passes()" in decision.score
+
+
+def test_unknown_addresses_reach_the_recipients_question(tmp_path):
+    write(
+        tmp_path,
+        "app/hook.py",
+        """
+        import os, requests
+        def notify(app):
+            requests.post(os.environ["ATS_URL"], json={"id": app.id})
+        """,
+    )
+    inv, _ = discover("T", ddl=[DDL], code=[str(tmp_path / "app")], store="t_db")
+    not_seen = inv["coverage"]["not_seen"]
+    assert any(line.startswith(UNRESOLVED_CALL) and "hook.py:4" in line for line in not_seen)
+    (q,) = [q for q in questions(inv) if q.id == "recipients"]
+    assert "could not work out" in q.note and "hook.py:4" in q.note
 
 
 # ---------------------------------------------------------------- templates

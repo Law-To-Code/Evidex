@@ -8,6 +8,8 @@
 #
 # `reader_expected` lists what the readers must find in the planted files before anyone
 # answers a question. A finding that points at a violation in any other file is a false alarm.
+# The CV upload is split across three files (app/config.py, app/integrations/http_client.py and
+# app/integrations/cv_parser.py), so the code reader has to follow names between files.
 #
 # `planted` lists the violations a case contains. A violation is caught when the rule gives
 # `result`, and the row's gap contains `gap_contains`. Art 5(1)(e) cannot fail by design, so
@@ -35,6 +37,10 @@ reader_expected:
   - {rule: eu-gdpr/A22, where: app/screening.py, kind: decision, id: screening.screen, field: human_review_step, value: false}
   - {rule: eu-gdpr/A32, where: infra/storage.tf, kind: store, id: cv_bucket, field: public, value: true}
   - {rule: eu-gdpr/A44-46, where: app/integrations/cv_parser.py, kind: flow, id: cvparse.example, field: to, value: api.cvparse.example}
+
+# Outside calls whose address only exists when the system runs. The readers must list them
+# for a person to answer, not drop them.
+reader_unresolved: [app/integrations/webhook.py]
 
 base_answers:
   answered_by: HireFlow DPO (made up)
@@ -110,7 +116,8 @@ _snippets:
     retention: *shipped_retention
     other_stores: none
     store.cv_bucket: {data_categories: [cv_document]}
-    recipients: none
+    recipients:
+      - {id: ats_webhook, to: applicant-tracking system (the untraced webhook call), data_categories: [], destination_country: DE, mechanism: null}
     flow.cvparse.example: {vendor: CV-parsing service, destination_country: IN, mechanism: null}
     flow.mailservice.example: {vendor: transactional e-mail service, destination_country: IE, mechanism: null, data_categories: [name, contact_details]}
     automated_decisions: none

@@ -235,5 +235,7 @@ def _benchmark(args: argparse.Namespace) -> int:
                 print(f"  readers missed {e['rule']} ({e['where']})")
         for a in readers["false_alarms"]:
             print(f"  readers: false alarm {a['kind']} {a['id']} ({a['where']})")
+        for f in readers.get("unresolved_missed", []):
+            print(f"  readers: did not list the untraced outside call in {f}")
     print("all planted violations caught, no false failures" if result["ok"] else "benchmark FAILED")
     return 0 if result["ok"] else 1

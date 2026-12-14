@@ -12,7 +12,9 @@ ltc benchmark benchmark/hireflow
 |---|---|
 | [app/db/schema.sql](app/db/schema.sql) | The main database: candidates, CV files, applications, interviews, health declarations |
 | [app/screening.py](app/screening.py) | Rejects low scores with no person involved |
-| [app/integrations/cv_parser.py](app/integrations/cv_parser.py) | Sends every CV to a parsing service in India |
+| [app/integrations/cv_parser.py](app/integrations/cv_parser.py) | Sends every CV to a parsing service in India, through a helper in another file and an address kept in settings |
+| [app/config.py](app/config.py) | The parsing service's address, read from an environment variable with a default |
+| [app/integrations/http_client.py](app/integrations/http_client.py) | The upload helper the CV parser goes through |
 | [app/jobs/cleanup.py](app/jobs/cleanup.py) | Deletes CVs after six months, and nothing else |
 | [app/templates/apply.html](app/templates/apply.html) | Application form; the privacy link comes only after submitting |
 | [infra/storage.tf](infra/storage.tf) | The CV bucket, readable by anyone |
@@ -20,6 +22,7 @@ ltc benchmark benchmark/hireflow
 | [app/review_queue.py](app/review_queue.py) | Near miss: a low score only flags an application; a recruiter decides |
 | [app/integrations/mailer.py](app/integrations/mailer.py) | Near miss: e-mail through a service in Ireland |
 | [app/templates/contact.html](app/templates/contact.html) | Near miss: a form with the privacy link on the page |
+| [app/integrations/webhook.py](app/integrations/webhook.py) | An outside call whose address is only set when the system runs; the readers must list it for a person, not drop it |
 
 Most cases read only the schema and give the owner's answers for the rest, as a real company would answer the questions. The cases marked `readers: true` also run the code, Terraform and template readers over these files, and their answers cover only what the files cannot show.
 

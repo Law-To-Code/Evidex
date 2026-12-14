@@ -16,12 +16,15 @@ from ltc.discover.build import NOT_SEEN_ALWAYS
 from ltc.discover.classify import by_name
 from ltc.discover.readers import Findings
 
+UNRESOLVED_CALL = "an outside call whose address the reader could not work out"
+
 # What each reader still cannot see, replacing the matching line of NOT_SEEN_ALWAYS.
 _LIMITS = {
     "code-python": (
         0,
-        "outside calls whose address is built in another function or read from settings, code in "
-        "languages other than Python, and network traffic (no traffic capture yet)",
+        "outside calls whose address is set only when the system runs (settings files, environment "
+        "variables) or passes through more than four calls, code in languages other than Python, and "
+        "network traffic (no traffic capture yet)",
     ),
     "iac-terraform": (
         1,
@@ -187,6 +190,7 @@ def add_findings(inv: dict[str, Any], found: Findings) -> dict[str, Any]:
         old = NOT_SEEN_ALWAYS[idx]
         not_seen = [text if line == old else line for line in not_seen]
     not_seen += [f"a file a reader could not parse: {u}" for u in found.unreadable]
+    not_seen += [f"{UNRESOLVED_CALL}: {u}" for u in found.unresolved]
     cov["not_seen"] = not_seen
     for key in ("flows", "automated_decisions", "deletion_jobs", "collection_points"):
         if not inv.get(key):

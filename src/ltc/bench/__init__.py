@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from ltc._files import load_document
+from ltc.discover.findings import UNRESOLVED_CALL
 from ltc.discover.run import discover
 from ltc.eval import evaluate
 from ltc.inventory import validate_inventory
@@ -234,7 +235,13 @@ def score_readers(bench: dict[str, Any]) -> dict[str, Any] | None:
         if alarm(x) and _file(x, folder) not in planted_files
     ]
     recall = sum(f["found"] for f in found) / len(found)
-    return {"expected": found, "recall": recall, "false_alarms": false_alarms}
+    listed = {
+        _file({"provenance": {"locator": line.split(": ", 1)[1]}}, folder)
+        for line in inv["coverage"].get("not_seen", [])
+        if line.startswith(UNRESOLVED_CALL + ": ")
+    }
+    missed = [f for f in bench.get("reader_unresolved", []) if f not in listed]
+    return {"expected": found, "recall": recall, "false_alarms": false_alarms, "unresolved_missed": missed}
 
 
 def run_benchmark(folder: str | Path, opa: str | None = None) -> dict[str, Any]:
@@ -245,5 +252,10 @@ def run_benchmark(folder: str | Path, opa: str | None = None) -> dict[str, Any]:
     readers = score_readers(bench)
     if readers is not None:
         out["readers"] = readers
-        out["ok"] = out["ok"] and readers["recall"] == 1.0 and not readers["false_alarms"]
+        out["ok"] = (
+            out["ok"]
+            and readers["recall"] == 1.0
+            and not readers["false_alarms"]
+            and not readers["unresolved_missed"]
+        )
     return out

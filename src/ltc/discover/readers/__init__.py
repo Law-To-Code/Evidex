@@ -106,8 +106,18 @@ class Findings:
     readers_run: list[str] = field(default_factory=list)
     files_read: int = 0
     unreadable: list[str] = field(default_factory=list)  # files a reader could not parse
+    unresolved: list[str] = field(default_factory=list)  # outside calls whose address is unknown
 
     def extend(self, other: Findings) -> None:
-        for name in ("stores", "flows", "decisions", "deletions", "forms", "readers_run", "unreadable"):
+        for name in (
+            "stores",
+            "flows",
+            "decisions",
+            "deletions",
+            "forms",
+            "readers_run",
+            "unreadable",
+            "unresolved",
+        ):
             getattr(self, name).extend(getattr(other, name))
         self.files_read += other.files_read

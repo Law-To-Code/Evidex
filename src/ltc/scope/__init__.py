@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ltc.core import data_categories, notice_items
+from ltc.discover.findings import UNRESOLVED_CALL
 
 
 @dataclass(frozen=True)
@@ -144,13 +145,19 @@ def questions(inv: dict[str, Any]) -> list[Question]:
     code_flows = [
         f for f in inv.get("flows", []) if (f.get("provenance") or {}).get("source") != "user_answer"
     ]
+    unresolved = [
+        line.split(": ", 1)[1]
+        for line in (inv.get("coverage") or {}).get("not_seen", [])
+        if line.startswith(UNRESOLVED_CALL + ": ")
+    ]
     ask(Question(
         "recipients",
         "Which outside companies or services receive data from the system (for example CV parsing, background checks, e-mail, analytics), in which country, and under what transfer arrangement?",
         ("cross_border_transfer", "processor_contract", "notice"),
         [{"id": "cv_parser", "to": "CV-parsing SaaS", "data_categories": ["cv_document"], "destination_country": "US", "mechanism": "standard contractual clauses", "derogation_claimed": None}],
         "List none if no outside service receives personal data. Leave mechanism and derogation_claimed empty if there is no arrangement."
-        + (" Already found in code, so list only others: " + ", ".join(f"{f['id']} ({f['to']})" for f in code_flows) + "." if code_flows else ""),
+        + (" Already found in code, so list only others: " + ", ".join(f"{f['id']} ({f['to']})" for f in code_flows) + "." if code_flows else "")
+        + (" The code also calls addresses it could not work out, so please say where these go: " + "; ".join(unresolved) + "." if unresolved else ""),
     ))  # fmt: skip
     for flow in code_flows:
         if not flow.get("destination_country") or "mechanism" not in flow or not flow.get("data_categories"):
