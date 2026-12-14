@@ -1,0 +1,71 @@
+# Law-neutral check catalogue (v0.1, 2026-12-14), from the design's Part 4.
+# A check turns artifacts into evidence and knows nothing about any law.
+# It returns found | missing | unclear | not_run; only found and missing can drive passed or failed.
+# can_settle says whether a found/missing result is a fact a rule may rely on alone,
+# or whether the thing checked always needs a person's judgement.
+version: 0.1
+checks:
+  # lawful_basis
+  - {id: purpose.inventory_complete, obligation_type: lawful_basis, technique: inventory query, can_settle: true}
+  - {id: purpose.basis_recorded, obligation_type: lawful_basis, technique: inventory query and documents, can_settle: false}
+  # notice
+  - {id: notice.shown_before_submit, obligation_type: notice, technique: headless browser capture of the form flow, can_settle: true}
+  - {id: notice.items_present, obligation_type: notice, technique: pack item list matched against the notice text, can_settle: true}
+  # consent
+  - {id: consent.capture_at_point, obligation_type: consent, technique: browser capture, can_settle: true}
+  - {id: consent.record_persisted, obligation_type: consent, technique: Semgrep write of a consent record; DB schema, can_settle: true}
+  - {id: consent.withdraw_path, obligation_type: consent, technique: routes and UI capture, can_settle: true}
+  - {id: consent.not_preticked, obligation_type: consent, technique: browser capture, can_settle: true}
+  - {id: consent.talent_pool_agreement, obligation_type: consent, technique: DB schema and documents, can_settle: true}
+  # data_subject_rights
+  - {id: dsr.endpoint_exists, obligation_type: data_subject_rights, technique: code and routes, can_settle: true}
+  - {id: dsr.workflow_sla, obligation_type: data_subject_rights, technique: ticket or workflow config, can_settle: true}
+  - {id: dsr.deletion_reaches_all_stores, obligation_type: data_subject_rights, technique: inventory join of stores per category, can_settle: false}
+  # security
+  - {id: sec.encryption_at_rest, obligation_type: security, technique: IaC and cloud config parsers, can_settle: true}
+  - {id: sec.public_buckets, obligation_type: security, technique: IaC and cloud config parsers, can_settle: true}
+  - {id: sec.access_policy, obligation_type: security, technique: IaC and cloud config parsers, can_settle: false}
+  - {id: sec.backup_restore, obligation_type: security, technique: IaC backup and snapshot settings, can_settle: true}
+  - {id: sec.security_testing, obligation_type: security, technique: documents and CI config, can_settle: false}
+  # breach_notification
+  - {id: breach.runbook_present, obligation_type: breach_notification, technique: document check, can_settle: true}
+  - {id: breach.deadline_matches_pack, obligation_type: breach_notification, technique: document check against the pack deadline, can_settle: true}
+  - {id: breach.alerting_wired, obligation_type: breach_notification, technique: alerting config, can_settle: true}
+  # cross_border_transfer
+  - {id: xfer.store_region, obligation_type: cross_border_transfer, technique: IaC regions mapped to countries, can_settle: true}
+  - {id: xfer.observed_destinations, obligation_type: cross_border_transfer, technique: mitmproxy log of outbound hosts, can_settle: true}
+  - {id: xfer.vendor_country, obligation_type: cross_border_transfer, technique: vendor list, can_settle: true}
+  - {id: xfer.mechanism_recorded, obligation_type: cross_border_transfer, technique: inventory flows and documents, can_settle: true}
+  - {id: xfer.dossier_filed, obligation_type: cross_border_transfer, technique: documents, can_settle: true}
+  # retention
+  - {id: retention.ttl_configured, obligation_type: retention, technique: IaC lifecycle rules, can_settle: true}
+  - {id: retention.deletion_job, obligation_type: retention, technique: scheduled jobs in code, can_settle: true}
+  - {id: retention.db_age_sample, obligation_type: retention, technique: SQL count of rows older than a period, can_settle: true}
+  - {id: retention.period_documented, obligation_type: retention, technique: documents and config, can_settle: true}
+  - {id: retention.rejected_candidate_deletion_path, obligation_type: retention, technique: code path and scheduled jobs, can_settle: true}
+  # records_of_processing
+  - {id: ropa.present, obligation_type: records_of_processing, technique: document parse, can_settle: true}
+  - {id: ropa.fields_complete, obligation_type: records_of_processing, technique: document parse, can_settle: true}
+  - {id: ropa.matches_inventory, obligation_type: records_of_processing, technique: diff against discovered categories and flows, can_settle: true}
+  # dpo
+  - {id: dpo.declared, obligation_type: dpo, technique: questionnaire and documents, can_settle: true}
+  - {id: dpo.qualifications_recorded, obligation_type: dpo, technique: documents, can_settle: false}
+  # impact_assessment
+  - {id: dpia.present, obligation_type: impact_assessment, technique: documents, can_settle: true}
+  - {id: dpia.covers_processing, obligation_type: impact_assessment, technique: documents and inventory triggers, can_settle: false}
+  - {id: dpia.filed, obligation_type: impact_assessment, technique: documents, can_settle: true}
+  # automated_decision_making
+  - {id: adm.solely_automated_path, obligation_type: automated_decision_making, technique: Semgrep for a score leading to a status change with no human step, can_settle: true}
+  - {id: adm.human_review_step, obligation_type: automated_decision_making, technique: code path and workflow config, can_settle: true}
+  - {id: adm.contest_channel, obligation_type: automated_decision_making, technique: UI capture and routes, can_settle: true}
+  - {id: adm.special_category_inputs, obligation_type: automated_decision_making, technique: inventory join of decision inputs with sensitive categories, can_settle: true}
+  - {id: adm.risk_classification_document, obligation_type: automated_decision_making, technique: documents, can_settle: true}
+  # sensitive_data
+  - {id: sens.columns_detected, obligation_type: sensitive_data, technique: Presidio on samples and schema names, can_settle: false}
+  - {id: sens.ground_recorded, obligation_type: sensitive_data, technique: inventory and documents, can_settle: true}
+  - {id: sens.consent_explicit, obligation_type: sensitive_data, technique: browser capture and consent records, can_settle: true}
+  # children_data
+  - {id: child.age_field, obligation_type: children_data, technique: schema, can_settle: true}
+  - {id: child.guardian_flow, obligation_type: children_data, technique: UI capture, can_settle: true}
+  # processor_contract
+  - {id: proc.vendor_has_contract, obligation_type: processor_contract, technique: destinations joined with the contract register, can_settle: true}

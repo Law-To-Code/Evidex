@@ -10,13 +10,17 @@ from pathlib import Path
 from typing import Any
 
 from ltc._files import ValidationFailed, load_document, schema_errors
-from ltc.core import obligation_types
+from ltc.core import checks, obligation_types
 
 
 def binding_errors(pack: dict[str, Any]) -> list[str]:
-    """Check that a pack only binds existing core types and names its rules after itself."""
+    """Check that a pack binds only existing core types and checks, and names its rules after itself.
+
+    A rule that always goes to review (needs_review_if is "true") may not also say when it passes.
+    """
     errors: list[str] = []
     known = obligation_types()
+    catalogue = checks()
     pack_id = pack["pack"]["id"]
     seen: set[str] = set()
     for rule in pack.get("rules", []):
@@ -28,6 +32,12 @@ def binding_errors(pack: dict[str, Any]) -> list[str]:
         seen.add(rid)
         if rule["core_obligation"] not in known:
             errors.append(f"rule {rid}: unknown core obligation {rule['core_obligation']!r}")
+        for cid in rule.get("checks", []):
+            if cid not in catalogue:
+                errors.append(f"rule {rid}: unknown check {cid!r}")
+        evaluate = rule.get("evaluate", {})
+        if evaluate.get("needs_review_if", "").strip() == "true" and "passed_if" in evaluate:
+            errors.append(f"rule {rid}: always goes to review, so it cannot have passed_if")
     return errors
 
 

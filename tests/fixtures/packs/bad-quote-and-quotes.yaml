@@ -1,0 +1,6 @@
+# A citation may carry one quote or a list of quotes, not both.
+pack: {id: xx-example, instrument: "Example Data Act (fictional)", version_of_text: "test fixture", sources: [{url: "https://example.org/a"}], sign_off: null}
+rules:
+  - id: xx-example/s4
+    core_obligation: retention
+    citation: {article: "4", quote: "a", quotes: [{ref: "4(1)", text: "a"}], verified: unverified}

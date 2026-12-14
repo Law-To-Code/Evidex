@@ -16,6 +16,9 @@ def test_example_pack_is_valid_and_unsigned(fixtures):
         ("bad-unknown-obligation.yaml", "unknown core obligation"),
         ("bad-rule-prefix.yaml", "must start with the pack id"),
         ("bad-citation-status.yaml", "probably fine"),
+        ("bad-unknown-check.yaml", "unknown check"),
+        ("bad-review-and-pass.yaml", "cannot have passed_if"),
+        ("bad-quote-and-quotes.yaml", "should not be valid"),
     ],
 )
 def test_bad_packs_are_rejected(fixtures, name, message):
@@ -24,6 +27,6 @@ def test_bad_packs_are_rejected(fixtures, name, message):
 
 
 def test_every_shipped_pack_is_valid(root):
-    """Packs in packs/ must always validate. Empty until the GDPR pack lands (step 2)."""
+    """Packs in packs/ must always validate."""
     for path in sorted((root / "packs").glob("*.yaml")):
         load_pack(path)

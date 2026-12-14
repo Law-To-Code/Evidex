@@ -1,0 +1,7 @@
+# A rule that always goes to review but also says when it passes.
+pack: {id: xx-example, instrument: "Example Data Act (fictional)", version_of_text: "test fixture", sources: [{url: "https://example.org/a"}], sign_off: null}
+rules:
+  - id: xx-example/s4
+    core_obligation: retention
+    citation: {article: "4", verified: unverified}
+    evaluate: {passed_if: "a ttl exists", needs_review_if: "true", review_question: "Is the period needed?"}

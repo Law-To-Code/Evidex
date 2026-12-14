@@ -1,0 +1,7 @@
+# A rule that names a check the catalogue does not have.
+pack: {id: xx-example, instrument: "Example Data Act (fictional)", version_of_text: "test fixture", sources: [{url: "https://example.org/a"}], sign_off: null}
+rules:
+  - id: xx-example/s4
+    core_obligation: retention
+    citation: {article: "4", verified: unverified}
+    checks: [retention.crystal_ball]

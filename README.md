@@ -9,7 +9,7 @@ It is built to take any data protection law. A jurisdiction-neutral core defines
 
 ## Status
 
-Pre-alpha. This is step 1 of the [roadmap](docs/roadmap.md): the repository skeleton, the formal schemas, the core obligation types and the tests. The tool cannot yet scan a system or evaluate a rule. No rule pack is shipped yet; the GDPR pack is step 2.
+Pre-alpha, at step 2 of the [roadmap](docs/roadmap.md). The repository has the formal schemas, the core obligation types, a law-neutral check catalogue and the first GDPR pack: five rules (Art 5(1)(e), 13, 22, 32 and 44 to 46), each quoting its article. The pack is **not signed off**: its quotes were compared with EUR-Lex by machine and still need a person's check. The tool cannot yet scan a system or evaluate a rule; that is steps 3 and 4.
 
 ## How it works
 
