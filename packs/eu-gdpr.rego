@@ -8,7 +8,9 @@
 #
 # Output `result`: a scope decision and, for each rule, what the law says about these facts:
 #   applies, not_applicable_reason, failed_on (checks a failure rests on), gaps,
-#   passed_on (checks a pass rests on), review (reasons a lawyer must look).
+#   passed_on (checks a pass rests on), review (reasons a lawyer must look), and about (the
+#   ids of the stores, flows or decisions a failure is about, so the report's evidence lists
+#   only those).
 # ltc.eval then applies the fixed order: not applicable, failed on confirmed facts, needs
 # review, passed. A failure that rests on facts nobody confirmed becomes needs_review there.
 package ltc.packs.eu_gdpr
@@ -38,21 +40,22 @@ join(xs) := concat(", ", sort(xs))
 result := {
 	"scope": scope,
 	"rules": {
-		"eu-gdpr/A5-1-e": decision(a5_applies, "No personal data category was found in the inventory.", set(), a5_gaps, set(), a5_review),
-		"eu-gdpr/A13": decision(a13_applies, "No personal data category was found in the inventory.", a13_failed_on, a13_gaps, a13_passed_on, a13_review),
-		"eu-gdpr/A22": decision(a22_applies, "Every decision about a person listed in the inventory has a human step.", a22_failed_on, a22_gaps, set(), a22_review),
-		"eu-gdpr/A32": decision(a32_applies, "No store holding personal data was found in the inventory.", a32_failed_on, a32_gaps, set(), a32_review),
-		"eu-gdpr/A44-46": decision(xfer_applies, "Every store and recipient in the inventory is in the EEA.", xfer_failed_on, xfer_gaps, set(), xfer_review),
+		"eu-gdpr/A5-1-e": decision(a5_applies, "No personal data category was found in the inventory.", set(), a5_gaps, set(), a5_review, set()),
+		"eu-gdpr/A13": decision(a13_applies, "No personal data category was found in the inventory.", a13_failed_on, a13_gaps, a13_passed_on, a13_review, set()),
+		"eu-gdpr/A22": decision(a22_applies, "Every decision about a person listed in the inventory has a human step.", a22_failed_on, a22_gaps, set(), a22_review, a22_breaches),
+		"eu-gdpr/A32": decision(a32_applies, "No store holding personal data was found in the inventory.", a32_failed_on, a32_gaps, set(), a32_review, a32_about),
+		"eu-gdpr/A44-46": decision(xfer_applies, "Every store and recipient in the inventory is in the EEA.", xfer_failed_on, xfer_gaps, set(), xfer_review, {f.id | some f in xfer_breaches}),
 	},
 }
 
-decision(applies, reason, failed_on, gaps, passed_on, review) := {
+decision(applies, reason, failed_on, gaps, passed_on, review, about) := {
 	"applies": applies,
 	"not_applicable_reason": reason,
 	"failed_on": sort(failed_on),
 	"gaps": sort(gaps),
 	"passed_on": sort(passed_on),
 	"review": sort(review),
+	"about": sort(about),
 }
 
 # ------------------------------------------------------------------ territorial scope (Art 3)
@@ -313,10 +316,11 @@ else := set()
 
 a32_gaps contains sprintf("Readable by anyone without signing in: %s.", [join(public_stores)]) if count(public_stores) > 0
 
-a32_gaps contains sprintf("Not encrypted at rest: %s.", [join(ids)]) if {
-	ids := {s.id | some s in held; s.encryption_at_rest == false}
-	count(ids) > 0
-}
+unencrypted := {s.id | some s in held; s.encryption_at_rest == false}
+
+a32_gaps contains sprintf("Not encrypted at rest: %s.", [join(unencrypted)]) if count(unencrypted) > 0
+
+a32_about := public_stores | unencrypted
 
 a32_review contains "Whether the measures are appropriate to the risk is a judgement (Art 32(1))."
 

@@ -83,7 +83,8 @@
       "properties": {
         "fact_id": {"type": "string"},
         "locator": {"type": "string"},
-        "excerpt": {"type": "string"}
+        "excerpt": {"type": "string"},
+        "confirmed_by": {"type": "string", "description": "Who confirmed the fact; absent while nobody has."}
       }
     },
     "finding": {

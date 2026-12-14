@@ -108,7 +108,14 @@ def render_html(report: dict[str, Any]) -> str:
             parts.append(f"<dt>Why it needs review</dt><dd>{_list(f['review_reasons'])}</dd>")
         if f.get("evidence"):
             rows = "".join(
-                f"<li><code>{_e(e['locator'])}</code> {_e(e.get('excerpt'))}</li>" for e in f["evidence"]
+                f"<li><code>{_e(e['locator'])}</code> {_e(e.get('excerpt'))}"
+                + (
+                    f' <span class="muted">· confirmed by {_e(e["confirmed_by"])}</span>'
+                    if e.get("confirmed_by")
+                    else ' <span class="muted">· not confirmed yet</span>'
+                )
+                + "</li>"
+                for e in f["evidence"]
             )
             parts.append(f"<dt>Evidence</dt><dd><ul>{rows}</ul></dd>")
         if f.get("checks"):

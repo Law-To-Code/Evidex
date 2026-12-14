@@ -135,14 +135,33 @@ def _base(rule: dict[str, Any], law: str, signed: bool) -> dict[str, Any]:
     }
 
 
-def _evidence(check_ids: list[str], checks: dict[str, dict]) -> list[dict[str, Any]]:
-    seen, out = set(), []
+def _evidence(
+    check_ids: list[str], checks: dict[str, dict], about: list[str] | None = None
+) -> list[dict[str, Any]]:
+    """The evidence behind the given checks, once per file line and fact.
+
+    `about` (from the rule's decision) keeps only the facts a failure is about, so a row does
+    not list, say, a recipient in the EEA under a transfer failure.
+    """
+    seen: dict[tuple, dict[str, Any]] = {}
+    out = []
     for cid in check_ids:
         for e in checks[cid]["evidence"]:
+            if about and e.get("fact_id") not in about:
+                continue
+            note = f" ({e['note']})" if e.get("note") else ""
+            line = f"{cid}: {checks[cid]['outcome'].replace('_', ' ')}{note}"
             key = (e["locator"], e.get("fact_id"))
-            if key not in seen:
-                seen.add(key)
-                out.append({**e, "excerpt": f"{cid}: {checks[cid]['outcome']}"})
+            if key in seen:  # one row per file line and fact, listing every check it backs
+                if line not in seen[key]["excerpt"].split("; "):
+                    seen[key]["excerpt"] += "; " + line
+                continue
+            entry = {k: v for k, v in e.items() if k != "note" and v is not None}
+            entry["excerpt"] = line
+            seen[key] = entry
+            out.append(entry)
+    if about and not out:
+        return _evidence(check_ids, checks)
     return out
 
 
@@ -175,7 +194,7 @@ def combine(
             return {
                 **base,
                 "result": "failed",
-                "evidence": _evidence(failed_on, checks),
+                "evidence": _evidence(failed_on, checks, decision.get("about")),
                 "gap": " ".join(gaps) or evaluate.get("gap") or "The rule's failure condition holds.",
                 "review_question": None,
                 # Judgements that remain once the failure is fixed, so the lawyer sees them now.

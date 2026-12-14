@@ -459,10 +459,12 @@ def test_html_escapes_scanned_text(run):
     inv = base()
     inv["system"]["name"] = "<script>alert(1)</script>"
     inv["stores"][0]["public"] = True
-    inv["stores"][0]["confirmed"]["locator"] = "answers#<img src=x>"
+    inv["stores"][0]["provenance"]["locator"] = "schema.sql#<img src=x>"
+    inv["stores"][0]["confirmed"]["confirmed_by"] = "<b>DPO</b>"
     page = render_html(run(inv))
     assert "<script>alert" not in page and "&lt;script&gt;" in page
     assert "<img" not in page and "&lt;img src=x&gt;" in page
+    assert "<b>DPO" not in page and "confirmed by &lt;b&gt;DPO" in page
     assert "not signed off" in page
 
 
@@ -489,3 +491,46 @@ def test_base_is_not_changed_by_a_run(run):
     before = copy.deepcopy(inv)
     run(inv)
     assert inv == before
+
+
+def test_evidence_lists_only_what_each_failure_is_about(opa):
+    from pathlib import Path
+
+    from ltc.bench import load_benchmark, run_case
+
+    bench = load_benchmark(Path(__file__).resolve().parent.parent / "benchmark" / "hireflow")
+    pack = load_pack(bench["_folder"] / bench["pack"])
+    case = next(c for c in bench["cases"] if c["id"] == "as-read")
+    report = run_case(bench, case, pack, opa)
+    validate_report(report)
+    rows = {f["rule_id"]: f for f in report["findings"]}
+
+    def where(rule):
+        return [e["locator"].split("hireflow/")[-1] for e in rows[rule]["evidence"]]
+
+    # The CV bucket points at the line that makes it public, not at the answer that confirmed it.
+    assert where("eu-gdpr/A32") == ["infra/storage.tf:7"]
+    assert "(ACL public-read)" in rows["eu-gdpr/A32"]["evidence"][0]["excerpt"]
+    # The mail service in Ireland and the recruiter's review queue are not part of the failures.
+    assert where("eu-gdpr/A44-46") == ["app/integrations/cv_parser.py:14"]
+    assert where("eu-gdpr/A22") == ["app/screening.py:11"]
+    # One row per file line, listing every check it backs, and who confirmed it.
+    (a22,) = rows["eu-gdpr/A22"]["evidence"]
+    assert a22["excerpt"].count(";") == 2 and a22["confirmed_by"]
+    # The retention row points at the categories without a period, not at the ones with one.
+    assert not any("cv_document" in e["locator"] for e in rows["eu-gdpr/A5-1-e"]["evidence"])
+
+
+def test_unconfirmed_evidence_says_so(opa):
+    from pathlib import Path
+
+    from ltc.bench import load_benchmark, run_case
+
+    bench = load_benchmark(Path(__file__).resolve().parent.parent / "benchmark" / "hireflow")
+    pack = load_pack(bench["_folder"] / bench["pack"])
+    case = next(c for c in bench["cases"] if c["id"] == "as-read-unconfirmed")
+    report = run_case(bench, case, pack, opa)
+    row = next(f for f in report["findings"] if f["rule_id"] == "eu-gdpr/A32")
+    reader_rows = [e for e in row["evidence"] if "storage.tf" in e["locator"]]
+    assert reader_rows and not any(e.get("confirmed_by") for e in reader_rows)
+    assert "not confirmed yet" in render_html(report)
