@@ -13,7 +13,7 @@ import os
 import platform
 import re
 import stat
-import subprocess
+import subprocess  # nosec B404 - runs only `opa version`, never a shell
 import sys
 import tempfile
 import urllib.request
@@ -64,8 +64,19 @@ def opa_asset(system: str | None = None, machine: str | None = None) -> str:
         ) from None
 
 
+class _HttpsOnly(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
+        if not newurl.startswith("https://"):
+            raise SetupError(f"The download was redirected to an address that is not https: {newurl}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def _fetch(url: str) -> bytes:
-    with urllib.request.urlopen(url, timeout=60) as resp:  # noqa: S310 - fixed https address
+    """Download one file over https. Sends no information about you or your system."""
+    if not url.startswith("https://"):
+        raise SetupError(f"Refusing to download from an address that is not https: {url}")
+    opener = urllib.request.build_opener(_HttpsOnly)
+    with opener.open(url, timeout=60) as resp:  # nosec B310 - https only, checked above and on redirect
         return resp.read()
 
 
@@ -105,7 +116,9 @@ def download_opa(
 def opa_version(binary: str) -> str | None:
     """The version that `opa version` reports, or None if it does not run."""
     try:
-        proc = subprocess.run([binary, "version"], capture_output=True, text=True, timeout=30, check=False)
+        proc = subprocess.run(  # nosec B603 - fixed arguments, no shell
+            [binary, "version"], capture_output=True, text=True, timeout=30, check=False
+        )
     except OSError:
         return None
     m = re.search(r"^Version:\s*(\S+)", proc.stdout, re.M)

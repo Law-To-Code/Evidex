@@ -93,7 +93,8 @@ def _outside_host(url: str | None) -> str | None:
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         return None
     host = parsed.hostname.lower()
-    if host in ("localhost", "0.0.0.0") or "." not in host or host.endswith(INTERNAL_SUFFIXES):
+    local = ("localhost", "0.0.0.0")  # nosec B104 - compares an address read from code, binds nothing
+    if host in local or "." not in host or host.endswith(INTERNAL_SUFFIXES):
         return None
     try:
         ip = ipaddress.ip_address(host)
@@ -374,7 +375,8 @@ def _locator(frame: Frame, call: ast.Call) -> str:
     f = frame
     while f.parent is not None and f.parent.parent is not None:
         f = f.parent
-    assert f.parent is not None and f.call is not None
+    if f.parent is None or f.call is None:  # cannot happen: the loop stops one frame below the top
+        return f"{frame.module.path}:{call.lineno}"
     return f"{f.parent.module.path}:{f.call.lineno}"
 
 

@@ -12,6 +12,16 @@ import yaml
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
+# The C loader (part of PyYAML wheels) is several times faster and is still a
+# safe loader: it builds only plain data, never Python objects.
+_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+def load_yaml(text: str) -> Any:
+    """Parse YAML safely, with the fast C loader when it is installed."""
+    return yaml.load(text, Loader=_YAML_LOADER)  # nosec B506 - always a safe loader
+
+
 SCHEMA_IDS = {
     "common": "https://ltc.local/schemas/common.schema.json",
     "inventory": "https://ltc.local/schemas/inventory.schema.json",
@@ -32,7 +42,7 @@ class ValidationFailed(ValueError):
 def load_document(path: str | Path) -> Any:
     """Load YAML or JSON. Dates become ISO strings so documents validate as JSON."""
     text = Path(path).read_text(encoding="utf-8")
-    data = json.loads(text) if str(path).endswith(".json") else yaml.safe_load(text)
+    data = json.loads(text) if str(path).endswith(".json") else load_yaml(text)
     return json.loads(json.dumps(data, default=str))
 
 

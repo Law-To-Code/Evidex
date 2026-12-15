@@ -21,7 +21,9 @@ import hashlib
 import json
 import os
 import shutil
-import subprocess
+import subprocess  # nosec B404 - runs only the OPA program, with a list of arguments, never a shell
+import tempfile
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -57,10 +59,32 @@ def find_opa(explicit: str | None = None) -> str:
     )
 
 
+# OPA built-in functions a rule pack may not use: they reach the network or read the
+# environment (where secrets such as API keys often live). Rules only need the inventory.
+BLOCKED_BUILTINS = frozenset({"http.send", "net.lookup_ip_addr", "opa.runtime"})
+
+
+@cache
+def _capabilities(opa: str) -> str:
+    """A capabilities file for this OPA without the blocked built-ins. Written once per run."""
+    proc = subprocess.run(  # nosec B603 - fixed arguments, no shell
+        [opa, "capabilities", "--current"], capture_output=True, text=True, check=False, timeout=60
+    )
+    if proc.returncode != 0:
+        raise EvaluationError(f"OPA could not list its capabilities: {proc.stderr.strip()}")
+    caps = json.loads(proc.stdout)
+    caps["builtins"] = [b for b in caps["builtins"] if b["name"] not in BLOCKED_BUILTINS]
+    fd, path = tempfile.mkstemp(prefix="ltc-opa-capabilities-", suffix=".json")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(caps, f)
+    return path
+
+
 def run_rego(rego: Path, package: str, data: dict[str, Any], opa: str) -> dict[str, Any]:
     query = f"data.{package}.result"
-    proc = subprocess.run(
-        [opa, "eval", "--format", "json", "--stdin-input", "--data", str(rego), query],
+    args = [opa, "eval", "--format", "json", "--stdin-input", "--capabilities", _capabilities(opa)]
+    proc = subprocess.run(  # nosec B603 - list of arguments, no shell; the input goes through stdin
+        [*args, "--data", str(rego.resolve()), query],
         input=json.dumps(data),
         capture_output=True,
         text=True,

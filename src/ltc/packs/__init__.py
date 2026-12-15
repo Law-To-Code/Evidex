@@ -70,4 +70,8 @@ def is_signed_off(pack: dict[str, Any]) -> bool:
 def rego_path(pack: dict[str, Any], pack_path: str | Path) -> Path | None:
     """The pack's Rego file, which sits beside the pack file."""
     name = pack["pack"].get("rego")
-    return Path(pack_path).parent / name if name else None
+    if not name:
+        return None
+    if Path(name).name != name or name in (".", ".."):
+        raise ValueError(f"pack.rego must be a file name in the pack's folder, got {name!r}")
+    return Path(pack_path).parent / name

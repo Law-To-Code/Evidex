@@ -11,6 +11,7 @@ import yaml
 from ltc import __version__
 from ltc._files import ValidationFailed
 from ltc.inventory import load_inventory
+from ltc.offline import no_network
 from ltc.packs import load_pack
 from ltc.report import load_report
 
@@ -114,7 +115,10 @@ def main(argv: list[str] | None = None) -> int:
         default="patterns",
         help="how --sample spots personal data (presidio needs the optional extra)",
     )
-    dis.add_argument("--spacy-model", help="spaCy language model for Presidio, e.g. en_core_web_sm")
+    dis.add_argument(
+        "--spacy-model",
+        help="spaCy language model for Presidio, installed beforehand (default: en_core_web_sm, small)",
+    )
     dis.add_argument("-o", "--out", default="inventory.yaml", help="where to write the inventory")
     dis.add_argument("--questions", default="questions.yaml", help="where to write the open questions")
 
@@ -149,12 +153,17 @@ def main(argv: list[str] | None = None) -> int:
         "evaluate": _evaluate,
         "benchmark": _benchmark,
         "doctor": _doctor,
-        "get-opa": _get_opa,
         "demo": _demo,
     }
-    if args.command in commands:
-        return commands[args.command](args)
+    if args.command == "get-opa":
+        return _get_opa(args)  # the only command that uses the network, and only to download OPA
+    with no_network():
+        if args.command in commands:
+            return commands[args.command](args)
+        return _validate(args)
 
+
+def _validate(args: argparse.Namespace) -> int:
     status = 0
     for path in args.files:
         try:

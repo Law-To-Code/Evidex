@@ -11,7 +11,7 @@ from enum import Enum
 from functools import lru_cache
 from importlib import resources
 
-import yaml
+from ltc._files import load_yaml
 
 
 class Result(str, Enum):
@@ -54,7 +54,7 @@ class ObligationType:
 def obligation_types() -> dict[str, ObligationType]:
     """Load the core obligation types bundled with the package."""
     raw = resources.files("ltc.core").joinpath("obligation_types.yaml").read_text(encoding="utf-8")
-    data = yaml.safe_load(raw)
+    data = load_yaml(raw)
     types: dict[str, ObligationType] = {}
     for item in data["obligation_types"]:
         if item["id"] in types:
@@ -84,7 +84,7 @@ class Check:
 def checks() -> dict[str, Check]:
     """Load the check catalogue bundled with the package."""
     raw = resources.files("ltc.core").joinpath("checks.yaml").read_text(encoding="utf-8")
-    data = yaml.safe_load(raw)
+    data = load_yaml(raw)
     known = obligation_types()
     out: dict[str, Check] = {}
     for item in data["checks"]:
@@ -132,7 +132,7 @@ class DataCategory:
 def data_categories() -> dict[str, DataCategory]:
     """Load the data category catalogue bundled with the package."""
     raw = resources.files("ltc.core").joinpath("data_categories.yaml").read_text(encoding="utf-8")
-    data = yaml.safe_load(raw)
+    data = load_yaml(raw)
     out: dict[str, DataCategory] = {}
     for item in data["categories"]:
         if item["id"] in out:
@@ -156,7 +156,7 @@ class NoticeItem:
 def notice_items() -> dict[str, NoticeItem]:
     """Law-neutral items a notice can contain; a pack's required_items must use these ids."""
     raw = resources.files("ltc.core").joinpath("notice_items.yaml").read_text(encoding="utf-8")
-    data = yaml.safe_load(raw)
+    data = load_yaml(raw)
     return {i["id"]: NoticeItem(i["id"], i["text"]) for i in data["notice_items"]}
 
 
@@ -164,7 +164,7 @@ def notice_items() -> dict[str, NoticeItem]:
 def regions() -> dict[str, dict[str, str]]:
     """Cloud region to country, per provider (aws, gcp, azure). Missing regions are asked about."""
     raw = resources.files("ltc.core").joinpath("regions.yaml").read_text(encoding="utf-8")
-    data = yaml.safe_load(raw)
+    data = load_yaml(raw)
     return {p: {str(k): str(v) for k, v in data[p].items()} for p in ("aws", "gcp", "azure")}
 
 
@@ -172,7 +172,7 @@ def regions() -> dict[str, dict[str, str]]:
 def country_names() -> dict[str, str]:
     """English names for the country codes the tool shows; codes with no entry show as the code."""
     raw = resources.files("ltc.core").joinpath("countries.yaml").read_text(encoding="utf-8")
-    return dict(yaml.safe_load(raw)["countries"])
+    return dict(load_yaml(raw)["countries"])
 
 
 def country_label(code: str) -> str:

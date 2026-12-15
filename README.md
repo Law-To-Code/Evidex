@@ -24,8 +24,27 @@ You don't need a legal or technical background to read the report. Each result s
 - It does not give legal advice or certify that a system complies with the law.
 - It does not change your system. It only reads files, and it opens databases read-only.
 - It does not see everything. It reads Python code only, and it does not watch the system run. Every report lists what the tool did not look at.
-- It does not send your data anywhere. Everything runs on your computer.
+- It does not send your data anywhere. Everything runs on your computer (see [Privacy](#privacy-ltc-collects-nothing)).
 - The GDPR rules have **not been checked by a lawyer yet**, and every report says so.
+
+## Privacy: ltc collects nothing
+
+- **No telemetry.** `ltc` has no analytics, crash reports, usage counts or update checks, and it never sends anything about you or your system to anyone.
+- **It works offline.** Every command except `ltc get-opa` blocks network connections while it runs. If anything inside `ltc`, or an add-on it uses, tries to connect, the command stops with a message instead.
+- **The rules cannot reach the network.** `ltc` runs the rules in OPA with network calls and environment-variable reads switched off, so a rule pack cannot send data out or read your secrets.
+- **One download, only when you ask.** `ltc get-opa` downloads OPA from GitHub when you run it, checks its checksum, and sends nothing about you. You can skip it and use a copy of OPA you already have.
+- **Installing uses the internet once.** `pip install` fetches the packages `ltc` needs from PyPI, as any Python install does. `ltc` itself adds nothing to that.
+
+The optional Presidio add-on needs a language model that you install yourself; `ltc` never downloads it while it runs (see [Installation](docs/installation.md#optional-presidio)).
+
+## Security
+
+- `ltc` only reads. It opens databases read-only and never changes your files, except the report it writes where you tell it to.
+- The HTML report escapes everything it shows, so text from your system cannot run as code in your browser.
+- Dependencies are few and small. `requirements.lock` pins each one to an exact version and checksum, so you can install exactly what was tested (see [Installation](docs/installation.md#install-exactly-the-tested-versions-optional)).
+- Each change is checked with `bandit` (a code security scanner) and `pip-audit` (known flaws in dependencies).
+
+To report a security problem, please write to the maintainers privately rather than opening a public issue.
 
 ## Quick start
 

@@ -57,3 +57,32 @@ jobs:
         run: |
           ltc doctor
           ltc demo --out /tmp/demo
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}"
+          AUTH=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH}" fetch -q --depth=1 origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the locked, hash-checked dependencies
+        run: |
+          python -m pip install --require-hashes -r requirements.lock
+          python -m pip install --no-deps -e .
+          ltc --help >/dev/null
+      - name: Scan the code (bandit)
+        run: |
+          python -m pip install bandit
+          bandit -r src -q
+      - name: Scan the dependencies for known flaws (pip-audit)
+        run: |
+          python -m pip install pip-audit
+          pip-audit --require-hashes --disable-pip -r requirements.lock

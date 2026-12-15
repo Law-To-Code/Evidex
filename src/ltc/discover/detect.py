@@ -94,25 +94,41 @@ class PatternDetector:
         return hits
 
 
+# The small English model (about 12 MB). Presidio's own default is the large one (several hundred MB).
+DEFAULT_SPACY_MODEL = "en_core_web_sm"
+
+
 class PresidioDetector:
     """Presidio Analyzer on each value. Needs `pip install "ltc[presidio]"` and a spaCy model."""
 
     name = "presidio"
 
-    def __init__(self, language: str = "en", threshold: float = 0.5, engine=None, model: str | None = None):
-        if engine is None:
+    def __init__(
+        self,
+        language: str = "en",
+        threshold: float = 0.5,
+        engine=None,
+        model: str | None = DEFAULT_SPACY_MODEL,
+    ):
+        if engine is None:  # pragma: no cover - needs Presidio and a spaCy model
             try:
+                import spacy.util
                 from presidio_analyzer import AnalyzerEngine
                 from presidio_analyzer.nlp_engine import NlpEngineProvider
-            except ImportError as exc:  # pragma: no cover - depends on the extra
-                raise RuntimeError('Presidio is not installed: pip install "ltc[presidio]"') from exc
-            if model:  # pragma: no cover - needs Presidio and a spaCy model
-                models = [{"lang_code": language, "model_name": model}]
-                config = {"nlp_engine_name": "spacy", "models": models}
-                nlp = NlpEngineProvider(nlp_configuration=config).create_engine()
-                engine = AnalyzerEngine(nlp_engine=nlp, supported_languages=[language])
-            else:  # pragma: no cover
-                engine = AnalyzerEngine()
+            except ImportError as exc:
+                raise RuntimeError('Presidio is not installed: pip install -e ".[presidio]"') from exc
+            model = model or DEFAULT_SPACY_MODEL
+            # Presidio downloads a missing language model by itself. ltc never downloads
+            # anything while it runs, so the model has to be installed beforehand.
+            if not spacy.util.is_package(model):
+                raise RuntimeError(
+                    f"The spaCy language model {model} is not installed, and ltc does not download "
+                    f"anything while it runs. Install it yourself first: python -m spacy download {model}"
+                )
+            models = [{"lang_code": language, "model_name": model}]
+            config = {"nlp_engine_name": "spacy", "models": models}
+            nlp = NlpEngineProvider(nlp_configuration=config).create_engine()
+            engine = AnalyzerEngine(nlp_engine=nlp, supported_languages=[language])
         self.engine = engine
         self.language = language
         self.threshold = threshold

@@ -61,7 +61,9 @@ def read_sqlite(
                 )
                 if sample > 0 and detector is not None and _textish(ctype):
                     rows = con.execute(
-                        f"SELECT {_q(name)} FROM {_q(table)} WHERE {_q(name)} IS NOT NULL LIMIT ?", (sample,)
+                        # Names are quoted by _q and the limit is a parameter.
+                        f"SELECT {_q(name)} FROM {_q(table)} WHERE {_q(name)} IS NOT NULL LIMIT ?",  # nosec B608
+                        (sample,),
                     ).fetchall()
                     values = [str(r[0]) for r in rows if str(r[0]).strip()]
                     if values:

@@ -31,9 +31,20 @@ pip install -e .
 
 `pip install -e .` installs `ltc` from the folder you copied, so it can find the GDPR rules and the HireFlow demo in it. Each time you open a new terminal, run the `activate` line again before you use `ltc`.
 
+This is the only step that uses the internet apart from `ltc get-opa`: pip fetches the few small packages `ltc` needs (about 7 MB in all). After that, `ltc` works offline and blocks network connections while it runs. It collects nothing about you.
+
+### Install exactly the tested versions (optional)
+
+`requirements.lock` lists every package `ltc` needs with an exact version and checksum. Installing from it means pip refuses any file that differs from the one that was tested:
+
+```sh
+pip install --require-hashes -r requirements.lock
+pip install --no-deps -e .
+```
+
 ## 3. Get OPA
 
-OPA (Open Policy Agent) is the program that runs the rules. It is one file. This command downloads the version `ltc` is tested with from GitHub, checks it against the checksum OPA publishes, and saves it in `~/.ltc/bin`:
+OPA (Open Policy Agent) is the program that runs the rules. It is one file. This command downloads the version `ltc` is tested with from GitHub, checks it against the checksum OPA publishes, and saves it in `~/.ltc/bin`. It sends nothing about you or your system, and it is the only `ltc` command that connects to the internet:
 
 ```sh
 ltc get-opa
@@ -78,6 +89,8 @@ Presidio is a Microsoft library that spots personal data, such as names, in data
 pip install -e ".[presidio]"
 python -m spacy download en_core_web_sm
 ```
+
+The second line downloads a small English language model (about 12 MB). `ltc` uses that small model by default and never downloads a model itself while it runs: if the model is missing, it stops and tells you the command above.
 
 ## For developers
 
