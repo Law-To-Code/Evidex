@@ -13,7 +13,7 @@ This page installs `ltc` and checks that it works. It takes about five minutes.
 ## 1. Copy the repository
 
 ```sh
-git clone https://github.com/silence-guy/LTC-Comply.git
+git clone https://github.com/Law-To-Code/LTC-Comply.git
 cd LTC-Comply
 ```
 

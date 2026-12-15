@@ -55,7 +55,7 @@ To report a security problem, please write to the maintainers privately rather t
 You need Python 3.10 or newer and Git. Then copy and paste these commands:
 
 ```sh
-git clone https://github.com/silence-guy/LTC-Comply.git
+git clone https://github.com/Law-To-Code/LTC-Comply.git
 cd LTC-Comply
 python -m venv .venv
 . .venv/bin/activate          # on Windows: .venv\Scripts\activate
