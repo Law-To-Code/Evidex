@@ -97,6 +97,9 @@ def render_html(report: dict[str, Any]) -> str:
     parts = [
         "<!DOCTYPE html>",
         '<html lang="en"><head><meta charset="utf-8">',
+        # The report runs no scripts and loads nothing from the internet, even if a value
+        # in it slipped past escaping.
+        "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">",
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         f"<title>{_e(title)}</title><style>{_CSS}</style></head><body>",
         f"<h1>{_e(title)}</h1>",
@@ -126,8 +129,8 @@ def render_html(report: dict[str, Any]) -> str:
     )
     for law, c in report["summary_by_law"].items():
         parts.append(
-            f"<tr><td>{_e(_law(law))}</td><td>{c['failed']}</td><td>{c['needs_review']}</td>"
-            f"<td>{c['passed']}</td><td>{c['not_applicable']}</td></tr>"
+            f"<tr><td>{_e(_law(law))}</td><td>{_e(c['failed'])}</td><td>{_e(c['needs_review'])}</td>"
+            f"<td>{_e(c['passed'])}</td><td>{_e(c['not_applicable'])}</td></tr>"
         )
     parts.append("</table><h2>Findings, one per rule</h2>")
 

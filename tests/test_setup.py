@@ -8,6 +8,8 @@ import pytest
 
 from ltc.cli import main
 from ltc.setup import (
+    OPA_ASSETS,
+    OPA_SHA256,
     OPA_URL,
     OPA_VERSION,
     SetupError,
@@ -40,7 +42,7 @@ def fake_github(binary: bytes, checksum: str | None = None):
 
 def test_download_checks_the_checksum_and_saves_a_program(tmp_path):
     dest = tmp_path / "bin" / "opa"
-    got = download_opa(dest, asset="opa_linux_amd64_static", fetch=fake_github(b"opa program"))
+    got = download_opa(dest, asset="opa_linux_amd64_static", fetch=fake_github(b"opa program"), pinned={})
     assert got == dest and dest.read_bytes() == b"opa program"
     assert os.access(dest, os.X_OK)
 
@@ -48,8 +50,20 @@ def test_download_checks_the_checksum_and_saves_a_program(tmp_path):
 def test_download_with_wrong_checksum_saves_nothing(tmp_path):
     dest = tmp_path / "bin" / "opa"
     with pytest.raises(SetupError, match="does not match the checksum"):
-        download_opa(dest, asset="opa_linux_amd64_static", fetch=fake_github(b"changed", "0" * 64))
+        download_opa(dest, asset="opa_linux_amd64_static", fetch=fake_github(b"changed", "0" * 64), pinned={})
     assert not dest.exists()
+
+
+def test_download_must_match_the_recorded_checksum_too(tmp_path):
+    # A file swapped on the release page, with a checksum file to match, is still refused.
+    dest = tmp_path / "bin" / "opa"
+    with pytest.raises(SetupError, match="does not match the checksum"):
+        download_opa(dest, asset="opa_linux_amd64_static", fetch=fake_github(b"swapped"))
+    assert not dest.exists()
+
+
+def test_every_download_has_a_recorded_checksum():
+    assert set(OPA_SHA256) == set(OPA_ASSETS.values())
 
 
 def test_download_error_says_what_to_do(tmp_path):

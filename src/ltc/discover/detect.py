@@ -98,6 +98,21 @@ class PatternDetector:
 DEFAULT_SPACY_MODEL = "en_core_web_sm"
 
 
+def _use_bundled_suffix_list() -> None:  # pragma: no cover - needs Presidio
+    """Make tldextract use the suffix list it ships with, offline and without a cache.
+
+    Presidio's e-mail recognizer calls tldextract, which by default downloads the
+    public suffix list from the internet on first use and caches it in the home
+    folder. ltc blocks that download anyway; this stops the attempt and its noisy
+    error output, and keeps tldextract from writing files.
+    """
+    try:
+        import tldextract
+    except ImportError:
+        return
+    tldextract.extract = tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None)
+
+
 class PresidioDetector:
     """Presidio Analyzer on each value. Needs `pip install "ltc[presidio]"` and a spaCy model."""
 
@@ -125,6 +140,7 @@ class PresidioDetector:
                     f"The spaCy language model {model} is not installed, and ltc does not download "
                     f"anything while it runs. Install it yourself first: python -m spacy download {model}"
                 )
+            _use_bundled_suffix_list()
             models = [{"lang_code": language, "model_name": model}]
             config = {"nlp_engine_name": "spacy", "models": models}
             nlp = NlpEngineProvider(nlp_configuration=config).create_engine()

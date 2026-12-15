@@ -45,3 +45,5 @@ class Collected:
     # entity counts from sampled values, keyed by (table, column); values themselves are never kept
     entity_hits: dict[tuple[str, str], dict[str, int]] = field(default_factory=dict)
     sampled: dict[tuple[str, str], int] = field(default_factory=dict)
+    # tables that exist but could not be read, such as virtual tables of an unknown kind
+    unreadable: list[str] = field(default_factory=list)

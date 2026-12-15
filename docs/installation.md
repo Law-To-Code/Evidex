@@ -83,14 +83,14 @@ A line marked `missing` says how to fix it. Fix it, then run `ltc doctor` again.
 
 ## Optional: Presidio
 
-Presidio is a Microsoft library that spots personal data, such as names, in database values. `ltc` only needs it if you use `--sample` with `--detector presidio` (see [Discovery](discovery.md#looking-at-values-optional)). It is large, so it is not installed by default:
+Presidio is a Microsoft library that spots personal data, such as names, in database values. `ltc` only needs it if you use `--sample` with `--detector presidio` (see [Discovery](discovery.md#looking-at-values-optional)). It is large (about 280 MB with its libraries, plus 15 MB for the small English model), so it is not installed by default:
 
 ```sh
 pip install -e ".[presidio]"
 python -m spacy download en_core_web_sm
 ```
 
-The second line downloads a small English language model (about 12 MB). `ltc` uses that small model by default and never downloads a model itself while it runs: if the model is missing, it stops and tells you the command above.
+The second line downloads a small English language model (about 15 MB). `ltc` uses that small model by default and never downloads a model itself while it runs: if the model is missing, it stops and tells you the command above.
 
 ## For developers
 

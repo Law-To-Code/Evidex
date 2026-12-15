@@ -39,10 +39,14 @@ The optional Presidio add-on needs a language model that you install yourself; `
 
 ## Security
 
-- `ltc` only reads. It opens databases read-only and never changes your files, except the report it writes where you tell it to.
-- The HTML report escapes everything it shows, so text from your system cannot run as code in your browser.
-- Dependencies are few and small. `requirements.lock` pins each one to an exact version and checksum, so you can install exactly what was tested (see [Installation](docs/installation.md#install-exactly-the-tested-versions-optional)).
-- Each change is checked with `bandit` (a code security scanner) and `pip-audit` (known flaws in dependencies).
+- **It only reads.** `ltc` never runs your code; it reads it as text. It opens databases read-only and refuses any statement that writes, and it changes none of your files except the report it writes where you tell it to. (For a SQLite database that another program has open in WAL mode, SQLite itself updates its small `-shm` index file, as it does for any reader; the data is never touched.)
+- **It reads only what you point it at.** A link inside your folder that points elsewhere, for example to a file in your home folder, is skipped.
+- **Hostile files are refused.** A YAML file built to expand into billions of values is refused at once, and a database table the tool cannot read is listed in the report instead of stopping the run.
+- **The report is safe to open.** It escapes everything it shows, and it tells your browser to run no scripts and load nothing from the internet.
+- **The rules run boxed in.** OPA runs the rules without network calls or access to environment variables.
+- **The OPA download is checked twice.** `ltc get-opa` accepts OPA only if it matches both the checksum published with it and the checksum recorded in `ltc` itself.
+- **Few, pinned dependencies.** `requirements.lock` pins each one to an exact version and checksum, so you can install exactly what was tested (see [Installation](docs/installation.md#install-exactly-the-tested-versions-optional)).
+- **Checked on every change.** CI runs `bandit` (a code security scanner), `pip-audit` (known flaws in dependencies) and the demo with the network switched off.
 
 To report a security problem, please write to the maintainers privately rather than opening a public issue.
 

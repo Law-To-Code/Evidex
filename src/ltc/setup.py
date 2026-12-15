@@ -35,6 +35,16 @@ OPA_ASSETS = {
     ("darwin", "arm64"): "opa_darwin_arm64_static",
     ("windows", "amd64"): "opa_windows_amd64.exe",
 }
+# SHA-256 of each OPA_VERSION file, copied from OPA's release page when this version was
+# chosen. A download must match both this list and the checksum file published next to
+# it, so a file swapped on the release page later is refused too.
+OPA_SHA256 = {
+    "opa_linux_amd64_static": "2c0ccdbbe0b8e2a5d12d9c42d92f1f34f494ffb32d1f3c4ddc36101be637d66f",
+    "opa_linux_arm64_static": "facd6a9ea375c6299701f86b90b470e52305c5726c4f136e2980fa6123ae9613",
+    "opa_darwin_amd64": "5509df39af8bbfb6518f05c7f32966ffc19e6af9f4657ca2fb30405d6256ff7c",
+    "opa_darwin_arm64_static": "e6cc4a691625958c3ad315eac8a51838ab8a1c13372777736342021fbc6b8cc3",
+    "opa_windows_amd64.exe": "9c047d572dceebaf54c540c16ddf8c811504b9d511b6ce00287ae8933508aa56",
+}
 _MACHINES = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "arm64", "arm64": "arm64"}
 
 
@@ -85,9 +95,16 @@ def download_opa(
     version: str = OPA_VERSION,
     asset: str | None = None,
     fetch: Callable[[str], bytes] = _fetch,
+    pinned: dict[str, str] | None = None,
 ) -> Path:
-    """Download OPA, check its SHA-256 checksum, and save it as a program you can run."""
+    """Download OPA, check its SHA-256 checksum, and save it as a program you can run.
+
+    The file must match the checksum OPA publishes and, for OPA_VERSION, the checksum
+    recorded in this file (`pinned`, OPA_SHA256 by default).
+    """
     asset = asset or opa_asset()
+    if pinned is None:
+        pinned = OPA_SHA256 if version == OPA_VERSION else {}
     dest = Path(dest) if dest else opa_install_path()
     url = OPA_URL.format(version=version, asset=asset)
     try:
@@ -99,7 +116,8 @@ def download_opa(
             "download that file yourself and pass --opa PATH."
         ) from exc
     actual = hashlib.sha256(binary).hexdigest()
-    if not re.fullmatch(r"[0-9a-f]{64}", expected) or actual != expected:
+    known = pinned.get(asset)
+    if not re.fullmatch(r"[0-9a-f]{64}", expected) or actual != expected or (known and actual != known):
         raise SetupError(
             "The downloaded OPA file does not match the checksum OPA published, so it was not "
             "saved. Try again later, or download it yourself."

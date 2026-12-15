@@ -16,6 +16,8 @@ A rule that reaches none of these goes to needs_review: the tool never passes by
 
 from __future__ import annotations
 
+import atexit
+import contextlib
 import datetime as dt
 import hashlib
 import json
@@ -42,12 +44,28 @@ class OpaMissing(EvaluationError):
     pass
 
 
+def _opa_on_path() -> str | None:
+    """`opa` from PATH, but never from the current folder unless PATH lists it.
+
+    On Windows, a program lookup also tries the current folder first, so an `opa.exe`
+    inside a project you are checking could run instead of the real OPA.
+    """
+    found = shutil.which("opa")
+    if not found:
+        return None
+    folder = Path(found).resolve().parent
+    on_path = {Path(p).resolve() for p in os.environ.get("PATH", "").split(os.pathsep) if p}
+    if folder == Path.cwd().resolve() and folder not in on_path:
+        return None
+    return found
+
+
 def find_opa(explicit: str | None = None) -> str:
     """The OPA binary: --opa, then LTC_OPA, then `opa` on PATH, then the copy `ltc get-opa` saved."""
     from ltc.setup import opa_install_path
 
     saved = opa_install_path()
-    for candidate in (explicit, os.environ.get("LTC_OPA"), shutil.which("opa"), str(saved)):
+    for candidate in (explicit, os.environ.get("LTC_OPA"), _opa_on_path(), str(saved)):
         if candidate and Path(candidate).is_file():
             return str(candidate)
     if explicit:
@@ -77,7 +95,13 @@ def _capabilities(opa: str) -> str:
     fd, path = tempfile.mkstemp(prefix="ltc-opa-capabilities-", suffix=".json")
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump(caps, f)
+    atexit.register(_remove_quietly, path)  # leave nothing behind in the temp folder
     return path
+
+
+def _remove_quietly(path: str) -> None:
+    with contextlib.suppress(OSError):
+        os.remove(path)
 
 
 def run_rego(rego: Path, package: str, data: dict[str, Any], opa: str) -> dict[str, Any]:

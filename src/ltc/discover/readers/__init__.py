@@ -37,9 +37,23 @@ def walk(root: str | Path, suffixes: tuple[str, ...]) -> list[Path]:
         return [root] if root.suffix.lower() in suffixes else []
     out = []
     for p in sorted(root.rglob("*")):
-        if p.is_file() and p.suffix.lower() in suffixes and not (set(p.parts) & SKIP_DIRS):
+        if (
+            p.is_file()
+            and p.suffix.lower() in suffixes
+            and not (set(p.relative_to(root).parts) & SKIP_DIRS)
+            and inside(root, p)
+        ):
             out.append(p)
     return out
+
+
+def inside(root: Path, path: Path) -> bool:
+    """True when path, after following links, is still inside root.
+
+    A link inside the folder that points elsewhere (say to a file in your home folder) is
+    skipped, so the report never quotes files you did not point the tool at.
+    """
+    return path.resolve().is_relative_to(root.resolve())
 
 
 @dataclass

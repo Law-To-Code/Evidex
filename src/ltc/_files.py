@@ -17,9 +17,50 @@ from referencing import Registry, Resource
 _YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 
+# YAML aliases (*name) reuse a part of the file. A few lines of nested aliases can stand
+# for billions of values once expanded, which would freeze the computer. Real files stay
+# far below this many values even with every alias expanded.
+MAX_YAML_VALUES = 2_000_000
+
+
+class YamlTooLarge(ValueError):
+    """Raised when a YAML file would expand into too many values."""
+
+
+def _expanded_size(data: Any) -> int:
+    """How many values the data holds once every alias is expanded, counted cheaply."""
+    sizes: dict[int, int] = {}
+
+    def size(node: Any) -> int:
+        if not isinstance(node, (dict, list)):
+            return 1
+        key = id(node)
+        if key not in sizes:
+            sizes[key] = 0  # a loop of aliases counts as empty instead of recursing forever
+            children = node.items() if isinstance(node, dict) else ((None, v) for v in node)
+            total = 1
+            for k, v in children:
+                total += size(k) + size(v)
+                if total > MAX_YAML_VALUES:
+                    break
+            sizes[key] = total
+        return sizes[key]
+
+    return size(data)
+
+
 def load_yaml(text: str) -> Any:
-    """Parse YAML safely, with the fast C loader when it is installed."""
-    return yaml.load(text, Loader=_YAML_LOADER)  # nosec B506 - always a safe loader
+    """Parse YAML safely, with the fast C loader when it is installed.
+
+    Refuses files whose aliases expand into more than MAX_YAML_VALUES values.
+    """
+    data = yaml.load(text, Loader=_YAML_LOADER)  # nosec B506 - always a safe loader
+    if _expanded_size(data) > MAX_YAML_VALUES:
+        raise YamlTooLarge(
+            f"This YAML file expands into more than {MAX_YAML_VALUES:,} values through its "
+            "aliases (*name), so ltc did not read it. It may be built to slow the computer down."
+        )
+    return data
 
 
 SCHEMA_IDS = {

@@ -86,6 +86,10 @@ def build_inventory(
         not_seen.insert(
             0, "values stored in columns (no samples were read, so only column names were checked)"
         )
+    for found in collected:
+        if found.unreadable:
+            tables = ", ".join(sorted(found.unreadable))
+            not_seen.insert(0, f"tables in {found.store_locator} that could not be read: {tables}")
     return {
         "system": system,
         "data_categories": sorted(cats.values(), key=lambda c: c["id"]),

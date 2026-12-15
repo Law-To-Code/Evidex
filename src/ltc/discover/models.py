@@ -67,7 +67,11 @@ def _table_for(cls: ast.ClassDef) -> str:
 def _files(root: Path) -> list[Path]:
     if root.is_file():
         return [root]
-    return sorted(p for p in root.rglob("*.py") if not (set(p.relative_to(root).parts) & _SKIP_DIRS))
+    return sorted(
+        p
+        for p in root.rglob("*.py")
+        if not (set(p.relative_to(root).parts) & _SKIP_DIRS) and p.resolve().is_relative_to(root.resolve())
+    )
 
 
 def read_models(root: str | Path, store_id: str | None = None) -> Collected:

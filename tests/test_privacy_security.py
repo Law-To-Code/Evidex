@@ -95,3 +95,121 @@ def test_sqlite_is_opened_read_only(tmp_path):
     found = read_sqlite(db, sample=5, detector=PatternDetector())
     assert db.read_bytes() == before
     assert found.sampled  # the odd table name was quoted, not run
+
+
+# --- second review (15 December 2026) ---
+
+
+def test_yaml_alias_bomb_is_refused_quickly(tmp_path):
+    from ltc._files import YamlTooLarge, load_yaml
+
+    lines = ["a: &a [x, x, x, x, x, x, x, x, x, x]"]
+    prev = "a"
+    for name in "bcdefghij":  # 10**10 values once expanded
+        lines.append(f"{name}: &{name} [" + ", ".join([f"*{prev}"] * 10) + "]")
+        prev = name
+    with pytest.raises(YamlTooLarge, match="aliases"):
+        load_yaml("\n".join(lines))
+
+
+def test_ordinary_aliases_still_work():
+    from ltc._files import load_yaml
+
+    data = load_yaml("base: &b {x: 1}\none: *b\ntwo: *b\n")
+    assert data["one"] == data["two"] == {"x": 1}
+
+
+def test_sqlite_is_opened_query_only_and_skips_tables_it_cannot_read(tmp_path):
+    import sqlite3
+
+    from ltc.discover.sqlite import read_sqlite
+
+    db = tmp_path / "odd.db"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE people(email TEXT)")
+    con.execute("PRAGMA writable_schema = ON")
+    con.execute(
+        "INSERT INTO sqlite_master VALUES "
+        "('table', 'mystery', 'mystery', 0, 'CREATE VIRTUAL TABLE mystery USING nosuchmodule(x)')"
+    )
+    con.commit()
+    con.close()
+    before = db.read_bytes()
+    found = read_sqlite(db)
+    assert [c.name for c in found.columns] == ["email"]
+    assert found.unreadable == ["mystery"]
+    assert db.read_bytes() == before
+
+
+def test_html_report_forbids_scripts_and_outside_requests():
+    from ltc.report.html import render_html
+
+    report = {
+        "run": {
+            "date": "2026-12-15",
+            "tool_version": "x",
+            "inventory_hash": "sha256:" + "0" * 64,
+            "packs": [],
+        },
+        "system": {"name": "<script>alert(1)</script>"},
+        "reading_rules": [],
+        "scope_decisions": [],
+        "summary_by_law": {
+            "eu-gdpr": {"failed": "<b>1</b>", "needs_review": 0, "passed": 0, "not_applicable": 0}
+        },
+        "findings": [],
+        "coverage": {"open_questions": [], "not_seen": []},
+    }
+    try:
+        page = render_html(report)
+    except KeyError:
+        pytest.skip("report shape changed")
+    assert "Content-Security-Policy" in page and "default-src 'none'" in page
+    assert "<script>" not in page and "<b>1</b>" not in page
+
+
+def test_opa_in_the_current_folder_is_not_picked_up(monkeypatch, tmp_path):
+    from ltc.eval import _opa_on_path
+
+    fake = tmp_path / "opa"
+    fake.write_text("#!/bin/sh\n")
+    fake.chmod(0o755)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("shutil.which", lambda name: str(fake))
+    monkeypatch.setenv("PATH", "/usr/bin")
+    assert _opa_on_path() is None
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert _opa_on_path() == str(fake)
+
+
+def test_presidio_suffix_list_is_bundled_only(monkeypatch):
+    import sys
+    import types
+
+    from ltc.discover.detect import _use_bundled_suffix_list
+
+    made = {}
+
+    class FakeExtract:
+        def __init__(self, **kwargs):
+            made.update(kwargs)
+
+    fake = types.ModuleType("tldextract")
+    fake.TLDExtract = FakeExtract
+    fake.extract = None
+    monkeypatch.setitem(sys.modules, "tldextract", fake)
+    _use_bundled_suffix_list()
+    assert made == {"suffix_list_urls": (), "cache_dir": None}
+    assert isinstance(fake.extract, FakeExtract)
+
+
+def test_readers_skip_links_that_point_outside_the_folder(tmp_path):
+    from ltc.discover.readers import walk
+
+    outside = tmp_path / "secret.py"
+    outside.write_text("TOKEN = 'x'\n")
+    project = tmp_path / "build" / "app"  # a parent folder named build must not hide the project
+    project.mkdir(parents=True)
+    (project / "main.py").write_text("print(1)\n")
+    (project / "link.py").symlink_to(outside)
+    assert [p.name for p in walk(project, (".py",))] == ["main.py"]

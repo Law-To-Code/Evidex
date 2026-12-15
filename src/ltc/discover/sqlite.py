@@ -38,6 +38,10 @@ def read_sqlite(
     store = store_id or slug(path.stem)
     found = Collected(store, "sqlite", str(path), "schema", "sqlite")
     con = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
+    # Belt and braces on top of read-only mode: refuse any statement that writes, and do
+    # not run functions with side effects from views or triggers stored in the file.
+    con.execute("PRAGMA query_only = ON")
+    con.execute("PRAGMA trusted_schema = OFF")
     try:
         tables = [
             r[0]
@@ -47,7 +51,13 @@ def read_sqlite(
             )
         ]
         for table in tables:
-            for _cid, name, ctype, *_ in con.execute(f"PRAGMA table_info({_q(table)})"):
+            try:
+                info = con.execute(f"PRAGMA table_info({_q(table)})").fetchall()
+            except sqlite3.DatabaseError:
+                # For example a virtual table whose module this Python does not have.
+                found.unreadable.append(table)
+                continue
+            for _cid, name, ctype, *_ in info:
                 found.columns.append(
                     Column(
                         table,

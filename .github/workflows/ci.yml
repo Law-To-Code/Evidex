@@ -57,6 +57,9 @@ jobs:
         run: |
           ltc doctor
           ltc demo --out /tmp/demo
+      - name: Works with the network switched off
+        # A separate network namespace has no network at all: the demo must still finish.
+        run: sudo unshare --net env "PATH=$PATH" "HOME=$HOME" ltc demo --out /tmp/demo-offline
 
   security:
     runs-on: ubuntu-latest
@@ -80,9 +83,9 @@ jobs:
           ltc --help >/dev/null
       - name: Scan the code (bandit)
         run: |
-          python -m pip install bandit
+          python -m pip install bandit==1.9.4
           bandit -r src -q
       - name: Scan the dependencies for known flaws (pip-audit)
         run: |
-          python -m pip install pip-audit
+          python -m pip install pip-audit==2.10.1
           pip-audit --require-hashes --disable-pip -r requirements.lock
