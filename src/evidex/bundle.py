@@ -49,7 +49,7 @@ SIGNATURE = "manifest.sig"
 ROLES = ("report", "inventory", "answers", "pack", "rules")
 # How many files of each role a manifest must list: (at least, at most).
 ROLE_COUNTS = {"report": (1, 1), "inventory": (1, 1), "pack": (1, None)}
-PASSPHRASE_ENV = "EVIDEX_KEY_PASSPHRASE"
+PASSPHRASE_ENV = "EVIDEX_KEY_PASSPHRASE"  # nosec B105 - the name of an environment variable
 _WHO_ON = re.compile(r"^(.*\S) \((\d{4}-\d{2}-\d{2})\)$")
 
 
@@ -280,9 +280,10 @@ def verify_bundle(folder: str | Path, public_key: str | Path | None = None) -> V
     for role, (least, most) in ROLE_COUNTS.items():
         n = sum(e.get("role") == role for e in files)
         if n < least or (most is not None and n > most):
-            v.fail(f"the manifest lists {n} {role} file(s); a bundle has " + (
-                f"exactly {least}" if least == most else f"at least {least}"
-            ))
+            v.fail(
+                f"the manifest lists {n} {role} file(s); a bundle has "
+                + (f"exactly {least}" if least == most else f"at least {least}")
+            )
 
     listed = set()
     for entry in files:
