@@ -22,7 +22,8 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.5"]
+dev = ["pytest>=8", "ruff>=0.5", "cryptography>=42"]
+sign = ["cryptography>=42"]
 presidio = ["presidio-analyzer>=2.2"]
 
 [project.scripts]

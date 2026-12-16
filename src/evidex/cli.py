@@ -1,5 +1,5 @@
 """Command line: `evidex get-opa`, `doctor`, `demo`, `discover`, `evaluate`, `laws`, `sarif`,
-`validate` and `benchmark`."""
+`bundle`, `verify`, `keygen`, `validate` and `benchmark`."""
 
 from __future__ import annotations
 
@@ -160,6 +160,37 @@ def main(argv: list[str] | None = None) -> int:
     sar.add_argument("report", help="the report from `evidex evaluate` (JSON)")
     sar.add_argument("-o", "--out", default="evidex.sarif", help="where to write the SARIF file")
     sar.add_argument("--source-root", metavar="DIR", help="write file paths relative to this folder")
+    bun = sub.add_parser(
+        "bundle",
+        help="put the report and the files it rests on in one folder, with hashes and an optional signature",
+        description=(
+            "Copy the report, inventory, answer files and rule packs into a new folder and write "
+            "manifest.json with each file's SHA-256 hash and who confirmed each fact. With --key, sign it."
+        ),
+    )
+    bun.add_argument("--report", required=True, metavar="FILE", help="the report from `evidex evaluate`")
+    bun.add_argument("--inventory", required=True, metavar="FILE", help="the inventory behind the report")
+    bun.add_argument(
+        "--answers",
+        action="append",
+        default=[],
+        metavar="FILE",
+        help="an answer file it used; repeat",
+    )
+    bun.add_argument(
+        "--pack", action="append", metavar="FILE", help="rule pack the report used (default: the GDPR pack)"
+    )
+    bun.add_argument("--key", metavar="FILE", help="sign with this Ed25519 private key (see `evidex keygen`)")
+    bun.add_argument("-o", "--out", required=True, metavar="DIR", help="a new folder for the bundle")
+    ver = sub.add_parser(
+        "verify",
+        help="check that a bundle has not changed since it was made",
+        description="Hash every file again, look for added or removed files, and check the signature.",
+    )
+    ver.add_argument("folder", help="the bundle folder")
+    ver.add_argument("--public-key", metavar="FILE", help="the signer's public key, from a source you trust")
+    key = sub.add_parser("keygen", help="make an Ed25519 key pair for signing bundles")
+    key.add_argument("-o", "--out", default="evidex-key", metavar="FILE", help="private key file (adds .pub)")
     val = sub.add_parser("validate", help="check that a file has the right shape")
     val.add_argument("kind", choices=sorted(LOADERS), help="what kind of file it is")
     val.add_argument("files", nargs="+")
@@ -177,6 +208,9 @@ def main(argv: list[str] | None = None) -> int:
         "demo": _demo,
         "laws": _laws,
         "sarif": _sarif,
+        "bundle": _bundle,
+        "verify": _verify,
+        "keygen": _keygen,
     }
     if args.command == "get-opa":
         return _get_opa(args)  # the only command that uses the network, and only to download OPA
@@ -372,6 +406,64 @@ def _sarif(args: argparse.Namespace) -> int:
         return 1
     n = _write_sarif(report, args.out, args.source_root)
     print(f"{args.out}: {n} result(s) written as SARIF (failed and needs-review rows only)")
+    return 0
+
+
+def _bundle(args: argparse.Namespace) -> int:
+    from evidex.bundle import BundleError, make_bundle
+
+    try:
+        m = make_bundle(
+            args.out,
+            report=args.report,
+            inventory=args.inventory,
+            packs=_packs(args.pack),
+            answers=args.answers,
+            key=args.key,
+        )
+    except (BundleError, ValidationFailed, OSError, ValueError) as exc:
+        print(f"bundle: {exc}", file=sys.stderr)
+        return 1
+    print(
+        f"{args.out}: {len(m['files'])} file(s) hashed; {len(m['confirmations'])} fact(s) confirmed by a "
+        f"person, {m['facts_not_confirmed']} not yet; " + ("signed" if args.key else "not signed")
+    )
+    return 0
+
+
+def _verify(args: argparse.Namespace) -> int:
+    from evidex.bundle import BundleError, verify_bundle
+
+    try:
+        v = verify_bundle(args.folder, args.public_key)
+    except (BundleError, OSError, ValueError) as exc:
+        print(f"verify: {exc}", file=sys.stderr)
+        return 1
+    for p in v.problems:
+        print(f"problem: {p}")
+    for n in v.notes:
+        print(f"note: {n}")
+    if v.ok:
+        print(
+            f"{args.folder}: every file matches the manifest"
+            + ("; signature checked" if v.signature_checked else "")
+        )
+        return 0
+    print(f"{args.folder}: does NOT match; do not rely on it")
+    return 1
+
+
+def _keygen(args: argparse.Namespace) -> int:
+    from evidex.bundle import BundleError, make_keys
+
+    try:
+        priv, pub, fingerprint = make_keys(args.out)
+    except (BundleError, OSError) as exc:
+        print(f"keygen: {exc}", file=sys.stderr)
+        return 1
+    print(f"{priv}: private key, keep it to yourself")
+    print(f"{pub}: public key, give it to reviewers")
+    print(f"key: {fingerprint}")
     return 0
 
 

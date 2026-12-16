@@ -65,6 +65,18 @@ The HTML view shows the same report for people, in plain words: each check appea
 - Each result is placed at the file lines in its evidence. With `--source-root`, paths under that folder are written relative to it, which is what code scanning expects. Evidence that is not a file line, such as an answer or a web page, is named in the message.
 - Each rule carries the law, the article, how the citation was checked, whether the pack is signed off, and a line saying the result is evidence for a person to review, not legal advice.
 
+## Keeping the evidence together
+
+A report is only useful as evidence if a reviewer can tell it has not changed since it was written, and can see which facts it rests on.
+
+`evidex bundle --report report.json --inventory inventory.yaml --answers answers.yaml -o evidence/` copies the report, the inventory, each answer file and each rule pack with its Rego into a new folder, and writes `manifest.json`. The manifest lists every file with its SHA-256 hash, the report's date, packs and totals, and, for every fact in the inventory that a person confirmed, who confirmed it, on what date and in which answer file. It also counts the facts nobody has confirmed yet. The command refuses to make a bundle if the report was written from a different inventory (it compares the report's `inventory_hash`), or if the packs given are not the ones the report used.
+
+`evidex verify evidence/` hashes every file again and reports any file that was changed, removed or added since the bundle was made.
+
+To sign a bundle, make a key pair once with `evidex keygen -o evidex-key` (an Ed25519 key; the private key is readable only by you) and add `--key evidex-key` to `evidex bundle`. A reviewer then runs `evidex verify evidence/ --public-key evidex-key.pub`, with the public key they got from you by a route they trust. Signing and checking signatures need the optional `cryptography` package: `pip install 'evidex[sign]'`. Everything works offline.
+
+What this does not prove: that the facts are true, that the person named really confirmed them (the name comes from the answer file), or who holds the key. A signature only shows that whoever holds the private key made this manifest.
+
 ## Facts about each law
 
 A rule pack can carry a `regime` block: facts about the law as a whole, such as the regulator, the deadline for reporting a breach, the rights people have, when a data protection officer or an impact assessment is needed, and the fines. These facts never decide a result. The report copies them under `laws`, the HTML shows them under "About the law", and `evidex laws PACK...` prints them side by side, one fact at a time, so two laws can be compared. Every fact cites its article and says how that citation was checked. The GDPR pack's facts are summaries written from the article numbers and are all marked `unverified` until a lawyer reads each article. Every shipped pack must have a regime block; a test checks it.

@@ -92,6 +92,16 @@ python -m spacy download en_core_web_sm
 
 The second line downloads a small English language model (about 15 MB). `evidex` uses that small model by default and never downloads a model itself while it runs: if the model is missing, it stops and tells you the command above.
 
+## Optional: signing evidence bundles
+
+`evidex bundle` and `evidex verify` hash files with Python alone. To sign a bundle or check a signature, install the `cryptography` package:
+
+```sh
+pip install -e ".[sign]"
+```
+
+See [Keeping the evidence together](evaluation.md#keeping-the-evidence-together).
+
 ## For developers
 
 To run the tests and the code checks:

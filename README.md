@@ -11,6 +11,7 @@
 2. **Asks what it cannot see.** Some facts are not in any file, such as how long you keep CVs, or which country an outside service works from. The tool writes these as short questions for a person at your company to answer.
 3. **Checks the GDPR rules.** The tool checks five GDPR rules and gives each one of four results: *failed*, *needs review*, *passed* or *does not apply*. It never gives a plain yes or no where the law needs a person's judgement.
 4. **Writes a report.** The report is a web page (and a JSON file for other programs). Each finding says what is wrong or missing, where the tool found it, and who confirmed it.
+5. **Keeps the evidence together.** `evidex bundle` puts the report and the files it rests on in one folder with a hash for each file, and can sign it. `evidex verify` shows whether anything changed since. `--sarif` writes findings for code scanning tools.
 
 ## Who it is for
 
