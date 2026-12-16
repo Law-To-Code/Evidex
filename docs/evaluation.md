@@ -55,6 +55,16 @@ The JSON report validates against [report.schema.json](../src/evidex/schemas/rep
 
 The HTML view shows the same report for people, in plain words: each check appears as its question and answer (for example "Can anyone read stored data without signing in? Yes."), and the page ends with a short glossary. It is a single file with no scripts, and every value from the scanned system is escaped, so it cannot run code from the system.
 
+## SARIF for code scanning
+
+`evidex evaluate --sarif evidex.sarif --source-root .` also writes the failed and needs-review rows as a SARIF 2.1.0 file, so they show up in a developer's code scanning view (GitHub, GitLab, VS Code's SARIF viewer). `evidex sarif report.json -o evidex.sarif` does the same from a saved report. The JSON report stays the source of truth; SARIF is a view of it.
+
+- A failed row becomes a result with `kind: fail` and `level: error`.
+- A needs-review row becomes a result with `kind: review`. SARIF then allows only `level: none`, so some viewers show these as notes or hide them by default. The JSON and HTML reports always list them.
+- Passed and does-not-apply rows are left out.
+- Each result is placed at the file lines in its evidence. With `--source-root`, paths under that folder are written relative to it, which is what code scanning expects. Evidence that is not a file line, such as an answer or a web page, is named in the message.
+- Each rule carries the law, the article, how the citation was checked, whether the pack is signed off, and a line saying the result is evidence for a person to review, not legal advice.
+
 ## Facts about each law
 
 A rule pack can carry a `regime` block: facts about the law as a whole, such as the regulator, the deadline for reporting a breach, the rights people have, when a data protection officer or an impact assessment is needed, and the fines. These facts never decide a result. The report copies them under `laws`, the HTML shows them under "About the law", and `evidex laws PACK...` prints them side by side, one fact at a time, so two laws can be compared. Every fact cites its article and says how that citation was checked. The GDPR pack's facts are summaries written from the article numbers and are all marked `unverified` until a lawyer reads each article. Every shipped pack must have a regime block; a test checks it.

@@ -1,5 +1,5 @@
-"""Command line: `evidex get-opa`, `doctor`, `demo`, `discover`, `evaluate`, `laws`, `validate` and
-`benchmark`."""
+"""Command line: `evidex get-opa`, `doctor`, `demo`, `discover`, `evaluate`, `laws`, `sarif`,
+`validate` and `benchmark`."""
 
 from __future__ import annotations
 
@@ -139,6 +139,12 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--opa", help="path to the opa program, if it is somewhere else")
     ev.add_argument("-o", "--out", default="report.json", help="where to write the report (JSON)")
     ev.add_argument("--html", metavar="FILE", help="also write the report as a web page")
+    ev.add_argument(
+        "--sarif", metavar="FILE", help="also write failed and needs-review rows as SARIF, for code scanning"
+    )
+    ev.add_argument(
+        "--source-root", metavar="DIR", help="with --sarif: write file paths relative to this folder"
+    )
 
     laws = sub.add_parser(
         "laws",
@@ -146,6 +152,14 @@ def main(argv: list[str] | None = None) -> int:
         description="Show the facts each rule pack records about its law as a whole, one fact at a time.",
     )
     laws.add_argument("packs", nargs="*", metavar="PACK", help="rule packs (default: the GDPR pack)")
+    sar = sub.add_parser(
+        "sarif",
+        help="turn a report into SARIF, so findings show up in code scanning tools",
+        description="Write the failed and needs-review rows of a report as a SARIF 2.1.0 file.",
+    )
+    sar.add_argument("report", help="the report from `evidex evaluate` (JSON)")
+    sar.add_argument("-o", "--out", default="evidex.sarif", help="where to write the SARIF file")
+    sar.add_argument("--source-root", metavar="DIR", help="write file paths relative to this folder")
     val = sub.add_parser("validate", help="check that a file has the right shape")
     val.add_argument("kind", choices=sorted(LOADERS), help="what kind of file it is")
     val.add_argument("files", nargs="+")
@@ -162,6 +176,7 @@ def main(argv: list[str] | None = None) -> int:
         "doctor": _doctor,
         "demo": _demo,
         "laws": _laws,
+        "sarif": _sarif,
     }
     if args.command == "get-opa":
         return _get_opa(args)  # the only command that uses the network, and only to download OPA
@@ -326,12 +341,37 @@ def _evaluate(args: argparse.Namespace) -> int:
     Path(args.out).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if args.html:
         Path(args.html).write_text(render_html(report), encoding="utf-8")
+    if args.sarif:
+        _write_sarif(report, args.sarif, args.source_root)
     for law, c in report["summary_by_law"].items():
         print(
             f"{law}: {c['failed']} rule(s) failed, {c['needs_review']} need a person to review, "
             f"{c['passed']} passed, {c['not_applicable']} do not apply"
         )
     print(f"{args.out}: report written" + (f"; {args.html}: open it in a web browser" if args.html else ""))
+    if args.sarif:
+        print(f"{args.sarif}: SARIF written, for code scanning tools")
+    return 0
+
+
+def _write_sarif(report: dict, out: str, source_root: str | None) -> int:
+    import json
+
+    from evidex.report.sarif import to_sarif
+
+    sarif = to_sarif(report, source_root=source_root)
+    Path(out).write_text(json.dumps(sarif, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return len(sarif["runs"][0]["results"])
+
+
+def _sarif(args: argparse.Namespace) -> int:
+    try:
+        report = load_report(args.report)
+    except (ValidationFailed, OSError, ValueError) as exc:
+        print(f"sarif: {exc}", file=sys.stderr)
+        return 1
+    n = _write_sarif(report, args.out, args.source_root)
+    print(f"{args.out}: {n} result(s) written as SARIF (failed and needs-review rows only)")
     return 0
 
 
