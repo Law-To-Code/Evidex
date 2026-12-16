@@ -93,5 +93,6 @@ def test_transfer_lists(pack):
     assert len(eea) == len(set(eea)) == 30
     assert {"IS", "LI", "NO"} <= set(eea)
     adequacy = params["adequacy"]
-    assert adequacy["verified"] == "unverified"
+    assert adequacy["verified"] == "text_extraction"
+    assert "BR" in adequacy["countries"]
     assert not set(adequacy["countries"]) & set(eea)

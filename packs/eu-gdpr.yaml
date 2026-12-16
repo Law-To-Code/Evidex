@@ -26,66 +26,69 @@ pack:
   rego: eu-gdpr.rego
   notes: >-
     Open before sign-off: (1) whether any amendment after 2016 changes these articles (EUR-Lex
-    marks the act as changed); (2) the adequacy list in eu-gdpr/A44-46 is unverified;
+    marks the act as changed); (2) the adequacy list in eu-gdpr/A44-46 was read from the Commission's page by a computer;
     (3) every quote needs a character-level check against the Official Journal.
 
 # Facts about the GDPR as a whole, for comparing laws side by side. Summaries in plain words,
-# not quotes. On 2026-12-16 each summary was compared with the text as adopted (OJ L 119,
-# reproduced on legislation.gov.uk) by an automated reader, not character by character and not
-# by a lawyer, so every citation stays `unverified` until a reviewer reads the article and
-# changes it. Pending amendment: the Commission's Digital Omnibus proposal (November 2025) would
-# change Art 33 (notify the regulator only of high-risk breaches, within 96 hours). It was not
-# adopted law when this was written; recheck before relying on the breach facts.
+# not quotes. On 2026-12-16 each summary was compared, point by point, with the text as adopted
+# (OJ L 119, as reproduced on legislation.gov.uk, "as adopted by EU" version) by an automated
+# reader, and four were tightened to the article's wording. EUR-Lex itself could not be read
+# from here. So every citation is `text_extraction` (compared by a computer), not
+# `official_text`, until a person reads each article in the Official Journal. Pending
+# amendment: the Commission's Digital Omnibus proposal (COM(2025) 837, 19 November 2025) would
+# change Art 33 (notify the regulator only of breaches likely to result in a high risk, within
+# 96 hours). The Council agreed its mandate on 21 October 2026; Parliament had not voted and
+# no trilogue had started when last checked (2026-12-16), so Art 33 as below is the law in force.
 regime:
-  jurisdiction: "European Union, and Iceland, Liechtenstein and Norway through the EEA Agreement. It also reaches controllers and processors outside the Union that offer goods or services to, or monitor the behaviour of, people in the Union (Art 3(2))."
+  jurisdiction: "European Union, and Iceland, Liechtenstein and Norway through the EEA Agreement (EEA Joint Committee Decision No 154/2018, in force there since 20 July 2018). It also reaches controllers and processors outside the Union that offer goods or services to, or monitor the behaviour of, people in the Union (Art 3(2))."
   regulator:
-    summary: "One or more independent public authorities in each Member State (Art 51(1)). For cross-border processing, the authority of the main or single establishment leads (Art 56(1))."
-    citation: {article: "51", clause: "1", verified: unverified}
+    summary: "One or more independent public authorities in each Member State (Art 51(1)). For cross-border processing, the authority of the main or single establishment leads, without prejudice to Art 55 (Art 56(1))."
+    citation: {article: "51", clause: "1", verified: text_extraction, verified_on: 2026-12-16}
   subject_rights:
-    - {right: informed, summary: "Information at collection (Art 13), or within a reasonable period and at the latest within one month when data come from elsewhere (Art 14(3)(a)).", citation: {article: "13-14", verified: unverified}}
-    - {right: access, citation: {article: "15", verified: unverified}}
-    - {right: rectification, citation: {article: "16", verified: unverified}}
-    - {right: erasure, citation: {article: "17", verified: unverified}}
-    - {right: restriction, citation: {article: "18", verified: unverified}}
-    - {right: portability, citation: {article: "20", verified: unverified}}
-    - {right: objection, citation: {article: "21", verified: unverified}}
-    - {right: automated_decision, summary: "Not to be subject to a decision based solely on automated processing, including profiling, with legal or similarly significant effects; Art 22(2) allows it for a contract, under Union or Member State law, or with explicit consent.", citation: {article: "22", clause: "1", verified: unverified}}
-    - {right: withdraw_consent, summary: "Withdraw consent at any time.", citation: {article: "7", clause: "3", verified: unverified}}
-    - {right: complaint, summary: "Complaint to a supervisory authority, in particular where the person lives, works or the infringement happened.", citation: {article: "77", clause: "1", verified: unverified}}
+    - {right: informed, summary: "Information at collection (Art 13), or within a reasonable period and at the latest within one month when data come from elsewhere (Art 14(3)(a)).", citation: {article: "13-14", verified: text_extraction, verified_on: 2026-12-16}}
+    - {right: access, citation: {article: "15", verified: text_extraction, verified_on: 2026-12-16}}
+    - {right: rectification, citation: {article: "16", verified: text_extraction, verified_on: 2026-12-16}}
+    - {right: erasure, citation: {article: "17", verified: text_extraction, verified_on: 2026-12-16}}
+    - {right: restriction, citation: {article: "18", verified: text_extraction, verified_on: 2026-12-16}}
+    - {right: portability, citation: {article: "20", verified: text_extraction, verified_on: 2026-12-16}}
+    - {right: objection, citation: {article: "21", verified: text_extraction, verified_on: 2026-12-16}}
+    - {right: automated_decision, summary: "Not to be subject to a decision based solely on automated processing, including profiling, with legal or similarly significant effects; Art 22(2) allows it where necessary for entering into or performing a contract, where authorised by Union or Member State law with suitable safeguards, or with explicit consent.", citation: {article: "22", clause: "1", verified: text_extraction, verified_on: 2026-12-16}}
+    - {right: withdraw_consent, summary: "Withdraw consent at any time.", citation: {article: "7", clause: "3", verified: text_extraction, verified_on: 2026-12-16}}
+    - {right: complaint, summary: "Complaint to a supervisory authority, in particular where the person lives, works or the infringement happened.", citation: {article: "77", clause: "1", verified: text_extraction, verified_on: 2026-12-16}}
   breach_notification:
     to_regulator:
       summary: "Without undue delay and, where feasible, within 72 hours of becoming aware, unless the breach is unlikely to result in a risk to people; reasons must be given for a later notice."
       required: conditional
       deadline_hours: 72
-      citation: {article: "33", clause: "1", verified: unverified}
+      citation: {article: "33", clause: "1", verified: text_extraction, verified_on: 2026-12-16}
     to_people:
       summary: "Without undue delay when the breach is likely to result in a high risk to people. Not needed if the data were made unintelligible (for example encrypted), the high risk is no longer likely, or it would take disproportionate effort (then a public notice instead)."
       required: conditional
       deadline_hours: null
-      citation: {article: "34", clause: "1, 3", verified: unverified}
+      citation: {article: "34", clause: "1, 3", verified: text_extraction, verified_on: 2026-12-16}
   dpo:
     summary: "Required for public authorities and bodies (except courts acting in their judicial capacity), and where core activities involve large-scale regular and systematic monitoring of people, or large-scale processing of special category or criminal conviction data. Union or Member State law may require one in other cases (Art 37(4))."
     required: conditional
-    citation: {article: "37", clause: "1, 4", verified: unverified}
+    citation: {article: "37", clause: "1, 4", verified: text_extraction, verified_on: 2026-12-16}
   impact_assessment:
-    summary: "Required before processing likely to result in a high risk to people, in particular the three cases in Art 35(3): systematic automated evaluation with significant effects, large-scale special category or criminal data, and large-scale monitoring of public areas."
+    summary: "Required before processing likely to result in a high risk to people, in particular the three cases in Art 35(3): systematic and extensive evaluation based on automated processing, including profiling, with legal or similarly significant effects, large-scale special category or criminal data, and large-scale monitoring of public areas."
     required: conditional
-    citation: {article: "35", clause: "1, 3", verified: unverified}
+    citation: {article: "35", clause: "1, 3", verified: text_extraction, verified_on: 2026-12-16}
   records_of_processing:
-    summary: "Required for controllers and processors. An organisation with fewer than 250 employees is exempt unless the processing is likely to result in a risk to people, is not occasional, or includes special category or criminal conviction data."
+    summary: "Required for controllers and processors. An enterprise or organisation employing fewer than 250 persons is exempt unless the processing is likely to result in a risk to people, is not occasional, or includes special category or criminal conviction data."
     required: conditional
-    citation: {article: "30", clause: "1-2, 5", verified: unverified}
+    citation: {article: "30", clause: "1-2, 5", verified: text_extraction, verified_on: 2026-12-16}
   local_representative:
     summary: "A controller or processor outside the Union that falls under Art 3(2) must designate a representative in the Union in writing. Not needed for occasional, low-risk processing without large-scale special category or criminal data, or for a public authority or body."
     required: conditional
-    citation: {article: "27", clause: "1-2", verified: unverified}
+    citation: {article: "27", clause: "1-2", verified: text_extraction, verified_on: 2026-12-16}
   fines:
-    summary: "Up to EUR 20 million or, for an undertaking, 4% of total worldwide annual turnover of the preceding financial year, whichever is higher, for breaches of the principles, legal bases, consent, special category data, people's rights, transfers and orders of a regulator (Art 83(5), (6)); up to EUR 10 million or 2%, whichever is higher, for breaches of controller and processor duties such as Arts 8, 11 and 25 to 39 (Art 83(4)). Member States decide whether public bodies can be fined (Art 83(7))."
-    citation: {article: "83", clause: "4-7", verified: unverified}
+    summary: "Up to EUR 20 million or, for an undertaking, 4% of total worldwide annual turnover of the preceding financial year, whichever is higher, for breaches of the principles, legal bases, consent, special category data, people's rights, transfers, national rules under Chapter IX, and a regulator's orders or access requests (Art 83(5), (6)); up to EUR 10 million or 2%, whichever is higher, for breaches of controller and processor duties such as Arts 8, 11 and 25 to 39 (Art 83(4)). Member States decide whether public bodies can be fined (Art 83(7))."
+    citation: {article: "83", clause: "4-7", verified: text_extraction, verified_on: 2026-12-16}
   applicability_thresholds:
     summary: "No size, revenue or volume threshold. Outside the law: purely personal or household activity, activity outside the scope of Union law, the common foreign and security policy, and criminal law enforcement by competent authorities (Art 2(2))."
     required: never
-    citation: {article: "2", clause: "2", verified: unverified}
+    citation: {article: "2", clause: "2", verified: text_extraction, verified_on: 2026-12-16}
 
 # Which law-neutral data categories fall in this law's classes. Not quoted; cited for the reviewer.
 category_classes:
@@ -262,14 +265,18 @@ rules:
     applies_when: "a flow or store sends personal data to a country outside the EEA"
     parameters:
       # The GDPR applies in Iceland, Liechtenstein and Norway through the EEA Agreement, so
-      # these count as inside for this rule. Not re-checked against the EEA Joint Committee decision.
+      # these count as inside for this rule (EEA Joint Committee Decision No 154/2018, in force
+      # 20 July 2018, per the EFTA Secretariat; the decision itself was not read).
       eea_countries: ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO"]
       adequacy:
-        verified: unverified
+        verified: text_extraction
+        verified_on: 2026-12-16
         source: https://commission.europa.eu/law/law-topic/data-protection/international-dimension-data-protection/adequacy-decisions_en
-        # Written from knowledge, not read from the Commission's page. Used only to choose between
-        # failed and needs_review, never to pass. Partial decisions always go to review.
-        countries: ["AD", "AR", "CA", "FO", "GG", "IL", "IM", "JP", "JE", "NZ", "KR", "CH", "GB", "UY", "US"]
+        # Read from the Commission's page on 2026-12-16 by an automated reader (Brazil added: decision
+        # adopted January 2026; the European Patent Organisation, an international organisation, is
+        # also listed there). Used only to choose between failed and needs_review, never to pass.
+        # Partial decisions always go to review.
+        countries: ["AD", "AR", "BR", "CA", "FO", "GG", "IL", "IM", "JP", "JE", "NZ", "KR", "CH", "GB", "UY", "US"]
         partial: {"CA": "commercial organisations under PIPEDA", "US": "organisations certified under the EU-US Data Privacy Framework"}
       mechanisms_46_2: [public_authority_instrument, binding_corporate_rules, commission_sccs, sa_sccs, code_of_conduct, certification]
     checks: [xfer.store_region, xfer.observed_destinations, xfer.vendor_country, xfer.mechanism_recorded]

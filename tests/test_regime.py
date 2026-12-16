@@ -31,15 +31,17 @@ def test_gdpr_regime_facts(gdpr):
     assert {r["right"] for r in regime["subject_rights"]} >= {"access", "erasure", "portability", "complaint"}
 
 
-def test_regime_facts_are_unverified_until_a_lawyer_checks(gdpr):
-    """Nothing in the regime was checked against the official text; it must not claim otherwise."""
+def test_regime_facts_do_not_claim_the_official_text(gdpr):
+    """The regime was compared with a reproduction of the text by a computer, not read by a person
+    in the Official Journal, so no citation may claim `official_text`."""
     regime = gdpr["regime"]
     citations = [r["citation"] for r in regime["subject_rights"]]
     for value in regime.values():
         if isinstance(value, dict) and "citation" in value:
             citations.append(value["citation"])
     citations += [v["citation"] for v in regime["breach_notification"].values()]
-    assert citations and all(c["verified"] == "unverified" for c in citations)
+    assert citations and all(c["verified"] == "text_extraction" for c in citations)
+    assert all(str(c["verified_on"]) == "2026-12-16" for c in citations)
 
 
 @pytest.mark.parametrize(
@@ -72,7 +74,7 @@ def test_article_refs():
 def test_fact_lines_say_how_each_citation_was_checked(gdpr):
     lines = dict(fact_lines(gdpr["regime"]))
     assert "72 hours" in lines["Breach notice to the regulator"]
-    assert "Art 33(1), not yet checked by a lawyer" in lines["Breach notice to the regulator"]
+    assert "Art 33(1), compared by a computer, not yet by a person" in lines["Breach notice to the regulator"]
     assert fact_lines(None) == []
 
 
@@ -114,4 +116,17 @@ def test_gdpr_regime_matches_the_text_on_points_found_in_review(gdpr):
     assert "whichever is higher" in r["fines"]["summary"] and "83(7)" in r["fines"]["summary"]
     assert "in writing" in r["local_representative"]["summary"]
     thresholds = r["applicability_thresholds"]["citation"]
-    assert thresholds == {"article": "2", "clause": "2", "verified": "unverified"}
+    assert thresholds["article"] == "2" and thresholds["clause"] == "2"
+
+
+def test_gdpr_regime_matches_the_text_on_points_found_in_second_check(gdpr):
+    """Points tightened on 2026-12-16 after a second, point-by-point check of each article."""
+    r = gdpr["regime"]
+    auto = next(x for x in r["subject_rights"] if x["right"] == "automated_decision")
+    assert "necessary for entering into or performing a contract" in auto["summary"]
+    assert "suitable safeguards" in auto["summary"]
+    assert "systematic and extensive evaluation" in r["impact_assessment"]["summary"]
+    assert "fewer than 250 persons" in r["records_of_processing"]["summary"]
+    assert "Chapter IX" in r["fines"]["summary"]
+    assert "Art 55" in r["regulator"]["summary"]
+    assert "154/2018" in r["jurisdiction"]
