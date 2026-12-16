@@ -179,3 +179,50 @@ def country_label(code: str) -> str:
     """'India (IN)' for a known code, else the code itself."""
     name = country_names().get(code)
     return f"{name} ({code})" if name else code
+
+
+@dataclass(frozen=True)
+class ReaderBlindSpots:
+    """What one reader cannot see. Every report lists these for the readers that ran."""
+
+    reader: str
+    name: str
+    cannot_see: tuple[str, ...]
+
+
+UNKNOWN_READER_NOTE = (
+    "This reader has no published list of what it cannot see, so treat anything it did not "
+    "report as unknown, not as absent."
+)
+
+
+@lru_cache(maxsize=1)
+def reader_blind_spots() -> dict[str, ReaderBlindSpots]:
+    """Load the per-reader blind-spot lists bundled with the package."""
+    raw = resources.files("evidex.core").joinpath("blind_spots.yaml").read_text(encoding="utf-8")
+    data = load_yaml(raw)
+    out: dict[str, ReaderBlindSpots] = {}
+    for item in data["readers"]:
+        if item["id"] in out:
+            raise ValueError(f"duplicate reader in blind_spots.yaml: {item['id']}")
+        if not item.get("cannot_see"):
+            raise ValueError(f"reader {item['id']} lists nothing it cannot see")
+        out[item["id"]] = ReaderBlindSpots(item["id"], item["name"], tuple(item["cannot_see"]))
+    return out
+
+
+def blind_spots_for(readers: list[str]) -> list[dict[str, object]]:
+    """The blind-spot list for each reader that ran, in a stable order, for the report.
+
+    A reader with no list still gets an entry, which says so, so a new reader can never
+    leave the report silent about its limits.
+    """
+    known = reader_blind_spots()
+    out: list[dict[str, object]] = []
+    for reader in sorted(set(readers)):
+        spots = known.get(reader)
+        if spots is None:
+            out.append({"reader": reader, "name": reader, "cannot_see": [UNKNOWN_READER_NOTE]})
+        else:
+            out.append({"reader": reader, "name": spots.name, "cannot_see": list(spots.cannot_see)})
+    return out

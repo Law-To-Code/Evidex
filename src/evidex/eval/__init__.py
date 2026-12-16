@@ -30,7 +30,14 @@ from pathlib import Path
 from typing import Any
 
 from evidex import __version__
-from evidex.core import check_question, country_label, country_names, describe_check, notice_items
+from evidex.core import (
+    blind_spots_for,
+    check_question,
+    country_label,
+    country_names,
+    describe_check,
+    notice_items,
+)
 from evidex.eval.facts import NOT_RUN, UNCLEAR, build_facts, run_checks
 from evidex.packs import is_signed_off, rego_path
 from evidex.report import READING_RULES, validate_report
@@ -348,6 +355,7 @@ def evaluate(
             "not_seen": list(coverage.get("not_seen", [])),
             "open_questions": list(coverage.get("open_questions", [])),
             "checks_not_run": sorted(not_run),
+            "blind_spots": blind_spots_for(list(coverage.get("collectors_run", []))),
         },
         "summary_by_law": summary,
     }

@@ -182,6 +182,15 @@ def render_html(report: dict[str, Any]) -> str:
     cov = report["coverage"]
     parts.append("<h2>What this run did not look at</h2>")
     parts.append(_list(cov.get("not_seen", [])) or "<p>Nothing recorded.</p>")
+    if cov.get("blind_spots"):
+        parts.append("<h2>What each reader cannot see</h2>")
+        parts.append(
+            "<p>Each part of the tool that read your files has limits. "
+            "Anything below was not looked at, so it is unknown, not absent.</p>"
+        )
+        for spot in cov["blind_spots"]:
+            parts.append(f"<h3>{_e(spot['name'])}</h3>")
+            parts.append(_list(spot["cannot_see"]))
     if cov.get("open_questions"):
         parts.append(
             "<p><strong>Questions nobody has answered yet</strong> (their ids in questions.yaml): "

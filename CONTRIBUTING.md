@@ -15,6 +15,8 @@
 
 ## Code
 
+A new reader needs its list of what it cannot see in `src/evidex/core/blind_spots.yaml`, in the same change. A test fails without it.
+
 ```
 pip install -e ".[dev]"
 ruff check . && ruff format --check .

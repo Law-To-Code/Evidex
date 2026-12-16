@@ -35,7 +35,10 @@
       "citation_status": "official_text", "pack_signed_off": false
     }
   ],
-  "coverage": {"not_seen": ["batch jobs outside scanned repos", "vendor-side processing"]},
+  "coverage": {
+    "not_seen": ["batch jobs outside scanned repos", "vendor-side processing"],
+    "blind_spots": [{"reader": "sql-ddl", "name": "SQL schema reader", "cannot_see": ["the values stored in the columns (it reads table plans, not data)"]}]
+  },
   "summary_by_law": {
     "eu-gdpr": {"passed": 0, "failed": 1, "needs_review": 1, "not_applicable": 0}
   }
