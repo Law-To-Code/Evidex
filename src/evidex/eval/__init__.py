@@ -40,6 +40,7 @@ from evidex.core import (
 )
 from evidex.eval.facts import NOT_RUN, UNCLEAR, build_facts, run_checks
 from evidex.packs import is_signed_off, rego_path
+from evidex.packs.regime import regime_summary
 from evidex.report import READING_RULES, validate_report
 
 
@@ -359,5 +360,8 @@ def evaluate(
         },
         "summary_by_law": summary,
     }
+    laws = {p["pack"]["id"]: regime_summary(p) for p, _ in packs if regime_summary(p)}
+    if laws:
+        report["laws"] = laws
     validate_report(report)
     return report

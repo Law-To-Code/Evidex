@@ -194,6 +194,72 @@
           }
         }
       }
+    },
+    "regime": {
+      "type": "object",
+      "description": "Facts about the law as a whole, kept apart from the rules so laws can be compared side by side. Each fact cites its article and how it was checked. Shipped packs must have one.",
+      "required": [
+        "jurisdiction",
+        "regulator",
+        "subject_rights",
+        "breach_notification",
+        "fines",
+        "applicability_thresholds"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "jurisdiction": {
+          "type": "string",
+          "minLength": 1
+        },
+        "regulator": {
+          "$ref": "#/$defs/regime_fact"
+        },
+        "subject_rights": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/regime_right"
+          }
+        },
+        "breach_notification": {
+          "type": "object",
+          "required": [
+            "to_regulator",
+            "to_people"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "to_regulator": {
+              "$ref": "#/$defs/regime_fact"
+            },
+            "to_people": {
+              "$ref": "#/$defs/regime_fact"
+            }
+          }
+        },
+        "dpo": {
+          "$ref": "#/$defs/regime_fact"
+        },
+        "impact_assessment": {
+          "$ref": "#/$defs/regime_fact"
+        },
+        "records_of_processing": {
+          "$ref": "#/$defs/regime_fact"
+        },
+        "local_representative": {
+          "$ref": "#/$defs/regime_fact"
+        },
+        "fines": {
+          "$ref": "#/$defs/regime_fact"
+        },
+        "applicability_thresholds": {
+          "$ref": "#/$defs/regime_fact"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
     }
   },
   "$defs": {
@@ -353,6 +419,71 @@
             "string",
             "null"
           ]
+        }
+      }
+    },
+    "regime_fact": {
+      "type": "object",
+      "required": [
+        "summary",
+        "citation"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The fact in plain words, not a quote."
+        },
+        "required": {
+          "enum": [
+            "always",
+            "conditional",
+            "never",
+            "unclear"
+          ],
+          "description": "For a duty: whether the law always, sometimes or never requires it."
+        },
+        "deadline_hours": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "A fixed deadline in hours, where the law sets one."
+        },
+        "citation": {
+          "$ref": "#/$defs/citation"
+        }
+      }
+    },
+    "regime_right": {
+      "type": "object",
+      "required": [
+        "right",
+        "citation"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "right": {
+          "enum": [
+            "informed",
+            "access",
+            "rectification",
+            "erasure",
+            "restriction",
+            "portability",
+            "objection",
+            "automated_decision",
+            "withdraw_consent",
+            "complaint"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "citation": {
+          "$ref": "#/$defs/citation"
         }
       }
     }

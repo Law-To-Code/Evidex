@@ -76,6 +76,11 @@
         }
       }
     },
+    "laws": {
+      "type": "object",
+      "description": "For each pack with one, its regime block: facts about the law as a whole (regulator, breach deadlines, rights). Copied from the pack; never used to decide a result.",
+      "additionalProperties": {"type": "object"}
+    },
     "summary_by_law": {
       "type": "object",
       "additionalProperties": {

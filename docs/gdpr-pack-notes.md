@@ -27,3 +27,4 @@ So every citation is marked `text_extraction`, not `official_text`. Before sign-
 - **The adequacy list is unverified.** It was written from knowledge, not read from the Commission's page, and is used only to choose between failed and needs review, never to pass. Canada and the United States are partial and always go to review. Brazil was left out as uncertain.
 - **The EEA list** counts Iceland, Liechtenstein and Norway as inside, through the EEA Agreement. The incorporation decision was not re-checked.
 - **Art 3(2)** (targeting and monitoring) is cited but not quoted, and always goes to review.
+- **The regime block** (regulator, breach deadlines, rights, DPO, impact assessment, records, representative, fines, thresholds) was written from the article numbers, not read from EUR-Lex. Every citation in it is `unverified`. A reviewer should read Articles 2(2)(c), 7(3), 13 to 22, 27, 30, 33, 34, 35, 37, 51, 77 and 83 against each summary and change the status.

@@ -10,6 +10,7 @@ from html import escape
 from typing import Any
 
 from evidex.core import check_question, describe_check, obligation_types
+from evidex.packs.regime import fact_lines
 
 _ORDER = {"failed": 0, "needs_review": 1, "passed": 2, "not_applicable": 3}
 _LABEL = {
@@ -178,6 +179,18 @@ def render_html(report: dict[str, Any]) -> str:
         if f.get("coverage_note"):
             parts.append(f"<dt>Limits of this check</dt><dd>{_e(f['coverage_note'])}</dd>")
         parts.append("</dl></div>")
+
+    for law, regime in (report.get("laws") or {}).items():
+        facts = fact_lines(regime)
+        if not facts:
+            continue
+        parts.append(f"<h2>About the law: {_e(_law(law))}</h2>")
+        parts.append(
+            '<p class="muted">Background facts from the rule pack, in summary. They do not decide any '
+            "result above, and each says how its article reference was checked.</p><dl>"
+        )
+        parts.extend(f"<dt>{_e(label)}</dt><dd>{_e(text)}</dd>" for label, text in facts)
+        parts.append("</dl>")
 
     cov = report["coverage"]
     parts.append("<h2>What this run did not look at</h2>")

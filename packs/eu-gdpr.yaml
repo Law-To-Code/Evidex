@@ -29,6 +29,60 @@ pack:
     marks the act as changed); (2) the adequacy list in eu-gdpr/A44-46 is unverified;
     (3) every quote needs a character-level check against the Official Journal.
 
+# Facts about the GDPR as a whole, for comparing laws side by side. Written from the article
+# numbers, not quoted, and not yet checked by a lawyer: every citation is `unverified` until a
+# reviewer reads the article and changes it.
+regime:
+  jurisdiction: "European Union"
+  regulator:
+    summary: "An independent supervisory authority in each Member State; for cross-border processing, the authority where the controller's main establishment is leads."
+    citation: {article: "51", clause: "1", verified: unverified}
+  subject_rights:
+    - {right: informed, summary: "Information at collection, or within a set time when data come from elsewhere.", citation: {article: "13-14", verified: unverified}}
+    - {right: access, citation: {article: "15", verified: unverified}}
+    - {right: rectification, citation: {article: "16", verified: unverified}}
+    - {right: erasure, citation: {article: "17", verified: unverified}}
+    - {right: restriction, citation: {article: "18", verified: unverified}}
+    - {right: portability, citation: {article: "20", verified: unverified}}
+    - {right: objection, citation: {article: "21", verified: unverified}}
+    - {right: automated_decision, summary: "Not to be subject to a decision based solely on automated processing with legal or similarly significant effects.", citation: {article: "22", clause: "1", verified: unverified}}
+    - {right: withdraw_consent, citation: {article: "7", clause: "3", verified: unverified}}
+    - {right: complaint, summary: "Complaint to a supervisory authority.", citation: {article: "77", verified: unverified}}
+  breach_notification:
+    to_regulator:
+      summary: "Without undue delay and, where feasible, within 72 hours of becoming aware, unless the breach is unlikely to result in a risk to people."
+      required: conditional
+      deadline_hours: 72
+      citation: {article: "33", clause: "1", verified: unverified}
+    to_people:
+      summary: "Without undue delay when the breach is likely to result in a high risk to people, with exceptions."
+      required: conditional
+      deadline_hours: null
+      citation: {article: "34", clause: "1, 3", verified: unverified}
+  dpo:
+    summary: "Required for public authorities, and where core activities involve large-scale regular and systematic monitoring or large-scale special category or criminal data."
+    required: conditional
+    citation: {article: "37", clause: "1", verified: unverified}
+  impact_assessment:
+    summary: "Required before processing likely to result in a high risk to people."
+    required: conditional
+    citation: {article: "35", clause: "1, 3", verified: unverified}
+  records_of_processing:
+    summary: "Required, with an exception for organisations under 250 employees unless the processing is risky, not occasional, or includes special category or criminal data."
+    required: conditional
+    citation: {article: "30", clause: "1, 5", verified: unverified}
+  local_representative:
+    summary: "A controller or processor outside the Union that falls under Article 3(2) must name a representative in the Union, with exceptions."
+    required: conditional
+    citation: {article: "27", clause: "1-2", verified: unverified}
+  fines:
+    summary: "Up to EUR 20 million or 4% of total worldwide annual turnover, whichever is higher, for the most serious breaches; up to EUR 10 million or 2% for others."
+    citation: {article: "83", clause: "4-5", verified: unverified}
+  applicability_thresholds:
+    summary: "No size, revenue or volume threshold; purely personal or household activity is outside the law."
+    required: never
+    citation: {article: "2", clause: "2(c)", verified: unverified}
+
 # Which law-neutral data categories fall in this law's classes. Not quoted; cited for the reviewer.
 category_classes:
   special_categories:

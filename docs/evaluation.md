@@ -55,6 +55,10 @@ The JSON report validates against [report.schema.json](../src/evidex/schemas/rep
 
 The HTML view shows the same report for people, in plain words: each check appears as its question and answer (for example "Can anyone read stored data without signing in? Yes."), and the page ends with a short glossary. It is a single file with no scripts, and every value from the scanned system is escaped, so it cannot run code from the system.
 
+## Facts about each law
+
+A rule pack can carry a `regime` block: facts about the law as a whole, such as the regulator, the deadline for reporting a breach, the rights people have, when a data protection officer or an impact assessment is needed, and the fines. These facts never decide a result. The report copies them under `laws`, the HTML shows them under "About the law", and `evidex laws PACK...` prints them side by side, one fact at a time, so two laws can be compared. Every fact cites its article and says how that citation was checked. The GDPR pack's facts are summaries written from the article numbers and are all marked `unverified` until a lawyer reads each article. Every shipped pack must have a regime block; a test checks it.
+
 ## New questions and answers
 
 Discovery now also asks where else personal data is kept (file buckets, backups, spreadsheets), about the privacy notice (where it is, whether people see it before they submit, which items it has) and whether each store can be read without signing in. The examples for outside recipients and automated decisions show the new fields: `derogation_claimed`, `contest_channel`, `significant_effect` and `exception_claimed`.

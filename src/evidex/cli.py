@@ -1,4 +1,5 @@
-"""Command line: `evidex get-opa`, `doctor`, `demo`, `discover`, `evaluate`, `validate` and `benchmark`."""
+"""Command line: `evidex get-opa`, `doctor`, `demo`, `discover`, `evaluate`, `laws`, `validate` and
+`benchmark`."""
 
 from __future__ import annotations
 
@@ -139,6 +140,12 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("-o", "--out", default="report.json", help="where to write the report (JSON)")
     ev.add_argument("--html", metavar="FILE", help="also write the report as a web page")
 
+    laws = sub.add_parser(
+        "laws",
+        help="show facts about each law side by side (regulator, breach deadlines, rights, fines)",
+        description="Show the facts each rule pack records about its law as a whole, one fact at a time.",
+    )
+    laws.add_argument("packs", nargs="*", metavar="PACK", help="rule packs (default: the GDPR pack)")
     val = sub.add_parser("validate", help="check that a file has the right shape")
     val.add_argument("kind", choices=sorted(LOADERS), help="what kind of file it is")
     val.add_argument("files", nargs="+")
@@ -154,6 +161,7 @@ def main(argv: list[str] | None = None) -> int:
         "benchmark": _benchmark,
         "doctor": _doctor,
         "demo": _demo,
+        "laws": _laws,
     }
     if args.command == "get-opa":
         return _get_opa(args)  # the only command that uses the network, and only to download OPA
@@ -324,6 +332,18 @@ def _evaluate(args: argparse.Namespace) -> int:
             f"{c['passed']} passed, {c['not_applicable']} do not apply"
         )
     print(f"{args.out}: report written" + (f"; {args.html}: open it in a web browser" if args.html else ""))
+    return 0
+
+
+def _laws(args: argparse.Namespace) -> int:
+    from evidex.packs.regime import compare_text
+
+    try:
+        packs = [load_pack(p) for p in _packs(args.packs or None)]
+    except (ValidationFailed, OSError, ValueError) as exc:
+        print(f"laws: {exc}", file=sys.stderr)
+        return 1
+    print(compare_text(packs), end="")
     return 0
 
 
