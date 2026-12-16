@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ltc"
+name = "evidex"
 version = "0.1.0.dev0"
 description = "Data protection compliance evidence tool: one jurisdiction-neutral core, one rule pack per law."
 readme = "README.md"
@@ -26,14 +26,14 @@ dev = ["pytest>=8", "ruff>=0.5"]
 presidio = ["presidio-analyzer>=2.2"]
 
 [project.scripts]
-ltc = "ltc.cli:main"
+evidex = "evidex.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-"ltc.core" = ["*.yaml"]
-"ltc.schemas" = ["*.json"]
+"evidex.core" = ["*.yaml"]
+"evidex.schemas" = ["*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -48,7 +48,7 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
 # Questions are written out in full so they read as one sentence each.
-"src/ltc/scope/__init__.py" = ["E501"]
+"src/evidex/scope/__init__.py" = ["E501"]
 # CSS and HTML strings, and test inventories written out as one record per line.
-"src/ltc/report/html.py" = ["E501"]
+"src/evidex/report/html.py" = ["E501"]
 "tests/test_eval.py" = ["E501"]

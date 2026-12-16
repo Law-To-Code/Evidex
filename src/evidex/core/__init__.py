@@ -1,0 +1,181 @@
+"""The jurisdiction-neutral core.
+
+Obligation types are defined by what a system must show, never by one law's
+wording. Rule packs bind these types to articles; they cannot add new types.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import Enum
+from functools import lru_cache
+from importlib import resources
+
+from evidex._files import load_yaml
+
+
+class Result(str, Enum):
+    """The four results a rule can end in. There is no yes/no."""
+
+    PASSED = "passed"  # evidence of the control was found; not a statement of compliance
+    FAILED = "failed"  # the article and the exact gap
+    NEEDS_REVIEW = "needs_review"  # a question for a lawyer, not a soft failure
+    NOT_APPLICABLE = "not_applicable"  # with the reason it does not apply
+
+
+class CheckOutcome(str, Enum):
+    """What a single check returns. Only FOUND and MISSING can drive passed or failed."""
+
+    FOUND = "found"
+    MISSING = "missing"
+    UNCLEAR = "unclear"
+    NOT_RUN = "not_run"
+
+
+class CitationStatus(str, Enum):
+    """How the text a rule cites was checked."""
+
+    OFFICIAL_TEXT = "official_text"
+    UNOFFICIAL_TRANSLATION = "unofficial_translation"
+    TEXT_EXTRACTION = "text_extraction"
+    UNVERIFIED = "unverified"
+
+
+@dataclass(frozen=True)
+class ObligationType:
+    id: str
+    question: str
+    evidence_kinds: tuple[str, ...]
+    parameters: tuple[str, ...] = field(default_factory=tuple)
+    name: str = ""
+
+
+@lru_cache(maxsize=1)
+def obligation_types() -> dict[str, ObligationType]:
+    """Load the core obligation types bundled with the package."""
+    raw = resources.files("evidex.core").joinpath("obligation_types.yaml").read_text(encoding="utf-8")
+    data = load_yaml(raw)
+    types: dict[str, ObligationType] = {}
+    for item in data["obligation_types"]:
+        if item["id"] in types:
+            raise ValueError(f"duplicate obligation type: {item['id']}")
+        types[item["id"]] = ObligationType(
+            id=item["id"],
+            question=item["question"],
+            evidence_kinds=tuple(item.get("evidence_kinds", [])),
+            parameters=tuple(item.get("parameters", [])),
+            name=item.get("name", ""),
+        )
+    return types
+
+
+@dataclass(frozen=True)
+class Check:
+    """A law-neutral check. It turns artifacts into evidence and knows nothing about any law."""
+
+    id: str
+    obligation_type: str
+    technique: str
+    can_settle: bool  # False: a found/missing result still needs a person's judgement
+    ask: str = ""  # the check as a plain question; found reads as yes, missing as no
+
+
+@lru_cache(maxsize=1)
+def checks() -> dict[str, Check]:
+    """Load the check catalogue bundled with the package."""
+    raw = resources.files("evidex.core").joinpath("checks.yaml").read_text(encoding="utf-8")
+    data = load_yaml(raw)
+    known = obligation_types()
+    out: dict[str, Check] = {}
+    for item in data["checks"]:
+        cid = item["id"]
+        if cid in out:
+            raise ValueError(f"duplicate check: {cid}")
+        if item["obligation_type"] not in known:
+            raise ValueError(f"check {cid}: unknown obligation type {item['obligation_type']!r}")
+        out[cid] = Check(
+            id=cid,
+            obligation_type=item["obligation_type"],
+            technique=item["technique"],
+            can_settle=bool(item["can_settle"]),
+            ask=item.get("ask", ""),
+        )
+    return out
+
+
+# How each check outcome reads as the answer to the check's question.
+ANSWERS = {"found": "Yes", "missing": "No", "unclear": "Not sure", "not_run": "Not checked in this version"}
+
+
+def check_question(check_id: str) -> str:
+    """The plain question a check answers, or its id if the catalogue has none."""
+    c = checks().get(check_id)
+    return c.ask if c and c.ask else check_id
+
+
+def describe_check(check_id: str, outcome: str) -> str:
+    """A check and its outcome as a question and its answer, for people to read."""
+    return f"{check_question(check_id)} {ANSWERS.get(outcome, outcome)}."
+
+
+@dataclass(frozen=True)
+class DataCategory:
+    """A law-neutral kind of personal data. Packs decide which categories are sensitive."""
+
+    id: str
+    question_hint: str
+    names: tuple[tuple[str, ...], ...]
+    entities: tuple[str, ...]
+
+
+@lru_cache(maxsize=1)
+def data_categories() -> dict[str, DataCategory]:
+    """Load the data category catalogue bundled with the package."""
+    raw = resources.files("evidex.core").joinpath("data_categories.yaml").read_text(encoding="utf-8")
+    data = load_yaml(raw)
+    out: dict[str, DataCategory] = {}
+    for item in data["categories"]:
+        if item["id"] in out:
+            raise ValueError(f"duplicate data category: {item['id']}")
+        out[item["id"]] = DataCategory(
+            id=item["id"],
+            question_hint=item["question_hint"],
+            names=tuple(tuple(str(t) for t in seq) for seq in item.get("names", [])),
+            entities=tuple(item.get("entities", [])),
+        )
+    return out
+
+
+@dataclass(frozen=True)
+class NoticeItem:
+    id: str
+    text: str
+
+
+@lru_cache(maxsize=1)
+def notice_items() -> dict[str, NoticeItem]:
+    """Law-neutral items a notice can contain; a pack's required_items must use these ids."""
+    raw = resources.files("evidex.core").joinpath("notice_items.yaml").read_text(encoding="utf-8")
+    data = load_yaml(raw)
+    return {i["id"]: NoticeItem(i["id"], i["text"]) for i in data["notice_items"]}
+
+
+@lru_cache(maxsize=1)
+def regions() -> dict[str, dict[str, str]]:
+    """Cloud region to country, per provider (aws, gcp, azure). Missing regions are asked about."""
+    raw = resources.files("evidex.core").joinpath("regions.yaml").read_text(encoding="utf-8")
+    data = load_yaml(raw)
+    return {p: {str(k): str(v) for k, v in data[p].items()} for p in ("aws", "gcp", "azure")}
+
+
+@lru_cache(maxsize=1)
+def country_names() -> dict[str, str]:
+    """English names for the country codes the tool shows; codes with no entry show as the code."""
+    raw = resources.files("evidex.core").joinpath("countries.yaml").read_text(encoding="utf-8")
+    return dict(load_yaml(raw)["countries"])
+
+
+def country_label(code: str) -> str:
+    """'India (IN)' for a known code, else the code itself."""
+    name = country_names().get(code)
+    return f"{name} ({code})" if name else code

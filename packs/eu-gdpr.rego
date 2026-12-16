@@ -1,6 +1,6 @@
-# Legal logic for the GDPR pack (packs/eu-gdpr.yaml). Run by `ltc evaluate` through OPA.
+# Legal logic for the GDPR pack (packs/eu-gdpr.yaml). Run by `evidex evaluate` through OPA.
 #
-# Input (built by ltc.eval from the inventory and the pack):
+# Input (built by evidex.eval from the inventory and the pack):
 #   facts   - law-neutral facts from the inventory (stores, flows, decisions, notice, organisation)
 #   checks  - law-neutral check results: {check id: {outcome, confirmed, evidence, detail}}
 #   rules   - {rule id: {parameters}} from the pack file
@@ -11,9 +11,9 @@
 #   passed_on (checks a pass rests on), review (reasons a lawyer must look), and about (the
 #   ids of the stores, flows or decisions a failure is about, so the report's evidence lists
 #   only those).
-# ltc.eval then applies the fixed order: not applicable, failed on confirmed facts, needs
+# evidex.eval then applies the fixed order: not applicable, failed on confirmed facts, needs
 # review, passed. A failure that rests on facts nobody confirmed becomes needs_review there.
-package ltc.packs.eu_gdpr
+package evidex.packs.eu_gdpr
 
 import rego.v1
 

@@ -1,7 +1,7 @@
 import pytest
 
-from ltc._files import ValidationFailed
-from ltc.inventory import load_inventory
+from evidex._files import ValidationFailed
+from evidex.inventory import load_inventory
 
 
 def test_hireflow_example_is_valid(root):

@@ -1,4 +1,4 @@
-from ltc.cli import main
+from evidex.cli import main
 
 
 def test_validate_inventory_ok(root, capsys):

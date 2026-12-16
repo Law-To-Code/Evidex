@@ -1,12 +1,12 @@
 # Check your own system
 
-This page runs `ltc` on your own system, in four steps. Try the [Quickstart](quickstart.md) first, so you know what the output looks like.
+This page runs `evidex` on your own system, in four steps. Try the [Quickstart](quickstart.md) first, so you know what the output looks like.
 
-`ltc` only reads files. It opens databases read-only and sends nothing anywhere.
+`evidex` only reads files. It opens databases read-only and sends nothing anywhere.
 
 ## 1. Point the tool at your files
 
-Run `ltc discover` with the parts of your system you have. Give at least one:
+Run `evidex discover` with the parts of your system you have. Give at least one:
 
 | Option | What to give it | What the tool looks for |
 |---|---|---|
@@ -20,7 +20,7 @@ Run `ltc discover` with the parts of your system you have. Give at least one:
 You can repeat an option for more files or folders. For example:
 
 ```sh
-ltc discover --name "My HR app" \
+evidex discover --name "My HR app" \
   --ddl db/schema.sql --code app --iac infra --ui app/templates \
   -o inventory.yaml --questions questions.yaml
 ```
@@ -63,7 +63,7 @@ You don't have to answer everything at once. Unanswered questions stay open, and
 Run the same command, adding `--answers`:
 
 ```sh
-ltc discover --name "My HR app" \
+evidex discover --name "My HR app" \
   --ddl db/schema.sql --code app --iac infra --ui app/templates \
   --answers answers.yaml -o inventory.yaml --questions questions.yaml
 ```
@@ -73,7 +73,7 @@ It prints how many questions are still open. Repeat steps 2 and 3 until you have
 ## 4. Check the rules and read the report
 
 ```sh
-ltc evaluate --inventory inventory.yaml --html report.html
+evidex evaluate --inventory inventory.yaml --html report.html
 ```
 
 This uses the GDPR rules in the repository. Open `report.html` in your web browser. [Read the report](quickstart.md#read-the-report) explains each part.
@@ -88,12 +88,12 @@ Options you may need:
 
 | Message | What to do |
 |---|---|
-| `OPA (Open Policy Agent), the program that runs the rules, was not found` | Run `ltc get-opa`, then `ltc doctor`. |
-| `ltc: command not found` | Activate your virtual environment: `. .venv/bin/activate` (Windows: `.venv\Scripts\activate`). |
-| `give at least one --ddl, --sqlite, --models, --code, --iac or --ui source` | Tell `ltc discover` which files to read. |
-| `no rule pack given` | `ltc` was not installed from the repository folder. Run `pip install -e .` there, or pass `--pack packs/eu-gdpr.yaml`. |
+| `OPA (Open Policy Agent), the program that runs the rules, was not found` | Run `evidex get-opa`, then `evidex doctor`. |
+| `evidex: command not found` | Activate your virtual environment: `. .venv/bin/activate` (Windows: `.venv\Scripts\activate`). |
+| `give at least one --ddl, --sqlite, --models, --code, --iac or --ui source` | Tell `evidex discover` which files to read. |
+| `no rule pack given` | `evidex` was not installed from the repository folder. Run `pip install -e .` there, or pass `--pack packs/eu-gdpr.yaml`. |
 | A message about your answers file | It names the question id and what is wrong. Compare your answer with that question's `example_answer`. |
 
-Still stuck? Run `ltc doctor` and `ltc COMMAND --help`.
+Still stuck? Run `evidex doctor` and `evidex COMMAND --help`.
 
-Next: [Words used in ltc](glossary.md)
+Next: [Words used in Evidex](glossary.md)

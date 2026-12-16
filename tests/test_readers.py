@@ -8,15 +8,15 @@ from pathlib import Path
 import pytest
 import yaml
 
-from ltc.cli import main
-from ltc.discover.findings import UNRESOLVED_CALL
-from ltc.discover.readers.forms import read_forms
-from ltc.discover.readers.hcl import HclError, parse_hcl
-from ltc.discover.readers.python_code import read_python
-from ltc.discover.readers.terraform import read_terraform
-from ltc.discover.run import discover
-from ltc.inventory import validate_inventory
-from ltc.scope import AnswerError, apply_answers, findings_to_confirm, questions
+from evidex.cli import main
+from evidex.discover.findings import UNRESOLVED_CALL
+from evidex.discover.readers.forms import read_forms
+from evidex.discover.readers.hcl import HclError, parse_hcl
+from evidex.discover.readers.python_code import read_python
+from evidex.discover.readers.terraform import read_terraform
+from evidex.discover.run import discover
+from evidex.inventory import validate_inventory
+from evidex.scope import AnswerError, apply_answers, findings_to_confirm, questions
 
 HIREFLOW = Path(__file__).resolve().parent.parent / "benchmark" / "hireflow"
 DDL = str(HIREFLOW / "app" / "db" / "schema.sql")
@@ -466,8 +466,8 @@ def test_cli_discover_with_readers(tmp_path, capsys):
 
 
 def test_rules_on_unconfirmed_reader_facts(opa):
-    from ltc.eval import evaluate
-    from ltc.packs import load_pack
+    from evidex.eval import evaluate
+    from evidex.packs import load_pack
 
     pack_path = HIREFLOW.parent.parent / "packs" / "eu-gdpr.yaml"
     inv = _answer(

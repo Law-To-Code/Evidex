@@ -1,13 +1,13 @@
 # Quickstart
 
-This page runs `ltc` once on a made-up app and shows how to read the report. Install it first: see [Installation](installation.md).
+This page runs `evidex` once on a made-up app and shows how to read the report. Install it first: see [Installation](installation.md).
 
 ## Run the demo
 
 HireFlow is a made-up recruitment platform in `benchmark/hireflow`. It was built with five GDPR problems on purpose, so you can see what the tool finds. Run:
 
 ```sh
-ltc demo
+evidex demo
 ```
 
 It prints:
@@ -21,20 +21,20 @@ Step 2 of 3: adding the answers from HireFlow's data protection officer (made up
 Step 3 of 3: checking the system against the GDPR rules
   Rules failed: 4. Need a person to review: 1. Passed: 0. Do not apply: 0.
 
-Done. Open ltc-demo/report.html in your web browser to read the report.
+Done. Open evidex-demo/report.html in your web browser to read the report.
 ```
 
 The three steps are the same ones you follow on your own system:
 
-1. **Read the files.** The tool reads HireFlow's database plan, Python code, Terraform cloud settings and HTML pages. It writes what it found to `ltc-demo/draft-inventory.yaml` and the questions to `ltc-demo/questions.yaml`.
-2. **Add the answers.** A person at the company answers the questions. For the demo, the answers are already written in `ltc-demo/answers.yaml`. The tool adds them and writes the full list to `ltc-demo/inventory.yaml`.
-3. **Check the rules.** The tool checks five GDPR rules and writes `ltc-demo/report.html` (for people) and `ltc-demo/report.json` (for other programs).
+1. **Read the files.** The tool reads HireFlow's database plan, Python code, Terraform cloud settings and HTML pages. It writes what it found to `evidex-demo/draft-inventory.yaml` and the questions to `evidex-demo/questions.yaml`.
+2. **Add the answers.** A person at the company answers the questions. For the demo, the answers are already written in `evidex-demo/answers.yaml`. The tool adds them and writes the full list to `evidex-demo/inventory.yaml`.
+3. **Check the rules.** The tool checks five GDPR rules and writes `evidex-demo/report.html` (for people) and `evidex-demo/report.json` (for other programs).
 
-To write the files somewhere else, use `ltc demo --out FOLDER`.
+To write the files somewhere else, use `evidex demo --out FOLDER`.
 
 ## Read the report
 
-Open `ltc-demo/report.html` in your web browser. From top to bottom it shows:
+Open `evidex-demo/report.html` in your web browser. From top to bottom it shows:
 
 1. **How to read this report.** Four short rules. The most important one: the report is evidence for a person to review, not legal advice.
 2. **Laws checked.** Which law, which version of its text, whether a lawyer has checked the rules, and whether the law applies to this system and why. HireFlow has its head office in Germany, so the GDPR applies.

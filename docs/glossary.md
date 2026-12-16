@@ -1,4 +1,4 @@
-# Words used in ltc
+# Words used in Evidex
 
 Short explanations of the terms in the tool, its reports and these guides. The legal terms follow the GDPR. Where the GDPR defines a term, the explanation here is a plain summary, not the legal definition.
 
@@ -11,7 +11,7 @@ Short explanations of the terms in the tool, its reports and these guides. The l
 
 ## Words about the tool
 
-- **Inventory**: the tool's list of the personal data a system holds, where it is stored, where it goes and what it is used for. `ltc discover` writes it as `inventory.yaml`.
+- **Inventory**: the tool's list of the personal data a system holds, where it is stored, where it goes and what it is used for. `evidex discover` writes it as `inventory.yaml`.
 - **Evidence**: where the tool saw something: a file and line, a setting, or a person's answer. The report never copies the data itself.
 - **Confirmed**: a person at the company said a fact is right. What the tool only read in files is a lead until someone confirms it, and a rule cannot fail on it.
 - **Check**: one question the tool answers about the system, such as "Can anyone read stored data without signing in?". The answer is Yes, No, Not sure, or Not checked in this version.
@@ -19,7 +19,7 @@ Short explanations of the terms in the tool, its reports and these guides. The l
 - **Rule pack**: all the rules for one law, with quotes from the law and a note on how each quote was checked. The GDPR pack is `packs/eu-gdpr.yaml`.
 - **Signed off**: a lawyer qualified in that law has reviewed the rule pack. The GDPR pack is not signed off yet, and every finding says so.
 - **Quote status**: how a quote from the law was checked. `official_text` means against the official published text. `text_extraction` means a computer compared it with an online copy, and a person still has to check it.
-- **OPA (Open Policy Agent)**: a free program that runs the rules. `ltc get-opa` downloads it.
+- **OPA (Open Policy Agent)**: a free program that runs the rules. `evidex get-opa` downloads it.
 - **Reader**: the part of the tool that reads one kind of file: Python code, Terraform or HTML.
 - **Terraform**: a common way to describe cloud setup (storage, databases) in files.
 - **Bucket**: a place in the cloud that stores files, such as uploaded CVs.

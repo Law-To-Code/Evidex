@@ -1,4 +1,4 @@
--- HireFlow: a made-up recruitment platform used as the ltc benchmark. Not a real system.
+-- HireFlow: a made-up recruitment platform used as the evidex benchmark. Not a real system.
 -- Postgres schema for the main database (store id: hireflow_db).
 
 CREATE TABLE candidates (

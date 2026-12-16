@@ -1,0 +1,197 @@
+"""HTML view of a report. The JSON report stays the source of truth; this only shows it.
+
+Every value from the report is escaped, because names and locators come from the system
+that was scanned and from people's answers.
+"""
+
+from __future__ import annotations
+
+from html import escape
+from typing import Any
+
+from evidex.core import check_question, describe_check, obligation_types
+
+_ORDER = {"failed": 0, "needs_review": 1, "passed": 2, "not_applicable": 3}
+_LABEL = {
+    "failed": "Failed",
+    "needs_review": "Needs review",
+    "passed": "Passed",
+    "not_applicable": "Does not apply",
+}
+_LAW_NAMES = {"eu-gdpr": "EU General Data Protection Regulation (GDPR)"}
+
+# Short explanations shown at the end of every report.
+GLOSSARY = (
+    ("Failed", "The tool found confirmed evidence that something the law requires is missing."),
+    ("Needs review", "The tool cannot decide alone. A lawyer or privacy officer has to look at it."),
+    ("Passed", "The tool found evidence that the control is in place. This is not proof of compliance."),
+    ("Does not apply", "The rule is not relevant to this system, for the reason given."),
+    ("Evidence", "Where the tool saw something: a file and line, a setting, or a person's answer."),
+    (
+        "Confirmed",
+        "A person at the company said the fact is right. Facts the tool only read in files are leads until someone confirms them.",
+    ),
+    ("Inventory", "The tool's list of the personal data a system holds, where it goes and why it is used."),
+    ("Rule pack", "The rules for one law, written so the tool can run them, with the law's text quoted."),
+    ("EEA", "The European Economic Area: the EU countries plus Iceland, Liechtenstein and Norway."),
+    (
+        "Adequacy decision",
+        "A decision by the European Commission that a country outside the EEA protects personal data well enough.",
+    ),
+    (
+        "Standard contractual clauses",
+        "Contract terms approved by the European Commission that make it lawful to send data to another country.",
+    ),
+    (
+        "Derogation",
+        "An exception in Article 49 GDPR that allows sending data abroad in specific cases, such as with the person's explicit consent.",
+    ),
+    ("Data subject", "The person the data is about, such as a job applicant."),
+    ("Controller", "The company that decides why and how personal data is used."),
+    ("Processor", "A company that handles personal data on a controller's instructions."),
+    ("DPIA", "Data protection impact assessment: a written check of the risks before high-risk use of data."),
+)
+
+
+_CSS = """
+body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0 auto;max-width:1000px;padding:24px;color:#1d1d1f;background:#fff}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 8px}h3{font-size:16px;margin:0}
+.muted{color:#5f6368}.rules{background:#f5f5f7;border-radius:8px;padding:12px 16px}
+.rules li{margin:4px 0}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid #e0e0e0;vertical-align:top}
+.card{border:1px solid #e0e0e0;border-radius:8px;padding:14px 16px;margin:12px 0}
+.tag{display:inline-block;border-radius:4px;padding:1px 8px;font-size:13px;font-weight:600}
+.failed{background:#fde7e9;color:#a50e0e}.needs_review{background:#fef3d6;color:#7a4a00}
+.passed{background:#e3f4e8;color:#0d652d}.not_applicable{background:#eceff1;color:#455a64}
+.warn{color:#a50e0e;font-size:13px}code{font-size:13px;background:#f5f5f7;padding:1px 4px;border-radius:3px}
+dl{margin:8px 0 0}dt{font-weight:600;margin-top:8px}dd{margin:2px 0 0}
+@media (prefers-color-scheme:dark){body{background:#1d1d1f;color:#f5f5f7}.rules,code{background:#2c2c2e}
+.card,td,th{border-color:#3a3a3c}.muted{color:#a1a1a6}}
+"""
+
+
+def _e(value: Any) -> str:
+    return escape("" if value is None else str(value))
+
+
+def _list(items: list[str]) -> str:
+    return "<ul>" + "".join(f"<li>{_e(i)}</li>" for i in items) + "</ul>" if items else ""
+
+
+def _law(pack_id: str) -> str:
+    return _LAW_NAMES.get(pack_id, pack_id)
+
+
+def _articles(article: str) -> str:
+    return ("Articles " if "," in article else "Article ") + article
+
+
+def _topic(obligation: str) -> str:
+    t = obligation_types().get(obligation)
+    return t.name if t and t.name else obligation.replace("_", " ")
+
+
+def render_html(report: dict[str, Any]) -> str:
+    run = report["run"]
+    system = report.get("system") or {}
+    title = f"Data protection evidence report: {system.get('name', 'system')}"
+    parts = [
+        "<!DOCTYPE html>",
+        '<html lang="en"><head><meta charset="utf-8">',
+        # The report runs no scripts and loads nothing from the internet, even if a value
+        # in it slipped past escaping.
+        "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">",
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        f"<title>{_e(title)}</title><style>{_CSS}</style></head><body>",
+        f"<h1>{_e(title)}</h1>",
+        f'<p class="muted">System version {_e(system.get("version", "not given"))} · checked on {_e(run["date"])} '
+        f"· evidex {_e(run['tool_version'])} · inventory fingerprint <code>{_e(run['inventory_hash'][:19])}…</code></p>",
+        '<div class="rules"><strong>How to read this report</strong>',
+        _list(report["reading_rules"]),
+        "</div>",
+        "<h2>Laws checked</h2><table><tr><th>Law</th><th>Version of the law's text</th><th>Rules checked by a lawyer?</th><th>Does the law apply to this system?</th></tr>",
+    ]
+    scopes = {s["pack"]: s for s in report["scope_decisions"]}
+    for p in run["packs"]:
+        s = scopes.get(p["id"], {})
+        signed = "Yes" if p["sign_off_status"] == "signed_off" else "Not yet"
+        applies = {"yes": "Yes", "no": "No", "needs_review": "Needs review"}.get(s.get("applies"), "")
+        detail = _e(s.get("reason"))
+        if s.get("review_question"):
+            detail += f"<br><em>{_e(s['review_question'])}</em>"
+        parts.append(
+            f"<tr><td>{_e(_law(p['id']))}</td><td>{_e(p['version_of_text'])}</td><td>{signed}</td>"
+            f"<td><strong>{applies}</strong><br>{detail}</td></tr>"
+        )
+    parts.append("</table>")
+
+    parts.append(
+        "<h2>Results</h2><table><tr><th>Law</th><th>Failed</th><th>Needs review</th><th>Passed</th><th>Does not apply</th></tr>"
+    )
+    for law, c in report["summary_by_law"].items():
+        parts.append(
+            f"<tr><td>{_e(_law(law))}</td><td>{_e(c['failed'])}</td><td>{_e(c['needs_review'])}</td>"
+            f"<td>{_e(c['passed'])}</td><td>{_e(c['not_applicable'])}</td></tr>"
+        )
+    parts.append("</table><h2>Findings, one per rule</h2>")
+
+    for f in sorted(report["findings"], key=lambda f: (_ORDER[f["result"]], f["rule_id"])):
+        parts.append('<div class="card">')
+        parts.append(
+            f'<h3><span class="tag {_e(f["result"])}">{_LABEL[f["result"]]}</span> '
+            f"{_e(_topic(f['core_obligation']))}</h3>"
+            f'<p class="muted">{_e(_law(f["law"]))}, {_e(_articles(f["article"]))} · rule <code>{_e(f["rule_id"])}</code></p>'
+        )
+        warnings = []
+        if not f["pack_signed_off"]:
+            warnings.append("A lawyer has not checked this rule yet.")
+        if f["citation_status"] != "official_text":
+            warnings.append("The quote from the law has not been checked against the official text yet.")
+        if warnings:
+            parts.append(f'<p class="warn">{_e(" ".join(warnings))}</p>')
+        parts.append("<dl>")
+        if f.get("gap"):
+            parts.append(f"<dt>What is wrong or missing</dt><dd>{_e(f['gap'])}</dd>")
+        if f.get("not_applicable_reason"):
+            parts.append(f"<dt>Why it does not apply</dt><dd>{_e(f['not_applicable_reason'])}</dd>")
+        if f.get("review_question"):
+            parts.append(f"<dt>Question for a lawyer</dt><dd>{_e(f['review_question'])}</dd>")
+        if f.get("review_reasons"):
+            parts.append(f"<dt>Why a person needs to review it</dt><dd>{_list(f['review_reasons'])}</dd>")
+        if f.get("checks"):
+            parts.append(
+                "<dt>What the tool checked</dt><dd>"
+                + _list([describe_check(c["id"], c["outcome"]) for c in f["checks"]])
+                + "</dd>"
+            )
+        if f.get("evidence"):
+            rows = "".join(
+                f"<li><code>{_e(e['locator'])}</code> {_e(e.get('excerpt'))}"
+                + (
+                    f' <span class="muted">· confirmed by {_e(e["confirmed_by"])}</span>'
+                    if e.get("confirmed_by")
+                    else ' <span class="muted">· not confirmed by a person yet</span>'
+                )
+                + "</li>"
+                for e in f["evidence"]
+            )
+            parts.append(f"<dt>Where the tool found it</dt><dd><ul>{rows}</ul></dd>")
+        if f.get("coverage_note"):
+            parts.append(f"<dt>Limits of this check</dt><dd>{_e(f['coverage_note'])}</dd>")
+        parts.append("</dl></div>")
+
+    cov = report["coverage"]
+    parts.append("<h2>What this run did not look at</h2>")
+    parts.append(_list(cov.get("not_seen", [])) or "<p>Nothing recorded.</p>")
+    if cov.get("open_questions"):
+        parts.append(
+            "<p><strong>Questions nobody has answered yet</strong> (their ids in questions.yaml): "
+            + _e(", ".join(cov["open_questions"]))
+            + "</p>"
+        )
+    if cov.get("checks_not_run"):
+        parts.append("<p><strong>Questions this version of the tool cannot check yet:</strong></p>")
+        parts.append(_list([check_question(c) for c in cov["checks_not_run"]]))
+    parts.append("<h2>Words used in this report</h2><dl>")
+    parts.extend(f"<dt>{_e(term)}</dt><dd>{_e(text)}</dd>" for term, text in GLOSSARY)
+    parts.append("</dl></body></html>")
+    return "\n".join(parts) + "\n"

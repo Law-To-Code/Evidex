@@ -3,7 +3,7 @@
 ## Rules and packs
 
 - One pack file per version of one law, named after the pack id (for example `packs/eu-gdpr.yaml`). Old versions stay, so a past report can be reproduced.
-- A pack binds core obligation types to articles. It may set parameters (deadlines, thresholds, exemptions) but may not add a new obligation type. If a law needs a type the core lacks, propose the type in `src/ltc/core/obligation_types.yaml`, defined by what a system must show and without naming any law.
+- A pack binds core obligation types to articles. It may set parameters (deadlines, thresholds, exemptions) but may not add a new obligation type. If a law needs a type the core lacks, propose the type in `src/evidex/core/obligation_types.yaml`, defined by what a system must show and without naming any law.
 - Every rule cites the article and clause, quotes the text in the source language, and sets `verified` to how that text was checked: `official_text`, `unofficial_translation`, `text_extraction` or `unverified`, with `verified_on`.
 - A rule never returns `passed` where the law's condition needs a legal judgement. Such conditions go to `needs_review` with a `review_question`.
 - `sign_off` stays `null` until a lawyer qualified in the jurisdiction signs. Contributors do not fill it in for themselves.

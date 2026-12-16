@@ -1,6 +1,6 @@
 # Evidence, not legal advice
 
-`ltc` gives evidence about a software system. A qualified lawyer or data protection officer has to assess it.
+`evidex` gives evidence about a software system. A qualified lawyer or data protection officer has to assess it.
 
 - **Not legal advice.** Nothing the tool produces is legal advice. That includes its reports, its rule packs and this documentation. Using the tool does not make anyone your lawyer.
 - **Not a compliance certificate.** A *passed* result means the tool found evidence that a control is in place. It does not mean the system, the company or any use of data complies with any law.

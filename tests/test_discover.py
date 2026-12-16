@@ -5,17 +5,17 @@ import sqlite3
 import pytest
 import yaml
 
-from ltc.cli import main
-from ltc.core import data_categories, obligation_types
-from ltc.discover import Column
-from ltc.discover.classify import by_name
-from ltc.discover.detect import PatternDetector, PresidioDetector
-from ltc.discover.models import read_models
-from ltc.discover.run import discover
-from ltc.discover.sql_ddl import read_ddl
-from ltc.discover.sqlite import read_sqlite
-from ltc.inventory import validate_inventory
-from ltc.scope import AnswerError, apply_answers, questions
+from evidex.cli import main
+from evidex.core import data_categories, obligation_types
+from evidex.discover import Column
+from evidex.discover.classify import by_name
+from evidex.discover.detect import PatternDetector, PresidioDetector
+from evidex.discover.models import read_models
+from evidex.discover.run import discover
+from evidex.discover.sql_ddl import read_ddl
+from evidex.discover.sqlite import read_sqlite
+from evidex.inventory import validate_inventory
+from evidex.scope import AnswerError, apply_answers, questions
 
 DDL = "tests/fixtures/discover/hr_schema.sql"
 MODELS = "tests/fixtures/discover/models.py"
@@ -152,7 +152,7 @@ def test_generic_words_are_low_confidence():
 
 
 def test_catalogue_is_law_neutral(root):
-    text = (root / "src" / "ltc" / "core" / "data_categories.yaml").read_text()
+    text = (root / "src" / "evidex" / "core" / "data_categories.yaml").read_text()
     body = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
     import re
 
@@ -289,7 +289,7 @@ def _answer(inv, answers):
 
 
 def test_notice_question_lists_the_core_items():
-    from ltc.core import notice_items
+    from evidex.core import notice_items
 
     _, open_qs = discover("HireFlow", ddl=[DDL])
     q = next(q for q in open_qs if q.id == "notice")

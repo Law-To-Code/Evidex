@@ -2,8 +2,8 @@ import copy
 
 import pytest
 
-from ltc._files import ValidationFailed, load_document
-from ltc.report import READING_RULES, validate_report
+from evidex._files import ValidationFailed, load_document
+from evidex.report import READING_RULES, validate_report
 
 
 @pytest.fixture

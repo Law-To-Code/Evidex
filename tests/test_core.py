@@ -1,6 +1,6 @@
 import re
 
-from ltc.core import CheckOutcome, Result, obligation_types
+from evidex.core import CheckOutcome, Result, obligation_types
 
 # Words that would tie the core to one law. The core must stay jurisdiction-neutral,
 # so that GDPR concepts do not become defaults for every other law.
@@ -31,7 +31,7 @@ def test_every_type_has_a_question_and_evidence():
 
 
 def test_core_names_no_law(root):
-    text = (root / "src" / "ltc" / "core" / "obligation_types.yaml").read_text(encoding="utf-8")
+    text = (root / "src" / "evidex" / "core" / "obligation_types.yaml").read_text(encoding="utf-8")
     hits = LAW_SPECIFIC.findall(text)
     assert not hits, f"core obligation types mention a specific law: {hits}"
 

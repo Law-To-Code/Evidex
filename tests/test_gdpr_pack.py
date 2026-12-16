@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from ltc.core import checks
-from ltc.packs import is_signed_off, load_pack
+from evidex.core import checks
+from evidex.packs import is_signed_off, load_pack
 
 EXPECTED = {
     "eu-gdpr/A5-1-e": "retention",

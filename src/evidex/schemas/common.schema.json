@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://evidex.local/schemas/common.schema.json",
+  "title": "Shared definitions",
+  "$defs": {
+    "provenance": {
+      "type": "object",
+      "description": "Where a fact came from and who confirmed it. A rule can only pass on facts the tool saw or a person confirmed.",
+      "required": ["source", "locator", "collector", "confidence"],
+      "properties": {
+        "source": {"enum": ["code", "schema", "iac", "traffic", "ui", "document", "user_answer"]},
+        "locator": {"type": "string", "minLength": 1, "description": "file:line, table.column, URL or HAR entry"},
+        "collector": {"type": "string", "minLength": 1, "description": "semgrep, codeql, presidio, mitmproxy, iac-parser, questionnaire ..."},
+        "confidence": {"enum": ["high", "medium", "low"]},
+        "confirmed_by": {"type": ["string", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "citation_status": {
+      "enum": ["official_text", "unofficial_translation", "text_extraction", "unverified"],
+      "description": "How the cited text was checked."
+    },
+    "result": {"enum": ["passed", "failed", "needs_review", "not_applicable"]},
+    "country": {"type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2 code"},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$"}
+  }
+}

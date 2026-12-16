@@ -1,6 +1,6 @@
-# ltc-comply
+# Evidex
 
-`ltc` checks a software system against data protection law and writes a report of what it found. You run it on your own system, on your own computer. For now it covers one law: the EU General Data Protection Regulation (GDPR).
+`evidex` checks a software system against data protection law and writes a report of what it found. You run it on your own system, on your own computer. For now it covers one law: the EU General Data Protection Regulation (GDPR).
 
 > [!IMPORTANT]
 > **Evidence, not legal advice.** The report is evidence for a lawyer or data protection officer to assess. A *passed* result means the tool found evidence that a control is in place. It does not mean the system complies with any law, and nothing the tool produces is legal advice. See [DISCLAIMER.md](DISCLAIMER.md).
@@ -24,27 +24,27 @@ You don't need a legal or technical background to read the report. Each result s
 - It does not give legal advice or certify that a system complies with the law.
 - It does not change your system. It only reads files, and it opens databases read-only.
 - It does not see everything. It reads Python code only, and it does not watch the system run. Every report lists what the tool did not look at.
-- It does not send your data anywhere. Everything runs on your computer (see [Privacy](#privacy-ltc-collects-nothing)).
+- It does not send your data anywhere. Everything runs on your computer (see [Privacy](#privacy-evidex-collects-nothing)).
 - The GDPR rules have **not been checked by a lawyer yet**, and every report says so.
 
-## Privacy: ltc collects nothing
+## Privacy: Evidex collects nothing
 
-- **No telemetry.** `ltc` has no analytics, crash reports, usage counts or update checks, and it never sends anything about you or your system to anyone.
-- **It works offline.** Every command except `ltc get-opa` blocks network connections while it runs. If anything inside `ltc`, or an add-on it uses, tries to connect, the command stops with a message instead.
-- **The rules cannot reach the network.** `ltc` runs the rules in OPA with network calls and environment-variable reads switched off, so a rule pack cannot send data out or read your secrets.
-- **One download, only when you ask.** `ltc get-opa` downloads OPA from GitHub when you run it, checks its checksum, and sends nothing about you. You can skip it and use a copy of OPA you already have.
-- **Installing uses the internet once.** `pip install` fetches the packages `ltc` needs from PyPI, as any Python install does. `ltc` itself adds nothing to that.
+- **No telemetry.** `evidex` has no analytics, crash reports, usage counts or update checks, and it never sends anything about you or your system to anyone.
+- **It works offline.** Every command except `evidex get-opa` blocks network connections while it runs. If anything inside `evidex`, or an add-on it uses, tries to connect, the command stops with a message instead.
+- **The rules cannot reach the network.** `evidex` runs the rules in OPA with network calls and environment-variable reads switched off, so a rule pack cannot send data out or read your secrets.
+- **One download, only when you ask.** `evidex get-opa` downloads OPA from GitHub when you run it, checks its checksum, and sends nothing about you. You can skip it and use a copy of OPA you already have.
+- **Installing uses the internet once.** `pip install` fetches the packages `evidex` needs from PyPI, as any Python install does. `evidex` itself adds nothing to that.
 
-The optional Presidio add-on needs a language model that you install yourself; `ltc` never downloads it while it runs (see [Installation](docs/installation.md#optional-presidio)).
+The optional Presidio add-on needs a language model that you install yourself; `evidex` never downloads it while it runs (see [Installation](docs/installation.md#optional-presidio)).
 
 ## Security
 
-- **It only reads.** `ltc` never runs your code; it reads it as text. It opens databases read-only and refuses any statement that writes, and it changes none of your files except the report it writes where you tell it to. (For a SQLite database that another program has open in WAL mode, SQLite itself updates its small `-shm` index file, as it does for any reader; the data is never touched.)
+- **It only reads.** `evidex` never runs your code; it reads it as text. It opens databases read-only and refuses any statement that writes, and it changes none of your files except the report it writes where you tell it to. (For a SQLite database that another program has open in WAL mode, SQLite itself updates its small `-shm` index file, as it does for any reader; the data is never touched.)
 - **It reads only what you point it at.** A link inside your folder that points elsewhere, for example to a file in your home folder, is skipped.
 - **Hostile files are refused.** A YAML file built to expand into billions of values is refused at once, and a database table the tool cannot read is listed in the report instead of stopping the run.
 - **The report is safe to open.** It escapes everything it shows, and it tells your browser to run no scripts and load nothing from the internet.
 - **The rules run boxed in.** OPA runs the rules without network calls or access to environment variables.
-- **The OPA download is checked twice.** `ltc get-opa` accepts OPA only if it matches both the checksum published with it and the checksum recorded in `ltc` itself.
+- **The OPA download is checked twice.** `evidex get-opa` accepts OPA only if it matches both the checksum published with it and the checksum recorded in `evidex` itself.
 - **Few, pinned dependencies.** `requirements.lock` pins each one to an exact version and checksum, so you can install exactly what was tested (see [Installation](docs/installation.md#install-exactly-the-tested-versions-optional)).
 - **Checked on every change.** CI runs `bandit` (a code security scanner), `pip-audit` (known flaws in dependencies) and the demo with the network switched off.
 
@@ -55,17 +55,17 @@ To report a security problem, please write to the maintainers privately rather t
 You need Python 3.10 or newer and Git. Then copy and paste these commands:
 
 ```sh
-git clone https://github.com/Law-To-Code/LTC-Comply.git
-cd LTC-Comply
+git clone https://github.com/Law-To-Code/Evidex.git
+cd Evidex
 python -m venv .venv
 . .venv/bin/activate          # on Windows: .venv\Scripts\activate
 pip install -e .
-ltc get-opa                   # downloads OPA, the program that runs the rules
-ltc doctor                    # checks that everything is installed
-ltc demo                      # runs the tool on HireFlow, a made-up recruitment app
+evidex get-opa                   # downloads OPA, the program that runs the rules
+evidex doctor                    # checks that everything is installed
+evidex demo                      # runs the tool on HireFlow, a made-up recruitment app
 ```
 
-Then open `ltc-demo/report.html` in your web browser.
+Then open `evidex-demo/report.html` in your web browser.
 
 - Step by step, with what each command prints: [Installation](docs/installation.md) and [Quickstart](docs/quickstart.md).
 - To check your own system: [Check your own system](docs/your-system.md).
@@ -89,7 +89,7 @@ Early test version (pre-alpha). The tool checks five GDPR rules: keeping data no
 ## Repository layout
 
 ```
-src/ltc/       the Python package (the `ltc` command)
+src/evidex/       the Python package (the `evidex` command)
 packs/         the GDPR rules: eu-gdpr.yaml (rules and quotes) and eu-gdpr.rego (logic)
 benchmark/     HireFlow, a made-up recruitment app with planted problems, used to test the tool
 examples/      an example inventory

@@ -8,12 +8,12 @@ import json
 
 import pytest
 
-from ltc.eval import EvaluationError, OpaMissing, combine, evaluate, find_opa
-from ltc.eval.facts import build_facts, run_checks
-from ltc.inventory import validate_inventory
-from ltc.packs import load_pack
-from ltc.report import validate_report
-from ltc.report.html import render_html
+from evidex.eval import EvaluationError, OpaMissing, combine, evaluate, find_opa
+from evidex.eval.facts import build_facts, run_checks
+from evidex.inventory import validate_inventory
+from evidex.packs import load_pack
+from evidex.report import validate_report
+from evidex.report.html import render_html
 
 PACK_PATH = "packs/eu-gdpr.yaml"
 DAY = dt.date(2026, 12, 14)
@@ -451,10 +451,10 @@ def test_pack_not_in_force(pack, opa):
 
 
 def test_missing_opa_says_how_to_install(monkeypatch, tmp_path):
-    monkeypatch.setenv("LTC_OPA", str(tmp_path / "nothing"))
+    monkeypatch.setenv("EVIDEX_OPA", str(tmp_path / "nothing"))
     monkeypatch.setenv("PATH", str(tmp_path))
-    monkeypatch.setenv("LTC_HOME", str(tmp_path / "home"))
-    with pytest.raises(OpaMissing, match="ltc get-opa"):
+    monkeypatch.setenv("EVIDEX_HOME", str(tmp_path / "home"))
+    with pytest.raises(OpaMissing, match="evidex get-opa"):
         find_opa()
 
 
@@ -474,7 +474,7 @@ def test_html_escapes_scanned_text(run):
 def test_cli_evaluate(tmp_path, opa, capsys):
     import yaml
 
-    from ltc.cli import main
+    from evidex.cli import main
 
     inv_path = tmp_path / "inv.yaml"
     inv_path.write_text(yaml.safe_dump(with_flow()), encoding="utf-8")
@@ -499,7 +499,7 @@ def test_base_is_not_changed_by_a_run(run):
 def test_evidence_lists_only_what_each_failure_is_about(opa):
     from pathlib import Path
 
-    from ltc.bench import load_benchmark, run_case
+    from evidex.bench import load_benchmark, run_case
 
     bench = load_benchmark(Path(__file__).resolve().parent.parent / "benchmark" / "hireflow")
     pack = load_pack(bench["_folder"] / bench["pack"])
@@ -527,7 +527,7 @@ def test_evidence_lists_only_what_each_failure_is_about(opa):
 def test_unconfirmed_evidence_says_so(opa):
     from pathlib import Path
 
-    from ltc.bench import load_benchmark, run_case
+    from evidex.bench import load_benchmark, run_case
 
     bench = load_benchmark(Path(__file__).resolve().parent.parent / "benchmark" / "hireflow")
     pack = load_pack(bench["_folder"] / bench["pack"])

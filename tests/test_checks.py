@@ -2,7 +2,7 @@
 
 import re
 
-from ltc.core import checks, obligation_types
+from evidex.core import checks, obligation_types
 
 
 def test_catalogue_loads_with_known_types():
@@ -22,6 +22,6 @@ def test_every_core_type_has_a_check_except_planned_ones():
 
 
 def test_catalogue_names_no_law(root):
-    text = (root / "src" / "ltc" / "core" / "checks.yaml").read_text(encoding="utf-8")
+    text = (root / "src" / "evidex" / "core" / "checks.yaml").read_text(encoding="utf-8")
     body = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
     assert not re.search(r"\b(GDPR|Art\.?|Article)\b", body)

@@ -1,7 +1,7 @@
 import pytest
 
-from ltc._files import ValidationFailed
-from ltc.packs import is_signed_off, load_pack
+from evidex._files import ValidationFailed
+from evidex.packs import is_signed_off, load_pack
 
 
 def test_example_pack_is_valid_and_unsigned(fixtures):
@@ -35,7 +35,7 @@ def test_every_shipped_pack_is_valid(root):
 
 
 def test_every_shipped_pack_with_rego_has_its_file(root):
-    from ltc.packs import rego_path
+    from evidex.packs import rego_path
 
     for path in sorted((root / "packs").glob("*.yaml")):
         rego = rego_path(load_pack(path), path)

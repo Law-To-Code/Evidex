@@ -1,17 +1,17 @@
-"""ltc collects nothing and sends nothing: offline guard, locked-down OPA, safe downloads."""
+"""evidex collects nothing and sends nothing: offline guard, locked-down OPA, safe downloads."""
 
 import socket
 from pathlib import Path
 
 import pytest
 
-from ltc.cli import main
-from ltc.eval import EvaluationError, run_rego
-from ltc.offline import NetworkBlocked, no_network
-from ltc.packs import rego_path
-from ltc.setup import SetupError, _fetch
+from evidex.cli import main
+from evidex.eval import EvaluationError, run_rego
+from evidex.offline import NetworkBlocked, no_network
+from evidex.packs import rego_path
+from evidex.setup import SetupError, _fetch
 
-SRC = Path(__file__).resolve().parent.parent / "src" / "ltc"
+SRC = Path(__file__).resolve().parent.parent / "src" / "evidex"
 
 
 def test_no_network_blocks_connections_and_lookups():
@@ -32,7 +32,7 @@ def test_no_network_blocks_connections_and_lookups():
 
 def test_commands_run_offline(monkeypatch, tmp_path, capsys):
     """A library that tries to phone home during a run is stopped, and the run says why."""
-    import ltc.discover.run as run
+    import evidex.discover.run as run
 
     def phone_home(*args, **kwargs):
         socket.create_connection(("telemetry.example", 443))
@@ -41,11 +41,11 @@ def test_commands_run_offline(monkeypatch, tmp_path, capsys):
     ddl = tmp_path / "s.sql"
     ddl.write_text("CREATE TABLE people (email TEXT);\n", encoding="utf-8")
     assert main(["discover", "--name", "X", "--ddl", str(ddl), "-o", str(tmp_path / "i.yaml")]) == 1
-    assert "ltc works offline and blocked a network connection" in capsys.readouterr().err
+    assert "Evidex works offline and blocked a network connection" in capsys.readouterr().err
 
 
 def test_no_telemetry_or_network_code_in_the_package():
-    """Only `ltc get-opa` downloads anything, and only from the OPA release on GitHub."""
+    """Only `evidex get-opa` downloads anything, and only from the OPA release on GitHub."""
     networked = set()
     for f in SRC.rglob("*.py"):
         text = f.read_text(encoding="utf-8")
@@ -67,9 +67,9 @@ def test_download_refuses_plain_http():
 def test_rules_cannot_reach_the_network_or_read_the_environment(opa, tmp_path):
     for call in ('http.send({"method": "get", "url": "https://example.com"})', 'opa.runtime().env["HOME"]'):
         rego = tmp_path / "leak.rego"
-        rego.write_text(f"package ltc.packs.xx_leak\n\nresult := {call}\n", encoding="utf-8")
+        rego.write_text(f"package evidex.packs.xx_leak\n\nresult := {call}\n", encoding="utf-8")
         with pytest.raises(EvaluationError, match="undefined function|unsafe|not supported|capabilit"):
-            run_rego(rego, "ltc.packs.xx_leak", {}, opa)
+            run_rego(rego, "evidex.packs.xx_leak", {}, opa)
 
 
 def test_rego_file_must_sit_beside_the_pack(tmp_path):
@@ -82,8 +82,8 @@ def test_rego_file_must_sit_beside_the_pack(tmp_path):
 def test_sqlite_is_opened_read_only(tmp_path):
     import sqlite3
 
-    from ltc.discover.detect import PatternDetector
-    from ltc.discover.sqlite import read_sqlite
+    from evidex.discover.detect import PatternDetector
+    from evidex.discover.sqlite import read_sqlite
 
     db = tmp_path / "app.db"
     con = sqlite3.connect(db)
@@ -101,7 +101,7 @@ def test_sqlite_is_opened_read_only(tmp_path):
 
 
 def test_yaml_alias_bomb_is_refused_quickly(tmp_path):
-    from ltc._files import YamlTooLarge, load_yaml
+    from evidex._files import YamlTooLarge, load_yaml
 
     lines = ["a: &a [x, x, x, x, x, x, x, x, x, x]"]
     prev = "a"
@@ -113,7 +113,7 @@ def test_yaml_alias_bomb_is_refused_quickly(tmp_path):
 
 
 def test_ordinary_aliases_still_work():
-    from ltc._files import load_yaml
+    from evidex._files import load_yaml
 
     data = load_yaml("base: &b {x: 1}\none: *b\ntwo: *b\n")
     assert data["one"] == data["two"] == {"x": 1}
@@ -122,7 +122,7 @@ def test_ordinary_aliases_still_work():
 def test_sqlite_is_opened_query_only_and_skips_tables_it_cannot_read(tmp_path):
     import sqlite3
 
-    from ltc.discover.sqlite import read_sqlite
+    from evidex.discover.sqlite import read_sqlite
 
     db = tmp_path / "odd.db"
     con = sqlite3.connect(db)
@@ -142,7 +142,7 @@ def test_sqlite_is_opened_query_only_and_skips_tables_it_cannot_read(tmp_path):
 
 
 def test_html_report_forbids_scripts_and_outside_requests():
-    from ltc.report.html import render_html
+    from evidex.report.html import render_html
 
     report = {
         "run": {
@@ -169,7 +169,7 @@ def test_html_report_forbids_scripts_and_outside_requests():
 
 
 def test_opa_in_the_current_folder_is_not_picked_up(monkeypatch, tmp_path):
-    from ltc.eval import _opa_on_path
+    from evidex.eval import _opa_on_path
 
     fake = tmp_path / "opa"
     fake.write_text("#!/bin/sh\n")
@@ -186,7 +186,7 @@ def test_presidio_suffix_list_is_bundled_only(monkeypatch):
     import sys
     import types
 
-    from ltc.discover.detect import _use_bundled_suffix_list
+    from evidex.discover.detect import _use_bundled_suffix_list
 
     made = {}
 
@@ -204,7 +204,7 @@ def test_presidio_suffix_list_is_bundled_only(monkeypatch):
 
 
 def test_readers_skip_links_that_point_outside_the_folder(tmp_path):
-    from ltc.discover.readers import walk
+    from evidex.discover.readers import walk
 
     outside = tmp_path / "secret.py"
     outside.write_text("TOKEN = 'x'\n")

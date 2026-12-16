@@ -1,4 +1,4 @@
-"""Getting started: `ltc get-opa`, `ltc doctor` and `ltc demo`."""
+"""Getting started: `evidex get-opa`, `evidex doctor` and `evidex demo`."""
 
 import hashlib
 import json
@@ -6,8 +6,8 @@ import os
 
 import pytest
 
-from ltc.cli import main
-from ltc.setup import (
+from evidex.cli import main
+from evidex.setup import (
     OPA_ASSETS,
     OPA_SHA256,
     OPA_URL,
@@ -75,9 +75,9 @@ def test_download_error_says_what_to_do(tmp_path):
 
 
 def without_opa(monkeypatch, tmp_path):
-    monkeypatch.delenv("LTC_OPA", raising=False)
+    monkeypatch.delenv("EVIDEX_OPA", raising=False)
     monkeypatch.setenv("PATH", str(tmp_path))
-    monkeypatch.setenv("LTC_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("EVIDEX_HOME", str(tmp_path / "home"))
 
 
 def test_doctor_names_the_fix_when_opa_is_missing(monkeypatch, tmp_path, capsys):
@@ -87,7 +87,7 @@ def test_doctor_names_the_fix_when_opa_is_missing(monkeypatch, tmp_path, capsys)
     assert checks["GDPR rule pack"]["ok"] is True
     assert main(["doctor"]) == 1
     out = capsys.readouterr().out
-    assert "[ missing] OPA" in out and "ltc get-opa" in out
+    assert "[ missing] OPA" in out and "evidex get-opa" in out
 
 
 def test_doctor_passes_with_opa(opa, capsys):
@@ -117,4 +117,4 @@ def test_demo_runs_every_step(opa, tmp_path, capsys):
 def test_demo_without_opa_says_how_to_get_it(monkeypatch, tmp_path, capsys):
     without_opa(monkeypatch, tmp_path)
     assert main(["demo", "--out", str(tmp_path / "demo")]) == 1
-    assert "ltc get-opa" in capsys.readouterr().err
+    assert "evidex get-opa" in capsys.readouterr().err

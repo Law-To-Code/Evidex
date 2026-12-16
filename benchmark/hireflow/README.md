@@ -3,7 +3,7 @@
 HireFlow is a made-up recruitment platform, built to have data protection violations on purpose. It is not a real company or system. The tool must catch every planted violation, and must not fail or pass a rule where it should not. The tests run this benchmark on every change.
 
 ```
-ltc benchmark benchmark/hireflow
+evidex benchmark benchmark/hireflow
 ```
 
 ## The made-up system

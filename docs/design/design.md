@@ -1,8 +1,8 @@
 # Data protection compliance tool: design
 
-> Copied into the repository on 2026-12-14 from the working design document, and narrowed on the same day to cover GDPR only. Paths in the text that start with `law-to-code-tool/` now live under [`docs/design/sketches/`](sketches/). The sketches are design-stage drafts; the formal schemas used by the code are in [`src/ltc/schemas/`](../../src/ltc/schemas/).
+> Copied into the repository on 2026-12-14 from the working design document, and narrowed on the same day to cover GDPR only. Paths in the text that start with `law-to-code-tool/` now live under [`docs/design/sketches/`](sketches/). The sketches are design-stage drafts; the formal schemas used by the code are in [`src/evidex/schemas/`](../../src/evidex/schemas/).
 
-> This is the technical design, written for developers and reviewers. To use the tool, start with the [guides](../index.md). Terms are explained in [Words used in ltc](../glossary.md).
+> This is the technical design, written for developers and reviewers. To use the tool, start with the [guides](../index.md). Terms are explained in [Words used in Evidex](../glossary.md).
 
 2026-12-14
 
@@ -37,7 +37,7 @@ The tool runs in six stages. Scoping asks whether GDPR is in play, in which role
 
 **Why Rego is the runtime.** Open Policy Agent's docs describe Rego as "inspired by Datalog" and extended "to support structured document models such as JSON" (openpolicyagent.org, read 2026-12-14). The inventory is a JSON document, so each rule's `applies_when`, `passed_if` and `failed_if` are Rego queries over it, and OPA can be called from Python. Two other formats sit beside Rego. LegalRuleML is an OASIS Standard (30 August 2021) whose deontic operators are Obligation, Permission, Prohibition and Right, and each rule's `modality` uses those four words so packs can be exported to it. Catala is "a domain-specific language for deriving faithful-by-construction algorithms from legislative texts" with default logic for exceptions (its GitHub README, Apache 2.0). It suits rules that compute a number, such as a deadline with exceptions. The README read does not list a Python backend, so Catala is an optional layer and not the runtime until that is checked.
 
-**Modules.** `ltc.scope` (questionnaire), `ltc.discover.*` (one collector per artifact type), `ltc.inventory` (schema, merge, provenance), `ltc.packs` (loader, version and effective-date selection, citation status), `ltc.eval` (OPA calls, result combiner), `ltc.report` (JSON, HTML, SARIF for code findings). The combiner applies one fixed order: *not applicable* if `applies_when` is false; *failed* if any `failed_if` holds on confirmed facts; *needs review* if any judgement predicate holds or a needed fact is missing; *passed* only if `passed_if` holds and nothing above fired.
+**Modules.** `evidex.scope` (questionnaire), `evidex.discover.*` (one collector per artifact type), `evidex.inventory` (schema, merge, provenance), `evidex.packs` (loader, version and effective-date selection, citation status), `evidex.eval` (OPA calls, result combiner), `evidex.report` (JSON, HTML, SARIF for code findings). The combiner applies one fixed order: *not applicable* if `applies_when` is false; *failed* if any `failed_if` holds on confirmed facts; *needs review* if any judgement predicate holds or a needed fact is missing; *passed* only if `passed_if` holds and nothing above fired.
 
 ## Part 1: Scoping
 
@@ -185,7 +185,7 @@ Each check returns one of four values: `found` (evidence that the control exists
 
 ```yaml
 rules:
-  - id: ltc-adm-auto-reject
+  - id: evidex-adm-auto-reject
     mode: taint
     languages: [python]
     message: Candidate status set from a model score with no human step

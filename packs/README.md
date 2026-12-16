@@ -1,6 +1,6 @@
 # Rule packs
 
-A rule pack holds the rules for one law, with quotes from the law, in a form the tool can run. Shipped rule packs live here, one YAML file per version of one law. Each must validate against `src/ltc/schemas/rule-pack.schema.json`, and the test suite checks every file in this folder.
+A rule pack holds the rules for one law, with quotes from the law, in a form the tool can run. Shipped rule packs live here, one YAML file per version of one law. Each must validate against `src/evidex/schemas/rule-pack.schema.json`, and the test suite checks every file in this folder.
 
 `eu-gdpr.yaml` holds the first five GDPR rules (step 2 of the [roadmap](../docs/roadmap.md)). It is not signed off; [docs/gdpr-pack-notes.md](../docs/gdpr-pack-notes.md) says how its quotes were checked and what a reviewer must look at. A design-stage GDPR excerpt pack is in [docs/design/sketches/packs](../docs/design/sketches/packs/); it is a draft, not the shipped pack.
 

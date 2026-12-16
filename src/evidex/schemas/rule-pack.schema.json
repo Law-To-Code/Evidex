@@ -1,0 +1,360 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://evidex.local/schemas/rule-pack.schema.json",
+  "title": "Rule pack (v0.1)",
+  "description": "One file per version of one law. A pack binds core obligation types to the law's articles. It adds parameters, never new obligation types.",
+  "type": "object",
+  "required": [
+    "pack",
+    "rules"
+  ],
+  "properties": {
+    "pack": {
+      "type": "object",
+      "required": [
+        "id",
+        "instrument",
+        "version_of_text",
+        "sources",
+        "sign_off"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z]{2}-[a-z0-9-]+$",
+          "description": "jurisdiction code, then the law, e.g. eu-gdpr"
+        },
+        "instrument": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version_of_text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effective_from": {
+          "type": "string",
+          "format": "date"
+        },
+        "effective_to": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "language_of_source": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "retrieved_on": {
+                "type": "string",
+                "format": "date"
+              },
+              "sha256_of_text": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        },
+        "sign_off": {
+          "description": "Empty until a lawyer qualified in the jurisdiction signs. An unsigned pack can run, but every finding says it is unsigned.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "reviewer",
+                "role",
+                "jurisdiction",
+                "date",
+                "scope"
+              ],
+              "properties": {
+                "reviewer": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "jurisdiction": {
+                  "type": "string"
+                },
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "scope": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        },
+        "notes": {
+          "type": "string",
+          "description": "What a reviewer must know before sign-off, e.g. how quotes were checked."
+        },
+        "rego": {
+          "type": "string",
+          "description": "Rego file with this pack's rule logic, relative to the pack file."
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "properties": {
+        "territorial": {
+          "type": "object",
+          "required": [
+            "citation"
+          ],
+          "properties": {
+            "rego": {
+              "type": "string"
+            },
+            "citation": {
+              "$ref": "#/$defs/citation"
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "thresholds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "citation"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "rego": {
+                "type": "string"
+              },
+              "citation": {
+                "$ref": "#/$defs/citation"
+              },
+              "parameters": {
+                "type": "object"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/rule"
+      }
+    },
+    "category_classes": {
+      "type": "object",
+      "description": "Maps law-neutral data categories to this law's classes, such as special categories.",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "categories"
+        ],
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "citation": {
+            "$ref": "#/$defs/citation"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "citation": {
+      "type": "object",
+      "required": [
+        "article",
+        "verified"
+      ],
+      "properties": {
+        "article": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clause": {
+          "type": "string"
+        },
+        "quote": {
+          "type": "string",
+          "description": "Exact text in the source language."
+        },
+        "quotes": {
+          "type": "array",
+          "minItems": 1,
+          "description": "For a rule that cites several paragraphs: one exact quote per paragraph or point.",
+          "items": {
+            "type": "object",
+            "required": [
+              "ref",
+              "text"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "translation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "verified": {
+          "$ref": "common.schema.json#/$defs/citation_status"
+        },
+        "verified_on": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "not": {
+        "required": [
+          "quote",
+          "quotes"
+        ]
+      }
+    },
+    "rule": {
+      "type": "object",
+      "required": [
+        "id",
+        "core_obligation",
+        "citation"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z]{2}-[a-z0-9-]+/[A-Za-z0-9-]+$"
+        },
+        "core_obligation": {
+          "type": "string"
+        },
+        "modality": {
+          "enum": [
+            "obligation",
+            "prohibition",
+            "permission",
+            "right"
+          ],
+          "description": "LegalRuleML deontic operators"
+        },
+        "citation": {
+          "$ref": "#/$defs/citation"
+        },
+        "applies_when": {
+          "type": "string"
+        },
+        "parameters": {
+          "type": "object"
+        },
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "rego": {
+                    "type": "string"
+                  },
+                  "citation": {
+                    "$ref": "#/$defs/citation"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z_]+\\.[a-z0-9_]+$"
+          }
+        },
+        "evaluate": {
+          "type": "object",
+          "properties": {
+            "passed_if": {
+              "type": "string"
+            },
+            "failed_if": {
+              "type": "string"
+            },
+            "needs_review_if": {
+              "type": "string"
+            },
+            "review_question": {
+              "type": "string"
+            },
+            "gap": {
+              "type": "string",
+              "description": "What the finding lists as the gap, also when the result is needs_review."
+            }
+          },
+          "additionalProperties": false
+        },
+        "dpv": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

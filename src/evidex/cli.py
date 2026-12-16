@@ -1,0 +1,390 @@
+"""Command line: `evidex get-opa`, `doctor`, `demo`, `discover`, `evaluate`, `validate` and `benchmark`."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+import yaml
+
+from evidex import __version__
+from evidex._files import ValidationFailed
+from evidex.inventory import load_inventory
+from evidex.offline import no_network
+from evidex.packs import load_pack
+from evidex.report import load_report
+
+LOADERS = {"inventory": load_inventory, "pack": load_pack, "report": load_report}
+
+
+DESCRIPTION = """\
+Evidex checks a software system against data protection law (the EU GDPR for now) and writes a
+report of evidence for a person to review. It does not give legal advice.
+
+New here? Run these three commands:
+  evidex get-opa    download OPA, the program that runs the rules
+  evidex doctor     check that everything is installed
+  evidex demo       run the tool on HireFlow, a made-up recruitment app
+"""
+
+EPILOG = "Run `evidex COMMAND --help` to see the options for one command. Guide: docs/index.md"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="evidex",
+        description=DESCRIPTION,
+        epilog=EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("--version", action="version", version=f"evidex {__version__}")
+    sub = parser.add_subparsers(title="commands", dest="command", required=True, metavar="COMMAND")
+
+    gop = sub.add_parser("get-opa", help="download OPA, the program that runs the rules")
+    gop.add_argument("--to", metavar="FILE", help="where to save it (default: ~/.evidex/bin/opa)")
+    doc = sub.add_parser("doctor", help="check that Python, the rule pack and OPA are ready")
+    doc.add_argument("--opa", help="path to the opa program, if it is somewhere else")
+    dem = sub.add_parser("demo", help="run every step on HireFlow, a made-up recruitment app")
+    dem.add_argument(
+        "-o", "--out", default="evidex-demo", help="folder for the demo's files (default: evidex-demo)"
+    )
+    dem.add_argument("--opa", help="path to the opa program, if it is somewhere else")
+
+    dis = sub.add_parser(
+        "discover",
+        help="step 1: read a system's files and list the questions for a person",
+        description=(
+            "Read a system's files and write a draft list of the personal data it holds, where it "
+            "goes and what it is used for (the inventory). Also write the questions that only a "
+            "person can answer. Give at least one source."
+        ),
+    )
+    dis.add_argument("--name", required=True, help="the system's name")
+    dis.add_argument("--version", dest="system_version", help="the system's version")
+    dis.add_argument(
+        "--ddl", action="append", default=[], metavar="FILE", help="SQL file that creates the tables"
+    )
+    dis.add_argument(
+        "--sqlite", action="append", default=[], metavar="FILE", help="SQLite database (opened read-only)"
+    )
+    dis.add_argument(
+        "--models",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="Python file or folder with database models (SQLAlchemy or Django)",
+    )
+    dis.add_argument(
+        "--code",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="Python code, to find outside services, automated decisions and deletion jobs",
+    )
+    dis.add_argument(
+        "--iac",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="Terraform files, to find storage and databases and their settings",
+    )
+    dis.add_argument(
+        "--ui",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="HTML pages or templates, to find forms and privacy notice links",
+    )
+    dis.add_argument(
+        "--answers", action="append", default=[], metavar="FILE", help="a file with answers to the questions"
+    )
+    dis.add_argument(
+        "--store", help="treat every source as one data store with this name (one database seen several ways)"
+    )
+    dis.add_argument(
+        "--sample",
+        type=int,
+        default=0,
+        metavar="N",
+        help="look at up to N values in each text column of a SQLite database; values are never saved",
+    )
+    dis.add_argument(
+        "--detector",
+        choices=["patterns", "presidio"],
+        default="patterns",
+        help="how --sample spots personal data (presidio needs the optional extra)",
+    )
+    dis.add_argument(
+        "--spacy-model",
+        help="spaCy language model for Presidio, installed beforehand (default: en_core_web_sm, small)",
+    )
+    dis.add_argument("-o", "--out", default="inventory.yaml", help="where to write the inventory")
+    dis.add_argument("--questions", default="questions.yaml", help="where to write the open questions")
+
+    ev = sub.add_parser(
+        "evaluate",
+        help="step 2: check an inventory against the GDPR rules and write the report",
+        description="Check an inventory against a rule pack and write the report.",
+    )
+    ev.add_argument("--inventory", required=True, metavar="FILE", help="the inventory from `evidex discover`")
+    ev.add_argument(
+        "--pack",
+        action="append",
+        metavar="FILE",
+        help="rule pack to use; repeat for more (default: the GDPR pack in this repository)",
+    )
+    ev.add_argument("--date", help="check the law in force on this date, YYYY-MM-DD (default: today)")
+    ev.add_argument("--opa", help="path to the opa program, if it is somewhere else")
+    ev.add_argument("-o", "--out", default="report.json", help="where to write the report (JSON)")
+    ev.add_argument("--html", metavar="FILE", help="also write the report as a web page")
+
+    val = sub.add_parser("validate", help="check that a file has the right shape")
+    val.add_argument("kind", choices=sorted(LOADERS), help="what kind of file it is")
+    val.add_argument("files", nargs="+")
+    bm = sub.add_parser("benchmark", help="for developers: score the tool on an app with planted problems")
+    bm.add_argument("folder", help="folder with cases.yaml, e.g. benchmark/hireflow")
+    bm.add_argument("--opa", help="path to the opa program, if it is somewhere else")
+    bm.add_argument("-o", "--out", help="write the full results as JSON")
+    args = parser.parse_args(argv)
+
+    commands = {
+        "discover": _discover,
+        "evaluate": _evaluate,
+        "benchmark": _benchmark,
+        "doctor": _doctor,
+        "demo": _demo,
+    }
+    if args.command == "get-opa":
+        return _get_opa(args)  # the only command that uses the network, and only to download OPA
+    with no_network():
+        if args.command in commands:
+            return commands[args.command](args)
+        return _validate(args)
+
+
+def _validate(args: argparse.Namespace) -> int:
+    status = 0
+    for path in args.files:
+        try:
+            LOADERS[args.kind](path)
+        except ValidationFailed as exc:
+            print(f"{path}: {exc}", file=sys.stderr)
+            status = 1
+        except (OSError, ValueError) as exc:
+            print(f"{path}: {exc}", file=sys.stderr)
+            status = 1
+        else:
+            print(f"{path}: valid {args.kind}")
+    return status
+
+
+def _doctor(args: argparse.Namespace) -> int:
+    from evidex.setup import doctor_checks
+
+    checks = doctor_checks(args.opa)
+    for c in checks:
+        mark = {True: "ok", False: "missing", None: "optional"}[c["ok"]]
+        print(f"[{mark:>8}] {c['name']}: {c['detail']}")
+        if c["ok"] is not True and c["fix"]:
+            print(f"           {c['fix']}")
+    if all(c["ok"] is not False for c in checks):
+        print("\nAll set. Try `evidex demo` next.")
+        return 0
+    print("\nFix the items marked missing, then run `evidex doctor` again.")
+    return 1
+
+
+def _get_opa(args: argparse.Namespace) -> int:
+    from evidex.setup import OPA_VERSION, SetupError, download_opa, opa_version
+
+    print(f"Downloading OPA {OPA_VERSION} from GitHub...")
+    try:
+        path = download_opa(Path(args.to) if args.to else None)
+    except SetupError as exc:
+        print(f"get-opa: {exc}", file=sys.stderr)
+        return 1
+    version = opa_version(str(path))
+    if not version:
+        print(f"get-opa: saved {path}, but it does not run on this computer.", file=sys.stderr)
+        return 1
+    print(f"Saved OPA {version} to {path} and checked its checksum.")
+    if args.to:
+        print(f"Pass --opa {path} or set EVIDEX_OPA={path} so Evidex can find it.")
+    print("Next: run `evidex doctor`.")
+    return 0
+
+
+def _demo(args: argparse.Namespace) -> int:
+    from evidex.demo import run_demo
+    from evidex.eval import EvaluationError
+    from evidex.setup import SetupError
+
+    try:
+        run_demo(args.out, opa=args.opa)
+    except (SetupError, EvaluationError, ValidationFailed, OSError, ValueError) as exc:
+        print(f"demo: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _discover(args: argparse.Namespace) -> int:
+    from evidex.discover.run import discover, make_detector
+    from evidex.scope import AnswerError, questions_document
+
+    try:
+        detector = make_detector(args.detector, args.spacy_model) if args.sample else None
+        inv, open_qs = discover(
+            args.name,
+            ddl=args.ddl,
+            sqlite=args.sqlite,
+            models=args.models,
+            code=args.code,
+            iac=args.iac,
+            ui=args.ui,
+            answers=args.answers,
+            store=args.store,
+            sample=args.sample,
+            detector=detector,
+            version=args.system_version,
+        )
+    except (ValidationFailed, AnswerError, OSError, ValueError, RuntimeError) as exc:
+        print(f"discover: {exc}", file=sys.stderr)
+        return 1
+    header = (
+        "# Draft inventory written by evidex discover: the personal data this system holds,\n"
+        "# where it goes and what it is used for. A fact with confirmed_by: null is something the\n"
+        "# tool read in a file and nobody has confirmed yet. Treat it as a lead, not a finding.\n"
+    )
+    Path(args.out).write_text(
+        header + yaml.safe_dump(inv, sort_keys=False, allow_unicode=True), encoding="utf-8"
+    )
+    Path(args.questions).write_text(
+        yaml.safe_dump(questions_document(open_qs), sort_keys=False, allow_unicode=True, width=100),
+        encoding="utf-8",
+    )
+    cats = len(inv["data_categories"])
+    print(
+        f"{args.out}: found {cats} kind(s) of personal data in {len(inv['stores'])} data store(s), "
+        f"from {inv['coverage']['columns_seen']} database column(s)"
+    )
+    kinds = ("flows", "automated_decisions", "deletion_jobs", "collection_points")
+    read = {
+        k: [x for x in inv.get(k, []) if (x.get("provenance") or {}).get("source") != "user_answer"]
+        for k in kinds
+    }
+    found = {k: len(v) for k, v in read.items()}
+    if any(found.values()):
+        open_ = sum(not (x.get("provenance") or {}).get("confirmed_by") for v in read.values() for x in v)
+        total = sum(found.values())
+        state = (
+            "none confirmed yet"
+            if open_ == total
+            else "all confirmed"
+            if not open_
+            else f"{open_} not confirmed yet"
+        )
+        print(
+            f"  in the files: {found['flows']} outside service(s), "
+            f"{found['automated_decisions']} automated decision(s), "
+            f"{found['deletion_jobs']} deletion job(s), "
+            f"{found['collection_points']} form(s); {state}"
+        )
+    if open_qs:
+        print(
+            f"{args.questions}: {len(open_qs)} question(s) only a person can answer. Answer them in a "
+            "new file, then run this command again with --answers FILE."
+        )
+    else:
+        print(f"{args.questions}: no open questions. Next: run `evidex evaluate --inventory {args.out}`.")
+    return 0
+
+
+def _evaluate(args: argparse.Namespace) -> int:
+    import datetime as dt
+    import json
+
+    from evidex.eval import EvaluationError, evaluate
+    from evidex.report.html import render_html
+
+    try:
+        on = dt.date.fromisoformat(args.date) if args.date else None
+        inv = load_inventory(args.inventory)
+        packs = [(load_pack(p), p) for p in _packs(args.pack)]
+        report = evaluate(inv, packs, on=on, opa=args.opa)
+    except (ValidationFailed, EvaluationError, OSError, ValueError) as exc:
+        print(f"evaluate: {exc}", file=sys.stderr)
+        return 1
+    Path(args.out).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if args.html:
+        Path(args.html).write_text(render_html(report), encoding="utf-8")
+    for law, c in report["summary_by_law"].items():
+        print(
+            f"{law}: {c['failed']} rule(s) failed, {c['needs_review']} need a person to review, "
+            f"{c['passed']} passed, {c['not_applicable']} do not apply"
+        )
+    print(f"{args.out}: report written" + (f"; {args.html}: open it in a web browser" if args.html else ""))
+    return 0
+
+
+def _packs(given: list[str] | None) -> list[str]:
+    if given:
+        return given
+    from evidex.setup import default_pack
+
+    pack = default_pack()
+    if pack is None:
+        raise ValueError(
+            "no rule pack given. Pass --pack FILE, for example --pack packs/eu-gdpr.yaml from the repository."
+        )
+    return [str(pack)]
+
+
+def _benchmark(args: argparse.Namespace) -> int:
+    import json
+
+    from evidex.bench import BenchmarkError, run_benchmark
+    from evidex.eval import EvaluationError
+
+    try:
+        result = run_benchmark(args.folder, opa=args.opa)
+    except (ValidationFailed, EvaluationError, BenchmarkError, OSError, ValueError) as exc:
+        print(f"benchmark: {exc}", file=sys.stderr)
+        return 1
+    if args.out:
+        Path(args.out).write_text(json.dumps(result, indent=2, default=str) + "\n", encoding="utf-8")
+
+    def pct(x: float | None) -> str:
+        return "n/a" if x is None else f"{x:.0%}"
+
+    name = f"{result['benchmark']} ({result['law']})"
+    print(f"{name}: {result['cases']} cases; labels not yet reviewed by a lawyer")
+    head = ("rule", "planted", "caught", "recall", "failed", "precision", "unsafe passes")
+    print(f"{head[0]:<16} {head[1]:>7} {head[2]:>6} {head[3]:>6} {head[4]:>6} {head[5]:>9} {head[6]:>13}")
+    for rule, e in result["rules"].items():
+        print(
+            f"{rule:<16} {e['planted']:>7} {e['caught']:>6} {pct(e['recall']):>6} {e['failed_rows']:>6} "
+            f"{pct(e['precision']):>9} {e['unsafe_passes']:>13}"
+        )
+    for case in result["case_results"]:
+        for rule, m in case["mismatches"].items():
+            print(f"  {case['id']}: {rule} expected {m['expected']}, got {m['got']}")
+        for p in case["planted"]:
+            if not p["caught"]:
+                print(f"  {case['id']}: missed {p['rule']} ({p['where']})")
+    readers = result.get("readers")
+    if readers:
+        print(
+            f"readers: found {sum(e['found'] for e in readers['expected'])} of {len(readers['expected'])} "
+            f"planted violations in their files ({pct(readers['recall'])}), "
+            f"{len(readers['false_alarms'])} false alarm(s)"
+        )
+        for e in readers["expected"]:
+            if not e["found"]:
+                print(f"  readers missed {e['rule']} ({e['where']})")
+        for a in readers["false_alarms"]:
+            print(f"  readers: false alarm {a['kind']} {a['id']} ({a['where']})")
+        for f in readers.get("unresolved_missed", []):
+            print(f"  readers: did not list the untraced outside call in {f}")
+    print("all planted violations caught, no false failures" if result["ok"] else "benchmark FAILED")
+    return 0 if result["ok"] else 1

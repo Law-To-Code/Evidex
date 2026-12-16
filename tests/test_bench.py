@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from ltc.bench import BenchmarkError, load_benchmark, run_benchmark, score_case, summarise
+from evidex.bench import BenchmarkError, load_benchmark, run_benchmark, score_case, summarise
 
 FOLDER = Path(__file__).resolve().parent.parent / "benchmark" / "hireflow"
 
@@ -119,7 +119,7 @@ def test_cases_file_is_checked(tmp_path):
 
 
 def test_cli_benchmark(opa, tmp_path, capsys):
-    from ltc.cli import main
+    from evidex.cli import main
 
     out = tmp_path / "bench.json"
     assert main(["benchmark", str(FOLDER), "--opa", opa, "-o", str(out)]) == 0
