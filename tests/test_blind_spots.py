@@ -103,3 +103,13 @@ def test_evaluated_report_lists_the_readers_that_ran(opa):
     readers = [s["reader"] for s in report["coverage"]["blind_spots"]]
     assert readers == sorted(inv["coverage"]["collectors_run"])
     assert {"sql-ddl", "code-python", "iac-terraform", "ui-templates"} <= set(readers)
+
+
+def test_a_report_with_no_reader_says_so(sample):
+    """An inventory written by hand runs no reader; the report must still name its limits."""
+    out = blind_spots_for([])
+    assert out[0]["reader"] == "none" and "by hand" in out[0]["cannot_see"][0]
+    report = copy.deepcopy(sample)
+    report["coverage"]["blind_spots"] = out
+    validate_report(report)
+    assert "No reader ran" in render_html(report)

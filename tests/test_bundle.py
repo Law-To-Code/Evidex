@@ -195,3 +195,205 @@ def test_commands(run, tmp_path, capsys):
     (b / "report" / "report.json").write_text("{}")
     assert main(["verify", str(b), "--public-key", f"{k}.pub"]) == 1
     assert "does NOT match" in capsys.readouterr().out
+
+
+# --- Review fixes (2026-12-16). These run without OPA: the report is the sample fixture, tied to
+# an inventory made by the readers, so the bundle checks run on every machine.
+
+
+@pytest.fixture()
+def offline(tmp_path):
+    import yaml
+
+    from evidex.discover.run import discover
+    from evidex.eval import inventory_hash
+
+    inv, _ = discover("Demo", ddl=[str(ROOT / "tests" / "fixtures" / "discover" / "hr_schema.sql")])
+    inv_path = tmp_path / "src" / "inventory.yaml"
+    inv_path.parent.mkdir()
+    inv_path.write_text(yaml.safe_dump(inv, sort_keys=False), encoding="utf-8")
+    report = json.loads((ROOT / "tests" / "fixtures" / "reports" / "hireflow-sample.json").read_text())
+    report["run"]["inventory_hash"] = inventory_hash(json.loads(json.dumps(inv, default=str)))
+    rep_path = tmp_path / "src" / "report.json"
+    rep_path.write_text(json.dumps(report), encoding="utf-8")
+    answers = tmp_path / "src" / "answers.yaml"
+    answers.write_text("answered_by: Dana\nanswered_on: 2026-12-14\n", encoding="utf-8")
+    return {"report": rep_path, "inventory": inv_path, "answers": answers}
+
+
+def _offline(o, out, **kw):
+    kw.setdefault("answers", [o["answers"]])
+    return make_bundle(
+        out, report=o["report"], inventory=o["inventory"], packs=[PACK], made_on="2026-12-16", **kw
+    )
+
+
+def test_offline_bundle_verifies(offline, tmp_path):
+    _offline(offline, tmp_path / "b")
+    v = verify_bundle(tmp_path / "b")
+    assert v.ok, v.problems
+
+
+@pytest.mark.parametrize(
+    "manifest",
+    [
+        "[]",
+        '{"format": "evidex-bundle/1", "files": [{"role": "report"}]}',
+        '{"format": "evidex-bundle/1", "files": "x", "report": {"inventory_hash": "h"}}',
+        '{"format": "evidex-bundle/1", "files": [], "report": {}}',
+    ],
+)
+def test_a_malformed_manifest_is_a_problem_not_a_crash(tmp_path, manifest):
+    (tmp_path / "manifest.json").write_text(manifest)
+    v = verify_bundle(tmp_path)
+    assert not v.ok and v.problems
+
+
+def test_a_manifest_that_lists_no_files_does_not_verify(tmp_path):
+    """Before the review, a bundle with an empty file list verified as unchanged."""
+    (tmp_path / "manifest.json").write_text(
+        json.dumps({"format": "evidex-bundle/1", "files": [], "report": {"inventory_hash": "sha256:x"}})
+    )
+    v = verify_bundle(tmp_path)
+    assert not v.ok
+    assert any("report file(s)" in p for p in v.problems)
+    assert any("inventory file(s)" in p for p in v.problems)
+
+
+def test_a_file_named_like_the_manifest_in_a_subfolder_is_caught(offline, tmp_path):
+    b = tmp_path / "b"
+    _offline(offline, b)
+    (b / "report" / "manifest.json").write_text("{}")
+    v = verify_bundle(b)
+    assert not v.ok
+    assert any("report/manifest.json: added" in p for p in v.problems)
+
+
+def test_links_are_caught(offline, tmp_path):
+    b = tmp_path / "b"
+    _offline(offline, b)
+    real = b / "answers" / "answers.yaml"
+    outside = tmp_path / "outside.yaml"
+    outside.write_bytes(real.read_bytes())
+    real.unlink()
+    real.symlink_to(outside)
+    (b / "pack" / "extra").symlink_to(tmp_path)
+    v = verify_bundle(b)
+    assert not v.ok
+    assert any("answers/answers.yaml" in p for p in v.problems)
+    assert any("pack/extra: a link added" in p for p in v.problems)
+
+
+def test_names_with_dot_dot_are_refused(offline, tmp_path):
+    b = tmp_path / "b"
+    _offline(offline, b)
+    m = json.loads((b / "manifest.json").read_text())
+    m["files"][0]["name"] = "report/../inventory/inventory.yaml"
+    (b / "manifest.json").write_text(json.dumps(m))
+    assert not verify_bundle(b).ok
+
+
+def test_a_failed_bundle_leaves_nothing_behind(offline, tmp_path):
+    bad = tmp_path / "bad.yaml"
+    bad.write_text("answered_by: [unclosed\n")
+    b = tmp_path / "out" / "b"
+    with pytest.raises(Exception, match="expected|flow"):
+        _offline(offline, b, answers=[bad])
+    assert not b.exists()
+    assert list((tmp_path / "out").iterdir()) == []
+
+
+def test_a_broken_answer_file_is_refused_without_a_crash(offline, tmp_path, capsys):
+    bad = tmp_path / "bad.yaml"
+    bad.write_text("answered_by: [unclosed\n")
+    args = ["bundle", "--report", str(offline["report"]), "--inventory", str(offline["inventory"])]
+    assert main([*args, "--pack", str(PACK), "--answers", str(bad), "-o", str(tmp_path / "b")]) == 1
+    assert "bundle:" in capsys.readouterr().err
+    assert not (tmp_path / "b").exists()
+
+
+def test_a_bad_report_is_refused_without_a_crash(offline, tmp_path):
+    bad = tmp_path / "r.json"
+    bad.write_text('{"run": {}}')
+    args = ["bundle", "--report", str(bad), "--inventory", str(offline["inventory"]), "--pack", str(PACK)]
+    assert main([*args, "-o", str(tmp_path / "b")]) == 1
+    assert not (tmp_path / "b").exists()
+
+
+def test_verify_command_on_a_broken_manifest(tmp_path, capsys):
+    (tmp_path / "manifest.json").write_text("[]")
+    assert main(["verify", str(tmp_path)]) == 1
+    assert "does NOT match" in capsys.readouterr().out
+
+
+def test_facts_without_a_confirmed_by_field_count_as_open():
+    inv = {
+        "stores": [
+            {"id": "s1", "provenance": {"source": "schema", "locator": "a.sql:1", "collector": "sql-ddl"}},
+            {
+                "id": "s2",
+                "provenance": {
+                    "source": "iac",
+                    "locator": "main.tf:3",
+                    "collector": "iac",
+                    "confirmed_by": None,
+                },
+                "confirmed": {
+                    "source": "user_answer",
+                    "locator": "answers.yaml#s2",
+                    "collector": "questionnaire",
+                    "confirmed_by": "Dana (2026-01-02)",
+                },
+            },
+        ]
+    }
+    rows, open_ = confirmations(inv, {})
+    assert open_ == 1  # s1; s2's own provenance is replaced by the person's confirmation
+    assert [r["fact"] for r in rows] == ["/stores/1/confirmed"]
+
+
+def test_a_signature_file_without_its_manifest_block_is_refused(offline, tmp_path):
+    pytest.importorskip("cryptography")
+    key, pub, _ = make_keys(tmp_path / "k")
+    b = tmp_path / "b"
+    _offline(offline, b, key=key)
+    (b / "manifest.sig").unlink()
+    assert not verify_bundle(b, pub).ok
+
+
+def test_a_passphrase_protected_key(offline, tmp_path, monkeypatch):
+    pytest.importorskip("cryptography")
+    monkeypatch.setenv("EVIDEX_KEY_PASSPHRASE", "correct horse")
+    key, pub, _ = make_keys(tmp_path / "k", passphrase=True)
+    assert b"ENCRYPTED" in key.read_bytes()
+    b = tmp_path / "b"
+    _offline(offline, b, key=key)
+    assert verify_bundle(b, pub).signature_checked
+
+    monkeypatch.setenv("EVIDEX_KEY_PASSPHRASE", "wrong")
+    with pytest.raises(BundleError, match="wrong passphrase"):
+        _offline(offline, tmp_path / "b2", key=key)
+    monkeypatch.delenv("EVIDEX_KEY_PASSPHRASE")
+    with pytest.raises(BundleError, match="passphrase"):
+        _offline(offline, tmp_path / "b3", key=key)
+
+
+def test_a_key_file_that_is_not_a_key(tmp_path, offline):
+    pytest.importorskip("cryptography")
+    junk = tmp_path / "junk"
+    junk.write_text("not a key")
+    with pytest.raises(BundleError, match="not a PEM private key"):
+        _offline(offline, tmp_path / "b", key=junk)
+    key, _, _ = make_keys(tmp_path / "k")
+    _offline(offline, tmp_path / "b", key=key)
+    with pytest.raises(BundleError, match="not a PEM public key"):
+        verify_bundle(tmp_path / "b", junk)
+
+
+def test_keygen_will_not_overwrite_a_public_key_either(tmp_path):
+    pytest.importorskip("cryptography")
+    (tmp_path / "k.pub").write_text("keep me")
+    with pytest.raises(BundleError, match="already exists"):
+        make_keys(tmp_path / "k")
+    assert not (tmp_path / "k").exists()
+    assert (tmp_path / "k.pub").read_text() == "keep me"

@@ -100,3 +100,18 @@ def test_report_carries_the_regime(opa, gdpr):
     assert report["laws"]["eu-gdpr"] == gdpr["regime"]
     html = render_html(report)
     assert "About the law" in html and "72 hours" in html
+
+
+def test_gdpr_regime_matches_the_text_on_points_found_in_review(gdpr):
+    """Points corrected on 2026-12-16 after comparing each summary with the text as adopted."""
+    r = gdpr["regime"]
+    assert "One or more" in r["regulator"]["summary"] and "56(1)" in r["regulator"]["summary"]
+    assert "courts acting in their judicial capacity" in r["dpo"]["summary"]
+    assert "37(4)" in r["dpo"]["summary"] and r["dpo"]["citation"]["clause"] == "1, 4"
+    assert "processors" in r["records_of_processing"]["summary"]
+    assert r["records_of_processing"]["citation"]["clause"] == "1-2, 5"
+    assert "Norway" in r["jurisdiction"] and "Art 3(2)" in r["jurisdiction"]
+    assert "whichever is higher" in r["fines"]["summary"] and "83(7)" in r["fines"]["summary"]
+    assert "in writing" in r["local_representative"]["summary"]
+    thresholds = r["applicability_thresholds"]["citation"]
+    assert thresholds == {"article": "2", "clause": "2", "verified": "unverified"}

@@ -19,9 +19,11 @@ scanning on GitHub and GitLab expects. Other absolute paths keep a file URI.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from pathlib import Path, PurePosixPath
 from typing import Any
+from urllib.parse import quote
 
 from evidex import __version__
 from evidex.core import obligation_types
@@ -63,11 +65,12 @@ def _location(locator: str, root: Path | None) -> dict[str, Any] | None:
     if p.is_absolute():
         resolved = p.resolve()
         if root is not None and resolved.is_relative_to(root):
-            artifact = {"uri": resolved.relative_to(root).as_posix(), "uriBaseId": "SRCROOT"}
+            artifact = {"uri": quote(resolved.relative_to(root).as_posix(), safe="/"), "uriBaseId": "SRCROOT"}
         else:
             artifact = {"uri": resolved.as_uri()}
     else:
-        artifact = {"uri": PurePosixPath(*p.parts).as_posix(), "uriBaseId": "SRCROOT"}
+        # A URI reference: spaces, % and non-ASCII letters in a path must be percent-encoded.
+        artifact = {"uri": quote(PurePosixPath(*p.parts).as_posix(), safe="/"), "uriBaseId": "SRCROOT"}
     loc: dict[str, Any] = {"physicalLocation": {"artifactLocation": artifact, "region": {"startLine": line}}}
     if m.group("note"):
         loc["message"] = {"text": m.group("note")}
@@ -114,11 +117,18 @@ def _message(finding: dict[str, Any], other: list[str]) -> str:
     return text.strip()
 
 
+def _fingerprint(finding: dict[str, Any]) -> str:
+    """A hash of the rule and the evidence locators: the same finding gives the same value."""
+    key = "\n".join([finding["rule_id"], *sorted({e["locator"] for e in finding["evidence"]})])
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()
+
+
 def to_sarif(report: dict[str, Any], source_root: str | Path | None = None) -> dict[str, Any]:
     """The report's failed and needs-review rows as a SARIF 2.1.0 log."""
     root = Path(source_root).resolve() if source_root else None
     rules: dict[str, dict[str, Any]] = {}
     results: list[dict[str, Any]] = []
+    without_location = 0
     for f in report["findings"]:
         if f["result"] not in ("failed", "needs_review"):
             continue
@@ -135,6 +145,8 @@ def to_sarif(report: dict[str, Any], source_root: str | Path | None = None) -> d
             "ruleId": f["rule_id"],
             "ruleIndex": list(rules).index(f["rule_id"]),
             "message": {"text": _message(f, other)},
+            # Stable across runs, so code scanning matches a result with the same one next time.
+            "partialFingerprints": {"evidexEvidence/v1": _fingerprint(f)},
             "properties": {"evidex_result": f["result"]},
         }
         if f["result"] == "failed":
@@ -143,6 +155,8 @@ def to_sarif(report: dict[str, Any], source_root: str | Path | None = None) -> d
             result.update(kind="review", level="none")
         if locations:
             result["locations"] = locations
+        else:
+            without_location += 1
         results.append(result)
 
     run: dict[str, Any] = {
@@ -161,6 +175,8 @@ def to_sarif(report: dict[str, Any], source_root: str | Path | None = None) -> d
             "inventory_hash": report["run"]["inventory_hash"],
             "packs": report["run"]["packs"],
             "not_seen": report["coverage"].get("not_seen", []),
+            # GitHub code scanning does not show a result that has no file location.
+            "results_without_location": without_location,
         },
     }
     if root is not None:

@@ -44,6 +44,7 @@ readers:
     name: Python code reader
     cannot_see:
       - outside calls whose address is set only when the system runs (settings files, environment variables) or passes through more than four calls
+      - calls to local and internal hosts (localhost, private network addresses, names ending .internal, .local, .svc and the like), which it skips on purpose
       - code in languages other than Python, and code outside the folders it was given
       - network traffic, message queues and calls made by libraries the reader does not know
       - decisions made by rules it cannot recognise, such as a model's output used without a threshold

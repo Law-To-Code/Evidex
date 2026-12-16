@@ -191,6 +191,11 @@ def main(argv: list[str] | None = None) -> int:
     ver.add_argument("--public-key", metavar="FILE", help="the signer's public key, from a source you trust")
     key = sub.add_parser("keygen", help="make an Ed25519 key pair for signing bundles")
     key.add_argument("-o", "--out", default="evidex-key", metavar="FILE", help="private key file (adds .pub)")
+    key.add_argument(
+        "--passphrase",
+        action="store_true",
+        help="protect the private key with a passphrase (typed, or from EVIDEX_KEY_PASSPHRASE)",
+    )
     val = sub.add_parser("validate", help="check that a file has the right shape")
     val.add_argument("kind", choices=sorted(LOADERS), help="what kind of file it is")
     val.add_argument("files", nargs="+")
@@ -395,7 +400,21 @@ def _write_sarif(report: dict, out: str, source_root: str | None) -> int:
 
     sarif = to_sarif(report, source_root=source_root)
     Path(out).write_text(json.dumps(sarif, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return len(sarif["runs"][0]["results"])
+    run = sarif["runs"][0]
+    missing = run["properties"]["results_without_location"]
+    if missing:
+        print(
+            f"note: {missing} result(s) rest only on answers or web pages, with no file line; "
+            "GitHub code scanning does not show those. The JSON and HTML reports list them.",
+            file=sys.stderr,
+        )
+    if any(r.get("kind") == "review" for r in run["results"]):
+        print(
+            "note: needs-review rows are written with SARIF level 'none', as the standard requires; "
+            "some code scanning tools hide them. The JSON and HTML reports list them.",
+            file=sys.stderr,
+        )
+    return len(run["results"])
 
 
 def _sarif(args: argparse.Namespace) -> int:
@@ -421,7 +440,7 @@ def _bundle(args: argparse.Namespace) -> int:
             answers=args.answers,
             key=args.key,
         )
-    except (BundleError, ValidationFailed, OSError, ValueError) as exc:
+    except (BundleError, ValidationFailed, OSError, ValueError, yaml.YAMLError) as exc:
         print(f"bundle: {exc}", file=sys.stderr)
         return 1
     print(
@@ -457,11 +476,11 @@ def _keygen(args: argparse.Namespace) -> int:
     from evidex.bundle import BundleError, make_keys
 
     try:
-        priv, pub, fingerprint = make_keys(args.out)
+        priv, pub, fingerprint = make_keys(args.out, passphrase=args.passphrase)
     except (BundleError, OSError) as exc:
         print(f"keygen: {exc}", file=sys.stderr)
         return 1
-    print(f"{priv}: private key, keep it to yourself")
+    print(f"{priv}: private key, keep it to yourself" + ("" if args.passphrase else " (no passphrase)"))
     print(f"{pub}: public key, give it to reviewers")
     print(f"key: {fingerprint}")
     return 0

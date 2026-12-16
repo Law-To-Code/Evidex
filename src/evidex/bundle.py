@@ -22,23 +22,34 @@ from __future__ import annotations
 
 import base64
 import datetime as dt
+import getpass
 import hashlib
 import json
+import os
 import re
 import shutil
+import sys
+import tempfile
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
+
+import yaml
 
 from evidex import __version__
 from evidex._files import load_document
 from evidex.eval import inventory_hash
+from evidex.inventory import load_inventory
 from evidex.packs import load_pack, rego_path
+from evidex.report import load_report
 
 FORMAT = "evidex-bundle/1"
 MANIFEST = "manifest.json"
 SIGNATURE = "manifest.sig"
 ROLES = ("report", "inventory", "answers", "pack", "rules")
+# How many files of each role a manifest must list: (at least, at most).
+ROLE_COUNTS = {"report": (1, 1), "inventory": (1, 1), "pack": (1, None)}
+PASSPHRASE_ENV = "EVIDEX_KEY_PASSPHRASE"
 _WHO_ON = re.compile(r"^(.*\S) \((\d{4}-\d{2}-\d{2})\)$")
 
 
@@ -59,11 +70,23 @@ def _sha256(path: Path) -> str:
     return "sha256:" + h.hexdigest()
 
 
+def _is_fact_record(node: dict[str, Any]) -> bool:
+    """A record that says where a fact came from: it names `confirmed_by`, or it is a provenance
+    record (source, locator, collector) that leaves `confirmed_by` out, which means nobody has."""
+    return "confirmed_by" in node or {"source", "locator", "collector"} <= node.keys()
+
+
 def _walk(node: Any, path: str, out: list[tuple[str, dict[str, Any]]]) -> None:
     if isinstance(node, dict):
-        if "confirmed_by" in node:
+        if _is_fact_record(node):
             out.append((path or "/", node))
+        # A store's `confirmed` record (a person confirmed its hosting facts) replaces the tool's
+        # own `provenance` record, as in the evaluator; counting both would call it open.
+        confirmed = node.get("confirmed")
+        superseded = isinstance(confirmed, dict) and bool(confirmed.get("confirmed_by"))
         for key, value in node.items():
+            if superseded and key == "provenance":
+                continue
             _walk(value, f"{path}/{key}", out)
     elif isinstance(node, list):
         for i, value in enumerate(node):
@@ -100,7 +123,7 @@ def confirmations(inv: dict[str, Any], answers: dict[str, dict[str, Any]]) -> tu
     return rows, open_
 
 
-def _copy(src: Path, out: Path, role: str, used: set[str]) -> dict[str, Any]:
+def _copy(src: Path, out: Path, role: str, used: set[str]) -> tuple[dict[str, Any], Path]:
     if not src.is_file():
         raise BundleError(f"{src}: no such file")
     name = f"{role}/{src.name}"
@@ -110,7 +133,7 @@ def _copy(src: Path, out: Path, role: str, used: set[str]) -> dict[str, Any]:
     dest = out / name
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, dest)
-    return {"role": role, "name": name, "sha256": _sha256(dest), "bytes": dest.stat().st_size}
+    return {"role": role, "name": name, "sha256": _sha256(dest), "bytes": dest.stat().st_size}, dest
 
 
 def make_bundle(
@@ -123,35 +146,63 @@ def make_bundle(
     key: str | Path | None = None,
     made_on: str | None = None,
 ) -> dict[str, Any]:
-    """Copy the files into `out_dir`, write the manifest, and sign it if a key is given."""
+    """Copy the files into `out_dir`, write the manifest, and sign it if a key is given.
+
+    The bundle is built in a temporary folder next to `out_dir` and moved into place only when
+    it is complete, so a failure never leaves a half-made bundle. Every check runs on the copies,
+    so a file that changes while the bundle is made cannot slip past them.
+    """
     out = Path(out_dir)
-    if out.exists() and any(out.iterdir()):
+    if out.exists() and (not out.is_dir() or any(out.iterdir())):
         raise BundleError(f"{out} is not empty; give a new folder")
-    rep = load_document(report)
-    inv = load_document(inventory)
-    have, made = inventory_hash(inv), rep.get("run", {}).get("inventory_hash")
+    if not packs:
+        raise BundleError("give at least one rule pack")
+    signer = _load_private_key(key) if key else None
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix=f".{out.name}.", dir=out.parent))
+    try:
+        manifest = _build(work, report, inventory, packs, answers, made_on, signer)
+        if out.exists():
+            out.rmdir()  # empty, checked above
+        work.rename(out)
+    except BaseException:
+        shutil.rmtree(work, ignore_errors=True)
+        raise
+    return manifest
+
+
+def _build(work: Path, report, inventory, packs, answers, made_on, signer) -> dict[str, Any]:
+    used: set[str] = set()
+    rep_entry, rep_copy = _copy(Path(report), work, "report", used)
+    inv_entry, inv_copy = _copy(Path(inventory), work, "inventory", used)
+    rep = load_report(rep_copy)
+    inv = load_inventory(inv_copy)
+    have, made = inventory_hash(inv), rep["run"]["inventory_hash"]
     if have != made:
         raise BundleError(
             f"the report was not written from this inventory (report has {made}, inventory is {have})"
         )
-    pack_ids = sorted(load_pack(p)["pack"]["id"] for p in packs)
-    report_ids = sorted(p["id"] for p in rep["run"]["packs"])
-    if pack_ids != report_ids:
-        raise BundleError(f"the report used packs {report_ids}, but these packs were given: {pack_ids}")
-    signer = _load_private_key(key) if key else None
-
-    out.mkdir(parents=True, exist_ok=True)
-    used: set[str] = set()
-    files = [_copy(Path(report), out, "report", used), _copy(Path(inventory), out, "inventory", used)]
+    files = [rep_entry, inv_entry]
     answer_docs = {}
     for a in answers:
-        files.append(_copy(Path(a), out, "answers", used))
-        answer_docs[Path(a).name] = load_document(a)
+        entry, dest = _copy(Path(a), work, "answers", used)
+        files.append(entry)
+        answer_docs[dest.name] = load_document(dest)
+    pack_ids = []
     for p in packs:
-        files.append(_copy(Path(p), out, "pack", used))
-        rego = rego_path(load_pack(p), p)
+        entry, dest = _copy(Path(p), work, "pack", used)
+        files.append(entry)
+        pack = load_pack(dest)
+        pack_ids.append(pack["pack"]["id"])
+        # The Rego sits next to the original pack, so find it there and copy it.
+        rego = rego_path(pack, p)
         if rego is not None:
-            files.append(_copy(rego, out, "rules", used))
+            files.append(_copy(rego, work, "rules", used)[0])
+    report_ids = sorted(p["id"] for p in rep["run"]["packs"])
+    if sorted(pack_ids) != report_ids:
+        given = sorted(pack_ids)
+        raise BundleError(f"the report used packs {report_ids}, but these packs were given: {given}")
     rows, open_ = confirmations(inv, answer_docs)
     manifest: dict[str, Any] = {
         "format": FORMAT,
@@ -173,10 +224,10 @@ def make_bundle(
     }
     if signer is not None:
         manifest["signature"] = {"algorithm": "ed25519", "public_key": _public_hex(signer.public_key())}
-    (out / MANIFEST).write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (work / MANIFEST).write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if signer is not None:
         sig = signer.sign(canonical(manifest))
-        (out / SIGNATURE).write_text(base64.b64encode(sig).decode("ascii") + "\n", encoding="ascii")
+        (work / SIGNATURE).write_text(base64.b64encode(sig).decode("ascii") + "\n", encoding="ascii")
     return manifest
 
 
@@ -193,44 +244,84 @@ class Verification:
         self.problems.append(text)
 
 
+def _manifest_problem(manifest: Any) -> str | None:
+    """Why a manifest cannot be checked at all, or None if its shape is usable."""
+    if not isinstance(manifest, dict):
+        return f"{MANIFEST} is not a JSON object"
+    if manifest.get("format") != FORMAT:
+        return f"unknown bundle format {manifest.get('format')!r}"
+    files = manifest.get("files")
+    if not isinstance(files, list) or not all(
+        isinstance(e, dict) and isinstance(e.get("name"), str) and isinstance(e.get("sha256"), str)
+        for e in files
+    ):
+        return f"{MANIFEST} has no usable list of files"
+    report = manifest.get("report")
+    if not isinstance(report, dict) or not isinstance(report.get("inventory_hash"), str):
+        return f"{MANIFEST} does not record which inventory the report came from"
+    return None
+
+
 def verify_bundle(folder: str | Path, public_key: str | Path | None = None) -> Verification:
     """Check every file's hash, look for files added or removed, and check the signature."""
-    root = Path(folder)
+    root = Path(folder).resolve()
     v = Verification()
     try:
         manifest = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         v.fail(f"cannot read {MANIFEST}: {exc}")
         return v
-    if manifest.get("format") != FORMAT:
-        v.fail(f"unknown bundle format {manifest.get('format')!r}")
+    problem = _manifest_problem(manifest)
+    if problem:
+        v.fail(problem)
         return v
 
+    files = manifest["files"]
+    for role, (least, most) in ROLE_COUNTS.items():
+        n = sum(e.get("role") == role for e in files)
+        if n < least or (most is not None and n > most):
+            v.fail(f"the manifest lists {n} {role} file(s); a bundle has " + (
+                f"exactly {least}" if least == most else f"at least {least}"
+            ))
+
     listed = set()
-    for entry in manifest.get("files", []):
+    for entry in files:
         name = entry["name"]
-        path = (root / name).resolve()
-        if not path.is_relative_to(root.resolve()) or entry.get("role") not in ROLES:
+        path = root / name
+        if (
+            entry.get("role") not in ROLES
+            or not path.resolve().is_relative_to(root)
+            or PurePosixPath(name).parts[:1] != (entry.get("role"),)
+            or any(part in ("..", ".") for part in PurePosixPath(name).parts)
+            or "\\" in name
+        ):
             v.fail(f"{name}: not a file this bundle may list")
             continue
-        listed.add(name)
-        if not path.is_file():
+        listed.add(PurePosixPath(name).as_posix())
+        if path.is_symlink():
+            v.fail(f"{name}: is a link to another file, not a file in the bundle")
+        elif not path.is_file():
             v.fail(f"{name}: missing")
         elif _sha256(path) != entry["sha256"]:
             v.fail(f"{name}: changed since the bundle was made")
-    present = {
-        p.relative_to(root).as_posix()
-        for p in root.rglob("*")
-        if p.is_file() and p.name not in (MANIFEST, SIGNATURE)
-    }
-    for extra in sorted(present - listed):
-        v.fail(f"{extra}: added after the bundle was made")
+    for p in sorted(root.rglob("*")):
+        rel = p.relative_to(root).as_posix()
+        if rel in (MANIFEST, SIGNATURE) or rel in listed:
+            continue
+        if p.is_symlink():
+            v.fail(f"{rel}: a link added after the bundle was made")
+        elif p.is_file():
+            v.fail(f"{rel}: added after the bundle was made")
 
-    inv_entry = next((e for e in manifest.get("files", []) if e["role"] == "inventory"), None)
-    if inv_entry and (root / inv_entry["name"]).is_file():
-        have = inventory_hash(load_document(root / inv_entry["name"]))
-        if have != manifest["report"]["inventory_hash"]:
-            v.fail("the report was not written from the inventory in this bundle")
+    inv_entry = next((e for e in files if e.get("role") == "inventory"), None)
+    if inv_entry and (root / inv_entry["name"]).is_file() and not (root / inv_entry["name"]).is_symlink():
+        try:
+            have = inventory_hash(load_document(root / inv_entry["name"]))
+        except (OSError, ValueError, yaml.YAMLError) as exc:
+            v.fail(f"{inv_entry['name']}: cannot be read: {exc}")
+        else:
+            if have != manifest["report"]["inventory_hash"]:
+                v.fail("the report was not written from the inventory in this bundle")
 
     sig_path = root / SIGNATURE
     v.signed = "signature" in manifest or sig_path.exists()
@@ -248,10 +339,14 @@ def verify_bundle(folder: str | Path, public_key: str | Path | None = None) -> V
 def _check_signature(
     v: Verification, manifest: dict[str, Any], sig_path: Path, public_key: str | Path
 ) -> None:
+    trusted = _load_public_key(public_key)  # raises BundleError if cryptography is missing
     from cryptography.exceptions import InvalidSignature
 
-    trusted = _load_public_key(public_key)
-    if manifest.get("signature", {}).get("public_key") != _public_hex(trusted):
+    block = manifest.get("signature")
+    if not isinstance(block, dict) or block.get("algorithm") != "ed25519" or not sig_path.is_file():
+        v.fail("the signature is incomplete: the manifest and manifest.sig must both be there")
+        return
+    if block.get("public_key") != _public_hex(trusted):
         v.fail("signed with a different key from the one you trust")
         return
     try:
@@ -278,9 +373,28 @@ def _public_hex(key: Any) -> str:
     return "ed25519:" + raw.hex()
 
 
+def _passphrase(path: str | Path) -> bytes:
+    """The passphrase for an encrypted private key: from EVIDEX_KEY_PASSPHRASE, or asked for."""
+    given = os.environ.get(PASSPHRASE_ENV)
+    if given:
+        return given.encode("utf-8")
+    if sys.stdin is not None and sys.stdin.isatty():
+        return getpass.getpass(f"passphrase for {path}: ").encode("utf-8")
+    raise BundleError(f"{path} is protected by a passphrase; set {PASSPHRASE_ENV} or run this in a terminal")
+
+
 def _load_private_key(path: str | Path) -> Any:
     serialization, ed25519 = _crypto()
-    key = serialization.load_pem_private_key(Path(path).read_bytes(), password=None)
+    data = Path(path).read_bytes()
+    try:
+        key = serialization.load_pem_private_key(data, password=None)
+    except TypeError:  # the key is encrypted
+        try:
+            key = serialization.load_pem_private_key(data, password=_passphrase(path))
+        except ValueError as exc:
+            raise BundleError(f"{path}: wrong passphrase, or not a private key") from exc
+    except ValueError as exc:
+        raise BundleError(f"{path}: not a PEM private key") from exc
     if not isinstance(key, ed25519.Ed25519PrivateKey):
         raise BundleError(f"{path}: not an Ed25519 private key")
     return key
@@ -288,28 +402,62 @@ def _load_private_key(path: str | Path) -> Any:
 
 def _load_public_key(path: str | Path) -> Any:
     serialization, ed25519 = _crypto()
-    key = serialization.load_pem_public_key(Path(path).read_bytes())
+    try:
+        key = serialization.load_pem_public_key(Path(path).read_bytes())
+    except ValueError as exc:
+        raise BundleError(f"{path}: not a PEM public key") from exc
     if not isinstance(key, ed25519.Ed25519PublicKey):
         raise BundleError(f"{path}: not an Ed25519 public key")
     return key
 
 
-def make_keys(private_path: str | Path) -> tuple[Path, Path, str]:
-    """Write a new Ed25519 key pair: the private key (readable only by you) and `<name>.pub`."""
+def _new_passphrase() -> bytes:
+    given = os.environ.get(PASSPHRASE_ENV)
+    if given:
+        return given.encode("utf-8")
+    if sys.stdin is None or not sys.stdin.isatty():
+        raise BundleError(f"set {PASSPHRASE_ENV}, or run this in a terminal to type a passphrase")
+    first = getpass.getpass("passphrase for the new key: ")
+    if not first:
+        raise BundleError("the passphrase is empty")
+    if getpass.getpass("type it again: ") != first:
+        raise BundleError("the two passphrases differ")
+    return first.encode("utf-8")
+
+
+def make_keys(private_path: str | Path, *, passphrase: bool = False) -> tuple[Path, Path, str]:
+    """Write a new Ed25519 key pair: the private key (readable only by you) and `<name>.pub`.
+
+    With `passphrase`, the private key is encrypted with a passphrase from EVIDEX_KEY_PASSPHRASE
+    or typed in the terminal, so a copied key file alone cannot sign.
+    """
     serialization, ed25519 = _crypto()
     priv_path, pub_path = Path(private_path), Path(str(private_path) + ".pub")
     for p in (priv_path, pub_path):
         if p.exists():
             raise BundleError(f"{p} already exists; not overwriting a key")
     key = ed25519.Ed25519PrivateKey.generate()
-    pem = key.private_bytes(
-        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+    encryption = (
+        serialization.BestAvailableEncryption(_new_passphrase())
+        if passphrase
+        else serialization.NoEncryption()
     )
-    priv_path.touch(mode=0o600)
-    priv_path.write_bytes(pem)
-    pub_path.write_bytes(
-        key.public_key().public_bytes(
-            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
+    pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, encryption)
+    # O_EXCL: never write into a file that appeared since the check above.
+    try:
+        fd = os.open(priv_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError as exc:
+        raise BundleError(f"{priv_path} already exists; not overwriting a key") from exc
+    with os.fdopen(fd, "wb") as f:
+        f.write(pem)
+    try:
+        fd = os.open(pub_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    except FileExistsError as exc:
+        raise BundleError(f"{pub_path} already exists; not overwriting a key") from exc
+    with os.fdopen(fd, "wb") as f:
+        f.write(
+            key.public_key().public_bytes(
+                serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
+            )
         )
-    )
     return priv_path, pub_path, _public_hex(key.public_key())

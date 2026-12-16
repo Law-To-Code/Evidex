@@ -138,3 +138,39 @@ def test_evaluate_writes_sarif(opa, tmp_path):
         for loc in r.get("locations", [])
     }
     assert "benchmark/hireflow/app/screening.py" in uris
+
+
+def test_paths_are_percent_encoded(sample):
+    report = copy.deepcopy(sample)
+    report["findings"][0]["evidence"][0]["locator"] = "src/ünïcode/100%.py:7"
+    uri = _results(to_sarif(report))[0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+    assert uri == "src/%C3%BCn%C3%AFcode/100%25.py"
+
+
+def test_fingerprints_are_stable_and_differ_by_evidence(sample):
+    a = _results(to_sarif(sample))
+    b = _results(to_sarif(copy.deepcopy(sample)))
+    assert [r["partialFingerprints"] for r in a] == [r["partialFingerprints"] for r in b]
+    assert len({r["partialFingerprints"]["evidexEvidence/v1"] for r in a}) == len(a)
+
+
+def test_results_without_a_file_location_are_counted_and_named(sample, tmp_path, capsys):
+    report = copy.deepcopy(sample)
+    for f in report["findings"]:
+        f["evidence"] = [{**f["evidence"][0], "locator": "answers.yaml#retention.name"}]
+    sarif = to_sarif(report)
+    assert sarif["runs"][0]["properties"]["results_without_location"] == len(_results(sarif))
+    path = tmp_path / "r.json"
+    path.write_text(json.dumps(report))
+    assert main(["sarif", str(path), "-o", str(tmp_path / "e.sarif")]) == 0
+    err = capsys.readouterr().err
+    assert "GitHub code scanning does not show those" in err
+    assert "level 'none'" in err
+
+
+def test_review_rows_obey_the_sarif_kind_and_level_rule(sample):
+    """SARIF 2.1.0 section 3.27.9: if kind is not "fail", level must be "none"."""
+    for r in _results(to_sarif(sample)):
+        assert r["kind"] in ("fail", "review")
+        assert r["level"] == ("error" if r["kind"] == "fail" else "none")
+        assert r["message"]["text"]

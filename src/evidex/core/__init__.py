@@ -194,6 +194,14 @@ UNKNOWN_READER_NOTE = (
     "This reader has no published list of what it cannot see, so treat anything it did not "
     "report as unknown, not as absent."
 )
+NO_READER = {
+    "reader": "none",
+    "name": "No reader ran",
+    "cannot_see": [
+        "anything in the system's files: no reader looked at code, schemas, databases or "
+        "infrastructure, so every fact comes from the inventory as it was written by hand"
+    ],
+}
 
 
 @lru_cache(maxsize=1)
@@ -218,6 +226,8 @@ def blind_spots_for(readers: list[str]) -> list[dict[str, object]]:
     leave the report silent about its limits.
     """
     known = reader_blind_spots()
+    if not readers:
+        return [{**NO_READER, "cannot_see": list(NO_READER["cannot_see"])}]
     out: list[dict[str, object]] = []
     for reader in sorted(set(readers)):
         spots = known.get(reader)
