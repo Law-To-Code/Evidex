@@ -75,6 +75,8 @@ When everything is ready, it prints:
 [      ok] OPA (runs the rules): 1.4.2 at /home/you/.evidex/bin/opa
 [optional] Presidio: not installed
            Only needed for `--detector presidio`. Install it with `pip install -e .[presidio]`.
+[optional] Signing (cryptography): not installed
+           Only needed for `evidex keygen`, `evidex bundle --key` and `evidex verify --public-key`. Install it with `pip install -e .[sign]`.
 
 All set. Try `evidex demo` next.
 ```

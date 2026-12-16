@@ -25,7 +25,7 @@ evidex discover --name "My HR app" \
   -o inventory.yaml --questions questions.yaml
 ```
 
-If your SQL file, models and Terraform all describe the same database, add `--store main_db` so the tool treats them as one database.
+If your SQL file, models and Terraform all describe the same database, add `--store main_db` so the tool treats them as one database. Use the database's name from Terraform. When the tool sees a database in your SQL or models and another in your Terraform, it prints a note suggesting `--store`, because it cannot tell on its own whether they are the same.
 
 The tool writes two files:
 

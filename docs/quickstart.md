@@ -22,6 +22,7 @@ Step 3 of 3: checking the system against the GDPR rules
   Rules failed: 4. Need a person to review: 1. Passed: 0. Do not apply: 0.
 
 Done. Open evidex-demo/report.html in your web browser to read the report.
+To run the same steps yourself, see 'Run the same steps yourself' in docs/quickstart.md.
 ```
 
 The three steps are the same ones you follow on your own system:
@@ -31,6 +32,33 @@ The three steps are the same ones you follow on your own system:
 3. **Check the rules.** The tool checks five GDPR rules and writes `evidex-demo/report.html` (for people) and `evidex-demo/report.json` (for other programs).
 
 To write the files somewhere else, use `evidex demo --out FOLDER`.
+
+## Run the same steps yourself
+
+`evidex demo` runs the commands below for you. To run them one by one, start in the repository folder after `evidex demo` has written `evidex-demo/answers.yaml`. They give the same result as the demo.
+
+```sh
+mkdir my-run
+evidex discover --name HireFlow --version 2.3.0 --store hireflow_db \
+  --ddl benchmark/hireflow/app/db/schema.sql --code benchmark/hireflow/app \
+  --iac benchmark/hireflow/infra --ui benchmark/hireflow/app/templates \
+  -o my-run/draft-inventory.yaml --questions my-run/questions.yaml
+evidex discover --name HireFlow --version 2.3.0 --store hireflow_db \
+  --ddl benchmark/hireflow/app/db/schema.sql --code benchmark/hireflow/app \
+  --iac benchmark/hireflow/infra --ui benchmark/hireflow/app/templates \
+  --answers evidex-demo/answers.yaml \
+  -o my-run/inventory.yaml --questions my-run/questions-left.yaml
+evidex evaluate --inventory my-run/inventory.yaml --date 2026-12-14 \
+  -o my-run/report.json --html my-run/report.html
+```
+
+(On Windows, put each command on one line without the `\`.)
+
+Three options make the result match the demo:
+
+- `--store hireflow_db`: HireFlow's SQL file and its Terraform describe the same database. Without this option the tool counts them as two, asks about both, and the made-up answers cover only one. `evidex discover` prints a note suggesting `--store` when it sees this.
+- `--version 2.3.0`: puts the same HireFlow version in the report as the demo does.
+- `--date 2026-12-14`: checks the law as it stood on the day the demo was written. Leave it out to check against today's law.
 
 ## Read the report
 

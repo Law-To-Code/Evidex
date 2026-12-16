@@ -98,6 +98,7 @@ def run_demo(out: str | Path, opa: str | None = None, say: Callable[[str], None]
         )
     say("")
     say(f"Done. Open {html} in your web browser to read the report.")
+    say("To run the same steps yourself, see 'Run the same steps yourself' in docs/quickstart.md.")
     return html
 
 

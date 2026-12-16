@@ -291,7 +291,7 @@ def _demo(args: argparse.Namespace) -> int:
 
 
 def _discover(args: argparse.Namespace) -> int:
-    from evidex.discover.run import discover, make_detector
+    from evidex.discover.run import discover, make_detector, unmatched_databases
     from evidex.scope import AnswerError, questions_document
 
     try:
@@ -352,6 +352,13 @@ def _discover(args: argparse.Namespace) -> int:
             f"{found['deletion_jobs']} deletion job(s), "
             f"{found['collection_points']} form(s); {state}"
         )
+    read_dbs, infra_dbs = unmatched_databases(inv)
+    if read_dbs:
+        print(
+            f"  note: the database in your SQL or models is called {_names(read_dbs)} here, and your "
+            f"Terraform sets up {_names(infra_dbs)}. If they are the same database, run this command "
+            f"again with --store {infra_dbs[0]} so the tool treats them as one."
+        )
     if open_qs:
         print(
             f"{args.questions}: {len(open_qs)} question(s) only a person can answer. Answer them in a "
@@ -360,6 +367,10 @@ def _discover(args: argparse.Namespace) -> int:
     else:
         print(f"{args.questions}: no open questions. Next: run `evidex evaluate --inventory {args.out}`.")
     return 0
+
+
+def _names(ids: list[str]) -> str:
+    return " and ".join(", ".join(ids).rsplit(", ", 1)) if ids else ""
 
 
 def _evaluate(args: argparse.Namespace) -> int:

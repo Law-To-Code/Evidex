@@ -209,4 +209,14 @@ def doctor_checks(opa: str | None = None) -> list[dict[str, Any]]:
             "fix": "Only needed for `--detector presidio`. Install it with `pip install -e .[presidio]`.",
         }
     )
+    signing = importlib.util.find_spec("cryptography") is not None
+    checks.append(
+        {
+            "name": "Signing (cryptography)",
+            "ok": True if signing else None,
+            "detail": "installed" if signing else "not installed",
+            "fix": "Only needed for `evidex keygen`, `evidex bundle --key` and `evidex verify --public-key`. "
+            "Install it with `pip install -e .[sign]`.",
+        }
+    )
     return checks

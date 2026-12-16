@@ -72,6 +72,24 @@ def discover(
     return inv, open_qs
 
 
+def unmatched_databases(inv: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """Databases read from tables (SQL, models) and databases seen only in Terraform.
+
+    When both lists have entries, they may be one database seen two ways. The tool cannot
+    know, so it does not merge them; `evidex discover` suggests `--store` instead.
+    """
+    read: list[str] = []
+    infra: list[str] = []
+    for s in inv.get("stores", []):
+        if s.get("type") != "relational_database":
+            continue
+        source = (s.get("provenance") or {}).get("source")
+        (infra if source == "iac" else read).append(s["id"])
+    if not (read and infra):
+        return [], []
+    return read, infra
+
+
 def make_detector(kind: str, model: str | None = None) -> ValueDetector:
     if kind == "presidio":
         return PresidioDetector(model=model)
