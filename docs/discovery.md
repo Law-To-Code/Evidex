@@ -31,6 +31,7 @@ evidex discover --name HireFlow --ddl db/schema.sql --models app/models \
 | Python code | `--code PATH` | outside calls, score-based rejections and deletion jobs (see below), read with `ast`, never run | `code`, `file:line` |
 | Terraform | `--iac PATH` | storage and databases on AWS, Google Cloud and Azure: region and country, public access, encryption at rest, expiry rules | `iac`, `file:line` |
 | HTML templates | `--ui PATH` | forms, the fields they collect, and whether the page links to a privacy notice | `ui`, `file:line` |
+| Running website | `--site URL` | the same from the pages a visitor sees (GET only, same host, follows robots.txt); content and form data sent to other sites as flows; cookies, security headers and HTTPS in `web_checks` ([Live sources](live-sources.md)) | `ui` or `traffic`, `page-address:line` |
 
 Each schema source is its own store unless `--store ID` says they are all one database seen several ways. A Terraform resource with the same name as that store adds its settings to it.
 

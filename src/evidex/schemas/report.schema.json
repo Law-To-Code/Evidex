@@ -81,6 +81,11 @@
       "description": "For each pack with one, its regime block: facts about the law as a whole (regulator, breach deadlines, rights). Copied from the pack; never used to decide a result.",
       "additionalProperties": {"type": "object"}
     },
+    "web_checks": {
+      "type": "array",
+      "description": "Copied from the inventory: what a live check of a website showed. Listed for a person to read, not judged by a rule.",
+      "items": {"type": "object", "required": ["site"]}
+    },
     "summary_by_law": {
       "type": "object",
       "additionalProperties": {

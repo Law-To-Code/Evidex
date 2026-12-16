@@ -192,6 +192,9 @@ def render_html(report: dict[str, Any]) -> str:
         parts.extend(f"<dt>{_e(label)}</dt><dd>{_e(text)}</dd>" for label, text in facts)
         parts.append("</dl>")
 
+    for site in report.get("web_checks") or []:
+        parts.extend(_site_section(site))
+
     cov = report["coverage"]
     parts.append("<h2>What this run did not look at</h2>")
     parts.append(_list(cov.get("not_seen", [])) or "<p>Nothing recorded.</p>")
@@ -217,3 +220,56 @@ def render_html(report: dict[str, Any]) -> str:
     parts.extend(f"<dt>{_e(term)}</dt><dd>{_e(text)}</dd>" for term, text in GLOSSARY)
     parts.append("</dl></body></html>")
     return "\n".join(parts) + "\n"
+
+
+def _site_section(site: dict) -> list[str]:
+    """What a live check of a website saw. Listed for a person to judge; no rule uses it yet."""
+    out = [f"<h2>What the site check saw: {_e(site['site'])}</h2>"]
+    out.append(
+        '<p class="muted">Read on '
+        + _e(site.get("read_at", ""))
+        + " as a first-time visitor who has not accepted or refused cookies. These are facts for "
+        "you to judge; no rule in this report uses them yet.</p><dl>"
+    )
+    cookies = site.get("cookies_before_consent") or []
+    if cookies:
+        rows = "".join(
+            f'<li>{_e(c["name"])} <span class="muted">({_e(c["domain"])}, kept {_e(c.get("lifetime", "unknown"))}'
+            + (", Secure" if c.get("secure") else "")
+            + (", HttpOnly" if c.get("http_only") else "")
+            + "</span></li>"
+            for c in cookies
+        )
+        out.append(f"<dt>Cookies set before any choice was made</dt><dd><ul>{rows}</ul></dd>")
+    else:
+        out.append("<dt>Cookies set before any choice was made</dt><dd>None in the pages read.</dd>")
+    if site.get("https"):
+        tls = site.get("tls") or {}
+        text = (
+            f"Certificate trusted, {tls.get('tls_version') or 'TLS version unknown'}, "
+            f"expires {tls.get('certificate_expires') or 'unknown'}"
+            if tls.get("trusted")
+            else f"The certificate could not be checked: {tls.get('problem', 'unknown')}"
+        )
+        if site.get("http_redirects_to_https") is False:
+            text += ". The plain HTTP address does not send visitors to HTTPS"
+        out.append(f"<dt>HTTPS</dt><dd>{_e(text)}.</dd>")
+    else:
+        out.append("<dt>HTTPS</dt><dd>The address checked uses plain HTTP.</dd>")
+    headers = site.get("security_headers")
+    if headers:
+        missing = [k for k, v in headers.items() if not v]
+        out.append(
+            "<dt>Security headers missing</dt><dd>"
+            + (_e(", ".join(missing)) if missing else "None of those checked.")
+            + "</dd>"
+        )
+    hosts = site.get("other_hosts") or []
+    if hosts:
+        rows = "".join(
+            f'<li>{_e(h["host"])} <span class="muted">({_e(", ".join(h.get("kinds", [])))})</span></li>'
+            for h in hosts
+        )
+        out.append(f"<dt>Other sites the pages load content from</dt><dd><ul>{rows}</ul></dd>")
+    out.append(f"<dt>Pages read</dt><dd>{int(site.get('pages_read', 0))}</dd></dl>")
+    return out

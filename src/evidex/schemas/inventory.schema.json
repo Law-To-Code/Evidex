@@ -570,6 +570,88 @@
         }
       }
     },
+    "web_checks": {
+      "type": "array",
+      "description": "What a live check of a website showed a first-time visitor: cookies set before any consent, security headers, HTTPS, and content loaded from other hosts. Listed for a person to read; no rule judges them yet.",
+      "items": {
+        "type": "object",
+        "required": [
+          "site",
+          "read_at",
+          "provenance"
+        ],
+        "properties": {
+          "site": {
+            "type": "string"
+          },
+          "read_at": {
+            "type": "string"
+          },
+          "https": {
+            "type": "boolean"
+          },
+          "tls": {
+            "type": "object"
+          },
+          "http_redirects_to_https": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "robots_txt": {
+            "type": "string"
+          },
+          "pages_read": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "security_headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "cookies_before_consent": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "domain"
+              ],
+              "not": {
+                "required": [
+                  "value"
+                ]
+              },
+              "description": "Name, domain, lifetime and flags of a cookie. Never its value."
+            }
+          },
+          "other_hosts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "host"
+              ]
+            }
+          },
+          "links_off_site": {
+            "type": "array"
+          },
+          "pages_not_read": {
+            "type": "array"
+          },
+          "provenance": {
+            "$ref": "common.schema.json#/$defs/provenance"
+          }
+        }
+      }
+    },
     "deletion_jobs": {
       "type": "array",
       "description": "Code that deletes data, found by a reader.",

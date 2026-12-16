@@ -36,7 +36,7 @@ def reader_ids_in_code() -> set[str]:
 def test_the_scan_finds_the_readers():
     ids = reader_ids_in_code()
     assert {"sql-ddl", "sqlite", "model-reader", "code-python", "iac-terraform", "ui-templates"} <= ids
-    assert {"postgres"} <= ids
+    assert {"postgres", "site-live"} <= ids
     assert {"values:patterns", "values:presidio"} <= ids
 
 

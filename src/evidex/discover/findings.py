@@ -19,23 +19,37 @@ from evidex.discover.readers import Findings
 UNRESOLVED_CALL = "an outside call whose address the reader could not work out"
 
 # What each reader still cannot see, replacing the matching line of NOT_SEEN_ALWAYS.
-_LIMITS = {
-    "code-python": (
-        0,
-        "outside calls whose address is set only when the system runs (settings files, environment "
-        "variables) or passes through more than four calls, code in languages other than Python, and "
-        "network traffic (no traffic capture yet)",
-    ),
-    "iac-terraform": (
-        1,
-        "infrastructure outside the Terraform resources the reader knows (AWS S3 and RDS, Google Cloud "
-        "Storage and Cloud SQL, Azure Storage), Terraform modules and state, and settings changed by hand",
-    ),
-    "ui-templates": (
-        2,
-        "pages built in the browser by JavaScript, consent boxes, and links worded in ways the reader "
-        "does not recognise (templates are read, not rendered)",
-    ),
+_LIMITS: dict[str, list[tuple[int, str]]] = {
+    "code-python": [
+        (
+            0,
+            "outside calls whose address is set only when the system runs (settings files, "
+            "environment variables) or passes through more than four calls, code in languages "
+            "other than Python, and network traffic (no traffic capture yet)",
+        )
+    ],
+    "iac-terraform": [
+        (
+            1,
+            "infrastructure outside the Terraform resources the reader knows (AWS S3 and RDS, "
+            "Google Cloud Storage and Cloud SQL, Azure Storage), Terraform modules and state, "
+            "and settings changed by hand",
+        )
+    ],
+    "ui-templates": [
+        (
+            2,
+            "pages built in the browser by JavaScript, consent boxes, and links worded in ways the reader "
+            "does not recognise (templates are read, not rendered)",
+        )
+    ],
+    "site-live": [
+        (
+            2,
+            "on the site that was checked: what scripts do in the browser (no script was run), what happens "
+            "after someone accepts or refuses cookies, pages behind a login, and pages no link leads to",
+        )
+    ],
 }
 _TABLE_IN_LOCATOR = re.compile(r"\(([A-Za-z0-9_]+)\.[A-Za-z0-9_]+\)\s*$")
 
@@ -113,9 +127,10 @@ def add_findings(inv: dict[str, Any], found: Findings) -> dict[str, Any]:
                 "from": "app",
                 "to": f.host,
                 "data_categories": _categories(f.fields),
-                "provenance": _prov("code", f.locator, "code-python", f.confidence),
+                "provenance": _prov(f.source, f.locator, f.collector, f.confidence),
             }
         )
+        taken.add(f.id)
 
     decisions = inv.setdefault("automated_decisions", [])
     taken = {d["id"] for d in decisions}
@@ -165,7 +180,7 @@ def add_findings(inv: dict[str, Any], found: Findings) -> dict[str, Any]:
                 if cat_id not in [c["id"] for c in inv["data_categories"]]:
                     inv["data_categories"].append(cat)
                 cat.setdefault("evidence", []).append(
-                    _prov("ui", f"{path}:{line} (form {fid}.{name})", "ui-templates", conf)
+                    _prov("ui", f"{path}:{line} (form {fid}.{name})", f.collector, conf)
                 )
                 if cat_id not in form_cats:
                     form_cats.append(cat_id)
@@ -177,7 +192,7 @@ def add_findings(inv: dict[str, Any], found: Findings) -> dict[str, Any]:
                 "data_categories": form_cats,
                 "notice_link": f.notice_link,
                 "notice_link_seen": seen,
-                "provenance": _prov("ui", f.locator, "ui-templates", f.confidence),
+                "provenance": _prov("ui", f.locator, f.collector, f.confidence),
             }
         )
     inv["data_categories"] = sorted(inv["data_categories"], key=lambda c: c["id"])
@@ -186,9 +201,13 @@ def add_findings(inv: dict[str, Any], found: Findings) -> dict[str, Any]:
     cov["collectors_run"] = sorted({*cov.get("collectors_run", []), *found.readers_run})
     not_seen = list(cov.get("not_seen", []))
     for reader in found.readers_run:
-        idx, text = _LIMITS[reader]
-        old = NOT_SEEN_ALWAYS[idx]
-        not_seen = [text if line == old else line for line in not_seen]
+        for idx, text in _LIMITS[reader]:
+            old = NOT_SEEN_ALWAYS[idx]
+            if old in not_seen:
+                not_seen = [text if line == old else line for line in not_seen]
+            elif text not in not_seen:
+                not_seen.append(text)
+    not_seen += found.not_seen
     not_seen += [f"a file a reader could not parse: {u}" for u in found.unreadable]
     not_seen += [f"{UNRESOLVED_CALL}: {u}" for u in found.unresolved]
     cov["not_seen"] = not_seen

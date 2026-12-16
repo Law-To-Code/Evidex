@@ -7,7 +7,7 @@
 
 ## What it does
 
-1. **Reads your system's files.** The tool reads your database plan (SQL files or a SQLite database), Python code, Terraform cloud settings and HTML pages. It can also read a running PostgreSQL database, read-only ([Live sources](docs/live-sources.md)). From them it lists the personal data the system holds, where that data goes, and what decides things about people. This list is called the *inventory*.
+1. **Reads your system's files.** The tool reads your database plan (SQL files or a SQLite database), Python code, Terraform cloud settings and HTML pages. It can also read a running PostgreSQL database, read-only, and check what a running website shows a first-time visitor ([Live sources](docs/live-sources.md)). From them it lists the personal data the system holds, where that data goes, and what decides things about people. This list is called the *inventory*.
 2. **Asks what it cannot see.** Some facts are not in any file, such as how long you keep CVs, or which country an outside service works from. The tool writes these as short questions for a person at your company to answer.
 3. **Checks the GDPR rules.** The tool checks five GDPR rules and gives each one of four results: *failed*, *needs review*, *passed* or *does not apply*. It never gives a plain yes or no where the law needs a person's judgement.
 4. **Writes a report.** The report is a web page (and a JSON file for other programs). Each finding says what is wrong or missing, where the tool found it, and who confirmed it.
@@ -31,7 +31,7 @@ You don't need a legal or technical background to read the report. Each result s
 ## Privacy: Evidex collects nothing
 
 - **No telemetry.** `evidex` has no analytics, crash reports, usage counts or update checks, and it never sends anything about you or your system to anyone.
-- **It works offline.** Every command except `evidex get-opa` blocks network connections while it runs. With `--postgres`, the block opens for the one database you name and nothing else. If anything inside `evidex`, or an add-on it uses, tries to connect, the command stops with a message instead.
+- **It works offline.** Every command except `evidex get-opa` blocks network connections while it runs. With `--postgres` or `--site`, the block opens for the one database or website you name and nothing else. If anything inside `evidex`, or an add-on it uses, tries to connect, the command stops with a message instead.
 - **The rules cannot reach the network.** `evidex` runs the rules in OPA with network calls and environment-variable reads switched off, so a rule pack cannot send data out or read your secrets.
 - **One download, only when you ask.** `evidex get-opa` downloads OPA from GitHub when you run it, checks its checksum, and sends nothing about you. You can skip it and use a copy of OPA you already have.
 - **Installing uses the internet once.** `pip install` fetches the packages `evidex` needs from PyPI, as any Python install does. `evidex` itself adds nothing to that.

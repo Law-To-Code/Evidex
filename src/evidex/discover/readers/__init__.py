@@ -10,6 +10,8 @@ confirms it. A reader can raise a fact but never clear one: finding nothing prov
   human step, and jobs that delete data (Python source, read with `ast`, never imported)
 - `forms`: HTML and server-side templates: what a form collects and whether the page links
   to a privacy notice
+
+The live site check (`evidex.discover.live.site`) returns the same findings for pages it read.
 """
 
 from __future__ import annotations
@@ -78,6 +80,8 @@ class FlowFinding:
     locator: str
     fields: list[str] = field(default_factory=list)  # payload keys and parameter names sent
     confidence: str = "medium"
+    source: str = "code"  # where it was seen: code, or traffic for a page a site check read
+    collector: str = "code-python"
 
 
 @dataclass
@@ -108,6 +112,7 @@ class FormFinding:
     notice_link: str | None  # the link to a privacy notice on the page, if one was seen
     page_complete: bool  # False when the page includes or extends a file that was not found
     confidence: str = "medium"
+    collector: str = "ui-templates"
 
 
 @dataclass
@@ -121,6 +126,7 @@ class Findings:
     files_read: int = 0
     unreadable: list[str] = field(default_factory=list)  # files a reader could not parse
     unresolved: list[str] = field(default_factory=list)  # outside calls whose address is unknown
+    not_seen: list[str] = field(default_factory=list)  # other things a reader could not look at
 
     def extend(self, other: Findings) -> None:
         for name in (
@@ -132,6 +138,7 @@ class Findings:
             "readers_run",
             "unreadable",
             "unresolved",
+            "not_seen",
         ):
             getattr(self, name).extend(getattr(other, name))
         self.files_read += other.files_read

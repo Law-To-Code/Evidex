@@ -2,7 +2,7 @@
 
 This page runs `evidex` on your own system, in four steps. Try the [Quickstart](quickstart.md) first, so you know what the output looks like.
 
-`evidex` only reads. It opens databases read-only and sends nothing anywhere. With `--postgres` it connects to the one database you name, and to nothing else.
+`evidex` only reads. It opens databases read-only and sends nothing anywhere. With `--postgres` it connects to the one database you name, and with `--site` to the one website you name, and to nothing else.
 
 ## 1. Point the tool at your files
 
@@ -17,6 +17,7 @@ Run `evidex discover` with the parts of your system you have. Give at least one:
 | `--code PATH` | your Python code | outside services that receive data, decisions made by code, jobs that delete data |
 | `--iac PATH` | your Terraform files | where data is stored, and whether it is encrypted or open to anyone |
 | `--ui PATH` | your HTML pages or templates | forms, and whether they link to a privacy notice |
+| `--site URL` | a running website you run (reads pages only; see [Live sources](live-sources.md)) | the same as `--ui`, from the pages a visitor sees, plus cookies set before consent, security headers, HTTPS and content loaded from other sites |
 
 You can repeat an option for more files or folders. For example:
 

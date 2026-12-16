@@ -45,13 +45,19 @@ def test_commands_run_offline(monkeypatch, tmp_path, capsys):
 
 
 def test_no_telemetry_or_network_code_in_the_package():
-    """Only `evidex get-opa` downloads anything, and only from the OPA release on GitHub."""
+    """Only `evidex get-opa` downloads anything, and only from the OPA release on GitHub.
+
+    The one other module that speaks HTTP is the site check, which reads only the site given
+    with --site, inside `only_to` (tested in test_live_site.py).
+    """
     networked = set()
     for f in SRC.rglob("*.py"):
         text = f.read_text(encoding="utf-8")
         if any(w in text for w in ("urllib.request", "import requests", "import httpx", "http.client")):
             networked.add(f.relative_to(SRC).as_posix())
-    assert networked == {"setup.py"}
+    assert networked == {"setup.py", "discover/live/site.py"}
+    site = (SRC / "discover/live/site.py").read_text(encoding="utf-8")
+    assert "with only_to(targets):" in site and "ProxyHandler({})" in site
     for f in SRC.rglob("*"):
         if f.is_file() and f.suffix in (".py", ".yaml", ".json"):
             text = f.read_text(encoding="utf-8").lower()

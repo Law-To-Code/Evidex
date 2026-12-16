@@ -11,6 +11,7 @@ from evidex.discover.build import build_inventory
 from evidex.discover.detect import PatternDetector, PresidioDetector, ValueDetector
 from evidex.discover.findings import add_findings
 from evidex.discover.live.postgres import read_postgres
+from evidex.discover.live.site import read_site
 from evidex.discover.models import read_models
 from evidex.discover.readers import Findings
 from evidex.discover.readers.forms import read_forms
@@ -39,16 +40,19 @@ def discover(
     postgres: list[str] = (),
     postgres_env: list[str] = (),
     records: list[dict[str, Any]] | None = None,
+    sites: list[str] = (),
+    site_options: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], list[Question]]:
     """Return a validated draft inventory and the questions still open.
 
     `postgres` holds connection strings for running databases (read-only), without a password;
     `postgres_env` holds ones read from the environment, which may hold one. What each live
-    reader saw is appended to `records`, for the live record.
+    reader saw is appended to `records`, for the live record. `sites` holds addresses of
+    running websites to check, read with `site_options` (delay, max_pages, cafile).
     """
-    if not (ddl or sqlite or models or code or iac or ui or postgres or postgres_env):
+    if not (ddl or sqlite or models or code or iac or ui or postgres or postgres_env or sites):
         raise ValueError(
-            "give at least one --ddl, --sqlite, --models, --code, --iac, --ui or --postgres source"
+            "give at least one --ddl, --sqlite, --models, --code, --iac, --ui, --postgres or --site source"
         )
     if sample and detector is None:
         detector = PatternDetector()
@@ -64,8 +68,16 @@ def discover(
         collected.append(got)
         if records is not None:
             records.append(record)
+    site_found = Findings()
+    web_checks: list[dict[str, Any]] = []
+    for url in sites:
+        got_site, web, record = read_site(url, **(site_options or {}))
+        site_found.extend(got_site)
+        web_checks.append(web)
+        if records is not None:
+            records.append(record)
     inv = build_inventory(name, collected, scanned_on=scanned_on, version=version)
-    if code or iac or ui:
+    if code or iac or ui or sites:
         found = Findings()
         tables = {c.table for got in collected for c in got.columns}
         for path in iac:
@@ -74,11 +86,16 @@ def discover(
             found.extend(read_python(path, tables))
         for path in ui:
             found.extend(read_forms(path))
+        found.extend(site_found)
         found.readers_run = sorted(set(found.readers_run))
         inv = add_findings(inv, found)
         inv["system"]["scan_scope"]["repos"] = sorted(
             {*inv["system"]["scan_scope"]["repos"], *code, *iac, *ui}
         )
+    if web_checks:
+        inv["web_checks"] = web_checks
+        scope = inv["system"]["scan_scope"]
+        scope["environments"] = sorted({*scope.get("environments", []), *(w["site"] for w in web_checks)})
     if sample:
         inv["coverage"]["collectors_run"] = sorted(
             {*inv["coverage"]["collectors_run"], f"values:{detector.name}"}

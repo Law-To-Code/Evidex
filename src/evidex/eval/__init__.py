@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import atexit
 import contextlib
+import copy
 import datetime as dt
 import hashlib
 import json
@@ -360,6 +361,8 @@ def evaluate(
         },
         "summary_by_law": summary,
     }
+    if inv.get("web_checks"):
+        report["web_checks"] = copy.deepcopy(inv["web_checks"])
     laws = {p["pack"]["id"]: regime_summary(p) for p, _ in packs if regime_summary(p)}
     if laws:
         report["laws"] = laws

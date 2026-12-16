@@ -115,6 +115,35 @@ def main(argv: list[str] | None = None) -> int:
         help="like --postgres, but read the connection string from the environment variable NAME",
     )
     dis.add_argument(
+        "--site",
+        action="append",
+        default=[],
+        metavar="URL",
+        help=(
+            "a running website you run, e.g. https://www.example.com: reads the pages a visitor can "
+            "reach by links (GET only, no sign-in, no form sent, stays on that host)"
+        ),
+    )
+    dis.add_argument(
+        "--site-delay",
+        type=float,
+        default=1.0,
+        metavar="SECONDS",
+        help="with --site: seconds to wait between requests (default 1, at least 0.2)",
+    )
+    dis.add_argument(
+        "--site-pages",
+        type=int,
+        default=20,
+        metavar="N",
+        help="with --site: the most pages to read (default 20, at most 200)",
+    )
+    dis.add_argument(
+        "--site-ca",
+        metavar="FILE",
+        help="with --site: a certificate authority file to trust, for a test site with its own certificate",
+    )
+    dis.add_argument(
         "--live-record",
         default="live-record.json",
         metavar="FILE",
@@ -338,6 +367,10 @@ def _discover(args: argparse.Namespace) -> int:
             if not value:
                 raise ValueError(f"--postgres-env {name}: the environment variable {name} is not set")
             postgres_env.append(value)
+        if args.site and not 0.2 <= args.site_delay <= 60:
+            raise ValueError("--site-delay: give a number of seconds from 0.2 to 60")
+        if args.site and not 1 <= args.site_pages <= 200:
+            raise ValueError("--site-pages: give a number from 1 to 200")
         detector = make_detector(args.detector, args.spacy_model) if args.sample else None
         inv, open_qs = discover(
             args.name,
@@ -355,6 +388,12 @@ def _discover(args: argparse.Namespace) -> int:
             postgres=args.postgres,
             postgres_env=postgres_env,
             records=records,
+            sites=args.site,
+            site_options={
+                "delay": args.site_delay,
+                "max_pages": args.site_pages,
+                "cafile": args.site_ca,
+            },
         )
     except LiveSourceError as exc:
         print(f"discover: {exc}. Nothing was written.", file=sys.stderr)
@@ -445,6 +484,24 @@ def _print_live(rec: dict, path: str) -> None:
             )
         if rec["sampling"]["not_sampled"]:
             print(f"  note: {len(rec['sampling']['not_sampled'])} column(s) could not be sampled; see {path}")
+    elif rec.get("kind") == "site":
+        tls = rec.get("tls") or {}
+        if not rec["https"]:
+            https = "plain HTTP"
+        elif tls.get("trusted"):
+            https = f"HTTPS ({tls.get('tls_version')}, certificate expires {tls.get('certificate_expires')})"
+        else:
+            https = f"HTTPS certificate could not be checked ({tls.get('problem', 'unknown')})"
+        print(
+            f"  {rec['target']}: read {rec['pages_read']} page(s) with {rec['requests_made']} request(s); "
+            f"{https}; {len(rec['cookies_before_consent'])} cookie(s) set before any choice; "
+            f"content from {len(rec['other_hosts'])} other host(s). What it saw: {path}"
+        )
+        missing = [k for k, v in (rec.get("security_headers") or {}).items() if not v]
+        if missing:
+            print(f"  note: security headers missing: {', '.join(missing)}")
+        if rec.get("pages_not_read"):
+            print(f"  note: {len(rec['pages_not_read'])} page(s) not read; the reasons are in {path}")
 
 
 def _names(ids: list[str]) -> str:

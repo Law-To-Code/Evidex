@@ -30,6 +30,16 @@ readers:
       - backups, replicas and copies of the data made by other tools
       - data kept in files or other systems that the database only points to
 
+  - id: site-live
+    name: Website check (live, reads pages only)
+    cannot_see:
+      - what scripts do once a page is open in a browser, including cookies, links and forms that scripts add (no script is run)
+      - what happens after someone accepts or refuses cookies, signs in or sends a form
+      - pages behind a login, pages no link leads to, and pages that robots.txt or the page limit left out
+      - cookies and requests made by the other sites a page loads content from
+      - what the server does with the data a form sends, and where it keeps it
+      - other sites, subdomains and apps that belong to the same service
+
   - id: model-reader
     name: database model reader (SQLAlchemy and Django)
     cannot_see:

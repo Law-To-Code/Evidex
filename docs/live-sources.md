@@ -1,6 +1,6 @@
 # Live sources: a running database and a running website
 
-> Design note, December 2026. Status: the PostgreSQL reader is built and tested; the website reader is being built.
+> Design note, December 2026. Status: both readers are built and tested, against a local PostgreSQL database and a local HireFlow-style website.
 
 Until now `evidex` read only files: a database plan, code, Terraform and page templates. A file shows what a system is *meant* to be. A running system can differ: a column added by hand, a table nobody put in the migrations, a cookie the server sets that no template mentions. The live readers look at the running system directly, and keep the same promises as the file readers.
 
@@ -80,8 +80,10 @@ MySQL and MariaDB come next. The catalogue (`information_schema`) is close to Po
 ## Reading a running website
 
 ```sh
-evidex discover --name "HireFlow" --site https://jobs.example.com/apply --live-record live-record.json
+evidex discover --name "HireFlow" --site https://jobs.example.com/ --live-record live-record.json
 ```
+
+It reads the site as a first-time visitor who has not signed in and has not accepted or refused cookies. Use it only on a site you run or have permission to check.
 
 ### What it checks
 
@@ -89,17 +91,17 @@ On the address you give, and on pages of the same site linked from it (20 pages 
 
 - **Cookies set before consent.** Cookies the server sets when a visitor first arrives, before they click anything. It records each cookie's name, domain, lifetime and flags, never its value.
 - **A link to a privacy notice** on each page, and on each page with a form.
-- **Forms that collect personal data**, by their field names, as the template reader does. It never fills in or sends a form.
+- **Forms that collect personal data**, by their field names, as the template reader does. It never fills in or sends a form. A form that sends its data to another site is also listed as a flow to that site.
 - **Security headers**: `Strict-Transport-Security`, `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options` (or `frame-ancestors`), `Referrer-Policy` and `Permissions-Policy`.
-- **Encrypted connections (TLS)**: whether the site answers over HTTPS with a certificate the computer trusts, the TLS version, when the certificate expires, and whether plain HTTP sends visitors to HTTPS.
+- **Encrypted connections (TLS)**: whether the site answers over HTTPS with a certificate the computer trusts, the TLS version, when the certificate expires, and whether plain HTTP sends visitors to HTTPS (checked when the site is on the usual port, 443). If the certificate is not trusted, no page is read. For a test site with its own certificate authority, give it with `--site-ca FILE`.
 - **Third-party content**: scripts, frames, images and style sheets loaded from other sites. Each one is listed as a flow to that site: a visitor's browser sends at least their IP address to it. The reader never loads them.
 
 ### How it stays polite and contained
 
-- **Only GET requests**, with no cookies sent back, no logins and no form submissions.
-- **Only the site you gave.** It follows links and redirects on the same host only. A redirect to another site is recorded, not followed. Network connections to any other host stay blocked.
-- **It follows `robots.txt`.**
-- **Slowly.** One request at a time, one second apart by default (`--site-delay`), each page cut off at 2 MB and 10 seconds.
+- **Only GET requests**, with no cookies sent back, no logins and no form submissions. Links that may do something when opened on a badly built site (log out, delete, remove, unsubscribe, cancel, confirm, `/api/`) are never followed, and neither are links to files such as PDFs and images.
+- **Only the site you gave.** It follows links and redirects on the same host and port only. A link or redirect to another site is recorded, not followed. Network connections to any other host stay blocked. It connects directly, not through a proxy set in the environment.
+- **It follows `robots.txt`**, as the tool `evidex`. If `robots.txt` answers 401 or 403, no page is read.
+- **Slowly.** One request at a time, one second apart by default (`--site-delay`, from 0.2 to 60), 20 pages at most by default (`--site-pages`, up to 200), each page cut off at 2 MB and 10 seconds.
 - **It says who it is.** Requests carry the user agent `evidex/VERSION (read-only site check)`, so the site's owner can see them in their logs.
 
 ### What it cannot see
@@ -117,7 +119,7 @@ On the address you give, and on pages of the same site linked from it (20 pages 
 | Grants, row-level security, roles, database settings | no | yes | no |
 | Forms and privacy links | `collection_points` | yes | feeds the notice rule (Art 13) |
 | Third-party content | `flows` | yes | feeds the transfers rule (Art 44 to 46) as a question |
-| Cookies, headers, TLS | `web_checks` | yes | listed under what the site check saw |
+| Cookies, headers, TLS | `web_checks` | yes | listed under what the site check saw, for a person to judge; no rule uses them yet |
 | What each reader could not see | `coverage.not_seen` | | blind spots |
 
 `evidex bundle` refuses to bundle an inventory read from a live system without its live record, so the evidence for the live facts never goes missing.
