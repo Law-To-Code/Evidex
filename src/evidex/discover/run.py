@@ -10,6 +10,7 @@ from evidex.discover import Collected
 from evidex.discover.build import build_inventory
 from evidex.discover.detect import PatternDetector, PresidioDetector, ValueDetector
 from evidex.discover.findings import add_findings
+from evidex.discover.live.postgres import read_postgres
 from evidex.discover.models import read_models
 from evidex.discover.readers import Findings
 from evidex.discover.readers.forms import read_forms
@@ -35,16 +36,34 @@ def discover(
     detector: ValueDetector | None = None,
     scanned_on: str | None = None,
     version: str | None = None,
+    postgres: list[str] = (),
+    postgres_env: list[str] = (),
+    records: list[dict[str, Any]] | None = None,
 ) -> tuple[dict[str, Any], list[Question]]:
-    """Return a validated draft inventory and the questions still open."""
-    if not (ddl or sqlite or models or code or iac or ui):
-        raise ValueError("give at least one --ddl, --sqlite, --models, --code, --iac or --ui source")
+    """Return a validated draft inventory and the questions still open.
+
+    `postgres` holds connection strings for running databases (read-only), without a password;
+    `postgres_env` holds ones read from the environment, which may hold one. What each live
+    reader saw is appended to `records`, for the live record.
+    """
+    if not (ddl or sqlite or models or code or iac or ui or postgres or postgres_env):
+        raise ValueError(
+            "give at least one --ddl, --sqlite, --models, --code, --iac, --ui or --postgres source"
+        )
     if sample and detector is None:
         detector = PatternDetector()
     collected: list[Collected] = []
     collected += [read_ddl(p, store) for p in ddl]
     collected += [read_sqlite(p, store, sample=sample, detector=detector) for p in sqlite]
     collected += [read_models(p, store) for p in models]
+    live_dbs = [(c, False) for c in postgres] + [(c, True) for c in postgres_env]
+    for conninfo, from_env in live_dbs:
+        got, record = read_postgres(
+            conninfo, store, sample=sample, detector=detector, password_allowed=from_env
+        )
+        collected.append(got)
+        if records is not None:
+            records.append(record)
     inv = build_inventory(name, collected, scanned_on=scanned_on, version=version)
     if code or iac or ui:
         found = Findings()

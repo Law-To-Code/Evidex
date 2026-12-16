@@ -98,6 +98,29 @@ def main(argv: list[str] | None = None) -> int:
         help="HTML pages or templates, to find forms and privacy notice links",
     )
     dis.add_argument(
+        "--postgres",
+        action="append",
+        default=[],
+        metavar="CONN",
+        help=(
+            "a running PostgreSQL database you run, read read-only, e.g. "
+            "'host=db port=5432 dbname=app user=evidex_readonly' (no password: use PGPASSWORD or ~/.pgpass)"
+        ),
+    )
+    dis.add_argument(
+        "--postgres-env",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="like --postgres, but read the connection string from the environment variable NAME",
+    )
+    dis.add_argument(
+        "--live-record",
+        default="live-record.json",
+        metavar="FILE",
+        help="with a live source: where to write what it saw, for `evidex bundle`",
+    )
+    dis.add_argument(
         "--answers", action="append", default=[], metavar="FILE", help="a file with answers to the questions"
     )
     dis.add_argument(
@@ -108,7 +131,10 @@ def main(argv: list[str] | None = None) -> int:
         type=int,
         default=0,
         metavar="N",
-        help="look at up to N values in each text column of a SQLite database; values are never saved",
+        help=(
+            "look at up to N values in each text column of a SQLite or PostgreSQL database; "
+            "values are never saved"
+        ),
     )
     dis.add_argument(
         "--detector",
@@ -179,6 +205,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     bun.add_argument(
         "--pack", action="append", metavar="FILE", help="rule pack the report used (default: the GDPR pack)"
+    )
+    bun.add_argument(
+        "--live-record",
+        action="append",
+        default=[],
+        metavar="FILE",
+        help="what a live source showed (from `evidex discover`); needed when the inventory read one",
     )
     bun.add_argument("--key", metavar="FILE", help="sign with this Ed25519 private key (see `evidex keygen`)")
     bun.add_argument("-o", "--out", required=True, metavar="DIR", help="a new folder for the bundle")
@@ -291,10 +324,20 @@ def _demo(args: argparse.Namespace) -> int:
 
 
 def _discover(args: argparse.Namespace) -> int:
+    import os
+
+    from evidex.discover.live import LiveSourceError, live_record, write_live_record
     from evidex.discover.run import discover, make_detector, unmatched_databases
     from evidex.scope import AnswerError, questions_document
 
+    records: list[dict] = []
     try:
+        postgres_env = []
+        for name in args.postgres_env:
+            value = os.environ.get(name)
+            if not value:
+                raise ValueError(f"--postgres-env {name}: the environment variable {name} is not set")
+            postgres_env.append(value)
         detector = make_detector(args.detector, args.spacy_model) if args.sample else None
         inv, open_qs = discover(
             args.name,
@@ -309,10 +352,18 @@ def _discover(args: argparse.Namespace) -> int:
             sample=args.sample,
             detector=detector,
             version=args.system_version,
+            postgres=args.postgres,
+            postgres_env=postgres_env,
+            records=records,
         )
+    except LiveSourceError as exc:
+        print(f"discover: {exc}. Nothing was written.", file=sys.stderr)
+        return 1
     except (ValidationFailed, AnswerError, OSError, ValueError, RuntimeError) as exc:
         print(f"discover: {exc}", file=sys.stderr)
         return 1
+    if records:
+        write_live_record(args.live_record, live_record(args.name, records))
     header = (
         "# Draft inventory written by evidex discover: the personal data this system holds,\n"
         "# where it goes and what it is used for. A fact with confirmed_by: null is something the\n"
@@ -352,6 +403,8 @@ def _discover(args: argparse.Namespace) -> int:
             f"{found['deletion_jobs']} deletion job(s), "
             f"{found['collection_points']} form(s); {state}"
         )
+    for rec in records:
+        _print_live(rec, args.live_record)
     read_dbs, infra_dbs = unmatched_databases(inv)
     if read_dbs:
         print(
@@ -367,6 +420,31 @@ def _discover(args: argparse.Namespace) -> int:
     else:
         print(f"{args.questions}: no open questions. Next: run `evidex evaluate --inventory {args.out}`.")
     return 0
+
+
+def _print_live(rec: dict, path: str) -> None:
+    """One line on what a live reader saw, and a warning when the role could do more than read."""
+    if rec.get("kind") == "postgres":
+        tables = [t for t in rec["tables"] if t["kind"] != "view"]
+        conn = rec["connection"]
+        tls = f"encrypted ({conn['tls_version']})" if conn.get("encrypted") else "NOT encrypted"
+        print(
+            f"  {rec['target']}: read {len(tables)} table(s) as {rec['connected_as']} in a read-only "
+            f"transaction; connection {tls}. What it saw: {path}"
+        )
+        role = rec["your_role"]
+        if role["superuser"] or role["tables_it_could_change"]:
+            what = (
+                "is a superuser"
+                if role["superuser"]
+                else (f"may change {len(role['tables_it_could_change'])} table(s)")
+            )
+            print(
+                f"  note: {rec['connected_as']} {what}. Evidex only read, but a role that can only "
+                "read is safer: see docs/live-sources.md"
+            )
+        if rec["sampling"]["not_sampled"]:
+            print(f"  note: {len(rec['sampling']['not_sampled'])} column(s) could not be sampled; see {path}")
 
 
 def _names(ids: list[str]) -> str:
@@ -450,6 +528,7 @@ def _bundle(args: argparse.Namespace) -> int:
             packs=_packs(args.pack),
             answers=args.answers,
             key=args.key,
+            live_records=args.live_record,
         )
     except (BundleError, ValidationFailed, OSError, ValueError, yaml.YAMLError) as exc:
         print(f"bundle: {exc}", file=sys.stderr)

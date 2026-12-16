@@ -2,7 +2,7 @@
 
 This page runs `evidex` on your own system, in four steps. Try the [Quickstart](quickstart.md) first, so you know what the output looks like.
 
-`evidex` only reads files. It opens databases read-only and sends nothing anywhere.
+`evidex` only reads. It opens databases read-only and sends nothing anywhere. With `--postgres` it connects to the one database you name, and to nothing else.
 
 ## 1. Point the tool at your files
 
@@ -12,6 +12,7 @@ Run `evidex discover` with the parts of your system you have. Give at least one:
 |---|---|---|
 | `--ddl FILE` | an SQL file that creates your tables | columns that hold personal data |
 | `--sqlite FILE` | a SQLite database | the same, from the database itself |
+| `--postgres CONN` | a running PostgreSQL database you run (read-only; see [Live sources](live-sources.md)) | the same, from the live database, plus who may read each table |
 | `--models PATH` | Python database models (SQLAlchemy or Django) | the same, from the models |
 | `--code PATH` | your Python code | outside services that receive data, decisions made by code, jobs that delete data |
 | `--iac PATH` | your Terraform files | where data is stored, and whether it is encrypted or open to anyone |

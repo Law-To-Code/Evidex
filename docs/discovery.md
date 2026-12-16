@@ -26,6 +26,7 @@ evidex discover --name HireFlow --ddl db/schema.sql --models app/models \
 |---|---|---|---|
 | SQL files | `--ddl FILE` | `CREATE TABLE` columns and `ALTER TABLE ... ADD COLUMN` | `schema`, `file:line (table.column)` |
 | SQLite database | `--sqlite FILE` | tables and columns, opened read-only | `schema`, `file:table.column` |
+| Running PostgreSQL database | `--postgres CONN` | tables and columns from the database's catalogue, in a read-only transaction; the rest of its structure goes into the live record ([Live sources](live-sources.md)) | `schema`, `postgresql://host:port/db/schema (table.column)` |
 | ORM models | `--models PATH` | SQLAlchemy `Column` / `mapped_column` and Django `models.*Field`, read with `ast`, never imported | `code`, `file:line (table.column)` |
 | Python code | `--code PATH` | outside calls, score-based rejections and deletion jobs (see below), read with `ast`, never run | `code`, `file:line` |
 | Terraform | `--iac PATH` | storage and databases on AWS, Google Cloud and Azure: region and country, public access, encryption at rest, expiry rules | `iac`, `file:line` |
@@ -58,7 +59,7 @@ Columns no rule matched are listed in `coverage.unclassified_columns`. They are 
 
 ## Looking at values (optional)
 
-`--sample N` reads up to N values from each text column of a SQLite database, inside the environment where `evidex` runs. A detector looks at them and `evidex` keeps only counts of what it found. No value is written to the inventory, the questions or anywhere else, and the tests check this.
+`--sample N` reads up to N values from each text column of a SQLite or PostgreSQL database, inside the environment where `evidex` runs. A detector looks at them and `evidex` keeps only counts of what it found. No value is written to the inventory, the questions or anywhere else, and the tests check this.
 
 - `--detector patterns` (default): e-mail addresses, phone numbers, payment card numbers (Luhn check), IBANs (mod-97 check) and IPv4 addresses. Standard library only.
 - `--detector presidio`: Microsoft Presidio Analyzer, an optional add-on. Install it with `pip install -e ".[presidio]"` and install a spaCy language model yourself, for example `python -m spacy download en_core_web_sm`. Evidex uses that small model (about 15 MB once installed) unless you pass `--spacy-model`; Presidio's own default is a large one (several hundred MB). Evidex never lets Presidio download anything while it runs: a missing model stops with a message saying how to install it, and Evidex tells Presidio to use the list of web domains it ships with instead of fetching one from the internet. Names, places and nationalities found by Presidio's language model count only when at least half of the sampled values agree. No column values are sent anywhere.

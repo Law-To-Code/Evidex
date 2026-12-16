@@ -209,6 +209,15 @@ def doctor_checks(opa: str | None = None) -> list[dict[str, Any]]:
             "fix": "Only needed for `--detector presidio`. Install it with `pip install -e .[presidio]`.",
         }
     )
+    pg = importlib.util.find_spec("psycopg") is not None
+    checks.append(
+        {
+            "name": "PostgreSQL driver (psycopg)",
+            "ok": True if pg else None,
+            "detail": "installed" if pg else "not installed",
+            "fix": "Only needed for `evidex discover --postgres`. Install it: `pip install -e .[postgres]`.",
+        }
+    )
     signing = importlib.util.find_spec("cryptography") is not None
     checks.append(
         {

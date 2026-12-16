@@ -10,16 +10,29 @@ OPA, which runs the rules, is a separate program. It runs with the built-in func
 can reach the network or read environment variables switched off (see evidex.eval), so a rule
 pack cannot send data anywhere either.
 
-The one command that uses the network is `evidex get-opa`, which you run yourself to download
-OPA from GitHub. It sends nothing about you or your system.
+The one command that uses the network on its own is `evidex get-opa`, which you run yourself to
+download OPA from GitHub. It sends nothing about you or your system.
+
+The live readers (`evidex discover --postgres` and `--site`) need to reach the one database or
+website you name. `only_to()` opens the block for those host and port pairs alone, inside
+`no_network()`, for as long as the reader runs: a lookup or connection to any other address is
+still refused.
 """
 
 from __future__ import annotations
 
 import socket
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from typing import Any
+
+# The real functions, saved when this module is first imported, before anything replaces them.
+_REAL = (
+    socket.socket.connect,
+    socket.socket.connect_ex,
+    socket.create_connection,
+    socket.getaddrinfo,
+)
 
 
 class NetworkBlocked(OSError):
@@ -56,3 +69,76 @@ def no_network() -> Iterator[None]:
             socket.create_connection,
             socket.getaddrinfo,
         ) = saved
+
+
+def _norm(host: str) -> str:
+    return host.strip().strip("[]").rstrip(".").lower()
+
+
+@contextmanager
+def only_to(targets: Iterable[tuple[str, int]]) -> Iterator[None]:
+    """Inside `no_network()`, allow lookups and connections to these (host, port) pairs only.
+
+    A name is allowed only with its own port, and an address only if it came from looking up an
+    allowed name (or was given as an address). Everything else still raises `NetworkBlocked`.
+    The block in force before this context (if any) comes back when it ends.
+    """
+    real_connect, real_connect_ex, real_create, real_getaddrinfo = _REAL
+    names = {(_norm(h), int(p)) for h, p in targets}
+    addrs: set[tuple[str, int]] = set(names)
+
+    def allowed(host: Any, port: Any) -> bool:
+        try:
+            return (_norm(str(host)), int(port)) in addrs
+        except (TypeError, ValueError):
+            return False
+
+    def getaddrinfo(host: Any, port: Any, *args: Any, **kwargs: Any) -> Any:
+        if host is None or port is None or (_norm(str(host)), _port(port)) not in names:
+            _refuse()
+        found = real_getaddrinfo(host, port, *args, **kwargs)
+        for *_, sockaddr in found:
+            addrs.add((_norm(str(sockaddr[0])), int(sockaddr[1])))
+        return found
+
+    def connect(self: socket.socket, address: Any) -> Any:
+        if not (isinstance(address, tuple) and allowed(address[0], address[1])):
+            _refuse()
+        return real_connect(self, address)
+
+    def connect_ex(self: socket.socket, address: Any) -> Any:
+        if not (isinstance(address, tuple) and allowed(address[0], address[1])):
+            _refuse()
+        return real_connect_ex(self, address)
+
+    def create_connection(address: Any, *args: Any, **kwargs: Any) -> Any:
+        if not (isinstance(address, tuple) and allowed(address[0], address[1])):
+            _refuse()
+        return real_create(address, *args, **kwargs)
+
+    saved = (
+        socket.socket.connect,
+        socket.socket.connect_ex,
+        socket.create_connection,
+        socket.getaddrinfo,
+    )
+    socket.socket.connect = connect  # type: ignore[method-assign]
+    socket.socket.connect_ex = connect_ex  # type: ignore[method-assign]
+    socket.create_connection = create_connection  # type: ignore[assignment]
+    socket.getaddrinfo = getaddrinfo  # type: ignore[assignment]
+    try:
+        yield
+    finally:
+        (
+            socket.socket.connect,
+            socket.socket.connect_ex,
+            socket.create_connection,
+            socket.getaddrinfo,
+        ) = saved
+
+
+def _port(port: Any) -> int:
+    try:
+        return int(port)
+    except (TypeError, ValueError):
+        return socket.getservbyname(str(port), "tcp")

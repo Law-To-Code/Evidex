@@ -17,6 +17,7 @@ SRC = Path(__file__).resolve().parent.parent / "src" / "evidex"
 _PATTERNS = (
     re.compile(r'Collected\(.*"([a-z0-9-]+)"\)$', re.MULTILINE),
     re.compile(r'readers_run=\["([a-z0-9-]+)"\]'),
+    re.compile(r'^COLLECTOR = "([a-z0-9-]+)"', re.MULTILINE),
 )
 _DETECTOR = re.compile(r'^\s+name = "([a-z0-9-]+)"', re.MULTILINE)
 
@@ -35,6 +36,7 @@ def reader_ids_in_code() -> set[str]:
 def test_the_scan_finds_the_readers():
     ids = reader_ids_in_code()
     assert {"sql-ddl", "sqlite", "model-reader", "code-python", "iac-terraform", "ui-templates"} <= ids
+    assert {"postgres"} <= ids
     assert {"values:patterns", "values:presidio"} <= ids
 
 

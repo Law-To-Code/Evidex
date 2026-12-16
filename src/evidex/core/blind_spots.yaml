@@ -20,6 +20,16 @@ readers:
       - other databases the system uses besides the SQLite file it was given
       - data kept in files, blobs or attachments that the database only points to
 
+  - id: postgres
+    name: PostgreSQL database reader (live, read-only)
+    cannot_see:
+      - whether the data is encrypted at rest (core PostgreSQL does not encrypt its files, and a database cannot see the disk under it)
+      - values in columns, unless sampling was switched on, and then only text columns, only the rows sampled, and only tables the role may read
+      - schemas and tables the role it connected as may not see, and other databases on the same server
+      - access granted outside the database, such as network rules, pg_hba.conf, connection poolers and cloud permissions
+      - backups, replicas and copies of the data made by other tools
+      - data kept in files or other systems that the database only points to
+
   - id: model-reader
     name: database model reader (SQLAlchemy and Django)
     cannot_see:

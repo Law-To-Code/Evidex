@@ -79,7 +79,11 @@ def build_inventory(
     system: dict[str, Any] = {"name": system_name, "scanned_at": scanned_on or date.today().isoformat()}
     if version:
         system["version"] = version
-    system["scan_scope"] = {"repos": sorted({f.store_locator for f in collected})}
+    scope: dict[str, Any] = {"repos": sorted({f.store_locator for f in collected if not f.live})}
+    live = sorted({f.store_locator for f in collected if f.live})
+    if live:
+        scope["environments"] = live
+    system["scan_scope"] = scope
 
     not_seen = list(NOT_SEEN_ALWAYS)
     if not sampled_any:
@@ -87,6 +91,11 @@ def build_inventory(
             0, "values stored in columns (no samples were read, so only column names were checked)"
         )
     for found in collected:
+        if found.not_sampled:
+            cols = "; ".join(found.not_sampled)
+            not_seen.insert(
+                0, f"values in columns of {found.store_locator} that could not be sampled: {cols}"
+            )
         if found.unreadable:
             tables = ", ".join(sorted(found.unreadable))
             not_seen.insert(0, f"tables in {found.store_locator} that could not be read: {tables}")

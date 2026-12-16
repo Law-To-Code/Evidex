@@ -10,6 +10,7 @@ Collectors in this version:
 - `sql_ddl`: CREATE TABLE and ALTER TABLE statements in .sql files
 - `sqlite`: a SQLite database, opened read-only, with optional sampling of values
 - `models`: SQLAlchemy and Django model classes in Python source
+- `live.postgres`: a running PostgreSQL database, read-only, with optional sampling of values
 
 Planned: Semgrep taint rules for code flows, IaC parsers, mitmproxy traffic, UI capture.
 """
@@ -47,3 +48,7 @@ class Collected:
     sampled: dict[tuple[str, str], int] = field(default_factory=dict)
     # tables that exist but could not be read, such as virtual tables of an unknown kind
     unreadable: list[str] = field(default_factory=list)
+    # columns whose values could not be sampled (for example no permission), with the reason
+    not_sampled: list[str] = field(default_factory=list)
+    # a live source (a running database) rather than a file
+    live: bool = False

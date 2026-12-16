@@ -1,7 +1,8 @@
 """A tamper-evident evidence bundle, and the check that it has not changed since.
 
 `evidex bundle` copies the files a report rests on into one folder: the report, the inventory,
-the answer files and each rule pack with its Rego. It writes `manifest.json`, which lists every
+the answer files, each rule pack with its Rego, and the live record when the inventory was read
+from a running database or website. It writes `manifest.json`, which lists every
 file with its SHA-256 hash and records who confirmed each fact in the inventory and on what
 date. With `--key`, it also signs the manifest with an Ed25519 key (`manifest.sig`).
 
@@ -46,7 +47,7 @@ from evidex.report import load_report
 FORMAT = "evidex-bundle/1"
 MANIFEST = "manifest.json"
 SIGNATURE = "manifest.sig"
-ROLES = ("report", "inventory", "answers", "pack", "rules")
+ROLES = ("report", "inventory", "answers", "pack", "rules", "live")
 # How many files of each role a manifest must list: (at least, at most).
 ROLE_COUNTS = {"report": (1, 1), "inventory": (1, 1), "pack": (1, None)}
 PASSPHRASE_ENV = "EVIDEX_KEY_PASSPHRASE"  # nosec B105 - the name of an environment variable
@@ -145,6 +146,7 @@ def make_bundle(
     answers: list[str | Path] = (),
     key: str | Path | None = None,
     made_on: str | None = None,
+    live_records: list[str | Path] = (),
 ) -> dict[str, Any]:
     """Copy the files into `out_dir`, write the manifest, and sign it if a key is given.
 
@@ -162,7 +164,7 @@ def make_bundle(
     out.parent.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix=f".{out.name}.", dir=out.parent))
     try:
-        manifest = _build(work, report, inventory, packs, answers, made_on, signer)
+        manifest = _build(work, report, inventory, packs, answers, made_on, signer, live_records)
         if out.exists():
             out.rmdir()  # empty, checked above
         work.rename(out)
@@ -172,7 +174,7 @@ def make_bundle(
     return manifest
 
 
-def _build(work: Path, report, inventory, packs, answers, made_on, signer) -> dict[str, Any]:
+def _build(work: Path, report, inventory, packs, answers, made_on, signer, live_records=()) -> dict[str, Any]:
     used: set[str] = set()
     rep_entry, rep_copy = _copy(Path(report), work, "report", used)
     inv_entry, inv_copy = _copy(Path(inventory), work, "inventory", used)
@@ -203,6 +205,7 @@ def _build(work: Path, report, inventory, packs, answers, made_on, signer) -> di
     if sorted(pack_ids) != report_ids:
         given = sorted(pack_ids)
         raise BundleError(f"the report used packs {report_ids}, but these packs were given: {given}")
+    live = _add_live(work, inv, live_records, used, files)
     rows, open_ = confirmations(inv, answer_docs)
     manifest: dict[str, Any] = {
         "format": FORMAT,
@@ -215,6 +218,7 @@ def _build(work: Path, report, inventory, packs, answers, made_on, signer) -> di
             "summary_by_law": rep.get("summary_by_law", {}),
         },
         "files": files,
+        **({"live_sources": live} if live else {}),
         "confirmations": rows,
         "facts_not_confirmed": open_,
         "note": (
@@ -229,6 +233,39 @@ def _build(work: Path, report, inventory, packs, answers, made_on, signer) -> di
         sig = signer.sign(canonical(manifest))
         (work / SIGNATURE).write_text(base64.b64encode(sig).decode("ascii") + "\n", encoding="ascii")
     return manifest
+
+
+def _add_live(work: Path, inv: dict[str, Any], records, used: set[str], files: list) -> list[dict[str, Any]]:
+    """Copy the live records and check that they cover every live source the inventory names.
+
+    A fact read from a running system can only be checked against what the system showed at the
+    time, so an inventory with live sources is not bundled without its live record.
+    """
+    from evidex.discover.live import load_live_record
+
+    wanted = set((inv.get("system", {}).get("scan_scope") or {}).get("environments") or [])
+    seen: list[dict[str, Any]] = []
+    for r in records:
+        entry, dest = _copy(Path(r), work, "live", used)
+        try:
+            doc = load_live_record(dest)
+        except ValueError as exc:
+            raise BundleError(str(exc)) from exc
+        for src in doc["sources"]:
+            if src["target"] not in wanted:
+                raise BundleError(
+                    f"{Path(r).name}: the live record covers {src['target']}, not named in the inventory"
+                )
+            seen.append({"target": src["target"], "kind": src.get("kind"), "read_at": src.get("read_at")})
+        files.append(entry)
+    missing = sorted(wanted - {s["target"] for s in seen})
+    if missing:
+        raise BundleError(
+            "the inventory was read from running systems ("
+            + ", ".join(missing)
+            + "); give the live record that `evidex discover` wrote with --live-record FILE"
+        )
+    return seen
 
 
 @dataclass

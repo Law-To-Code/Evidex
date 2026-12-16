@@ -12,6 +12,7 @@
 ## How it works
 
 - [Discovery](discovery.md): what the tool reads, how it spots personal data, and the questions it asks.
+- [Live sources](live-sources.md): reading a running database and website, read-only, and the limits that keep it safe.
 - [Evaluation](evaluation.md): how each rule is decided, and what is in the report.
 - [Notes on the GDPR pack](gdpr-pack-notes.md): for the lawyer who reviews the rules.
 - [HireFlow](../benchmark/hireflow/README.md): the made-up app with planted problems that tests the tool.
