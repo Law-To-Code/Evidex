@@ -51,7 +51,8 @@ _LIMITS: dict[str, list[tuple[int, str]]] = {
         )
     ],
 }
-_TABLE_IN_LOCATOR = re.compile(r"\(([A-Za-z0-9_]+)\.[A-Za-z0-9_]+\)\s*$")
+# The table in "(table.column)" or, for a table named with its schema, "(schema.table.column)".
+_TABLE_IN_LOCATOR = re.compile(r"\((?:[A-Za-z0-9_]+\.)?([A-Za-z0-9_]+)\.[A-Za-z0-9_]+\)\s*$")
 
 
 def _prov(source: str, locator: str, collector: str, confidence: str) -> dict[str, Any]:

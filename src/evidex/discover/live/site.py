@@ -21,6 +21,7 @@ Findings are leads for a person to confirm, like the template reader's.
 
 from __future__ import annotations
 
+import http.client
 import posixpath
 import re
 import ssl
@@ -58,10 +59,34 @@ SECURITY_HEADERS = (
 )
 # Links that may do something when opened, on a site that acts on GET; never followed.
 _ACTION_LINK = re.compile(r"log-?out|sign-?out|log-?off|delete|remove|unsubscribe|cancel|confirm|/api/", re.I)
+# Fields that hold nothing about a person; a form made only of these is not a collection point.
+_CONTROL = re.compile(
+    r"^(q|s|query|search|search_?term|keywords?|term|lang|language|locale|hl|sort|sort_?by|order|"
+    r"page|per_?page|limit|filter|category|currency|view|tab|format|theme)(\[\])?$",
+    re.I,
+)
 # Files, not pages: not read.
 _NOT_PAGE = re.compile(
     r"\.(pdf|zip|gz|tar|png|jpe?g|gif|svg|webp|ico|css|js|mjs|json|xml|txt|mp4|mp3|woff2?|ttf|"
     r"docx?|xlsx?|pptx?|csv)$",
+    re.I,
+)
+
+
+# Script types a browser runs. Others (application/ld+json, text/template) are data.
+_SCRIPT_TYPES = {
+    "",
+    "module",
+    "text/javascript",
+    "application/javascript",
+    "application/ecmascript",
+    "text/ecmascript",
+    "text/jscript",
+}
+# Names of common analytics and advertising cookies. A match is a lead, not proof of purpose.
+_TRACKING = re.compile(
+    r"^(_ga($|_)|_gid$|_gat|_gcl_|__utm[abcz]$|_fbp$|_fbc$|fr$|_hj|_clck$|_clsk$|ajs_|mp_|"
+    r"_pk_(id|ses)|_ttp$|_uetsid$|_uetvid$|IDE$|test_cookie$|li_|bcookie$|_tt_|__hs|hubspotutk$)",
     re.I,
 )
 
@@ -85,7 +110,10 @@ class _Origin:
         except ValueError:
             return False
         return (
-            parts.scheme == self.scheme and (parts.hostname or "").lower() == self.host and port == self.port
+            parts.scheme == self.scheme
+            and (parts.hostname or "").lower() == self.host
+            and port == self.port
+            and not (parts.username or parts.password)  # never sign in, even if a link says so
         )
 
 
@@ -126,9 +154,11 @@ class _Refs(HTMLParser):
         if tag == "a" and a.get("href"):
             self.links.append(a["href"])
         elif tag == "script":
-            self.scripts += 1
-            if a.get("src"):
-                self.embeds.append(("script", a["src"], line))
+            kind = a.get("type", "").split(";")[0].strip().lower()
+            if kind in _SCRIPT_TYPES:  # data blocks such as JSON-LD run nothing
+                self.scripts += 1
+                if a.get("src"):
+                    self.embeds.append(("script", a["src"], line))
         elif tag in ("iframe", "frame") and a.get("src"):
             self.embeds.append(("frame", a["src"], line))
         elif tag in ("img", "audio", "video", "source") and a.get("src"):
@@ -179,11 +209,11 @@ def _cookie(header: str, host: str) -> dict[str, Any] | None:
             days = None
     if days is None:
         lifetime = "until the browser closes" if not ({"max-age", "expires"} & set(attrs)) else "unknown"
-    elif days <= 0:
-        lifetime = "deletes the cookie"
     else:
         lifetime = f"{round(days, 1):g} days"
-    return {
+    if days is not None and days <= 0:
+        return None  # a cookie being deleted, not set
+    out = {
         "name": name,
         "domain": attrs.get("domain", host).lstrip(".").lower() or host,
         "path": attrs.get("path", "/"),
@@ -193,6 +223,9 @@ def _cookie(header: str, host: str) -> dict[str, Any] | None:
         "http_only": "httponly" in flags,
         "same_site": attrs.get("samesite"),
     }
+    if _TRACKING.match(name):
+        out["name_suggests"] = "a common analytics or advertising cookie"
+    return out
 
 
 @dataclass
@@ -233,17 +266,48 @@ class _Reader:
         req = urllib.request.Request(
             url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,*/*;q=0.5"}, method="GET"
         )
+        deadline = time.monotonic() + self.timeout
         try:
             resp = self.opener().open(req, timeout=self.timeout)  # noqa: S310 (http/https only)
         except urllib.error.HTTPError as exc:  # 3xx (not followed), 4xx, 5xx
-            body = exc.read(self.max_bytes) if exc.code < 300 or exc.code >= 400 else b""
-            return _Fetch(url, exc.code, exc.headers, body)
-        except (urllib.error.URLError, OSError, ValueError) as exc:
+            exc.close()  # the body of an error page is not needed
+            return _Fetch(url, exc.code, exc.headers)
+        except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException) as exc:
             reason = getattr(exc, "reason", exc)
             return _Fetch(url, None, error=_short(reason))
-        with resp:
-            body = resp.read(self.max_bytes + 1)
-            return _Fetch(url, resp.status, resp.headers, body[: self.max_bytes], len(body) > self.max_bytes)
+        try:
+            with resp:
+                body, slow = _read_until(resp, self.max_bytes + 1, deadline)
+        except (OSError, ValueError, http.client.HTTPException) as exc:
+            return _Fetch(url, None, error=_short(exc))
+        if slow:
+            return _Fetch(url, None, error=f"the page took longer than {self.timeout:g} seconds")
+        return _Fetch(url, resp.status, resp.headers, body[: self.max_bytes], len(body) > self.max_bytes)
+
+
+def _sends_to_https(location: str, host: str) -> bool:
+    """Whether a redirect goes to HTTPS on the same host (not to a host that only starts the same)."""
+    try:
+        moved = urlsplit(location)
+        return moved.scheme == "https" and (moved.hostname or "").lower() == host and not moved.username
+    except ValueError:
+        return False
+
+
+def _read_until(resp: Any, limit: int, deadline: float) -> tuple[bytes, bool]:
+    """Up to limit bytes, stopping at the deadline. A server that sends slowly cannot hold the
+    check longer than the time allowed for one page."""
+    chunks: list[bytes] = []
+    size = 0
+    while size < limit:
+        if time.monotonic() > deadline:
+            return b"".join(chunks), True
+        chunk = resp.read1(min(65536, limit - size))
+        if not chunk:
+            break
+        chunks.append(chunk)
+        size += len(chunk)
+    return b"".join(chunks), False
 
 
 def _short(reason: object) -> str:
@@ -280,16 +344,30 @@ def _tls(origin: _Origin, context: ssl.SSLContext, timeout: float) -> dict[str, 
 
 
 def _robots(reader: _Reader) -> tuple[urllib.robotparser.RobotFileParser, str]:
+    """robots.txt as RFC 9309 asks: 4xx means no rules; a server error or no answer means read
+    nothing; redirects on the same site are followed up to five times."""
     rp = urllib.robotparser.RobotFileParser()
-    got = reader.get(reader.origin.text + "/robots.txt")
+    url = reader.origin.text + "/robots.txt"
+    for _ in range(6):
+        got = reader.get(url)
+        if got.status is None or not 300 <= got.status < 400:
+            break
+        nxt = _page_url(urljoin(url, (got.headers or {}).get("Location", "")))
+        if not reader.origin.same(nxt):
+            break
+        url = nxt
     if got.status == 200:
         rp.parse(got.body.decode("utf-8", errors="replace").splitlines())
         return rp, "followed"
     if got.status in (401, 403):
         rp.disallow_all = True
         return rp, f"robots.txt refused ({got.status}), so no page was read"
-    rp.allow_all = True
-    return rp, "none found" if got.status == 404 else f"could not be read ({got.status or got.error})"
+    if got.status is not None and 400 <= got.status < 500:
+        rp.allow_all = True
+        return rp, "none found"
+    rp.disallow_all = True
+    why = got.error if got.status is None else got.status
+    return rp, f"robots.txt could not be read ({why}), so no page was read"
 
 
 def _headers(headers: Any, https: bool) -> dict[str, Any]:
@@ -338,6 +416,7 @@ def read_site(
     cookies: dict[tuple[str, str, str], dict[str, Any]] = {}
     other_hosts: dict[str, dict[str, Any]] = {}
     left_site: list[dict[str, str]] = []
+    seen_forms: dict[tuple[str, tuple[str, ...]], str] = {}
     first_headers: Any = None
 
     targets = [(origin.host, origin.port)]
@@ -356,17 +435,25 @@ def read_site(
                 return found, web, _record(web, pages, reader)
         robots, robots_note = _robots(reader)
         check["robots_txt"] = robots_note
+        asked = robots.crawl_delay(ROBOTS_AGENT)
+        if asked:
+            try:
+                reader.delay = max(reader.delay, min(float(asked), 60.0))
+            except (TypeError, ValueError):
+                pass
         queue: list[str] = [start]
         queued = {start}
+        tried = 0  # every page asked for counts, also one that fails or redirects
         while queue:
             page = queue.pop(0)
-            if len(pages) >= max_pages:
+            if tried >= max_pages:
                 not_read.append({"page": page, "why": f"page limit of {max_pages} reached"})
                 continue
             if not robots.can_fetch(ROBOTS_AGENT, page):
                 not_read.append({"page": page, "why": "robots.txt asks tools not to read it"})
                 continue
             got = reader.get(page)
+            tried += 1
             for header in (got.headers.get_all("Set-Cookie") or []) if got.headers else []:
                 c = _cookie(header, origin.host)
                 if c is not None:
@@ -381,6 +468,13 @@ def read_site(
                         queue.append(target)
                 else:
                     left_site.append({"from": page, "to": _host_of(target) or target})
+                    if page == start:
+                        check["start_redirects_to"] = _host_of(target) or target
+                        found.not_seen.append(
+                            f"{origin.text}: the address given sends visitors to "
+                            f"{_origin_of(target)}, which the check does not follow; "
+                            "check that address instead"
+                        )
                 pages.append({"page": page, "status": got.status, "redirects_to": target})
                 continue
             if got.status != 200:
@@ -392,9 +486,11 @@ def read_site(
             if "html" not in ctype:
                 pages.append({"page": page, "status": got.status, "kind": ctype or "unknown"})
                 continue
-            charset = got.headers.get_content_charset() or "utf-8"
-            text = got.body.decode(charset, errors="replace")
-            entry = _read_page(page, text, origin, found, other_hosts)
+            try:
+                text = got.body.decode(got.headers.get_content_charset() or "utf-8", errors="replace")
+            except LookupError:  # a character set Python does not know
+                text = got.body.decode("utf-8", errors="replace")
+            entry = _read_page(page, text, origin, found, other_hosts, seen_forms)
             if got.too_big:
                 entry["cut_at_bytes"] = max_bytes
                 found.not_seen.append(
@@ -412,21 +508,41 @@ def read_site(
                     continue
                 queued.add(target)
                 queue.append(target)
-        if probe_http:
+        if probe_http and robots.can_fetch(ROBOTS_AGENT, origin.text + "/"):
             plain = reader.get(f"http://{origin.host}/")
-            location = (plain.headers or {}).get("Location", "") if plain.headers else ""
+            location = (plain.headers.get("Location") or "") if plain.headers else ""
+            to_https = _sends_to_https(location, origin.host)
             check["http_redirects_to_https"] = (
-                plain.status is not None
-                and 300 <= plain.status < 400
-                and location.lower().startswith(f"https://{origin.host}")
+                plain.status is not None and 300 <= plain.status < 400 and to_https
             )
             if plain.status is None:
                 check["http_redirects_to_https"] = None
                 check["http_problem"] = plain.error
-    found.not_seen += [f"{x['page']}: {x['why']}" for x in not_read]
+    found.not_seen += _not_read_lines(not_read)
     web = _finish(check, pages, not_read, cookies, other_hosts, left_site, first_headers)
     found.flows += site_flows(web)
     return found, web, _record(web, pages, reader)
+
+
+def _not_read_lines(not_read: list[dict[str, str]]) -> list[str]:
+    """One line for each reason, with a few of the pages, so a large site does not flood the
+    report."""
+    by_why: dict[str, list[str]] = {}
+    for x in not_read:
+        by_why.setdefault(x["why"], []).append(x["page"])
+    out = []
+    for why, pages in by_why.items():
+        shown = ", ".join(pages[:3]) + (f" and {len(pages) - 3} more" if len(pages) > 3 else "")
+        out.append(f"{len(pages)} page(s) not read ({why}): {shown}")
+    return out
+
+
+def _origin_of(url: str) -> str:
+    try:
+        parts = urlsplit(url)
+        return f"{parts.scheme}://{parts.netloc.rsplit('@', 1)[-1]}"
+    except ValueError:
+        return url
 
 
 def _host_of(url: str) -> str | None:
@@ -448,7 +564,9 @@ def _read_page(
     origin: _Origin,
     found: Findings,
     other_hosts: dict[str, dict[str, Any]],
+    seen_forms: dict[tuple[str, tuple[str, ...]], str] | None = None,
 ) -> dict[str, Any]:
+    seen_forms = {} if seen_forms is None else seen_forms
     forms_page = _Page()
     refs = _Refs()
     try:
@@ -473,7 +591,19 @@ def _read_page(
             entry["pages"].append(page)
     forms = [f for f in forms_page.forms if f["fields"]]
     stem = posixpath.basename(urlsplit(page).path.rstrip("/")) or "home"
+    no_personal: list[list[str]] = []
+    repeated: list[str] = []
     for i, form in enumerate(forms):
+        fields = [n for n, _ in form["fields"]]
+        action = urljoin(page, form["action"] or page)
+        if not _personal(fields):  # a search box, a language picker: not a collection point
+            no_personal.append(fields)
+            continue
+        key = (_page_url(action), tuple(fields))
+        if key in seen_forms:  # the same form in a shared footer or sidebar, already listed
+            repeated.append(seen_forms[key])
+            continue
+        seen_forms[key] = f"{page}:{form['line']}"
         name = form["name"] or (stem if len(forms) == 1 else f"{stem}_{i + 1}")
         found.forms.append(
             FormFinding(
@@ -487,7 +617,6 @@ def _read_page(
                 collector=COLLECTOR,
             )
         )
-        action = urljoin(page, form["action"] or page)
         host = _host_of(action)
         if host and action.startswith(("http://", "https://")) and not origin.same(action):
             found.flows.append(
@@ -495,12 +624,12 @@ def _read_page(
                     id=slug(f"form_to_{host}"),
                     host=host,
                     locator=f"{page}:{form['line']}",
-                    fields=[n for n, _ in form["fields"]],
+                    fields=fields,
                     source="traffic",
                     collector=COLLECTOR,
                 )
             )
-    return {
+    entry: dict[str, Any] = {
         "page": page,
         "status": 200,
         "forms": len(forms),
@@ -508,6 +637,17 @@ def _read_page(
         "scripts": refs.scripts,
         "_links": refs.links,
     }
+    if no_personal:
+        entry["forms_without_personal_fields"] = no_personal
+    if repeated:
+        entry["forms_listed_on_another_page"] = repeated
+    return entry
+
+
+def _personal(fields: list[str]) -> bool:
+    """False only for a form whose every field is a known control that holds nothing about a
+    person (a search box, a language or sort picker). Any other form is kept as a lead."""
+    return not all(_CONTROL.match(name) for name in fields)
 
 
 def _finish(
@@ -527,7 +667,9 @@ def _finish(
     if left_site:
         check["links_off_site"] = left_site
     if not_read:
-        check["pages_not_read"] = not_read
+        check["pages_not_read"] = not_read[:100]
+        if len(not_read) > 100:
+            check["pages_not_read_total"] = len(not_read)
     check["provenance"] = {
         "source": "traffic",
         "locator": check["site"],

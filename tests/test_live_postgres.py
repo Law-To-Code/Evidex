@@ -257,9 +257,10 @@ def test_sampled_values_are_never_written(hireflow, tmp_path, monkeypatch, capsy
         ]
     )
     assert code == 0
-    assert main(["evaluate", "--inventory", "inv.yaml", "-o", "r.json", "--html", "r.html"]) == 0
+    evaluate = ["evaluate", "--inventory", "inv.yaml", "-o", "r.json", "--html", "r.html"]
+    assert main([*evaluate, "--sarif", "r.sarif"]) == 0
     out = capsys.readouterr()
-    for name in ("inv.yaml", "q.yaml", "live.json", "r.json", "r.html"):
+    for name in ("inv.yaml", "q.yaml", "live.json", "r.json", "r.html", "r.sarif"):
         text = (tmp_path / name).read_text(encoding="utf-8")
         assert MARKER not in text, name
         assert "example.org" not in text, name
@@ -370,3 +371,104 @@ def test_display_target_never_shows_a_user():
     assert display_target("db.example", 5432, "app") == "postgresql://db.example:5432/app"
     assert display_target("/tmp", "5433", "app") == "postgresql://localhost:5433/app"
     assert display_target("::1", 5432, "app") == "postgresql://[::1]:5432/app"
+
+
+# ---------------------------------------------------------------- cases found in review
+
+
+@pytest.fixture(scope="module")
+def tricky(admin):
+    """A database with the same table name in two schemas, a very long value, and (where
+    postgres_fdw is installed) a foreign table that points back at the same server."""
+    db = f"tricky_{uuid.uuid4().hex[:8]}"
+    with psycopg.connect(admin, autocommit=True) as c:
+        c.execute(f'CREATE DATABASE "{db}"')
+    dsn = psycopg.conninfo.make_conninfo(admin, dbname=db)
+    foreign = False
+    with psycopg.connect(dsn, autocommit=True) as c:
+        c.execute("CREATE SCHEMA hr; CREATE SCHEMA sales")
+        c.execute("CREATE TABLE hr.people (email text, notes text)")
+        c.execute("CREATE TABLE sales.people (email text)")
+        c.execute("INSERT INTO hr.people VALUES ('a.zq7x@example.org', %s)", ("x" * 50_000,))
+        c.execute("INSERT INTO sales.people VALUES ('b.zq7x@example.org')")
+        try:
+            c.execute("CREATE EXTENSION postgres_fdw")
+            base = psycopg.conninfo.conninfo_to_dict(admin)
+            c.execute(
+                "CREATE SERVER elsewhere FOREIGN DATA WRAPPER postgres_fdw "
+                f"OPTIONS (host '{base.get('host', '127.0.0.1')}', port '{base.get('port', '5432')}', "
+                f"dbname '{db}')"
+            )
+            c.execute("CREATE FOREIGN TABLE sales.remote_people (email text) SERVER elsewhere")
+            foreign = True
+        except psycopg.Error:
+            pass
+    try:
+        # Passed as if from the environment, so it may hold the admin password.
+        yield {"dsn": dsn, "foreign": foreign}
+    finally:
+        with psycopg.connect(admin, autocommit=True) as c:
+            c.execute(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)')
+
+
+class _Lengths(PatternDetector):
+    def __init__(self):
+        super().__init__()
+        self.longest = 0
+
+    def analyze(self, values):
+        values = list(values)
+        self.longest = max([self.longest, *(len(v) for v in values)])
+        return super().analyze(values)
+
+
+def test_same_table_name_in_two_schemas_stays_apart(tricky):
+    inv, (rec,) = _discover(postgres_env=[tricky["dsn"]], sample=5, detector=PatternDetector())
+    locators = {e["locator"] for cat in inv["data_categories"] for e in cat["evidence"]}
+    assert any("(hr.people.email)" in loc for loc in locators)
+    assert any("(sales.people.email)" in loc for loc in locators)
+    assert {("hr", "people"), ("sales", "people")} <= {(t["schema"], t["name"]) for t in rec["tables"]}
+
+
+def test_sampled_values_are_cut_short(tricky):
+    detector = _Lengths()
+    _discover(postgres_env=[tricky["dsn"]], sample=5, detector=detector)
+    assert 0 < detector.longest <= 2000
+
+
+def test_a_foreign_table_is_not_sampled(tricky):
+    if not tricky["foreign"]:
+        pytest.skip("postgres_fdw is not installed")
+    _, (rec,) = _discover(postgres_env=[tricky["dsn"]], sample=5, detector=PatternDetector())
+    missed = rec["sampling"]["not_sampled"]
+    assert any("remote_people" in m and "foreign table" in m for m in missed)
+
+
+def test_a_database_error_does_not_show_its_message(hireflow, monkeypatch):
+    from evidex.discover.live import postgres as pg
+
+    def boom(*args, **kw):
+        raise psycopg.errors.InsufficientPrivilege(f"value {MARKER} not allowed")
+
+    monkeypatch.setattr(pg, "_read", boom)
+    with pytest.raises(LiveSourceError, match="no permission") as caught:
+        _discover(postgres=[hireflow["ro"]])
+    assert MARKER not in str(caught.value)
+
+
+def test_the_key_password_is_refused_on_the_command_line_too():
+    with pytest.raises(LiveSourceError, match="holds a password"):
+        check_conninfo("host=db user=u sslpassword=x")
+    assert check_conninfo("host=db user=u sslpassword=x", password_allowed=True)["host"] == "db"
+
+
+def test_bundle_refuses_a_live_record_from_another_reading(hireflow, tmp_path, monkeypatch, opa):
+    monkeypatch.chdir(tmp_path)
+    assert main(["discover", "--name", "H", "--postgres", hireflow["ro"], "-o", "inv.yaml"]) == 0
+    assert main(["evaluate", "--inventory", "inv.yaml", "-o", "r.json"]) == 0
+    rec = json.loads((tmp_path / "live-record.json").read_text(encoding="utf-8"))
+    rec["sources"][0]["read_at"] = "2020-01-01T00:00:00Z"
+    (tmp_path / "old.json").write_text(json.dumps(rec), encoding="utf-8")
+    base = ["bundle", "--report", "r.json", "--inventory", "inv.yaml"]
+    assert main([*base, "--live-record", "old.json", "-o", "b1"]) == 1
+    assert main([*base, "--live-record", "live-record.json", "-o", "b2"]) == 0

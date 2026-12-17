@@ -471,6 +471,11 @@ def _print_live(rec: dict, path: str) -> None:
             f"  {rec['target']}: read {len(tables)} table(s) as {rec['connected_as']} in a read-only "
             f"transaction; connection {tls}. What it saw: {path}"
         )
+        if conn.get("encrypted") and not conn.get("certificate_checked") and "localhost" not in rec["target"]:
+            print(
+                f"  note: the server's certificate was not checked (sslmode={conn.get('sslmode')}). "
+                "Add sslmode=verify-full to the connection string so nobody can pose as the server"
+            )
         role = rec["your_role"]
         if role["superuser"] or role["tables_it_could_change"]:
             what = (

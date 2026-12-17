@@ -60,22 +60,21 @@ def discover(
     collected += [read_ddl(p, store) for p in ddl]
     collected += [read_sqlite(p, store, sample=sample, detector=detector) for p in sqlite]
     collected += [read_models(p, store) for p in models]
+    reads: list[dict[str, Any]] = []
     live_dbs = [(c, False) for c in postgres] + [(c, True) for c in postgres_env]
     for conninfo, from_env in live_dbs:
         got, record = read_postgres(
             conninfo, store, sample=sample, detector=detector, password_allowed=from_env
         )
         collected.append(got)
-        if records is not None:
-            records.append(record)
+        reads.append(record)
     site_found = Findings()
     web_checks: list[dict[str, Any]] = []
     for url in sites:
         got_site, web, record = read_site(url, **(site_options or {}))
         site_found.extend(got_site)
         web_checks.append(web)
-        if records is not None:
-            records.append(record)
+        reads.append(record)
     inv = build_inventory(name, collected, scanned_on=scanned_on, version=version)
     if code or iac or ui or sites:
         found = Findings()
@@ -92,6 +91,14 @@ def discover(
         inv["system"]["scan_scope"]["repos"] = sorted(
             {*inv["system"]["scan_scope"]["repos"], *code, *iac, *ui}
         )
+    if records is not None:
+        records.extend(reads)
+    if reads:
+        # Which reading of each live source this inventory rests on, so `evidex bundle` can
+        # tell its live record from an older or newer one.
+        inv["system"]["scan_scope"]["live_reads"] = [
+            {"target": r["target"], "read_at": r["read_at"]} for r in reads
+        ]
     if web_checks:
         inv["web_checks"] = web_checks
         scope = inv["system"]["scan_scope"]

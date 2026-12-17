@@ -40,6 +40,18 @@
               "items": {
                 "type": "string"
               }
+            },
+            "live_reads": {
+              "type": "array",
+              "description": "For each running system read, when it was read; the live record of that reading carries the same time.",
+              "items": {
+                "type": "object",
+                "required": ["target", "read_at"],
+                "properties": {
+                  "target": {"type": "string"},
+                  "read_at": {"type": "string"}
+                }
+              }
             }
           }
         }

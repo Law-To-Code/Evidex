@@ -9,8 +9,10 @@ Safety, in the order it is applied (see docs/live-sources.md):
 - Every statement runs in a READ ONLY transaction, checked with `SHOW transaction_read_only`
   before anything else, with short statement and lock time limits. The transaction is rolled
   back at the end. The reader runs only its own catalogue queries, plus the sampling query.
-- Sampled values are read into memory, passed to the detector and dropped. Only counts of
-  entity types are kept. Error messages are reduced to an error class, so no value leaks there.
+- Sampled values are read into memory, cut to their first characters, passed to the detector
+  and dropped. Only counts of entity types are kept. Error messages are reduced to an error
+  class, so no value leaks there. Foreign tables are never sampled, because reading them makes
+  the database reach another server. Sampling as a whole stops after a time limit.
 
 What it records: the columns, for the inventory (exactly as the SQL schema reader), and the
 rest of the structure (constraints, grants, row-level security, privileged roles, security
@@ -33,11 +35,16 @@ STATEMENT_TIMEOUT = "30s"
 LOCK_TIMEOUT = "5s"
 CONNECT_TIMEOUT = 10
 SAMPLE_MAX = 1000
+SAMPLE_CHARS = 2000  # of each value; enough to find an email or a card number, and bounds memory
+SAMPLE_BUDGET = 300.0  # seconds for all sampling; columns left after it are listed, not sampled
+# Secrets a connection string may hold. Refused on the command line; allowed from the environment.
+_SECRETS = ("password", "sslpassword")
 
 # relkind: r table, p partitioned table, m materialized view, f foreign table, v view.
 _KINDS = {"r": "table", "p": "partitioned table", "m": "materialized view", "f": "foreign table", "v": "view"}
 _HOLDS_ROWS = {"r", "p", "m", "f"}  # views only show other tables' rows
 _CONSTRAINTS = {"p": "primary key", "f": "foreign key", "u": "unique"}
+_VERIFIED = ("verify-ca", "verify-full")  # sslmodes that check the server's certificate
 _SETTINGS = ("ssl", "password_encryption", "data_checksums", "log_connections", "log_disconnections")
 # Every catalogue query below leaves out PostgreSQL's own schemas. The queries are fixed text:
 # nothing from the user or the database is ever formatted into them.
@@ -123,11 +130,11 @@ def check_conninfo(conninfo: str, password_allowed: bool = False) -> dict[str, s
     except psycopg.ProgrammingError as exc:
         # The message can quote the string, and the string can hold a password: do not show it.
         raise LiveSourceError("the PostgreSQL connection string could not be read") from exc
-    if params.get("password") and not password_allowed:
+    if any(params.get(k) for k in _SECRETS) and not password_allowed:
         raise LiveSourceError(
             "the PostgreSQL connection string holds a password. Leave it out and set PGPASSWORD or "
-            "use a password file (~/.pgpass), so the password stays out of your shell history and "
-            "the list of running programs"
+            "use a password file (~/.pgpass), or pass the whole string with --postgres-env, so the "
+            "password stays out of your shell history and the list of running programs"
         )
     if params.get("service"):
         raise LiveSourceError(
@@ -206,6 +213,13 @@ def read_postgres(
     try:
         conn.read_only = True  # every transaction on this connection starts with BEGIN READ ONLY
         return _read(conn, psycopg, sql, store_id, sample, detector)
+    except psycopg.Error as exc:
+        # The server's message can quote a value (a bad cast, a constraint): give only its class.
+        state = getattr(exc, "sqlstate", None) or ""
+        why = {"42501": "no permission", "57014": "a query took too long", "55P03": "a lock wait"}
+        raise LiveSourceError(
+            "PostgreSQL stopped the read (" + why.get(state, f"error class {state[:2] or 'unknown'}") + ")"
+        ) from None
     finally:
         try:
             conn.rollback()
@@ -214,6 +228,8 @@ def read_postgres(
 
 
 def _read(conn, psycopg, sql, store_id, sample, detector) -> tuple[Collected, dict[str, Any]]:
+    import time
+
     cur = conn.cursor()
     cur.execute("SHOW transaction_read_only")
     if cur.fetchone()[0] != "on":
@@ -261,6 +277,12 @@ def _read(conn, psycopg, sql, store_id, sample, detector) -> tuple[Collected, di
         }
         if writes and kind in _HOLDS_ROWS:
             can_write.append(f"{schema}.{name}")
+    # The inventory names a table without its schema, as the SQL reader does. When two schemas
+    # hold a table of the same name, those tables keep their schema so their columns stay apart.
+    names = [t["name"] for t in tables.values() if t["_relkind"] in _HOLDS_ROWS]
+    twice = {n for n in names if names.count(n) > 1}
+    for t in tables.values():
+        t["_label"] = f"{t['schema']}.{t['name']}" if t["name"] in twice else t["name"]
     cur.execute(_CONSTRAINT_ROWS)
     for oid, cname, ctype, definition in cur.fetchall():
         if oid in tables:
@@ -283,29 +305,41 @@ def _read(conn, psycopg, sql, store_id, sample, detector) -> tuple[Collected, di
             continue
         found.columns.append(
             Column(
-                t["name"],
+                t["_label"],
                 col,
                 ctype.lower(),
-                f"{target}/{t['schema']} ({t['name']}.{col})",
+                f"{target}/{t['schema']} ({t['_label']}.{col})",
                 "schema",
                 COLLECTOR,
                 store,
             )
         )
         if sample > 0 and detector is not None and _textish(category, typname):
-            if col_select:
+            if t["_relkind"] == "f":
+                found.not_sampled.append(
+                    f"{t['schema']}.{t['name']}.{col}: a foreign table, whose rows live on another "
+                    "server; the reader does not make the database reach it"
+                )
+            elif col_select:
                 to_sample.append((t, col))
             else:
                 found.not_sampled.append(f"{t['schema']}.{t['name']}.{col}: no permission to read it")
 
     sampled_count = 0
+    deadline = time.monotonic() + SAMPLE_BUDGET
     for t, col in to_sample:
-        query = sql.SQL("SELECT {c}::text FROM {s}.{t} WHERE {c} IS NOT NULL LIMIT %s").format(
+        if time.monotonic() > deadline:
+            found.not_sampled.append(
+                f"{t['schema']}.{t['name']}.{col}: the time allowed for sampling "
+                f"({int(SAMPLE_BUDGET)} seconds) ran out"
+            )
+            continue
+        query = sql.SQL("SELECT left({c}::text, %s) FROM {s}.{t} WHERE {c} IS NOT NULL LIMIT %s").format(
             c=sql.Identifier(col), s=sql.Identifier(t["schema"]), t=sql.Identifier(t["name"])
         )
         try:
             with conn.transaction():  # a savepoint: one failure does not end the read
-                cur.execute(query, (sample,))
+                cur.execute(query, (SAMPLE_CHARS, sample))
                 rows = cur.fetchall()
         except psycopg.Error as exc:
             found.not_sampled.append(f"{t['schema']}.{t['name']}.{col}: {_sqlstate_reason(exc)}")
@@ -314,14 +348,16 @@ def _read(conn, psycopg, sql, store_id, sample, detector) -> tuple[Collected, di
         del rows
         if values:
             sampled_count += 1
-            found.sampled[(t["name"], col)] = len(values)
+            found.sampled[(t["_label"], col)] = len(values)
             hits = detector.analyze(values)
             if hits:
-                found.entity_hits[(t["name"], col)] = dict(hits)
+                found.entity_hits[(t["_label"], col)] = dict(hits)
         del values
 
+    sslmode = conn.info.get_parameters().get("sslmode") or os.environ.get("PGSSLMODE") or "prefer"
     for t in tables.values():
         t.pop("_relkind")
+        t.pop("_label")
     record: dict[str, Any] = {
         "kind": "postgres",
         "target": target,
@@ -331,7 +367,7 @@ def _read(conn, psycopg, sql, store_id, sample, detector) -> tuple[Collected, di
         "database": dbname,
         "read_only_replica": bool(replica),
         "read_only_transaction": True,
-        "connection": {**tls, "sslmode": conn.info.get_parameters().get("sslmode") or "prefer"},
+        "connection": {**tls, "sslmode": sslmode, "certificate_checked": sslmode in _VERIFIED},
         "your_role": {
             "superuser": bool(superuser),
             "bypasses_row_level_security": bool(bypass_rls),

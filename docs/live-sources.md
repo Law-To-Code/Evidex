@@ -41,8 +41,10 @@ The columns go into the inventory exactly as the SQL schema reader's do, so the 
 ### How it stays read-only
 
 - **Read-only transaction.** Every statement runs inside `BEGIN READ ONLY`. PostgreSQL itself refuses any write in such a transaction, whatever the role is allowed to do.
-- **A fixed set of statements.** The reader runs only its own catalogue queries, plus, when sampling is on, `SELECT column FROM table WHERE column IS NOT NULL LIMIT n`. Table and column names are quoted by the driver, never pasted into SQL text.
-- **Short time limits.** Each statement is stopped after 30 seconds, and it waits at most 5 seconds for a lock, so the reader cannot hold up the application.
+- **A fixed set of statements.** The reader runs only its own catalogue queries, plus, when sampling is on, `SELECT left(column::text, 2000) FROM table WHERE column IS NOT NULL LIMIT n`. Table and column names are quoted by the driver, never pasted into SQL text.
+- **Short time limits.** Each statement is stopped after 30 seconds, and it waits at most 5 seconds for a lock, so the reader cannot hold up the application. Sampling as a whole stops after 300 seconds; columns not reached are listed as not sampled.
+- **No reaching other servers.** Foreign tables (rows that live on another server) are listed but never sampled, so the reader never makes the database connect elsewhere.
+- **Errors without contents.** If PostgreSQL stops the read, the reader says why in general terms (no permission, a query took too long) and does not repeat the server's message, which can quote values.
 - **Recommended: a read-only role.** The safest set-up is a role that can only read. The reader says so in its output when the role it connected as is a superuser or may write to any table. A minimal role:
 
   ```sql
@@ -56,19 +58,19 @@ The columns go into the inventory exactly as the SQL schema reader's do, so the 
 
 ### Credentials
 
-- The connection string names the host, port, database and user. **It must not contain the password**: `evidex` refuses one that does, because command lines end up in shell history and process lists.
+- The connection string names the host, port, database and user. **It must not contain the password** (or `sslpassword`): `evidex` refuses one that does, because command lines end up in shell history and process lists.
 - The password comes from where PostgreSQL tools normally take it: the `PGPASSWORD` environment variable or a `~/.pgpass` file. `--postgres-env NAME` reads the whole connection string, password included, from the environment variable `NAME` instead, for set-ups that keep it in a secret store. Service names (`service=`) are not supported yet.
-- Add `sslmode=verify-full` to the connection string to make sure the connection is encrypted and goes to the right server. The live record says whether the connection was encrypted.
+- Add `sslmode=verify-full` to the connection string to make sure the connection is encrypted and goes to the right server. The live record says whether the connection was encrypted, and whether the server's certificate was checked. When it was encrypted but not checked and the server is not on this computer, `evidex discover` says so.
 - Reports, the inventory and the live record name the database as `postgresql://host:port/dbname`. They never include the user's password, and the inventory does not include the user name either. The live record names the user, because a reviewer needs to know which role's view of the database the evidence shows.
 
 ### Sampling values (optional)
 
-`--sample N` looks at up to N values in each text column (as it does for SQLite) to spot e-mail addresses, phone numbers and the like. The values are read into memory, passed to the detector, and dropped. Only counts are kept: "47 of 50 values looked like e-mail addresses". Sampling needs `SELECT` on the tables; without it, the reader lists the tables it could not sample instead of stopping.
+`--sample N` looks at up to N values in each text column (as it does for SQLite) to spot e-mail addresses, phone numbers and the like. Each value is cut to its first 2000 characters, read into memory, passed to the detector, and dropped. Only counts are kept: "47 of 50 values looked like e-mail addresses". Sampling needs `SELECT` on the tables; without it, the reader lists the tables it could not sample instead of stopping.
 
 ### What it cannot see
 
 - **Encryption at rest.** Core PostgreSQL does not encrypt its files, and a database cannot see whether the disk under it is encrypted. `encryption_at_rest` stays unknown unless Terraform or a person says so.
-- Tables in schemas the role may not see, and other databases on the same server.
+- Tables in schemas the role may not see, other databases on the same server, and the rows of foreign tables.
 - Values outside the sample, and data in files the database only points to.
 - Access granted outside the database: network rules, connection poolers, `pg_hba.conf`, cloud IAM.
 - Backups, replicas and copies made by other tools.
@@ -89,9 +91,9 @@ It reads the site as a first-time visitor who has not signed in and has not acce
 
 On the address you give, and on pages of the same site linked from it (20 pages at most, by default):
 
-- **Cookies set before consent.** Cookies the server sets when a visitor first arrives, before they click anything. It records each cookie's name, domain, lifetime and flags, never its value.
+- **Cookies set before consent.** Cookies the server sets when a visitor first arrives, before they click anything. It records each cookie's name, domain, lifetime and flags, never its value. Cookies the server only deletes are left out, and names used by common analytics and advertising tools are marked as such (a hint from the name only).
 - **A link to a privacy notice** on each page, and on each page with a form.
-- **Forms that collect personal data**, by their field names, as the template reader does. It never fills in or sends a form. A form that sends its data to another site is also listed as a flow to that site.
+- **Forms that collect personal data**, by their field names, as the template reader does. It never fills in or sends a form. Forms with only search, language or sorting fields are listed on the page, not as collection points, and a form repeated on many pages (a footer sign-up) counts once. A form that sends its data to another site is also listed as a flow to that site.
 - **Security headers**: `Strict-Transport-Security`, `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options` (or `frame-ancestors`), `Referrer-Policy` and `Permissions-Policy`.
 - **Encrypted connections (TLS)**: whether the site answers over HTTPS with a certificate the computer trusts, the TLS version, when the certificate expires, and whether plain HTTP sends visitors to HTTPS (checked when the site is on the usual port, 443). If the certificate is not trusted, no page is read. For a test site with its own certificate authority, give it with `--site-ca FILE`.
 - **Third-party content**: scripts, frames, images and style sheets loaded from other sites. Each one is listed as a flow to that site: a visitor's browser sends at least their IP address to it. The reader never loads them.
@@ -99,9 +101,9 @@ On the address you give, and on pages of the same site linked from it (20 pages 
 ### How it stays polite and contained
 
 - **Only GET requests**, with no cookies sent back, no logins and no form submissions. Links that may do something when opened on a badly built site (log out, delete, remove, unsubscribe, cancel, confirm, `/api/`) are never followed, and neither are links to files such as PDFs and images.
-- **Only the site you gave.** It follows links and redirects on the same host and port only. A link or redirect to another site is recorded, not followed. Network connections to any other host stay blocked. It connects directly, not through a proxy set in the environment.
-- **It follows `robots.txt`**, as the tool `evidex`. If `robots.txt` answers 401 or 403, no page is read.
-- **Slowly.** One request at a time, one second apart by default (`--site-delay`, from 0.2 to 60), 20 pages at most by default (`--site-pages`, up to 200), each page cut off at 2 MB and 10 seconds.
+- **Only the site you gave.** It follows links and redirects on the same host and port only. A link or redirect to another site, or a link that carries a user name, is recorded, not followed. If the address you give sends visitors to another site, the check says so and reads nothing there: give that address instead. Network connections to any other host stay blocked. It connects directly, not through a proxy set in the environment.
+- **It follows `robots.txt`**, as the tool `evidex`. If `robots.txt` answers 401 or 403, gives a server error, or cannot be reached, no page is read (as RFC 9309 asks). A redirect for `robots.txt` on the same site is followed. A `Crawl-delay` is honoured, up to 60 seconds.
+- **Slowly.** One request at a time, one second apart by default (`--site-delay`, from 0.2 to 60), 20 pages at most by default (`--site-pages`, up to 200; pages that fail or redirect count too), each page cut off at 2 MB and 10 seconds in all, however slowly the server sends.
 - **It says who it is.** Requests carry the user agent `evidex/VERSION (read-only site check)`, so the site's owner can see them in their logs.
 
 ### What it cannot see
@@ -122,4 +124,4 @@ On the address you give, and on pages of the same site linked from it (20 pages 
 | Cookies, headers, TLS | `web_checks` | yes | listed under what the site check saw, for a person to judge; no rule uses them yet |
 | What each reader could not see | `coverage.not_seen` | | blind spots |
 
-`evidex bundle` refuses to bundle an inventory read from a live system without its live record, so the evidence for the live facts never goes missing.
+`evidex bundle` refuses to bundle an inventory read from a live system without its live record, so the evidence for the live facts never goes missing. The inventory notes when each live source was read (`scan_scope.live_reads`), and the bundle accepts only the live record from that same reading, not an older or newer one.

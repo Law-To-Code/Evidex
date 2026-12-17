@@ -279,12 +279,12 @@ def test_it_never_connects_anywhere_else(site, monkeypatch):
     tried = []
     real = site_mod._read_page
 
-    def nosy(page, text, origin, found, hosts):
+    def nosy(*args):
         try:
             socket.create_connection(("127.0.0.1", 9), timeout=1)
         except OSError as exc:
             tried.append(str(exc))
-        return real(page, text, origin, found, hosts)
+        return real(*args)
 
     monkeypatch.setattr(site_mod, "_read_page", nosy)
     read_site(url, delay=0, max_pages=1)
@@ -396,7 +396,8 @@ def test_discover_evaluate_and_bundle_with_a_site(site, tmp_path, monkeypatch, c
     assert url in inv["system"]["scan_scope"]["environments"]
     assert "site-live" in inv["coverage"]["collectors_run"]
 
-    assert main(["evaluate", "--inventory", "inv.yaml", "-o", "r.json", "--html", "r.html"]) == 0
+    evaluate = ["evaluate", "--inventory", "inv.yaml", "-o", "r.json", "--html", "r.html"]
+    assert main([*evaluate, "--sarif", "r.sarif"]) == 0
     report = json.loads((tmp_path / "r.json").read_text(encoding="utf-8"))
     a13 = next(f for f in report["findings"] if f["rule_id"].endswith("A13"))
     assert any("/apply" in e["locator"] for e in a13["evidence"])
@@ -406,7 +407,7 @@ def test_discover_evaluate_and_bundle_with_a_site(site, tmp_path, monkeypatch, c
     assert "What the site check saw" in html and "_track" in html
 
     out = capsys.readouterr()
-    for name in ("inv.yaml", "q.yaml", "live.json", "r.json", "r.html"):
+    for name in ("inv.yaml", "q.yaml", "live.json", "r.json", "r.html", "r.sarif"):
         assert SECRET not in (tmp_path / name).read_text(encoding="utf-8"), name
     assert SECRET not in out.out + out.err
     assert "cookie(s) set before any choice" in out.out

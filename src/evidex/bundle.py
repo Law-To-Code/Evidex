@@ -243,7 +243,9 @@ def _add_live(work: Path, inv: dict[str, Any], records, used: set[str], files: l
     """
     from evidex.discover.live import load_live_record
 
-    wanted = set((inv.get("system", {}).get("scan_scope") or {}).get("environments") or [])
+    scope = inv.get("system", {}).get("scan_scope") or {}
+    wanted = set(scope.get("environments") or [])
+    reads = {(x.get("target"), x.get("read_at")) for x in scope.get("live_reads") or []}
     seen: list[dict[str, Any]] = []
     for r in records:
         entry, dest = _copy(Path(r), work, "live", used)
@@ -255,6 +257,12 @@ def _add_live(work: Path, inv: dict[str, Any], records, used: set[str], files: l
             if src["target"] not in wanted:
                 raise BundleError(
                     f"{Path(r).name}: the live record covers {src['target']}, not named in the inventory"
+                )
+            if reads and (src["target"], src.get("read_at")) not in reads:
+                raise BundleError(
+                    f"{Path(r).name}: the live record of {src['target']} is from another reading "
+                    f"({src.get('read_at')}) than the one the inventory was made from; give the live "
+                    "record written by the same `evidex discover` run"
                 )
             seen.append({"target": src["target"], "kind": src.get("kind"), "read_at": src.get("read_at")})
         files.append(entry)
