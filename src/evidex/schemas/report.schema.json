@@ -25,7 +25,8 @@
             "properties": {
               "id": {"type": "string"},
               "version_of_text": {"type": "string"},
-              "sign_off_status": {"enum": ["signed_off", "not_signed_off"]}
+              "sign_off_status": {"enum": ["signed_off", "not_signed_off"]},
+              "currency": {"$ref": "#/$defs/currency"}
             }
           }
         },
@@ -101,6 +102,31 @@
     }
   },
   "$defs": {
+    "currency": {
+      "type": "object",
+      "description": "Whether the pack may be out of date on the run date, from what the pack itself records. Current means only that nothing the pack knows of says otherwise.",
+      "required": ["status", "checked_on", "newest_source_read_on", "max_source_age_days", "warnings"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {"enum": ["current", "notice", "out_of_date"]},
+        "checked_on": {"type": "string", "format": "date"},
+        "newest_source_read_on": {"type": ["string", "null"], "format": "date"},
+        "max_source_age_days": {"type": "integer", "minimum": 1},
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["level", "code", "message"],
+            "additionalProperties": false,
+            "properties": {
+              "level": {"enum": ["notice", "out_of_date"]},
+              "code": {"type": "string"},
+              "message": {"type": "string", "minLength": 1}
+            }
+          }
+        }
+      }
+    },
     "evidence": {
       "type": "object",
       "required": ["locator"],

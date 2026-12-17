@@ -54,3 +54,5 @@ select = ["E", "F", "I", "B", "UP"]
 # CSS and HTML strings, and test inventories written out as one record per line.
 "src/evidex/report/html.py" = ["E501"]
 "tests/test_eval.py" = ["E501"]
+"tests/test_diff.py" = ["E501"]
+"tests/test_pack_currency.py" = ["E501"]

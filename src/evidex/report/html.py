@@ -63,7 +63,7 @@ h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 8px}h3{font-siz
 .tag{display:inline-block;border-radius:4px;padding:1px 8px;font-size:13px;font-weight:600}
 .failed{background:#fde7e9;color:#a50e0e}.needs_review{background:#fef3d6;color:#7a4a00}
 .passed{background:#e3f4e8;color:#0d652d}.not_applicable{background:#eceff1;color:#455a64}
-.warn{color:#a50e0e;font-size:13px}code{font-size:13px;background:#f5f5f7;padding:1px 4px;border-radius:3px}
+.warn{color:#a50e0e;font-size:13px}.banner{border:2px solid #a50e0e;border-radius:6px;padding:8px 12px;margin:12px 0;color:#a50e0e}code{font-size:13px;background:#f5f5f7;padding:1px 4px;border-radius:3px}
 dl{margin:8px 0 0}dt{font-weight:600;margin-top:8px}dd{margin:2px 0 0}
 @media (prefers-color-scheme:dark){body{background:#1d1d1f;color:#f5f5f7}.rules,code{background:#2c2c2e}
 .card,td,th{border-color:#3a3a3c}.muted{color:#a1a1a6}}
@@ -109,8 +109,24 @@ def render_html(report: dict[str, Any]) -> str:
         '<div class="rules"><strong>How to read this report</strong>',
         _list(report["reading_rules"]),
         "</div>",
-        "<h2>Laws checked</h2><table><tr><th>Law</th><th>Version of the law's text</th><th>Rules checked by a lawyer?</th><th>Does the law apply to this system?</th></tr>",
     ]
+    for p in run["packs"]:
+        cur = p.get("currency") or {}
+        if cur.get("status") in ("out_of_date", "notice"):
+            head = (
+                "This rule pack may be out of date"
+                if cur["status"] == "out_of_date"
+                else "Something to check about this rule pack"
+            )
+            parts.append(
+                f'<div class="banner"><strong>{_e(head)}: {_e(_law(p["id"]))}</strong>'
+                + _list([w["message"] for w in cur.get("warnings", [])])
+                + "</div>"
+            )
+    parts.append(
+        "<h2>Laws checked</h2><table><tr><th>Law</th><th>Version of the law's text</th><th>Rules checked by a lawyer?</th>"
+        "<th>Pack up to date?</th><th>Does the law apply to this system?</th></tr>"
+    )
     scopes = {s["pack"]: s for s in report["scope_decisions"]}
     for p in run["packs"]:
         s = scopes.get(p["id"], {})
@@ -121,6 +137,7 @@ def render_html(report: dict[str, Any]) -> str:
             detail += f"<br><em>{_e(s['review_question'])}</em>"
         parts.append(
             f"<tr><td>{_e(_law(p['id']))}</td><td>{_e(p['version_of_text'])}</td><td>{signed}</td>"
+            f"<td>{_e(_currency_cell(p.get('currency')))}</td>"
             f"<td><strong>{applies}</strong><br>{detail}</td></tr>"
         )
     parts.append("</table>")
@@ -220,6 +237,16 @@ def render_html(report: dict[str, Any]) -> str:
     parts.extend(f"<dt>{_e(term)}</dt><dd>{_e(text)}</dd>" for term, text in GLOSSARY)
     parts.append("</dl></body></html>")
     return "\n".join(parts) + "\n"
+
+
+def _currency_cell(cur: dict | None) -> str:
+    if not cur:
+        return "Not recorded (older report)"
+    read = cur.get("newest_source_read_on") or "an unknown date"
+    word = {"current": "Yes", "notice": "Yes, with a note", "out_of_date": "May be out of date"}[
+        cur["status"]
+    ]
+    return f"{word} (law text read on {read})"
 
 
 def _site_section(site: dict) -> list[str]:

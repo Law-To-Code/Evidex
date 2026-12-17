@@ -154,8 +154,11 @@ def default_pack() -> Path | None:
     return root / "packs" / "eu-gdpr.yaml" if root else None
 
 
-def doctor_checks(opa: str | None = None) -> list[dict[str, Any]]:
-    """Each check: name, ok (True, False, or None for an optional part), detail, fix."""
+def doctor_checks(opa: str | None = None, max_source_age: int | None = None) -> list[dict[str, Any]]:
+    """Each check: name, ok (True, False, None for an optional part, or "warning"), detail, fix.
+
+    A warning does not stop the tool from running; it says something a person should check.
+    """
     from evidex.eval import OpaMissing, find_opa
 
     checks: list[dict[str, Any]] = []
@@ -178,6 +181,8 @@ def doctor_checks(opa: str | None = None) -> list[dict[str, Any]]:
             "fix": "Install from a copy of the repository: git clone it, then run `pip install -e .` in it.",
         }
     )
+    if pack is not None:
+        checks.append(_currency_check(pack, max_source_age))
     try:
         binary = find_opa(opa)
     except OpaMissing:
@@ -229,3 +234,38 @@ def doctor_checks(opa: str | None = None) -> list[dict[str, Any]]:
         }
     )
     return checks
+
+
+def _currency_check(pack_path: Path, max_source_age: int | None) -> dict[str, Any]:
+    """Is the GDPR pack still current today? A warning, never a failure: the pack still runs."""
+    import datetime as dt
+
+    from evidex._files import ValidationFailed
+    from evidex.packs import load_pack
+    from evidex.packs.currency import CURRENT, other_versions, pack_currency
+
+    name = "GDPR rule pack up to date"
+    try:
+        pack = load_pack(pack_path)
+    except (ValidationFailed, OSError, ValueError) as exc:
+        return {"name": name, "ok": False, "detail": f"the pack does not load: {exc}", "fix": ""}
+    cur = pack_currency(
+        pack, dt.date.today(), max_age_days=max_source_age, other_versions=other_versions(pack_path)
+    )
+    if cur["status"] == CURRENT:
+        detail = (
+            f"law text read on {cur['newest_source_read_on']}; "
+            f"check again within {cur['max_source_age_days']} days of that"
+        )
+        return {"name": name, "ok": True, "detail": detail, "fix": ""}
+    out_of_date = cur["status"] == "out_of_date"
+    return {
+        "name": name,
+        "ok": "warning" if out_of_date else "note",
+        "detail": " ".join(w["message"] for w in cur["warnings"]),
+        "fix": (
+            "The pack still runs, and every report shows this warning. See docs/pack-currency.md."
+            if out_of_date
+            else "Nothing to fix now: every report lists this note. See docs/pack-currency.md."
+        ),
+    }

@@ -22,6 +22,14 @@ pack:
     - url: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng
     - url: https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX%3A02016R0679-20160504
       retrieved_on: 2026-12-14
+  # Changes to the GDPR that this pack does not include. Every run lists them (see
+  # docs/pack-currency.md). When a change is adopted, set status: adopted and effective_from;
+  # from that date every report says the pack is out of date until the rules are updated.
+  known_changes:
+    - summary: "Digital Omnibus proposal (COM(2025) 837, 19 November 2025) would change Art 33: notify the regulator only of breaches likely to result in a high risk, within 96 hours. The Council agreed its mandate on 21 October 2026; Parliament had not voted."
+      status: proposed
+      effective_from: null
+      checked_on: 2026-12-16
   sign_off: null
   rego: eu-gdpr.rego
   notes: >-

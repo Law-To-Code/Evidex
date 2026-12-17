@@ -1,5 +1,5 @@
-"""Command line: `evidex get-opa`, `doctor`, `demo`, `discover`, `evaluate`, `laws`, `sarif`,
-`bundle`, `verify`, `keygen`, `validate` and `benchmark`."""
+"""Command line: `evidex get-opa`, `doctor`, `demo`, `discover`, `evaluate`, `diff`, `laws`,
+`sarif`, `bundle`, `verify`, `keygen`, `validate` and `benchmark`."""
 
 from __future__ import annotations
 
@@ -46,6 +46,12 @@ def main(argv: list[str] | None = None) -> int:
     gop.add_argument("--to", metavar="FILE", help="where to save it (default: ~/.evidex/bin/opa)")
     doc = sub.add_parser("doctor", help="check that Python, the rule pack and OPA are ready")
     doc.add_argument("--opa", help="path to the opa program, if it is somewhere else")
+    doc.add_argument(
+        "--max-source-age",
+        type=_days,
+        metavar="DAYS",
+        help="warn when the pack's law text was read more than DAYS ago (default: the pack's own, or 180)",
+    )
     dem = sub.add_parser("demo", help="run every step on HireFlow, a made-up recruitment app")
     dem.add_argument(
         "-o", "--out", default="evidex-demo", help="folder for the demo's files (default: evidex-demo)"
@@ -192,6 +198,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     ev.add_argument("--date", help="check the law in force on this date, YYYY-MM-DD (default: today)")
     ev.add_argument("--opa", help="path to the opa program, if it is somewhere else")
+    ev.add_argument(
+        "--max-source-age",
+        type=_days,
+        metavar="DAYS",
+        help="warn when a pack's law text was read more than DAYS ago (default: the pack's own, or 180)",
+    )
     ev.add_argument("-o", "--out", default="report.json", help="where to write the report (JSON)")
     ev.add_argument("--html", metavar="FILE", help="also write the report as a web page")
     ev.add_argument(
@@ -207,6 +219,36 @@ def main(argv: list[str] | None = None) -> int:
         description="Show the facts each rule pack records about its law as a whole, one fact at a time.",
     )
     laws.add_argument("packs", nargs="*", metavar="PACK", help="rule packs (default: the GDPR pack)")
+    dif = sub.add_parser(
+        "diff",
+        help="show what changed between two reports, e.g. last month's run and today's",
+        description=(
+            "Compare two reports from `evidex evaluate`, old first, then new: rules that now fail, "
+            "rules that no longer fail, rows that moved to or from review, changed evidence, and "
+            "changes in what each run could not see. Says so when the runs used different texts "
+            "of a law or different versions of the tool.\n\n"
+            "Exit status: 0 when the --fail-on condition is not met (or no --fail-on was given), "
+            "1 when it is, 2 when a report could not be read."
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    dif.add_argument("old", help="the earlier report (JSON)")
+    dif.add_argument("new", help="the later report (JSON)")
+    dif.add_argument(
+        "--format",
+        choices=["text", "markdown", "json"],
+        default="text",
+        help="text (default), markdown for a pull request or CI job summary, or json",
+    )
+    dif.add_argument("-o", "--out", metavar="FILE", help="write the diff to FILE instead of the screen")
+    dif.add_argument(
+        "--fail-on",
+        choices=["new-failures", "worse", "any-change"],
+        help=(
+            "for CI, exit with status 1 when: a rule newly fails (new-failures); a rule newly fails or "
+            "newly needs review (worse); or anything changed (any-change)"
+        ),
+    )
     sar = sub.add_parser(
         "sarif",
         help="turn a report into SARIF, so findings show up in code scanning tools",
@@ -275,6 +317,7 @@ def main(argv: list[str] | None = None) -> int:
         "demo": _demo,
         "laws": _laws,
         "sarif": _sarif,
+        "diff": _diff,
         "bundle": _bundle,
         "verify": _verify,
         "keygen": _keygen,
@@ -306,9 +349,9 @@ def _validate(args: argparse.Namespace) -> int:
 def _doctor(args: argparse.Namespace) -> int:
     from evidex.setup import doctor_checks
 
-    checks = doctor_checks(args.opa)
+    checks = doctor_checks(args.opa, args.max_source_age)
     for c in checks:
-        mark = {True: "ok", False: "missing", None: "optional"}[c["ok"]]
+        mark = {True: "ok", False: "missing", None: "optional", "warning": "warning", "note": "note"}[c["ok"]]
         print(f"[{mark:>8}] {c['name']}: {c['detail']}")
         if c["ok"] is not True and c["fix"]:
             print(f"           {c['fix']}")
@@ -518,13 +561,14 @@ def _evaluate(args: argparse.Namespace) -> int:
     import json
 
     from evidex.eval import EvaluationError, evaluate
+    from evidex.packs.currency import summary_line
     from evidex.report.html import render_html
 
     try:
         on = dt.date.fromisoformat(args.date) if args.date else None
         inv = load_inventory(args.inventory)
         packs = [(load_pack(p), p) for p in _packs(args.pack)]
-        report = evaluate(inv, packs, on=on, opa=args.opa)
+        report = evaluate(inv, packs, on=on, opa=args.opa, max_source_age=args.max_source_age)
     except (ValidationFailed, EvaluationError, OSError, ValueError) as exc:
         print(f"evaluate: {exc}", file=sys.stderr)
         return 1
@@ -538,6 +582,9 @@ def _evaluate(args: argparse.Namespace) -> int:
             f"{law}: {c['failed']} rule(s) failed, {c['needs_review']} need a person to review, "
             f"{c['passed']} passed, {c['not_applicable']} do not apply"
         )
+    for p in report["run"]["packs"]:
+        if p["currency"]["status"] != "current":
+            print(summary_line(p["id"], p["currency"]), file=sys.stderr)
     print(f"{args.out}: report written" + (f"; {args.html}: open it in a web browser" if args.html else ""))
     if args.sarif:
         print(f"{args.sarif}: SARIF written, for code scanning tools")
@@ -576,6 +623,34 @@ def _sarif(args: argparse.Namespace) -> int:
         return 1
     n = _write_sarif(report, args.out, args.source_root)
     print(f"{args.out}: {n} result(s) written as SARIF (failed and needs-review rows only)")
+    return 0
+
+
+def _diff(args: argparse.Namespace) -> int:
+    import json
+
+    from evidex.report.diff import diff_reports, should_fail, to_markdown, to_text
+
+    try:
+        old, new = load_report(args.old), load_report(args.new)
+    except (ValidationFailed, OSError, ValueError) as exc:
+        print(f"diff: {exc}", file=sys.stderr)
+        return 2
+    d = diff_reports(old, new)
+    if args.format == "json":
+        text = json.dumps(d, indent=2, ensure_ascii=False) + "\n"
+    elif args.format == "markdown":
+        text = to_markdown(d)
+    else:
+        text = to_text(d)
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        print(f"{args.out}: diff written")
+    else:
+        sys.stdout.write(text)
+    if should_fail(d, args.fail_on):
+        print(f"diff: --fail-on {args.fail_on}: condition met", file=sys.stderr)
+        return 1
     return 0
 
 
@@ -648,6 +723,16 @@ def _laws(args: argparse.Namespace) -> int:
         return 1
     print(compare_text(packs), end="")
     return 0
+
+
+def _days(value: str) -> int:
+    try:
+        days = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"give a whole number of days, not {value!r}") from None
+    if days < 1:
+        raise argparse.ArgumentTypeError("give at least 1 day")
+    return days
 
 
 def _packs(given: list[str] | None) -> list[str]:

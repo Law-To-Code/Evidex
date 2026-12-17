@@ -43,6 +43,27 @@
           ],
           "format": "date"
         },
+        "review_every_days": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Read the sources again at least this often. A run warns when the newest retrieved_on is older (default 180 days)."
+        },
+        "known_changes": {
+          "type": "array",
+          "description": "Changes to the law that this pack does not include yet: adopted ones (with the date they apply) and proposed ones. A run warns about each.",
+          "items": {
+            "type": "object",
+            "required": ["summary", "status", "checked_on"],
+            "additionalProperties": false,
+            "properties": {
+              "summary": {"type": "string", "minLength": 1},
+              "status": {"enum": ["proposed", "adopted"]},
+              "effective_from": {"type": ["string", "null"], "format": "date"},
+              "source": {"type": "string", "format": "uri"},
+              "checked_on": {"type": "string", "format": "date"}
+            }
+          }
+        },
         "language_of_source": {
           "type": "string"
         },

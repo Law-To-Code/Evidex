@@ -14,6 +14,8 @@
 - [Discovery](discovery.md): what the tool reads, how it spots personal data, and the questions it asks.
 - [Live sources](live-sources.md): reading a running database and website, read-only, and the limits that keep it safe.
 - [Evaluation](evaluation.md): how each rule is decided, and what is in the report.
+- [What changed between two reports](diff.md): `evidex diff`, and how to use it in CI.
+- [Is the rule pack up to date?](pack-currency.md): the warnings for a pack whose law may have changed.
 - [Notes on the GDPR pack](gdpr-pack-notes.md): for the lawyer who reviews the rules.
 - [HireFlow](../benchmark/hireflow/README.md): the made-up app with planted problems that tests the tool.
 
@@ -22,4 +24,6 @@
 - [Roadmap](roadmap.md): what is done and what comes next.
 - [Design document](design/design.md): the full design.
 - [Disclaimer](../DISCLAIMER.md): evidence, not legal advice.
+- [Security policy](../SECURITY.md): how to report a security problem.
+- [Releasing](releasing.md): how a release is built, signed and checked.
 - [Contributing](../CONTRIBUTING.md): how to change a rule or the code.

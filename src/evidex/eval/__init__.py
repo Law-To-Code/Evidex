@@ -41,6 +41,7 @@ from evidex.core import (
 )
 from evidex.eval.facts import NOT_RUN, UNCLEAR, build_facts, run_checks
 from evidex.packs import is_signed_off, rego_path
+from evidex.packs.currency import other_versions, pack_currency
 from evidex.packs.regime import regime_summary
 from evidex.report import READING_RULES, validate_report
 
@@ -316,8 +317,13 @@ def evaluate(
     *,
     on: dt.date | None = None,
     opa: str | None = None,
+    max_source_age: int | None = None,
 ) -> dict[str, Any]:
-    """Run every pack over the inventory and return a report that validates against its schema."""
+    """Run every pack over the inventory and return a report that validates against its schema.
+
+    Each pack in run.packs carries a currency block: whether the pack may be out of date on
+    the run date (max_source_age, in days, overrides the pack's own review period).
+    """
     on = on or dt.date.today()
     binary = find_opa(opa)
     scopes, findings, not_run = [], [], set()
@@ -344,8 +350,11 @@ def evaluate(
                     "id": p["pack"]["id"],
                     "version_of_text": p["pack"]["version_of_text"],
                     "sign_off_status": "signed_off" if is_signed_off(p) else "not_signed_off",
+                    "currency": pack_currency(
+                        p, on, max_age_days=max_source_age, other_versions=other_versions(path)
+                    ),
                 }
-                for p, _ in packs
+                for p, path in packs
             ],
             "inventory_hash": inventory_hash(inv),
             "date": on.isoformat(),

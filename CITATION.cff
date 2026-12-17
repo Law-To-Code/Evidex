@@ -1,0 +1,21 @@
+# How to cite Evidex. GitHub shows this as "Cite this repository".
+cff-version: 1.2.0
+message: "If you use Evidex in your work, please cite it as below."
+type: software
+title: "Evidex"
+abstract: >-
+  Evidex checks a software system against data protection law and writes a report of
+  evidence for a lawyer or data protection officer to assess. It has one law-neutral core
+  and one rule pack per law, starting with the EU GDPR. Its reports are evidence, not
+  legal advice.
+authors:
+  - name: "The Evidex authors"
+repository-code: "https://github.com/Law-To-Code/Evidex"
+license: Apache-2.0
+version: "0.1.0.dev0"
+keywords:
+  - data protection
+  - GDPR
+  - compliance evidence
+  - privacy engineering
+  - policy as code
