@@ -93,7 +93,7 @@ Options you may need:
 | `OPA (Open Policy Agent), the program that runs the rules, was not found` | Run `evidex get-opa`, then `evidex doctor`. |
 | `evidex: command not found` | Activate your virtual environment: `. .venv/bin/activate` (Windows: `.venv\Scripts\activate`). |
 | `give at least one --ddl, --sqlite, --models, --code, --iac or --ui source` | Tell `evidex discover` which files to read. |
-| `no rule pack given` | `evidex` was not installed from the repository folder. Run `pip install -e .` there, or pass `--pack packs/eu-gdpr.yaml`. |
+| `no rule pack given` | This install has no GDPR rule pack. Reinstall Evidex (`pip install -e .` in the repository folder), or pass `--pack packs/eu-gdpr.yaml`. |
 | A message about your answers file | It names the question id and what is wrong. Compare your answer with that question's `example_answer`. |
 
 Still stuck? Run `evidex doctor` and `evidex COMMAND --help`.

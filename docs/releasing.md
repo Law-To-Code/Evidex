@@ -4,7 +4,7 @@ A release is built by [the release workflow](../.github/workflows/release.yml) o
 
 1. checks that the tag (for example `v0.1.0`) matches `version` in `pyproject.toml`;
 2. runs the full test suite with OPA;
-3. builds the wheel and the source archive, and checks that the wheel installs and runs;
+3. builds the wheel and the source archive, and checks that the wheel installs on its own and runs `evidex doctor` and `evidex demo` with the GDPR pack and HireFlow it carries;
 4. writes a software bill of materials (SBOM) in CycloneDX format, listing exactly what `requirements.lock` installs;
 5. writes `SHA256SUMS`;
 6. once the repository is public, records how each file was built (a GitHub attestation, which is signed with Sigstore), attaches the SBOM to the wheel, and signs the wheel and source archive with Sigstore;
@@ -56,7 +56,5 @@ These steps are done in GitHub's and PyPI's own settings. They are not done by t
 - **OpenSSF Best Practices badge:** apply at bestpractices.dev once the repository is public. This policy, the signed releases and the CI security checks cover several of its questions.
 
 ## Before the first PyPI release
-
-The wheel does not yet include the rule packs in `packs/`, so `evidex demo` and `evidex doctor` need a copy of the repository. Ship the packs inside the package (or a separate package) before uploading to PyPI.
 
 The workflow names each GitHub Action by its version tag. Pinning each one to a full commit hash is safer, and is worth doing before the first release.

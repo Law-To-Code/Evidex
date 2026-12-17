@@ -13,7 +13,7 @@ from pathlib import Path
 
 import yaml
 
-from evidex.setup import SetupError, repo_root
+from evidex.setup import SetupError, default_pack, hireflow_dir
 
 DEMO_CASE = "as-read"
 
@@ -29,14 +29,13 @@ def run_demo(out: str | Path, opa: str | None = None, say: Callable[[str], None]
     from evidex.report.html import render_html
     from evidex.scope import questions_document
 
-    root = repo_root()
-    if root is None or not (root / "benchmark" / "hireflow" / "cases.yaml").is_file():
+    folder, pack_path = hireflow_dir(), default_pack()
+    if folder is None or pack_path is None:
         raise SetupError(
-            "The demo needs the example app and the rule pack from the repository. "
-            "Clone the repository and install from it with `pip install -e .`."
+            "The demo needs the example app and the GDPR rule pack, which come with Evidex. "
+            "They are missing from this install: reinstall Evidex."
         )
     binary = find_opa(opa)
-    folder = root / "benchmark" / "hireflow"
     bench = load_benchmark(folder)
     case = next(c for c in bench["cases"] if c["id"] == DEMO_CASE)
     run_date = dt.date.fromisoformat(str(bench["run_date"]))
@@ -84,7 +83,6 @@ def run_demo(out: str | Path, opa: str | None = None, say: Callable[[str], None]
     say(f"  {len(left)} questions are still open.")
 
     say("Step 3 of 3: checking the system against the GDPR rules")
-    pack_path = root / "packs" / "eu-gdpr.yaml"
     report = evaluate(inv, [(load_pack(pack_path), str(pack_path))], on=run_date, opa=binary)
     (out / "report.json").write_text(
         json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"

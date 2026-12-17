@@ -149,9 +149,32 @@ def repo_root() -> Path | None:
     return root if (root / "packs" / "eu-gdpr.yaml").is_file() else None
 
 
-def default_pack() -> Path | None:
+def _bundled() -> Path:
+    """The copies of the rule packs and HireFlow inside the installed package (see pyproject.toml)."""
+    return Path(evidex.__file__).resolve().parent / "data"
+
+
+def packs_dir() -> Path | None:
+    """The folder of shipped rule packs: the cloned repository's, else the installed package's."""
     root = repo_root()
-    return root / "packs" / "eu-gdpr.yaml" if root else None
+    if root is not None:
+        return root / "packs"
+    bundled = _bundled() / "packs"
+    return bundled if (bundled / "eu-gdpr.yaml").is_file() else None
+
+
+def hireflow_dir() -> Path | None:
+    """HireFlow, the made-up app used by `evidex demo`: from the repository, else the package."""
+    root = repo_root()
+    for folder in ([root / "benchmark" / "hireflow"] if root else []) + [_bundled() / "hireflow"]:
+        if (folder / "cases.yaml").is_file():
+            return folder
+    return None
+
+
+def default_pack() -> Path | None:
+    folder = packs_dir()
+    return folder / "eu-gdpr.yaml" if folder else None
 
 
 def doctor_checks(opa: str | None = None, max_source_age: int | None = None) -> list[dict[str, Any]]:
@@ -178,7 +201,7 @@ def doctor_checks(opa: str | None = None, max_source_age: int | None = None) -> 
             "name": "GDPR rule pack",
             "ok": pack is not None,
             "detail": str(pack) if pack else "not found",
-            "fix": "Install from a copy of the repository: git clone it, then run `pip install -e .` in it.",
+            "fix": "Reinstall Evidex (the rule pack comes with it), or pass --pack with a rule pack file.",
         }
     )
     if pack is not None:

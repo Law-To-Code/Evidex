@@ -743,7 +743,8 @@ def _packs(given: list[str] | None) -> list[str]:
     pack = default_pack()
     if pack is None:
         raise ValueError(
-            "no rule pack given. Pass --pack FILE, for example --pack packs/eu-gdpr.yaml from the repository."
+            "no rule pack given, and none came with this install. "
+            "Pass --pack FILE, for example --pack packs/eu-gdpr.yaml."
         )
     return [str(pack)]
 

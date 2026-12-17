@@ -29,7 +29,7 @@ python -m venv .venv
 pip install -e .
 ```
 
-`pip install -e .` installs `evidex` from the folder you copied, so it can find the GDPR rules and the HireFlow demo in it. Each time you open a new terminal, run the `activate` line again before you use `evidex`.
+`pip install -e .` installs `evidex` from the folder you copied, so it uses the GDPR rules and the HireFlow demo in that folder, including any change you make to them. A package built from the repository (`pip install .`, or a release file) carries its own copy of both. Each time you open a new terminal, run the `activate` line again before you use `evidex`.
 
 This is the only step that uses the internet apart from `evidex get-opa`: pip fetches the few small packages `evidex` needs (about 7 MB in all). After that, `evidex` works offline and blocks network connections while it runs. It collects nothing about you.
 

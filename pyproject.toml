@@ -22,7 +22,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.5", "cryptography>=42", "psycopg[binary]>=3.1"]
+dev = ["pytest>=8", "ruff>=0.5", "cryptography>=42", "psycopg[binary]>=3.1", "setuptools>=77"]
 sign = ["cryptography>=42"]
 presidio = ["presidio-analyzer>=2.2"]
 postgres = ["psycopg[binary]>=3.1"]
@@ -30,12 +30,39 @@ postgres = ["psycopg[binary]>=3.1"]
 [project.scripts]
 evidex = "evidex.cli:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+# The rule packs and the HireFlow example app live outside src/ in the repository, so that
+# people can find and review them. The two mappings below copy them into the installed
+# package as evidex/data/packs and evidex/data/hireflow, so `evidex doctor`, `evidex demo` and
+# commands without --pack work after a plain `pip install evidex` too. The package list is
+# written out because setuptools cannot add mapped folders to a found list;
+# tests/test_packaging.py checks that it lists every package under src/.
+[tool.setuptools]
+package-dir = { "" = "src", "evidex.data.packs" = "packs", "evidex.data.hireflow" = "benchmark/hireflow" }
+packages = [
+  "evidex",
+  "evidex.bench",
+  "evidex.core",
+  "evidex.discover",
+  "evidex.discover.live",
+  "evidex.discover.readers",
+  "evidex.eval",
+  "evidex.inventory",
+  "evidex.packs",
+  "evidex.report",
+  "evidex.schemas",
+  "evidex.scope",
+  "evidex.data.packs",
+  "evidex.data.hireflow",
+]
 
 [tool.setuptools.package-data]
 "evidex.core" = ["*.yaml"]
 "evidex.schemas" = ["*.json"]
+"evidex.data.packs" = ["*.yaml", "*.rego", "README.md"]
+"evidex.data.hireflow" = ["**/*"]
+
+[tool.setuptools.exclude-package-data]
+"evidex.data.hireflow" = ["**/__pycache__/*", "**/*.pyc"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -61,7 +61,8 @@ jobs:
           python -m venv /tmp/wheel-check
           /tmp/wheel-check/bin/pip install --require-hashes -r requirements.lock
           /tmp/wheel-check/bin/pip install --no-deps dist/*.whl
-          /tmp/wheel-check/bin/evidex --help > /dev/null
+          # Run from another folder, so the wheel's own copy of the rule pack and HireFlow is used.
+          cd /tmp && /tmp/wheel-check/bin/evidex doctor && /tmp/wheel-check/bin/evidex demo --out /tmp/wheel-demo
       - name: Write the software bill of materials (SBOM)
         # The SBOM lists exactly what requirements.lock installs, plus Evidex itself.
         run: |
