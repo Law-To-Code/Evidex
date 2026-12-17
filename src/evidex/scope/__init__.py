@@ -12,6 +12,7 @@ A question goes away once it is answered. Unanswered questions are kept in
 from __future__ import annotations
 
 import copy
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -268,26 +269,35 @@ def _unconfirmed(item: dict[str, Any]) -> bool:
     return prov.get("source") != "user_answer" and not prov.get("confirmed_by")
 
 
-def findings_to_confirm(inv: dict[str, Any]) -> list[str]:
-    """One line per reader finding a person has not confirmed yet: 'id: what was found'."""
+def _found_items(inv: dict[str, Any]) -> list[tuple[str, str, str]]:
+    """(key, what was found, where) for each reader finding a person has not confirmed yet.
+
+    `what` names no file or line, so it stays the same when unrelated lines of a file move, and
+    changes when what the reader found changes.
+    """
     out = []
     for s in inv.get("stores", []):
         if s.get("found_fields") and not (s.get("confirmed") or {}).get("confirmed_by"):
-            seen = "; ".join(f"{k} {s[k]!r} ({v})" for k, v in s["found_fields"].items())
-            out.append(f"store:{s['id']}: {seen}")
+            out.append((
+                f"store:{s['id']}",
+                "; ".join(f"{k} {s[k]!r}" for k in s["found_fields"]),
+                "; ".join(f"{k} {s[k]!r} ({v})" for k, v in s["found_fields"].items()),
+            ))  # fmt: skip
     for f in inv.get("flows", []):
         if _unconfirmed(f):
-            out.append(f"flow:{f['id']}: the code sends data to {f['to']} ({f['provenance']['locator']})")
+            out.append((f"flow:{f['id']}", f"the code sends data to {f['to']}", f["provenance"]["locator"]))
     for d in inv.get("automated_decisions", []):
         if _unconfirmed(d):
             step = "no human step seen" if d.get("human_review_step") is False else "a person may be involved"
-            out.append(
-                f"decision:{d['id']}: sets {d.get('output')} from a score, {step} ({d['provenance']['locator']})"
-            )
+            out.append((
+                f"decision:{d['id']}",
+                f"sets {d.get('output')} from a score, {step}",
+                d["provenance"]["locator"],
+            ))  # fmt: skip
     for j in inv.get("deletion_jobs", []):
         if _unconfirmed(j):
             out.append(
-                f"job:{j['id']}: deletes from {', '.join(j['deletes'])} ({j['provenance']['locator']})"
+                (f"job:{j['id']}", f"deletes from {', '.join(j['deletes'])}", j["provenance"]["locator"])
             )
     for f in inv.get("collection_points", []):
         if _unconfirmed(f):
@@ -296,10 +306,61 @@ def findings_to_confirm(inv: dict[str, Any]) -> list[str]:
                 False: "no link to a privacy notice on the page",
                 None: "link not known",
             }[f.get("notice_link_seen")]
-            out.append(
-                f"form:{f['id']}: collects {', '.join(f['fields'])}; {link} ({f['provenance']['locator']})"
-            )
+            out.append((
+                f"form:{f['id']}",
+                f"collects {', '.join(f['fields'])}; {link}",
+                f["provenance"]["locator"],
+            ))  # fmt: skip
     return out
+
+
+def findings_to_confirm(inv: dict[str, Any]) -> list[str]:
+    """One line per reader finding a person has not confirmed yet: 'id: what was found'."""
+    return [
+        f"{key}: {where}" if key.startswith("store:") else f"{key}: {what} ({where})"
+        for key, what, where in _found_items(inv)
+    ]
+
+
+def finding_statements(inv: dict[str, Any]) -> dict[str, str]:
+    """Each unconfirmed reader finding as a statement a person can confirm or reject by name,
+    such as 'flow:cv_parser: the code sends data to api.example', mapped to its key.
+
+    The statement also names the details a rule may rest on (the kinds of data a flow sends,
+    what a decision reads, after how many days a job deletes), so that a confirmation stops
+    counting when one of them changes.
+    """
+    items = {
+        **{f"flow:{x['id']}": x for x in inv.get("flows", [])},
+        **{f"decision:{x['id']}": x for x in inv.get("automated_decisions", [])},
+        **{f"job:{x['id']}": x for x in inv.get("deletion_jobs", [])},
+    }
+    out = {}
+    for key, what, _ in _found_items(inv):
+        item = items.get(key) or {}
+        extra = []
+        if item.get("data_categories"):
+            extra.append("data: " + ", ".join(item["data_categories"]))
+        if item.get("inputs"):
+            extra.append("reads: " + ", ".join(item["inputs"]))
+        if item.get("after_days") is not None:
+            extra.append(f"after {item['after_days']} days")
+        out[f"{key}: {what}" + (f" ({'; '.join(extra)})" if extra else "")] = key
+    return out
+
+
+_LINE = re.compile(r":\d+(?= \(|$)")
+
+
+def guess_statements(inv: dict[str, Any]) -> dict[str, str]:
+    """Each unconfirmed guess from a column or field name as a statement without a line number,
+    such as 'db/schema.sql (users.email): contact_details', mapped to its locator."""
+    return {
+        f"{_LINE.sub('', e['locator'], count=1)}: {cat['id']}": e["locator"]
+        for cat in inv.get("data_categories", [])
+        for e in cat.get("evidence", [])
+        if not e.get("confirmed_by") and e.get("confidence") != "high"
+    }
 
 
 def questions_document(qs: list[Question]) -> dict[str, Any]:
@@ -344,8 +405,24 @@ def _none(value: Any) -> bool:
     return value in (None, "none", "None", [], {})
 
 
-def apply_answers(inv: dict[str, Any], answers_doc: dict[str, Any], answers_path: str) -> dict[str, Any]:
-    """Return a copy of the inventory with the answers written in as confirmed facts."""
+def apply_answers(
+    inv: dict[str, Any],
+    answers_doc: dict[str, Any],
+    answers_path: str,
+    *,
+    listed_only: bool = False,
+    notes: list[str] | None = None,
+) -> dict[str, Any]:
+    """Return a copy of the inventory with the answers written in as confirmed facts.
+
+    `confirm_findings` and `confirm_categories` take two forms. The short form (`none`, or
+    `{reject: [...]}`) confirms every item not rejected, including items the person never saw
+    because a reader found them after the answer was written. The listed form
+    (`{confirm: [...], reject: [...]}`) names each statement it confirms or rejects, as
+    `finding_statements` and `guess_statements` word them, and leaves every other item open.
+    With `listed_only` (used by `evidex run`), the short form confirms nothing and a note says
+    why. Listed statements that match nothing are noted in `notes`, not treated as errors.
+    """
     by = str(answers_doc.get("answered_by") or "").strip()
     on = str(answers_doc.get("answered_on") or "").strip()
     if not by or not on:
@@ -478,8 +555,16 @@ def apply_answers(inv: dict[str, Any], answers_doc: dict[str, Any], answers_path
                 if key in value:
                     dec[key] = value[key]
         elif qid == "confirm_findings":
-            reject = set() if _none(value) else set((value or {}).get("reject", []))
-            _confirm_findings(inv, reject, who, prov)
+            if _listed(value):
+                statements = finding_statements(inv)
+                confirm, reject = _pick(value, statements, f"{answers_path}#{qid}", notes)
+                _confirm_findings(inv, reject, who, prov, only=confirm)
+            elif listed_only:
+                _note_short_form(notes, answers_path, qid)
+                continue
+            else:
+                reject = set() if _none(value) else set((value or {}).get("reject", []))
+                _confirm_findings(inv, reject, who, prov)
             stores = {st["id"]: st for st in inv.get("stores", [])}
         elif qid == "automated_decisions":
             decisions = inv.setdefault("automated_decisions", [])
@@ -498,8 +583,16 @@ def apply_answers(inv: dict[str, Any], answers_doc: dict[str, Any], answers_path
                     doc["items_present"] = list(value["items_present"] or [])
                 inv.setdefault("documents", []).append({**doc, "provenance": prov})
         elif qid == "confirm_categories":
-            reject = set() if _none(value) else set((value or {}).get("reject", []))
-            _confirm(inv, reject, who)
+            if _listed(value):
+                statements = guess_statements(inv)
+                confirm, reject = _pick(value, statements, f"{answers_path}#{qid}", notes)
+                _confirm(inv, reject, who, only=confirm)
+            elif listed_only:
+                _note_short_form(notes, answers_path, qid)
+                continue
+            else:
+                reject = set() if _none(value) else set((value or {}).get("reject", []))
+                _confirm(inv, reject, who)
         else:
             raise AnswerError(f"{qid}: unknown question id")
         org.setdefault("answered", {"by": by, "on": on})
@@ -511,8 +604,88 @@ def apply_answers(inv: dict[str, Any], answers_doc: dict[str, Any], answers_path
     return inv
 
 
-def _confirm_findings(inv: dict[str, Any], reject: set[str], who: str, prov: dict[str, Any]) -> None:
-    """Remove the reader findings a person rejected and mark the rest as confirmed by them."""
+def apply_answers_carefully(
+    inv: dict[str, Any], answers_doc: Any, answers_path: str, notes: list[str]
+) -> dict[str, Any]:
+    """Apply the answers one question at a time, for runs nobody watches (`evidex run`).
+
+    An answer that no longer fits the system (a flow that is gone, a data kind no longer found)
+    or that is not shaped as its question asks is left out and noted, instead of stopping the
+    run; its question stays open, so a person is asked again. Confirmations count only in the
+    listed form, see `apply_answers`.
+    """
+    from evidex.inventory import validate_inventory
+
+    if not isinstance(answers_doc, dict):
+        raise AnswerError("the answers file must be a mapping with answered_by, answered_on and answers")
+    if (
+        not str(answers_doc.get("answered_by") or "").strip()
+        or not str(answers_doc.get("answered_on") or "").strip()
+    ):
+        raise AnswerError("the answers file needs answered_by and answered_on")
+    answers = answers_doc.get("answers") or {}
+    if not isinstance(answers, dict):
+        raise AnswerError("answers must be a mapping of question ids to answers")
+    for qid, value in answers.items():
+        one = {**answers_doc, "answers": {qid: value}}
+        try:
+            got = apply_answers(inv, one, answers_path, listed_only=True, notes=notes)
+            validate_inventory(got)
+        except (AnswerError, TypeError, AttributeError, KeyError, ValueError) as exc:
+            why = (
+                str(exc)
+                if isinstance(exc, AnswerError)
+                else "the answer is not shaped like the question's example"
+            )
+            notes.append(f"{answers_path}#{qid}: not used: {why}")
+            continue
+        inv = got
+    return inv
+
+
+def _listed(value: Any) -> bool:
+    return isinstance(value, dict) and "confirm" in value
+
+
+def _pick(
+    value: dict[str, Any], statements: dict[str, str], where: str, notes: list[str] | None
+) -> tuple[set[str], set[str]]:
+    """The keys a listed answer confirms and rejects. Statements that match nothing found now
+    (the item is gone, or what was found changed) are noted and left out."""
+    picked: dict[str, set[str]] = {}
+    for part in ("confirm", "reject"):
+        given = value.get(part) or []
+        if not isinstance(given, list):
+            raise AnswerError(f"{where}: {part} must be a list of statements")
+        picked[part] = {statements[str(x)] for x in given if str(x) in statements}
+        stale = [str(x) for x in given if str(x) not in statements]
+        if stale and notes is not None:
+            notes.extend(
+                f"{where}: not used, because the tool no longer finds exactly this "
+                f"(it is gone, or what was found changed): {x}"
+                for x in stale
+            )
+    both = picked["confirm"] & picked["reject"]
+    if both:
+        raise AnswerError(f"{where}: confirmed and rejected at once: {sorted(both)}")
+    return picked["confirm"], picked["reject"]
+
+
+def _note_short_form(notes: list[str] | None, answers_path: str, qid: str) -> None:
+    if notes is not None:
+        notes.append(
+            f"{answers_path}#{qid}: not used, because it is in the short form (none, or reject "
+            "only), which would also confirm anything found after it was written. List what you "
+            f"confirm instead: {qid}: {{confirm: [...], reject: [...]}} (answers-needed.yaml "
+            "lists the statements)"
+        )
+
+
+def _confirm_findings(
+    inv: dict[str, Any], reject: set[str], who: str, prov: dict[str, Any], only: set[str] | None = None
+) -> None:
+    """Remove the reader findings a person rejected and mark the rest as confirmed by them
+    (with `only`, just the findings it names)."""
     known = {line.split(": ", 1)[0] for line in findings_to_confirm(inv)}
     unknown = reject - known
     if unknown:
@@ -529,7 +702,11 @@ def _confirm_findings(inv: dict[str, Any], reject: set[str], who: str, prov: dic
                 continue  # the store came only from the reader: a person ruled it out
             for key in st.pop("found_fields", {}):
                 st.pop(key, None)  # a person ruled the reader out, so the fact is unknown again
-        elif st.get("found_fields") and not (st.get("confirmed") or {}).get("confirmed_by"):
+        elif (
+            st.get("found_fields")
+            and not (st.get("confirmed") or {}).get("confirmed_by")
+            and (only is None or f"store:{st['id']}" in only)
+        ):
             st["confirmed"] = prov
         kept_stores.append(st)
     inv["stores"] = kept_stores
@@ -543,15 +720,16 @@ def _confirm_findings(inv: dict[str, Any], reject: set[str], who: str, prov: dic
         for item in inv.get(key, []):
             if f"{prefix}:{item['id']}" in reject and _unconfirmed(item):
                 continue
-            if _unconfirmed(item):
+            if _unconfirmed(item) and (only is None or f"{prefix}:{item['id']}" in only):
                 item["provenance"] = {**item["provenance"], "confirmed_by": who}
             items.append(item)
         if key in inv:
             inv[key] = items
 
 
-def _confirm(inv: dict[str, Any], reject: set[str], who: str) -> None:
-    """Drop the evidence a person rejected and mark the rest as confirmed by them."""
+def _confirm(inv: dict[str, Any], reject: set[str], who: str, only: set[str] | None = None) -> None:
+    """Drop the evidence a person rejected and mark the rest as confirmed by them (with `only`,
+    just the evidence whose locators it names)."""
     known = {e["locator"] for c in inv.get("data_categories", []) for e in c.get("evidence", [])}
     unknown = reject - known
     if unknown:
@@ -559,7 +737,7 @@ def _confirm(inv: dict[str, Any], reject: set[str], who: str) -> None:
     kept = []
     for cat in inv.get("data_categories", []):
         evidence = [
-            {**e, "confirmed_by": e.get("confirmed_by") or who}
+            {**e, "confirmed_by": e.get("confirmed_by") or who} if only is None or e["locator"] in only else e
             for e in cat.get("evidence", [])
             if e["locator"] not in reject  # a person ruled it out; a collector never can
         ]

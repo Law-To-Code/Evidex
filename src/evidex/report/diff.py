@@ -488,3 +488,8 @@ def to_markdown(diff: dict[str, Any]) -> str:
     lines += ["", "Counts are failed / needs review / passed / does not apply. This is evidence for a person "
               "to review, not legal advice."]  # fmt: skip
     return "\n".join(lines) + "\n"
+
+
+# Public names for `evidex run`, which writes the same headline and escapes text the same way.
+headline = _headline
+md_escape = _md

@@ -1,0 +1,32 @@
+# Run settings for `evidex run`, using HireFlow, the made-up recruitment app in benchmark/hireflow.
+# Try it from the repository folder:
+#
+#   evidex run --config examples/hireflow-run/evidex.yaml
+#
+# Paths are relative to this file, except the sources, which are relative to root.
+# docs/automatic-runs.md explains every setting.
+evidex_run: 1
+system:
+  name: HireFlow
+  version: "2.3.0"
+root: ../../benchmark/hireflow
+sources:
+  ddl: [app/db/schema.sql]
+  store: hireflow_db
+  code: [app]
+  iac: [infra]
+  ui: [app/templates]
+  # A running database and website would go here. The passwords never do: name the
+  # environment variable (a CI secret) that holds them.
+  # postgres_env: [EVIDEX_DB]
+  # sites: [https://jobs.hireflow.example/]
+answers: [answers.yaml]
+# Check the law as it stood when the HireFlow example was written. Leave this out on your own
+# system, so each run checks the law in force on the day it runs.
+date: 2026-12-14
+output: ../../evidex-runs
+fail_on: new-failures
+questions: any
+signing:
+  key_env: EVIDEX_SIGNING_KEY
+  required: false

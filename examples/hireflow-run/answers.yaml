@@ -1,0 +1,157 @@
+# Made-up answers from HireFlow's data protection officer, for the automatic run example.
+# confirm_findings and confirm_categories use the listed form: each statement is confirmed as
+# written, so anything the tool finds later stays open until a person confirms it.
+answered_by: HireFlow DPO (made up)
+answered_on: '2026-12-14'
+answers:
+  org.establishments:
+  - country: DE
+    role: head_office
+  org.role: controller
+  org.offers_to:
+  - DE
+  - FR
+  - NL
+  org.headcount_band: 50-249
+  org.dpo_appointed:
+    appointed: true
+    contact: dpo@hireflow.example
+  data_subjects:
+  - id: candidate
+    category: job applicants
+    countries:
+    - DE
+    - FR
+    - NL
+    is_child_possible: false
+  purposes:
+  - id: recruitment
+    description: assessing applications
+    lawful_basis_claimed: steps before entering into a contract
+    data_categories:
+    - name
+    - contact_details
+    - cv_document
+    - date_of_birth
+    - nationality
+    - assessment_result
+    - interview_notes
+    - decision_outcome
+  - id: talent_pool
+    description: keeping CVs for future roles
+    lawful_basis_claimed: consent
+    data_categories:
+    - name
+    - contact_details
+    - cv_document
+  - id: adjustments
+    description: interview adjustments for disabled candidates
+    lawful_basis_claimed: explicit consent
+    data_categories:
+    - health
+  retention:
+    name:
+      period: not set
+      deleted_by: none
+    contact_details:
+      period: not set
+      deleted_by: none
+    cv_document:
+      period: 6 months after the application closes
+      deleted_by: nightly cleanup job
+    date_of_birth:
+      period: not set
+      deleted_by: none
+    nationality:
+      period: not set
+      deleted_by: none
+    assessment_result:
+      period: not set
+      deleted_by: none
+    interview_notes:
+      period: not set
+      deleted_by: none
+    decision_outcome:
+      period: not set
+      deleted_by: none
+    health:
+      period: not set
+      deleted_by: none
+  recipients:
+  - id: ats_webhook
+    to: applicant-tracking system (the untraced webhook call)
+    data_categories: []
+    destination_country: DE
+    mechanism: null
+  automated_decisions: none
+  notice:
+    path_or_url: https://hireflow.example/privacy
+    items_present:
+    - controller_identity
+    - dpo_contact
+    - purposes_and_legal_basis
+    - recipients
+    - data_subject_rights
+    - consent_withdrawal
+    - requirement_and_consequences
+  confirm_categories:
+    confirm:
+    - 'app/db/schema.sql (applications.fit_score): assessment_result'
+    - 'app/db/schema.sql (candidates.email): contact_details'
+    - 'app/db/schema.sql (candidates.phone_number): contact_details'
+    - 'app/templates/apply.html (form apply.email): contact_details'
+    - 'app/templates/apply.html (form apply.phone_number): contact_details'
+    - 'app/templates/contact.html (form contact.email): contact_details'
+    - 'app/db/schema.sql (cv_files.cv_path): cv_document'
+    - 'app/templates/apply.html (form apply.cv): cv_document'
+    - 'app/db/schema.sql (candidates.date_of_birth): date_of_birth'
+    - 'app/templates/apply.html (form apply.date_of_birth): date_of_birth'
+    - 'app/db/schema.sql (applications.rejection_reason): decision_outcome'
+    - 'app/db/schema.sql (health_declarations.disability): health'
+    - 'app/db/schema.sql (interviews.interview_notes): interview_notes'
+    - 'app/db/schema.sql (candidates.first_name): name'
+    - 'app/db/schema.sql (candidates.last_name): name'
+    - 'app/templates/apply.html (form apply.first_name): name'
+    - 'app/templates/apply.html (form apply.last_name): name'
+    - 'app/templates/contact.html (form contact.name): name'
+    - 'app/db/schema.sql (candidates.nationality): nationality'
+    reject: []
+  other_stores: none
+  store.cv_bucket:
+    data_categories:
+    - cv_document
+  flow.cvparse.example:
+    vendor: CV-parsing service
+    destination_country: IN
+    mechanism: null
+  flow.mailservice.example:
+    vendor: transactional e-mail service
+    destination_country: IE
+    mechanism: null
+    data_categories:
+    - name
+    - contact_details
+  decision.screening.screen:
+    significant_effect: true
+    contest_channel: false
+    exception_claimed: null
+  decision.review_queue.shortlist:
+    human_review_step: true
+    significant_effect: true
+    contest_channel: true
+    exception_claimed: null
+  confirm_findings:
+    confirm:
+    - 'store:hireflow_db: region ''eu-central-1''; country ''DE''; public False; encryption_at_rest True'
+    - 'store:cv_bucket: region ''eu-central-1''; country ''DE''; public True; encryption_at_rest True'
+    - 'flow:cvparse.example: the code sends data to api.cvparse.example (data: cv_document)'
+    - 'flow:mailservice.example: the code sends data to api.mailservice.example (data: name, contact_details)'
+    - 'decision:review_queue.shortlist: sets status = rejected_pending_review from a score, a person may
+      be involved (reads: assessment_result)'
+    - 'decision:screening.screen: sets status = screened_out from a score, no human step seen (reads:
+      assessment_result)'
+    - 'job:cleanup.run: deletes from cv_files (data: cv_document; after 183 days)'
+    - 'form:apply: collects first_name, last_name, email, phone_number, date_of_birth, cv; no link to
+      a privacy notice on the page'
+    - 'form:contact: collects name, email, message; links to /privacy'
+    reject: []

@@ -101,6 +101,8 @@ answers:
 
 `confirm_findings` works like `confirm_categories`: each item it lists can be rejected by its key (`store:ID`, `flow:ID`, `decision:ID`, `job:ID`, `form:ID`), and every item not rejected becomes confirmed by the person who answered. Rejecting a finding removes it, or, for a store the person has described, makes the reader's settings unknown again. In evaluation a failure that rests on an unconfirmed finding goes to review, with the gap named.
 
+Both questions also take a listed form, `{confirm: [...], reject: [...]}`, that names each item. Each item is written without its line number, as `job:cleanup.run: deletes from cv_files (data: cv_document; after 183 days)`. Only the items listed are confirmed, and an item whose finding has changed no longer matches, so its question opens again. [Automatic runs](automatic-runs.md) use only this form.
+
 Unanswered questions stay in `coverage.open_questions`. When the rules are checked, a rule that needs one of those facts goes to review.
 
 ## What discovery cannot see yet

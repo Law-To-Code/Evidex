@@ -1,0 +1,157 @@
+# Evidex: an automatic compliance check for your system, as a GitHub Actions job.
+#
+# Copy this file to .github/workflows/evidex.yml in the repository of the system you check, and
+# put your run settings in evidex.yaml at the top of that repository (see docs/automatic-runs.md
+# in the Evidex repository). The job runs every Monday, on every push to main, on every pull
+# request, and when someone starts it by hand.
+#
+# What each run keeps:
+#   - the whole run folder (reports, inventory, questions, signed evidence bundle) as a dated
+#     artifact, named evidex-<date>-run<number>, kept for RETENTION_DAYS;
+#   - the findings in the repository's Security tab (code scanning), from report.sarif;
+#   - a short summary on the run's page.
+#
+# How the job ends:
+#   exit 0  done, nothing needs a person                     -> the job passes
+#   exit 2  a person needs to answer or confirm something    -> the job fails; fill in
+#           answers-needed.yaml from the artifact and commit it (see the summary)
+#   exit 3  the result got worse than the last run (fail_on) -> the job fails
+#   exit 1  the run could not finish                         -> the job fails
+#
+# Secrets (Settings > Secrets and variables > Actions; best kept in an environment named
+# "evidex" that only the main branch may use, see below). All are optional except where the
+# settings ask for them:
+#   EVIDEX_SIGNING_KEY     the private key from `evidex keygen` (the whole file). Signs the bundle.
+#   EVIDEX_KEY_PASSPHRASE  its passphrase, if you made the key with --passphrase.
+#   EVIDEX_DB              a PostgreSQL connection string for a read-only role, when the settings
+#                          read a live database with postgres_env: [EVIDEX_DB].
+#   PGPASSWORD             the database password, if it is not in EVIDEX_DB.
+# Pull requests never get these secrets: they read only the files (--files-only) and their
+# bundle is not signed, so code from a pull request can never reach the database or the key.
+
+name: Evidex
+
+on:
+  schedule:
+    - cron: "17 3 * * 1" # Mondays 03:17 UTC; GitHub may start scheduled jobs a little late
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read # to find the last run's artifact and compare with it
+  security-events: write # to upload report.sarif to code scanning
+
+concurrency:
+  group: evidex-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Pin Evidex to a release tag or commit you have checked, so a new version never changes your
+  # results without you seeing it first. Until Evidex is on PyPI, install it from GitHub (the job
+  # needs read access to the Evidex repository for that) or from a wheel file you keep in this
+  # repository, e.g. EVIDEX_PACKAGE: ./tools/evidex-0.1.0-py3-none-any.whl
+  EVIDEX_PACKAGE: "evidex @ git+https://github.com/Law-To-Code/Evidex@main"
+  SETTINGS: evidex.yaml
+  # How long GitHub keeps each run's folder. Public repositories allow up to 90 days, private
+  # ones up to 400. For evidence you must keep longer, copy the bundles to your own archive.
+  RETENTION_DAYS: 90
+
+jobs:
+  evidex:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The secrets live in this environment. Limit it to the main branch in
+    # Settings > Environments > evidex > Deployment branches. Pull requests do not use it.
+    environment: ${{ github.event_name != 'pull_request' && 'evidex' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Evidex and OPA
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "$EVIDEX_PACKAGE"
+          evidex get-opa
+          evidex doctor
+
+      - name: Find the last run to compare with
+        # The newest finished run of this workflow on the main branch (for a pull request, on the
+        # branch it goes into). Without one, the run compares with nothing and says so.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.base_ref || github.ref_name }}
+        run: |
+          mkdir -p baseline
+          workflow=$(basename "${GITHUB_WORKFLOW_REF%%@*}")
+          for id in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$workflow" \
+                --branch "$BRANCH" --status completed --limit 20 --json databaseId --jq '.[].databaseId'); do
+            [ "$id" = "$GITHUB_RUN_ID" ] && continue
+            if gh run download "$id" --repo "$GITHUB_REPOSITORY" --pattern 'evidex-*' --dir baseline 2>/dev/null; then
+              echo "Comparing with run $id"
+              break
+            fi
+          done
+          report=$(find baseline -mindepth 2 -maxdepth 2 -name report.json | head -n 1)
+          echo "BASELINE=$report" >> "$GITHUB_ENV"
+
+      - name: Run Evidex
+        id: run
+        env:
+          # Secrets reach the run only outside pull requests.
+          EVIDEX_SIGNING_KEY: ${{ github.event_name != 'pull_request' && secrets.EVIDEX_SIGNING_KEY || '' }}
+          EVIDEX_KEY_PASSPHRASE: ${{ github.event_name != 'pull_request' && secrets.EVIDEX_KEY_PASSPHRASE || '' }}
+          EVIDEX_DB: ${{ github.event_name != 'pull_request' && secrets.EVIDEX_DB || '' }}
+          PGPASSWORD: ${{ github.event_name != 'pull_request' && secrets.PGPASSWORD || '' }}
+          IS_PR: ${{ github.event_name == 'pull_request' }}
+        run: |
+          stamp=$(date -u +%Y-%m-%d)
+          echo "name=evidex-${stamp}-run${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          args=(--config "$SETTINGS" --run-dir evidex-out)
+          [ -n "$BASELINE" ] && args+=(--baseline "$BASELINE")
+          [ "$IS_PR" = "true" ] && args+=(--files-only --no-sign)
+          set +e
+          evidex run "${args[@]}"
+          status=$?
+          set -e
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          [ -f evidex-out/summary.md ] && cat evidex-out/summary.md >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: Keep the run folder
+        if: always() && hashFiles('evidex-out/run-summary.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.run.outputs.name }}
+          path: evidex-out/
+          retention-days: ${{ env.RETENTION_DAYS }}
+          if-no-files-found: error
+
+      - name: Show the findings in code scanning
+        # Code scanning is free for public repositories. A private repository needs GitHub
+        # Code Security (part of GitHub Advanced Security); without it this step is skipped
+        # with a warning and the job goes on.
+        if: always() && hashFiles('evidex-out/report.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: evidex-out/report.sarif
+          category: evidex
+
+      - name: Pass or fail
+        env:
+          STATUS: ${{ steps.run.outputs.status }}
+        run: |
+          case "$STATUS" in
+            0) echo "Evidex: done, nothing needs a person." ;;
+            2) echo "::error::Evidex: a person needs to answer or confirm something. Fill in answers-needed.yaml from the run folder (artifact) and commit it."; exit 2 ;;
+            3) echo "::error::Evidex: the result got worse than the last run. See summary.md and diff.md in the run folder."; exit 3 ;;
+            *) echo "::error::Evidex: the run could not finish. See the Run Evidex step."; exit 1 ;;
+          esac

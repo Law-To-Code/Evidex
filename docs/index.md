@@ -15,6 +15,7 @@
 - [Live sources](live-sources.md): reading a running database and website, read-only, and the limits that keep it safe.
 - [Evaluation](evaluation.md): how each rule is decided, and what is in the report.
 - [What changed between two reports](diff.md): `evidex diff`, and how to use it in CI.
+- [Automatic runs](automatic-runs.md): `evidex run`, the whole check in one command, and a ready-made GitHub Actions job.
 - [Is the rule pack up to date?](pack-currency.md): the warnings for a pack whose law may have changed.
 - [Notes on the GDPR pack](gdpr-pack-notes.md): for the lawyer who reviews the rules.
 - [HireFlow](../benchmark/hireflow/README.md): the made-up app with planted problems that tests the tool.

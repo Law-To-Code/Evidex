@@ -56,6 +56,8 @@ Two questions are about what the tool found in your files:
 - `confirm_findings` lists what the code, Terraform and HTML readers found. Answer `none` if all of it is right. To say a finding is wrong, list it under `reject`, for example `{reject: ["store:cv_bucket"]}`. Every finding you don't reject counts as confirmed by you.
 - `confirm_categories` lists the kinds of personal data the tool guessed from column names. It works the same way.
 
+For [automatic runs](automatic-runs.md), confirm each item by name instead of answering `none`, so that anything the tool finds later stays open until you have seen it. Each run writes the list for you in `answers-needed.yaml`.
+
 A rule can only fail on facts a person has confirmed. Until you answer, findings that rest on unconfirmed facts go to review instead.
 
 You don't have to answer everything at once. Unanswered questions stay open, and the rules that need them go to review.

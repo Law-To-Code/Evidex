@@ -20,7 +20,7 @@ from evidex.discover.readers.terraform import read_terraform
 from evidex.discover.sql_ddl import read_ddl
 from evidex.discover.sqlite import read_sqlite
 from evidex.inventory import validate_inventory
-from evidex.scope import Question, apply_answers, questions
+from evidex.scope import Question, apply_answers, apply_answers_carefully, questions
 
 
 def discover(
@@ -42,6 +42,7 @@ def discover(
     records: list[dict[str, Any]] | None = None,
     sites: list[str] = (),
     site_options: dict[str, Any] | None = None,
+    answer_notes: list[str] | None = None,
 ) -> tuple[dict[str, Any], list[Question]]:
     """Return a validated draft inventory and the questions still open.
 
@@ -49,6 +50,9 @@ def discover(
     `postgres_env` holds ones read from the environment, which may hold one. What each live
     reader saw is appended to `records`, for the live record. `sites` holds addresses of
     running websites to check, read with `site_options` (delay, max_pages, cafile).
+
+    With `answer_notes`, answers are applied the careful way `evidex run` needs (see
+    `apply_answers_carefully`): an answer that no longer fits is left out and noted there.
     """
     if not (ddl or sqlite or models or code or iac or ui or postgres or postgres_env or sites):
         raise ValueError(
@@ -108,7 +112,10 @@ def discover(
             {*inv["coverage"]["collectors_run"], f"values:{detector.name}"}
         )
     for path in answers:
-        inv = apply_answers(inv, load_document(path), Path(path).name)
+        if answer_notes is None:
+            inv = apply_answers(inv, load_document(path), Path(path).name)
+        else:
+            inv = apply_answers_carefully(inv, load_document(path), Path(path).name, answer_notes)
     open_qs = questions(inv)
     inv["coverage"]["open_questions"] = [q.id for q in open_qs]
     validate_inventory(inv)

@@ -57,6 +57,17 @@ jobs:
         run: |
           evidex doctor
           evidex demo --out /tmp/demo
+      - name: Automatic run on HireFlow
+        # The first run has nothing to compare with, so HireFlow's planted failures stop it (3);
+        # the second compares with the first, finds nothing changed and passes (0).
+        run: |
+          set +e
+          evidex run --config examples/hireflow-run/evidex.yaml --run-dir /tmp/run1; first=$?
+          evidex run --config examples/hireflow-run/evidex.yaml --run-dir /tmp/run2 --baseline /tmp/run1; second=$?
+          set -e
+          echo "first run: $first, second run: $second"
+          test "$first" = 3 && test "$second" = 0
+          evidex verify /tmp/run2/bundle
       - name: Works with the network switched off
         # A separate network namespace has no network at all: the demo must still finish.
         run: sudo unshare --net env "PATH=$PATH" "HOME=$HOME" evidex demo --out /tmp/demo-offline

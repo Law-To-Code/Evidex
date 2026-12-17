@@ -13,6 +13,7 @@
 4. **Writes a report.** The report is a web page (and a JSON file for other programs). Each finding says what is wrong or missing, where the tool found it, and who confirmed it.
 5. **Keeps the evidence together.** `evidex bundle` puts the report and the files it rests on in one folder with a hash for each file, and can sign it. `evidex verify` shows whether anything changed since. `--sarif` writes findings for code scanning tools.
 6. **Shows what changed.** `evidex diff` compares two reports and can fail a CI job when a rule starts failing ([guide](docs/diff.md)). Every report also warns when a rule pack may be out of date ([guide](docs/pack-currency.md)).
+7. **Runs on its own.** `evidex run` does the whole check in one command from a settings file, for a schedule or a CI job. It never guesses: anything new that needs a person's answer stops the job and is listed for them. A ready-made GitHub Actions job runs it weekly and on every change ([guide](docs/automatic-runs.md)).
 
 ## Who it is for
 

@@ -147,19 +147,24 @@ def make_bundle(
     key: str | Path | None = None,
     made_on: str | None = None,
     live_records: list[str | Path] = (),
+    signer: Any = None,
 ) -> dict[str, Any]:
     """Copy the files into `out_dir`, write the manifest, and sign it if a key is given.
 
     The bundle is built in a temporary folder next to `out_dir` and moved into place only when
     it is complete, so a failure never leaves a half-made bundle. Every check runs on the copies,
-    so a file that changes while the bundle is made cannot slip past them.
+    so a file that changes while the bundle is made cannot slip past them. `signer` is a key
+    already loaded with `load_signing_key`, instead of a key file.
     """
     out = Path(out_dir)
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         raise BundleError(f"{out} is not empty; give a new folder")
     if not packs:
         raise BundleError("give at least one rule pack")
-    signer = _load_private_key(key) if key else None
+    if key and signer is not None:
+        raise BundleError("give a key file or a loaded key, not both")
+    if key:
+        signer = _load_private_key(key)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix=f".{out.name}.", dir=out.parent))
@@ -430,8 +435,14 @@ def _passphrase(path: str | Path) -> bytes:
 
 
 def _load_private_key(path: str | Path) -> Any:
+    return load_signing_key(Path(path).read_bytes(), str(path))
+
+
+def load_signing_key(data: bytes, label: str) -> Any:
+    """An Ed25519 private key from PEM bytes, such as a key kept in a CI secret. `label` names
+    where it came from in messages (a file, or an environment variable), never its contents."""
     serialization, ed25519 = _crypto()
-    data = Path(path).read_bytes()
+    path = label
     try:
         key = serialization.load_pem_private_key(data, password=None)
     except TypeError:  # the key is encrypted

@@ -1,4 +1,4 @@
-"""Command line: `evidex get-opa`, `doctor`, `demo`, `discover`, `evaluate`, `diff`, `laws`,
+"""Command line: `evidex get-opa`, `doctor`, `demo`, `discover`, `evaluate`, `run`, `diff`, `laws`,
 `sarif`, `bundle`, `verify`, `keygen`, `validate` and `benchmark`."""
 
 from __future__ import annotations
@@ -213,6 +213,47 @@ def main(argv: list[str] | None = None) -> int:
         "--source-root", metavar="DIR", help="with --sarif: write file paths relative to this folder"
     )
 
+    rn = sub.add_parser(
+        "run",
+        help="do the whole check in one go from a settings file, for a schedule or CI job",
+        description=(
+            "Do the whole check from a settings file (see docs/automatic-runs.md): read the sources, "
+            "add the saved answers, check the rules, write the reports and SARIF, make the evidence "
+            "bundle (signed when a key is set) and compare with the last run. It never guesses: what "
+            "a person has not answered or confirmed is listed in answers-needed.yaml.\n\n"
+            "Exit status: 0 done, nothing needs a person; 1 the run could not finish; 2 a person needs "
+            "to answer or confirm something; 3 the result got worse than the last run (fail_on in the "
+            "settings). When both 2 and 3 apply, the status is 3."
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    rn.add_argument(
+        "-c",
+        "--config",
+        default="evidex.yaml",
+        metavar="FILE",
+        help="the run settings (default: evidex.yaml)",
+    )
+    rn.add_argument(
+        "--run-dir",
+        metavar="DIR",
+        help="write this run to DIR (new or empty) instead of a dated folder under the settings' output",
+    )
+    rn.add_argument(
+        "--baseline",
+        metavar="FILE",
+        help="the earlier report to compare with (default: the settings' baseline, else the newest run)",
+    )
+    rn.add_argument(
+        "--files-only",
+        action="store_true",
+        help="read only the files, not the running databases or websites (e.g. for pull requests)",
+    )
+    rn.add_argument(
+        "--no-sign", action="store_true", help="make the bundle without a signature, even if a key is set"
+    )
+    rn.add_argument("--opa", help="path to the opa program, if it is somewhere else")
+
     laws = sub.add_parser(
         "laws",
         help="show facts about each law side by side (regulator, breach deadlines, rights, fines)",
@@ -321,6 +362,7 @@ def main(argv: list[str] | None = None) -> int:
         "bundle": _bundle,
         "verify": _verify,
         "keygen": _keygen,
+        "run": _run,
     }
     if args.command == "get-opa":
         return _get_opa(args)  # the only command that uses the network, and only to download OPA
@@ -393,6 +435,24 @@ def _demo(args: argparse.Namespace) -> int:
         print(f"demo: {exc}", file=sys.stderr)
         return 1
     return 0
+
+
+def _run(args: argparse.Namespace) -> int:
+    from evidex.run import EXIT_ERROR, RunError, run
+
+    try:
+        result = run(
+            args.config,
+            run_dir=args.run_dir,
+            baseline=args.baseline,
+            files_only=args.files_only,
+            no_sign=args.no_sign,
+            opa=args.opa,
+        )
+    except RunError as exc:
+        print(f"run: {exc}. The run did not finish.", file=sys.stderr)
+        return EXIT_ERROR
+    return result.status
 
 
 def _discover(args: argparse.Namespace) -> int:
