@@ -16,8 +16,10 @@ The live site check (`evidex.discover.live.site`) returns the same findings for 
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 SKIP_DIRS = {
     ".git",
@@ -32,11 +34,20 @@ SKIP_DIRS = {
 }
 
 
-def walk(root: str | Path, suffixes: tuple[str, ...]) -> list[Path]:
-    """Files under root with one of the suffixes, sorted, skipping vendored and build folders."""
+def walk(root: str | Path, suffixes: tuple[str, ...], errors: list[str] | None = None) -> list[Path]:
+    """Files under root with one of the suffixes, sorted, skipping vendored and build folders.
+
+    A folder that cannot be listed (no permission, for example) would otherwise be skipped
+    without a word; with `errors`, each one is added there, so the run can say it failed.
+    """
     root = Path(root)
     if root.is_file():
         return [root] if root.suffix.lower() in suffixes else []
+    if errors is not None:
+        if not root.is_dir():
+            errors.append(f"{root}: the folder does not exist or cannot be opened")
+        for _ in os.walk(root, onerror=lambda e: errors.append(f"{e.filename}: {_problem(e)}")):
+            pass
     out = []
     for p in sorted(root.rglob("*")):
         if (
@@ -47,6 +58,17 @@ def walk(root: str | Path, suffixes: tuple[str, ...]) -> list[Path]:
         ):
             out.append(p)
     return out
+
+
+def _problem(exc: OSError) -> str:
+    return f"could not be read ({exc.strerror or type(exc).__name__})"
+
+
+def problem(exc: Exception) -> str:
+    """A short reason a file could not be read, with no file contents in it."""
+    if isinstance(exc, OSError):
+        return _problem(exc)
+    return f"could not be parsed ({type(exc).__name__})"
 
 
 def inside(root: Path, path: Path) -> bool:
@@ -127,6 +149,12 @@ class Findings:
     unreadable: list[str] = field(default_factory=list)  # files a reader could not parse
     unresolved: list[str] = field(default_factory=list)  # outside calls whose address is unknown
     not_seen: list[str] = field(default_factory=list)  # other things a reader could not look at
+    # lookups that went wrong (a file it could not open or parse, a page that gave an error):
+    # each is {reader, target, problem}. A rule that would pass on what such a reader saw
+    # goes to review instead (see evidex.eval).
+    failures: list[dict[str, str]] = field(default_factory=list)
+    # one entry per reader run: what it read and what held nothing (see scan_entry)
+    scans: list[dict[str, Any]] = field(default_factory=list)
 
     def extend(self, other: Findings) -> None:
         for name in (
@@ -139,6 +167,58 @@ class Findings:
             "unreadable",
             "unresolved",
             "not_seen",
+            "failures",
+            "scans",
         ):
             getattr(self, name).extend(getattr(other, name))
         self.files_read += other.files_read
+
+
+HELD_NOTHING_SHOWN = 20
+
+
+def scan_entry(reader: str, unit: str, read: list[str], held_something: set[str], failed: int) -> dict:
+    """What one reader read: how many items, which held nothing it looks for, and how many failed.
+
+    "Held nothing" means the reader looked and found none of what it looks for, which is not the
+    same as never looking (the blind spots) or failing to look (the failures).
+    """
+    empty = [r for r in read if r not in held_something]
+    return {
+        "reader": reader,
+        "unit": unit,
+        "read": len(read),
+        "held_nothing": len(empty),
+        "held_nothing_examples": empty[:HELD_NOTHING_SHOWN],
+        "failed": failed,
+    }
+
+
+def finish_files(
+    found: Findings, reader: str, read: list[Path], bad: list[tuple[Path, Exception]], errors: list[str]
+) -> Findings:
+    """Record a file reader's scan and its failures. Call it once, at the end of the reader.
+
+    `read` are the files it opened, `bad` the ones it could not read or parse, `errors` the
+    folders it could not list.
+    """
+    locators = _locators(found)
+    failed = {str(p) for p, _ in bad}
+    names = [str(p) for p in read if str(p) not in failed]
+    hit = {n for n in names if any(loc == n or loc.startswith(n + ":") for loc in locators)}
+    found.failures += [{"reader": reader, "target": str(p), "problem": problem(e)} for p, e in bad]
+    for e in errors:
+        target, _, why = e.partition(": ")
+        found.failures.append({"reader": reader, "target": target, "problem": why or "could not be read"})
+    found.not_seen += [f"a folder a reader could not list: {e}" for e in errors]
+    found.scans.append(scan_entry(reader, "files", names, hit, len(bad) + len(errors)))
+    return found
+
+
+def _locators(found: Findings) -> list[str]:
+    out = []
+    for name in ("stores", "flows", "decisions", "deletions", "forms"):
+        for item in getattr(found, name):
+            out.append(str(item.locator))
+            out += [str(v) for v in (getattr(item, "notes", None) or {}).values()]
+    return out

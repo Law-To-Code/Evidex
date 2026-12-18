@@ -212,6 +212,8 @@ def add_findings(inv: dict[str, Any], found: Findings) -> dict[str, Any]:
     not_seen += [f"a file a reader could not parse: {u}" for u in found.unreadable]
     not_seen += [f"{UNRESOLVED_CALL}: {u}" for u in found.unresolved]
     cov["not_seen"] = not_seen
+    cov["scans"] = [*cov.get("scans", []), *found.scans]
+    cov["read_failures"] = [*cov.get("read_failures", []), *found.failures]
     for key in ("flows", "automated_decisions", "deletion_jobs", "collection_points"):
         if not inv.get(key):
             inv.pop(key, None)

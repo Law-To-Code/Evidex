@@ -1,0 +1,265 @@
+"""Findings from other tools (SARIF), kept as candidates until a person links them to a rule.
+
+Security scanners, secret scanners and dependency checkers already find things that bear on an
+article such as GDPR Art 32. Evidex can carry their findings as evidence, under one rule: an
+imported finding supports a rule only after a person links it, with their name and the date,
+and it never changes a result on its own. A row that fails still fails; a row that passes
+still passes; a linked finding only shows next to it.
+
+Each imported finding's id comes from the source tool's own fingerprint when it gives one
+(SARIF partialFingerprints or fingerprints), so importing the next scan finds the same items
+and keeps their links. A finding that is not in the newest scan of its tool keeps its link but
+is marked as not seen in the last import.
+
+The import never takes a field that would set Evidex's own metadata: a status, a link, an
+Evidex id or property. A file of Evidex's own SARIF is refused, so a report cannot support
+itself.
+
+File format (imports.yaml), written by `evidex import-findings`:
+
+    evidex_imports: 1
+    items:
+      - id: imp-0123456789abcdef
+        tool: Semgrep
+        tool_rule: python.lang.security.audit.insecure-transport
+        message: Insecure HTTP request
+        location: app/clients.py:12
+        level: warning
+        status: candidate          # candidate or linked; set only by `evidex import-findings link`
+        linked_to: null            # a rule id, e.g. eu-gdpr/A32
+        linked_by: null
+        role: null
+        linked_on: null
+        first_seen_on: 2026-12-18
+        last_seen_on: 2026-12-18
+        in_last_import: true
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from evidex._canon import sha256_of
+from evidex._records import RecordError, date, items, known, read_record_file, text, write_yaml
+
+FMT_KEY, FORMAT = "evidex_imports", 1
+TOP_KEYS = (FMT_KEY, "items")
+ITEM_KEYS = (
+    "id",
+    "tool",
+    "tool_rule",
+    "message",
+    "location",
+    "level",
+    "status",
+    "linked_to",
+    "linked_by",
+    "role",
+    "linked_on",
+    "note",
+    "first_seen_on",
+    "last_seen_on",
+    "in_last_import",
+)
+MAX_TEXT = 500
+LEVELS = ("error", "warning", "note", "none")
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+_RULE = re.compile(r"^[a-z]{2}-[a-z0-9-]+/[A-Za-z0-9._-]+$")
+
+
+def _clean(value: Any, limit: int = MAX_TEXT) -> str:
+    out = _CONTROL.sub(" ", str(value or "")).strip()
+    return out if len(out) <= limit else out[: limit - 1] + "…"
+
+
+def read_sarif(path: str | Path) -> tuple[list[dict[str, Any]], list[str]]:
+    """The results of a SARIF 2.1 file as candidate findings, and warnings about what was left out."""
+    path = Path(path)
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise RecordError(f"{path}: cannot be read ({exc.strerror or exc})") from exc
+    except ValueError as exc:
+        raise RecordError(f"{path}: not valid JSON ({exc})") from exc
+    if not isinstance(doc, dict) or not isinstance(doc.get("runs"), list):
+        raise RecordError(f"{path}: not a SARIF file (no runs list)")
+    found: dict[str, dict[str, Any]] = {}
+    warnings: list[str] = []
+    for r, run in enumerate(doc["runs"]):
+        driver = ((run or {}).get("tool") or {}).get("driver") or {}
+        tool = _clean(driver.get("name"), 100) or "unknown tool"
+        if tool.lower().startswith("evidex"):
+            raise RecordError(
+                f"{path}: run {r} is Evidex's own output; import findings from other tools only, "
+                "so a report never supports itself"
+            )
+        for i, res in enumerate((run or {}).get("results") or []):
+            if not isinstance(res, dict):
+                continue
+            where = f"run {r} result {i}"
+            props = res.get("properties") or {}
+            own = sorted(k for k in props if str(k).lower().startswith("evidex"))
+            if own:
+                warnings.append(
+                    f"{where}: left out field(s) that would set Evidex's own data: {', '.join(own)}"
+                )
+            rule = _clean(res.get("ruleId") or (res.get("rule") or {}).get("id"), 200) or "unknown rule"
+            message = _clean((res.get("message") or {}).get("text"))
+            location = _location(res)
+            level = res.get("level") if res.get("level") in LEVELS else "warning"
+            prints = res.get("partialFingerprints") or res.get("fingerprints") or {}
+            if isinstance(prints, dict) and prints:
+                key: Any = sorted((str(k), str(v)) for k, v in prints.items())
+            else:
+                key = [rule, location, message]
+            fid = "imp-" + sha256_of({"tool": tool, "rule": rule, "key": key}).split(":", 1)[1][:16]
+            if fid in found:
+                continue
+            found[fid] = {
+                "id": fid,
+                "tool": tool,
+                "tool_rule": rule,
+                "message": message,
+                "location": location,
+                "level": level,
+            }
+    return list(found.values()), warnings
+
+
+def _location(res: dict[str, Any]) -> str:
+    for loc in res.get("locations") or []:
+        phys = (loc or {}).get("physicalLocation") or {}
+        uri = ((phys.get("artifactLocation") or {}).get("uri")) or ""
+        line = (phys.get("region") or {}).get("startLine")
+        if uri:
+            return _clean(f"{uri}:{line}" if isinstance(line, int) else uri, 300)
+    return ""
+
+
+def new_file() -> dict[str, Any]:
+    return {FMT_KEY: FORMAT, "items": []}
+
+
+def load_imports(path: str | Path) -> dict[str, Any]:
+    doc = read_record_file(path, FMT_KEY, FORMAT)
+    known(doc, TOP_KEYS, str(path))
+    seen: set[str] = set()
+    out = []
+    for n, raw in enumerate(items(doc, "items", str(path))):
+        where = f"{path}: items[{n}]"
+        known(raw, ITEM_KEYS, where)
+        item = {k: raw.get(k) for k in ITEM_KEYS}
+        item["id"] = text(raw, "id", where)
+        if not str(item["id"]).startswith("imp-"):
+            raise RecordError(f"{where}: id: an imported finding's id starts with imp-")
+        if item["id"] in seen:
+            raise RecordError(f"{where}: id {item['id']} is listed twice")
+        seen.add(item["id"])
+        if item["status"] not in ("candidate", "linked"):
+            raise RecordError(f"{where}: status: use candidate or linked")
+        if item["status"] == "linked":
+            for key in ("linked_to", "linked_by", "role"):
+                text(raw, key, where)
+            item["linked_on"] = date(raw, "linked_on", where).isoformat()
+            if not _RULE.match(str(item["linked_to"])):
+                raise RecordError(f"{where}: linked_to: give a rule id, e.g. eu-gdpr/A32")
+        elif any(raw.get(k) for k in ("linked_to", "linked_by", "linked_on")):
+            raise RecordError(f"{where}: a candidate has no link; use `evidex import-findings link`")
+        out.append(item)
+    return {FMT_KEY: FORMAT, "items": out}
+
+
+def merge(doc: dict[str, Any], found: list[dict[str, Any]], on: dt.date) -> dict[str, int]:
+    """Add one scan's findings: new ones as candidates; known ones keep their status and link."""
+    by_id = {i["id"]: i for i in doc["items"]}
+    tools = {f["tool"] for f in found}
+    counts = {"new": 0, "seen_again": 0, "not_in_this_scan": 0}
+    ids = {f["id"] for f in found}
+    for f in found:
+        item = by_id.get(f["id"])
+        if item is None:
+            item = {k: None for k in ITEM_KEYS}
+            item.update(f, status="candidate", first_seen_on=on.isoformat())
+            doc["items"].append(item)
+            by_id[f["id"]] = item
+            counts["new"] += 1
+        else:
+            item.update({k: f[k] for k in ("message", "location", "level")})
+            counts["seen_again"] += 1
+        item["last_seen_on"] = on.isoformat()
+        item["in_last_import"] = True
+    for item in doc["items"]:
+        if item["tool"] in tools and item["id"] not in ids and item.get("in_last_import") is not False:
+            item["in_last_import"] = False
+            counts["not_in_this_scan"] += 1
+    return counts
+
+
+def link(doc: dict[str, Any], fid: str, rule: str, by: str, role: str, on: dt.date, note: str | None) -> dict:
+    if not _RULE.match(rule):
+        raise RecordError(f"--rule: {rule!r} is not a rule id; use e.g. eu-gdpr/A32")
+    if not by.strip() or not role.strip():
+        raise RecordError("a link needs the name and role of the person who makes it")
+    item = next((i for i in doc["items"] if i["id"] == fid), None)
+    if item is None:
+        raise RecordError(f"no imported finding has the id {fid}")
+    item.update(
+        status="linked", linked_to=rule, linked_by=by.strip(), role=role.strip(), linked_on=on.isoformat()
+    )
+    item["note"] = note.strip() if note and note.strip() else item.get("note")
+    return item
+
+
+def unlink(doc: dict[str, Any], fid: str) -> dict:
+    item = next((i for i in doc["items"] if i["id"] == fid), None)
+    if item is None:
+        raise RecordError(f"no imported finding has the id {fid}")
+    item.update(status="candidate", linked_to=None, linked_by=None, role=None, linked_on=None)
+    return item
+
+
+def save(path: str | Path, doc: dict[str, Any]) -> None:
+    write_yaml(
+        Path(path),
+        doc,
+        "# Findings imported from other tools. Written by `evidex import-findings`; a person links\n"
+        "# each one to a rule before it supports that rule. It never changes a result.\n",
+    )
+
+
+SHOWN = ("id", "tool", "tool_rule", "message", "location", "level", "linked_by", "role", "linked_on", "note")
+
+
+def apply_imports(report: dict[str, Any], doc: dict[str, Any]) -> dict[str, Any]:
+    """Show linked findings next to their rule's row (in place, and returned). Results never change."""
+    rows = {f["rule_id"]: f for f in report["findings"]}
+    unmatched, linked = [], 0
+    for item in doc["items"]:
+        if item["status"] != "linked":
+            continue
+        row = rows.get(item["linked_to"])
+        if row is None:
+            unmatched.append(item["id"])
+            continue
+        linked += 1
+        entry = {k: item[k] for k in SHOWN if item.get(k) is not None}
+        entry["in_last_import"] = item.get("in_last_import") is not False
+        row.setdefault("supporting_imports", []).append(entry)
+    candidates = sum(1 for i in doc["items"] if i["status"] == "candidate")
+    note = (
+        f"{linked} imported finding(s) are linked to a row and shown with it; they never change a result. "
+        f"{candidates} more wait for a person to link them."
+    )
+    if unmatched:
+        note += f" {len(unmatched)} are linked to a rule that is not in this report."
+    report["imported_findings"] = {
+        "linked": linked,
+        "candidates": candidates,
+        "linked_to_missing_rule": unmatched,
+        "note": note,
+    }
+    return report

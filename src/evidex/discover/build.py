@@ -12,6 +12,7 @@ from typing import Any
 from evidex.discover import Collected
 from evidex.discover._ids import slug
 from evidex.discover.classify import classify, unclassified
+from evidex.discover.readers import scan_entry
 
 # What this version of discovery cannot see. The evaluator copies these into the report.
 NOT_SEEN_ALWAYS = [
@@ -90,7 +91,26 @@ def build_inventory(
         not_seen.insert(
             0, "values stored in columns (no samples were read, so only column names were checked)"
         )
+    failures: list[dict[str, str]] = []
+    scans: list[dict[str, Any]] = []
     for found in collected:
+        failures += found.failures
+        failures += [
+            {
+                "reader": found.collector,
+                "target": f"{found.store_locator} (table {t})",
+                "problem": "could not be read",
+            }
+            for t in sorted(found.unreadable)
+        ]
+        not_seen += found.not_seen
+        not_seen += [f"a file a reader could not read: {f['target']}" for f in found.failures]
+        tables = sorted({c.table for c in found.columns})
+        held = {m.column.table for m in classify(found)}
+        scans.append(
+            scan_entry(found.collector, "tables", tables, held, len(found.unreadable) + len(found.failures))
+        )
+        scans[-1]["source"] = found.store_locator
         if found.not_sampled:
             cols = "; ".join(found.not_sampled)
             not_seen.insert(
@@ -110,5 +130,7 @@ def build_inventory(
             "not_seen": not_seen,
             "open_questions": [],
             "answered": [],
+            "scans": scans,
+            "read_failures": failures,
         },
     }

@@ -2,11 +2,17 @@
 # of the report knows the limits of what the tool looked at. A reader that is missing here
 # makes a test fail: add its list in the same change that adds the reader.
 #
+# if_it_fails lists the checks that rest on what the reader reads: check ids, a prefix ending
+# in "." for a group, or "*" for every check. When the reader fails to read something (a file,
+# folder, table or page), a rule that would pass on one of these checks goes to review instead,
+# because the pass could rest on what the reader missed.
+#
 # Write each item as something the reader does not see, in plain words. "Not seen" never means
 # "not there".
 readers:
   - id: sql-ddl
     name: SQL schema reader
+    if_it_fails: ["*"]
     cannot_see:
       - the values stored in the columns (it reads table plans, not data)
       - statements it cannot parse, such as tables built by stored procedures, views or dynamic SQL
@@ -15,6 +21,7 @@ readers:
 
   - id: sqlite
     name: SQLite database reader
+    if_it_fails: ["*"]
     cannot_see:
       - values in columns, unless sampling was switched on, and then only text columns and only the rows sampled
       - other databases the system uses besides the SQLite file it was given
@@ -22,6 +29,7 @@ readers:
 
   - id: postgres
     name: PostgreSQL database reader (live, read-only)
+    if_it_fails: ["*"]
     cannot_see:
       - whether the data is encrypted at rest (core PostgreSQL does not encrypt its files, and a database cannot see the disk under it)
       - values in columns, unless sampling was switched on, and then only text columns, only the rows sampled, and only tables the role may read
@@ -32,6 +40,7 @@ readers:
 
   - id: site-live
     name: Website check (live, reads pages only)
+    if_it_fails: ["notice.", "consent.", "xfer.observed_destinations"]
     cannot_see:
       - what scripts do once a page is open in a browser, including cookies, links and forms that scripts add (no script is run)
       - what happens after someone accepts or refuses cookies, signs in or sends a form
@@ -42,6 +51,7 @@ readers:
 
   - id: model-reader
     name: database model reader (SQLAlchemy and Django)
+    if_it_fails: ["*"]
     cannot_see:
       - models built at run time, in plugins, or in folders it skips (migrations, virtual environments)
       - columns added by migrations but missing from the model classes
@@ -49,6 +59,7 @@ readers:
 
   - id: values:patterns
     name: built-in value patterns
+    if_it_fails: ["*"]
     cannot_see:
       - personal data other than e-mail addresses, phone numbers, payment card numbers, IBANs and IPv4 addresses
       - names, addresses, health or other special category data written as free text
@@ -56,12 +67,14 @@ readers:
 
   - id: values:presidio
     name: Presidio value detector
+    if_it_fails: ["*"]
     cannot_see:
       - entity types the installed Presidio model does not recognise, and text in languages that model does not cover
       - rows outside the sample, and columns that are not text
 
   - id: code-python
     name: Python code reader
+    if_it_fails: ["xfer.", "adm.", "retention.deletion_job", "retention.rejected_candidate_deletion_path", "dsr."]
     cannot_see:
       - outside calls whose address is set only when the system runs (settings files, environment variables) or passes through more than four calls
       - calls to local and internal hosts (localhost, private network addresses, names ending .internal, .local, .svc and the like), which it skips on purpose
@@ -71,6 +84,7 @@ readers:
 
   - id: iac-terraform
     name: Terraform reader
+    if_it_fails: ["sec.", "xfer.store_region", "retention.ttl_configured"]
     cannot_see:
       - infrastructure outside the resources it knows (AWS S3 and RDS, Google Cloud Storage and Cloud SQL, Azure Storage)
       - values set by functions, modules, other files or Terraform state
@@ -78,6 +92,7 @@ readers:
 
   - id: ui-templates
     name: page template reader
+    if_it_fails: ["notice.", "consent."]
     cannot_see:
       - pages built in the browser by JavaScript, and mobile apps
       - consent boxes, cookie banners and anything shown only after the page loads

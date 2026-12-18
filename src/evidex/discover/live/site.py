@@ -38,7 +38,7 @@ from urllib.parse import urldefrag, urljoin, urlsplit
 from evidex import __version__
 from evidex.discover._ids import slug
 from evidex.discover.live import LiveSourceError, now_utc
-from evidex.discover.readers import Findings, FlowFinding, FormFinding
+from evidex.discover.readers import Findings, FlowFinding, FormFinding, scan_entry
 from evidex.discover.readers.forms import _Page, _privacy_link
 from evidex.offline import only_to
 
@@ -427,6 +427,14 @@ def read_site(
         if context is not None:
             check["tls"] = _tls(origin, context, timeout)
             if not check["tls"]["trusted"]:
+                found.failures.append(
+                    {
+                        "reader": COLLECTOR,
+                        "target": origin.text,
+                        "problem": "its certificate could not be checked, so no page was read",
+                    }
+                )
+                found.scans.append(scan_entry(COLLECTOR, "pages", [], set(), 1))
                 found.not_seen.append(
                     f"pages of {origin.text}: its certificate could not be checked "
                     f"({check['tls'].get('problem', 'no connection')}), so no page was read"
@@ -479,6 +487,8 @@ def read_site(
                 continue
             if got.status != 200:
                 not_read.append({"page": page, "why": _why(got)})
+                if got.status is None or got.status >= 500 or got.status == 429:
+                    found.failures.append({"reader": COLLECTOR, "target": page, "problem": _why(got)})
                 continue
             if first_headers is None:
                 first_headers = got.headers
@@ -521,7 +531,15 @@ def read_site(
     found.not_seen += _not_read_lines(not_read)
     web = _finish(check, pages, not_read, cookies, other_hosts, left_site, first_headers)
     found.flows += site_flows(web)
+    found.scans.append(_scan(found, pages))
     return found, web, _record(web, pages, reader)
+
+
+def _scan(found: Findings, pages: list[dict[str, Any]]) -> dict[str, Any]:
+    read = [p["page"] for p in pages if p.get("status") == 200]
+    locs = [str(x.locator) for x in (*found.forms, *found.flows)]
+    hit = {p for p in read if any(loc.startswith((p + ":", p + " ")) for loc in locs)}
+    return scan_entry(COLLECTOR, "pages", read, hit, len(found.failures))
 
 
 def _not_read_lines(not_read: list[dict[str, str]]) -> list[str]:

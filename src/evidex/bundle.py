@@ -280,6 +280,40 @@ def _check_records(rep: dict[str, Any], copied: list[tuple[str, Path]]) -> None:
     for rid, a in listed.items():
         if have[rid]["rule"] != a["rule_id"] or have[rid]["review_by"] != a.get("review_by"):
             raise BundleError(f"accepted risk {rid} differs between the acceptances file and the report")
+    _check_imports(rep, [p for role, p in copied if role == "imports"])
+
+
+def _check_imports(rep: dict[str, Any], files: list[Path]) -> None:
+    """Linked findings the report shows must come from the imports file in the bundle, as linked."""
+    from evidex._records import RecordError
+    from evidex.imports import load_imports
+
+    shown = {
+        i["id"]: (f["rule_id"], i["linked_by"])
+        for f in rep.get("findings") or []
+        for i in f.get("supporting_imports") or []
+    }
+    if not shown:
+        return
+    if not files:
+        raise BundleError(
+            "the report shows findings imported from other tools; add the imports file they came "
+            "from (--imports), so the bundle shows who linked them"
+        )
+    have: dict[str, tuple[str, str]] = {}
+    try:
+        for p in files:
+            for i in load_imports(p)["items"]:
+                if i["status"] == "linked":
+                    have[i["id"]] = (i["linked_to"], i["linked_by"])
+    except RecordError as exc:
+        raise BundleError(str(exc)) from exc
+    wrong = sorted(k for k, v in shown.items() if have.get(k) != v)
+    if wrong:
+        raise BundleError(
+            f"imported finding(s) {', '.join(wrong)} are not linked that way in the imports file given; "
+            "give the file the report was made with"
+        )
 
 
 def _add_live(work: Path, inv: dict[str, Any], records, used: set[str], files: list) -> list[dict[str, Any]]:

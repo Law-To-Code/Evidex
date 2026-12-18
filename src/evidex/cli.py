@@ -219,6 +219,11 @@ def main(argv: list[str] | None = None) -> int:
         metavar="FILE",
         help="accepted-risk records (see `evidex accept`); the rows stay failed or needs review",
     )
+    ev.add_argument(
+        "--imports",
+        metavar="FILE",
+        help="findings from other tools that a person linked to a rule (see `evidex import-findings`)",
+    )
 
     acc = sub.add_parser(
         "accept",
@@ -286,6 +291,34 @@ def main(argv: list[str] | None = None) -> int:
     )
     psy.add_argument("--date", help="count overdue items as on this date (default: today)")
     psy.add_argument("--apply", action="store_true", help="really create and update the issues")
+
+    imp = sub.add_parser(
+        "import-findings",
+        help="carry other tools' findings (SARIF) as evidence; a person links each one to a rule",
+        description=(
+            "Import findings from security tools in SARIF form. Each one starts as a candidate. It "
+            "supports a rule only after a person links it, with their name and role, and it never "
+            "changes a result: it shows next to the rule's row."
+        ),
+    )
+    isub = imp.add_subparsers(dest="import_command", required=True, metavar="ACTION")
+    iadd = isub.add_parser("add", help="add the findings of one SARIF file as candidates")
+    iadd.add_argument("sarif", help="a SARIF 2.1 file from another tool")
+    iadd.add_argument("--imports", default="imports.yaml", metavar="FILE", help="(default: imports.yaml)")
+    iadd.add_argument("--on", metavar="DATE", help="the date of the scan (default: today)")
+    ilink = isub.add_parser("link", help="link one imported finding to a rule, with your name and role")
+    ilink.add_argument("id", help="the imported finding's id (imp-...)")
+    ilink.add_argument("--rule", required=True, help="the rule id, e.g. eu-gdpr/A32")
+    ilink.add_argument("--by", required=True, metavar="NAME", help="the person who makes the link")
+    ilink.add_argument("--role", required=True, help="their role, e.g. 'Security lead'")
+    ilink.add_argument("--note", help="why this finding bears on the rule, in a sentence")
+    ilink.add_argument("--on", metavar="DATE", help="the date of the link (default: today)")
+    ilink.add_argument("--imports", default="imports.yaml", metavar="FILE")
+    iun = isub.add_parser("unlink", help="make a linked finding a candidate again")
+    iun.add_argument("id")
+    iun.add_argument("--imports", default="imports.yaml", metavar="FILE")
+    ils = isub.add_parser("list", help="show the imported findings, linked ones first")
+    ils.add_argument("--imports", default="imports.yaml", metavar="FILE")
 
     bc = sub.add_parser(
         "breach-clock",
@@ -418,6 +451,7 @@ def main(argv: list[str] | None = None) -> int:
         ("acceptances", "accepted-risk records the report used"),
         ("plan", "the fix plan"),
         ("incident", "an incident file"),
+        ("imports", "the imported findings file the report used"),
     ):
         bun.add_argument(f"--{role}", action="append", default=[], metavar="FILE", help=f"{what}; repeat")
     bun.add_argument("--key", metavar="FILE", help="sign with this Ed25519 private key (see `evidex keygen`)")
@@ -461,6 +495,7 @@ def main(argv: list[str] | None = None) -> int:
         "accept": _accept,
         "plan": _plan,
         "breach-clock": _breach_clock,
+        "import-findings": _import_findings,
     }
     if args.command == "get-opa":
         return _get_opa(args)  # the only command that uses the network on its own, to download OPA
@@ -735,6 +770,12 @@ def _evaluate(args: argparse.Namespace) -> int:
 
             apply_acceptances(report, load_acceptances(args.acceptances))
             validate_report(report)
+        if args.imports:
+            from evidex.imports import apply_imports, load_imports
+            from evidex.report import validate_report
+
+            apply_imports(report, load_imports(args.imports))
+            validate_report(report)
     except (ValidationFailed, EvaluationError, OSError, ValueError) as exc:
         print(f"evaluate: {exc}", file=sys.stderr)
         return 1
@@ -839,7 +880,9 @@ def _bundle(args: argparse.Namespace) -> int:
             answers=args.answers,
             key=args.key,
             live_records=args.live_record,
-            records=[(r, f) for r in ("acceptances", "plan", "incident") for f in getattr(args, r)],
+            records=[
+                (r, f) for r in ("acceptances", "plan", "incident", "imports") for f in getattr(args, r)
+            ],
         )
     except (BundleError, ValidationFailed, OSError, ValueError, yaml.YAMLError) as exc:
         print(f"bundle: {exc}", file=sys.stderr)
@@ -1135,3 +1178,51 @@ def _benchmark(args: argparse.Namespace) -> int:
             print(f"  readers: did not list the untraced outside call in {f}")
     print("all planted violations caught, no false failures" if result["ok"] else "benchmark FAILED")
     return 0 if result["ok"] else 1
+
+
+def _import_findings(args: argparse.Namespace) -> int:
+    import datetime as dt
+
+    from evidex import imports as im
+    from evidex._records import RecordError
+
+    try:
+        path = Path(args.imports)
+        if args.import_command == "add":
+            doc = im.load_imports(path) if path.exists() else im.new_file()
+            found, warnings = im.read_sarif(args.sarif)
+            on = dt.date.fromisoformat(args.on) if args.on else dt.date.today()
+            counts = im.merge(doc, found, on)
+            im.save(path, doc)
+            for w in warnings:
+                print(f"note: {w}", file=sys.stderr)
+            print(
+                f"{path}: {counts['new']} new candidate(s), {counts['seen_again']} seen again, "
+                f"{counts['not_in_this_scan']} no longer in this tool's scan. A candidate supports no "
+                "rule until a person links it: evidex import-findings link ID --rule ... --by ... --role ..."
+            )
+            return 0
+        doc = im.load_imports(path)
+        if args.import_command == "link":
+            on = dt.date.fromisoformat(args.on) if args.on else dt.date.today()
+            item = im.link(doc, args.id, args.rule, args.by, args.role, on, args.note)
+            im.save(path, doc)
+            print(
+                f"{path}: {item['id']} linked to {item['linked_to']} by {item['linked_by']}. It shows next "
+                "to that row and never changes its result."
+            )
+            return 0
+        if args.import_command == "unlink":
+            item = im.unlink(doc, args.id)
+            im.save(path, doc)
+            print(f"{path}: {item['id']} is a candidate again")
+            return 0
+        for i in sorted(doc["items"], key=lambda i: (i["status"] != "linked", i["tool"], i["id"])):
+            where = f" at {i['location']}" if i.get("location") else ""
+            gone = "" if i.get("in_last_import") is not False else " (not in the last scan)"
+            link = f" -> {i['linked_to']} ({i['linked_by']})" if i["status"] == "linked" else ""
+            print(f"{i['id']}  {i['status']:<9} {i['tool']}: {i['tool_rule']}{where}{link}{gone}")
+        return 0
+    except (RecordError, OSError, ValueError) as exc:
+        print(f"import-findings: {exc}", file=sys.stderr)
+        return 1

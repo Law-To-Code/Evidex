@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from evidex._files import ValidationFailed, load_document, schema_errors
-from evidex.core import checks, data_categories, notice_items, obligation_types
+from evidex.core import checks, data_categories, not_assessed_items, notice_items, obligation_types
 
 
 def binding_errors(pack: dict[str, Any]) -> list[str]:
@@ -38,9 +38,17 @@ def binding_errors(pack: dict[str, Any]) -> list[str]:
         for item in (rule.get("parameters") or {}).get("required_items") or []:
             if item["id"] not in notice_items():
                 errors.append(f"rule {rid}: unknown notice item {item['id']!r}")
+        for item in rule.get("does_not_assess") or []:
+            if item not in not_assessed_items():
+                errors.append(f"rule {rid}: unknown does_not_assess item {item!r}")
         evaluate = rule.get("evaluate", {})
         if evaluate.get("needs_review_if", "").strip() == "true" and "passed_if" in evaluate:
             errors.append(f"rule {rid}: always goes to review, so it cannot have passed_if")
+    status = pack["pack"].get("law_status") or {}
+    if status.get("status") == "repealed" and not status.get("repealed_on"):
+        errors.append("law_status: a repealed law needs repealed_on")
+    if status.get("status") == "draft" and status.get("adopted_on"):
+        errors.append("law_status: a draft has no adopted_on; use enacted or in_force")
     known_categories = data_categories()
     for name, cls in (pack.get("category_classes") or {}).items():
         for cid in cls["categories"]:

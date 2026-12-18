@@ -31,7 +31,15 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from evidex.discover._ids import slug, tokens
-from evidex.discover.readers import DecisionFinding, DeletionFinding, Findings, FlowFinding, walk
+from evidex.discover.readers import (
+    DecisionFinding,
+    DeletionFinding,
+    Findings,
+    FlowFinding,
+    finish_files,
+    problem,
+    walk,
+)
 from evidex.discover.readers.python_index import NEED, Frame, FuncInfo, Project, dotted
 
 HTTP_METHODS = {"get", "post", "put", "patch", "delete", "head", "options", "request", "urlopen", "stream"}
@@ -436,14 +444,16 @@ def read_python(root: str | Path, tables: set[str] = frozenset()) -> Findings:
     root = Path(root)
     tables = {t.lower() for t in tables}
     files = []
-    for path in walk(root, (".py",)):
-        if _is_test_file(path):
-            continue
+    errors: list[str] = []
+    paths = [p for p in walk(root, (".py",), errors) if not _is_test_file(p)]
+    bad: list[tuple[Path, Exception]] = []
+    for path in paths:
         found.files_read += 1
         try:
             files.append((path, ast.parse(path.read_text(encoding="utf-8"), filename=str(path))))
-        except (SyntaxError, UnicodeDecodeError, ValueError) as exc:
-            found.unreadable.append(f"{path}: {exc}")
+        except (SyntaxError, UnicodeDecodeError, ValueError, OSError) as exc:
+            found.unreadable.append(f"{path}: {problem(exc) if isinstance(exc, OSError) else exc}")
+            bad.append((path, exc))
     project = Project(files, root)
     flows: dict[str, FlowFinding] = {}
     for module in project.modules.values():
@@ -458,4 +468,4 @@ def read_python(root: str | Path, tables: set[str] = frozenset()) -> Findings:
             if job:
                 found.deletions.append(job)
     found.flows = list(flows.values())
-    return found
+    return finish_files(found, "code-python", paths, bad, errors)

@@ -8,10 +8,12 @@ Django's `Meta.db_table`, or the class name.
 from __future__ import annotations
 
 import ast
+import os
 from pathlib import Path
 
 from evidex.discover import Collected, Column
 from evidex.discover._ids import slug
+from evidex.discover.readers import problem
 
 _COLUMN_CALLS = {"Column", "mapped_column"}
 _SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", "site-packages", "migrations"}
@@ -64,9 +66,13 @@ def _table_for(cls: ast.ClassDef) -> str:
     return cls.name
 
 
-def _files(root: Path) -> list[Path]:
+def _files(root: Path, errors: list[str]) -> list[Path]:
     if root.is_file():
         return [root]
+    if not root.is_dir():
+        errors.append(f"{root}: the folder does not exist or cannot be opened")
+    for _ in os.walk(root, onerror=lambda e: errors.append(f"{e.filename}: {problem(e)}")):
+        pass
     return sorted(
         p
         for p in root.rglob("*.py")
@@ -78,10 +84,13 @@ def read_models(root: str | Path, store_id: str | None = None) -> Collected:
     root = Path(root)
     store = store_id or slug(root.stem if root.is_file() else root.name) + "_models"
     found = Collected(store, "relational_database", str(root), "code", "model-reader")
-    for path in _files(root):
+    errors: list[str] = []
+    for path in _files(root, errors):
         try:
             tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"), filename=str(path))
-        except SyntaxError:
+        except (SyntaxError, ValueError, OSError) as exc:
+            # A file it cannot read may hold models: say so, never skip it quietly.
+            found.failures.append({"reader": "model-reader", "target": str(path), "problem": problem(exc)})
             continue
         for cls in (n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)):
             table = None
@@ -115,4 +124,7 @@ def read_models(root: str | Path, store_id: str | None = None) -> Collected:
                         store,
                     )
                 )
+    for e in errors:
+        target, _, why = e.partition(": ")
+        found.failures.append({"reader": "model-reader", "target": target, "problem": why})
     return found

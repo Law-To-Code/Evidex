@@ -9,7 +9,7 @@ from __future__ import annotations
 from html import escape
 from typing import Any
 
-from evidex.core import check_question, describe_check, obligation_types
+from evidex.core import check_question, describe_check, not_assessed_items, obligation_types
 from evidex.packs.regime import fact_lines
 
 _ORDER = {"failed": 0, "needs_review": 1, "passed": 2, "not_applicable": 3}
@@ -125,7 +125,7 @@ def render_html(report: dict[str, Any]) -> str:
             )
     parts.append(
         "<h2>Laws checked</h2><table><tr><th>Law</th><th>Version of the law's text</th><th>Rules checked by a lawyer?</th>"
-        "<th>Pack up to date?</th><th>Does the law apply to this system?</th></tr>"
+        "<th>Pack up to date?</th><th>Stage of the law</th><th>Does the law apply to this system?</th></tr>"
     )
     scopes = {s["pack"]: s for s in report["scope_decisions"]}
     for p in run["packs"]:
@@ -138,6 +138,7 @@ def render_html(report: dict[str, Any]) -> str:
         parts.append(
             f"<tr><td>{_e(_law(p['id']))}</td><td>{_e(p['version_of_text'])}</td><td>{signed}</td>"
             f"<td>{_e(_currency_cell(p.get('currency')))}</td>"
+            f"<td>{_e((p.get('law_status') or {}).get('plain') or 'Not recorded (older report)')}</td>"
             f"<td><strong>{applies}</strong><br>{detail}</td></tr>"
         )
     parts.append("</table>")
@@ -164,6 +165,8 @@ def render_html(report: dict[str, Any]) -> str:
             warnings.append("A lawyer has not checked this rule yet.")
         if f["citation_status"] != "official_text":
             warnings.append("The quote from the law has not been checked against the official text yet.")
+        if f.get("against_draft"):
+            warnings.append("This rule is built on a draft law, so nothing can pass yet.")
         if warnings:
             parts.append(f'<p class="warn">{_e(" ".join(warnings))}</p>')
         parts.extend(_accepted_lines(f.get("accepted_risk")))
@@ -194,8 +197,30 @@ def render_html(report: dict[str, Any]) -> str:
                 for e in f["evidence"]
             )
             parts.append(f"<dt>Where the tool found it</dt><dd><ul>{rows}</ul></dd>")
+        if f.get("supporting_imports"):
+            rows = "".join(
+                f"<li>{_e(i['tool'])}: <code>{_e(i['tool_rule'])}</code> {_e(i.get('message'))}"
+                + (f" at <code>{_e(i['location'])}</code>" if i.get("location") else "")
+                + f' <span class="muted">· linked by {_e(i["linked_by"])} ({_e(i["role"])}) on '
+                f"{_e(i['linked_on'])}"
+                + ("" if i["in_last_import"] else "; not in the tool's last scan")
+                + "</span></li>"
+                for i in f["supporting_imports"]
+            )
+            parts.append(
+                "<dt>Findings from other tools linked to this rule</dt><dd>"
+                '<p class="muted">They support the row. They never change its result.</p>'
+                f"<ul>{rows}</ul></dd>"
+            )
         if f.get("coverage_note"):
             parts.append(f"<dt>Limits of this check</dt><dd>{_e(f['coverage_note'])}</dd>")
+        if f.get("not_assessed"):
+            texts = not_assessed_items()
+            parts.append(
+                "<dt>What this rule does not decide</dt><dd>"
+                + _list([texts.get(i, i.replace("_", " ")) for i in f["not_assessed"]])
+                + "</dd>"
+            )
         parts.append("</dl></div>")
 
     if report.get("risk_acceptances"):
@@ -231,6 +256,26 @@ def render_html(report: dict[str, Any]) -> str:
     cov = report["coverage"]
     parts.append("<h2>What this run did not look at</h2>")
     parts.append(_list(cov.get("not_seen", [])) or "<p>Nothing recorded.</p>")
+    if cov.get("read_failures"):
+        parts.append("<h2>What a reader tried to read and could not</h2>")
+        parts.append(
+            "<p>These lookups went wrong. A rule that would pass on what that reader saw is sent to "
+            "review instead, because the pass could rest on what was missed.</p>"
+        )
+        parts.append(_list([f"{x['reader']}: {x['target']}: {x['problem']}" for x in cov["read_failures"]]))
+    if cov.get("scans"):
+        parts.append("<h2>How much each reader read</h2>")
+        parts.append(
+            "<table><tr><th>Reader</th><th>Read</th><th>Held nothing it looks for</th>"
+            "<th>Could not read</th></tr>"
+        )
+        for sc in cov["scans"]:
+            src = f" ({sc['source']})" if sc.get("source") else ""
+            parts.append(
+                f"<tr><td>{_e(sc['reader'] + src)}</td><td>{_e(sc['read'])} {_e(sc['unit'])}</td>"
+                f"<td>{_e(sc['held_nothing'])}</td><td>{_e(sc['failed'])}</td></tr>"
+            )
+        parts.append("</table>")
     if cov.get("blind_spots"):
         parts.append("<h2>What each reader cannot see</h2>")
         parts.append(

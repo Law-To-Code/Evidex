@@ -19,6 +19,9 @@
 - [Accepted risk](accepted-risk.md): writing down a decision to live with a failed rule for now, without changing the result.
 - [The fix plan](fix-plan.md): one item per problem, closed only by a later report, with CSV and GitHub issues.
 - [The breach clock](breach-clock.md): counting the hours against a breach notice deadline.
+- [Read failures and scan counts](read-failures.md): what each reader read and could not read, and the questions a rule never decides.
+- [Where the law stands](law-status.md): draft, adopted or in force, and why nothing passes against a draft.
+- [Findings from other tools](imported-findings.md): importing SARIF from security tools, linked to a rule by a person.
 - [Is the rule pack up to date?](pack-currency.md): the warnings for a pack whose law may have changed.
 - [Notes on the GDPR pack](gdpr-pack-notes.md): for the lawyer who reviews the rules.
 - [HireFlow](../benchmark/hireflow/README.md): the made-up app with planted problems that tests the tool.

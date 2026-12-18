@@ -52,3 +52,7 @@ class Collected:
     not_sampled: list[str] = field(default_factory=list)
     # a live source (a running database) rather than a file
     live: bool = False
+    # lookups that went wrong, as {reader, target, problem}; see evidex.discover.readers.Findings
+    failures: list[dict[str, str]] = field(default_factory=list)
+    # other things this reader could not look at, in plain words, for the report's not_seen list
+    not_seen: list[str] = field(default_factory=list)

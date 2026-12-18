@@ -1,0 +1,16 @@
+# Questions of law that a rule may never answer. A pack rule names the ones it leaves open in
+# does_not_assess, and every finding of that rule lists them, so "passed" never reads as
+# "everything about this article is fine". The list is fixed: a pack may use these ids only.
+#
+# Each text is the question that stays open, in plain words.
+version: 1
+not_assessed:
+  - {id: lawful_basis, text: "Whether each use of the data has a valid legal ground."}
+  - {id: purpose_and_necessity, text: "Whether the purposes are legitimate and the data are needed for them."}
+  - {id: retention_period_justified, text: "Whether the keeping period chosen is justified for its purpose."}
+  - {id: notice_wording, text: "Whether the notice's wording is accurate, clear and complete in law."}
+  - {id: human_review_meaningful, text: "Whether the person who reviews a decision can and does change it."}
+  - {id: decision_exception_valid, text: "Whether an exception that allows an automated decision applies."}
+  - {id: security_appropriate_to_risk, text: "Whether the security measures are appropriate to the risk."}
+  - {id: processor_contracts, text: "Whether contracts with processors and other recipients meet the law."}
+  - {id: transfer_safeguard_valid, text: "Whether a transfer safeguard is valid and works in the country the data go to."}

@@ -43,6 +43,20 @@
           ],
           "format": "date"
         },
+        "law_status": {
+          "type": "object",
+          "description": "Where the law itself stands. A pack built on a draft can never give passed: its rows need review or fail against the draft text.",
+          "required": ["status"],
+          "additionalProperties": false,
+          "properties": {
+            "status": {"enum": ["draft", "enacted", "in_force", "repealed"]},
+            "adopted_on": {"type": ["string", "null"], "format": "date"},
+            "applies_from": {"type": ["string", "null"], "format": "date"},
+            "repealed_on": {"type": ["string", "null"], "format": "date"},
+            "checked_on": {"type": ["string", "null"], "format": "date"},
+            "note": {"type": "string"}
+          }
+        },
         "review_every_days": {
           "type": "integer",
           "minimum": 1,
@@ -412,6 +426,12 @@
             "type": "string",
             "pattern": "^[a-z_]+\\.[a-z0-9_]+$"
           }
+        },
+        "does_not_assess": {
+          "type": "array",
+          "description": "Questions of law this rule never answers, from the fixed list in the core (not_assessed.yaml). Every finding of the rule lists them.",
+          "items": {"type": "string", "pattern": "^[a-z_]+$"},
+          "uniqueItems": true
         },
         "evaluate": {
           "type": "object",

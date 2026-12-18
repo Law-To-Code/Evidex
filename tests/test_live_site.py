@@ -427,3 +427,25 @@ def test_the_site_options_are_checked(site, tmp_path, capsys):
     assert _discover(tmp_path, url, "--site-pages", "1000") == 1
     assert "--site" in capsys.readouterr().err
     assert handler.log == []
+
+
+def test_a_page_with_a_server_error_is_a_read_failure():
+    class Broken(_Site):
+        def do_GET(self):  # noqa: N802
+            if self.path == "/contact":
+                self._send(500, "oops")
+            else:
+                super().do_GET()
+
+    handler = type("Site", (Broken,), {"log": []})
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    server.https = False
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        found, _, _ = read_site(f"http://127.0.0.1:{server.server_address[1]}", delay=0)
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert [f["target"].rsplit("/", 1)[-1] for f in found.failures] == ["contact"]
+    scan = found.scans[0]
+    assert scan["unit"] == "pages" and scan["failed"] == 1 and scan["read"] >= 3

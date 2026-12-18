@@ -24,7 +24,7 @@ from typing import Any
 
 from evidex.core import regions
 from evidex.discover._ids import slug
-from evidex.discover.readers import Findings, StoreFinding, walk
+from evidex.discover.readers import Findings, StoreFinding, finish_files, problem, walk
 from evidex.discover.readers.hcl import Block, Expr, HclError, parse_hcl
 
 PUBLIC_ACLS = {"public-read", "public-read-write", "authenticated-read"}
@@ -283,13 +283,17 @@ def read_terraform(root: str | Path) -> Findings:
     """Read every .tf file under root, one Terraform module per directory."""
     found = Findings(readers_run=["iac-terraform"])
     by_dir: dict[Path, list[tuple[Path, list[Block]]]] = {}
-    for path in walk(root, (".tf",)):
+    errors: list[str] = []
+    paths = walk(root, (".tf",), errors)
+    bad: list[tuple[Path, Exception]] = []
+    for path in paths:
         found.files_read += 1
         try:
             by_dir.setdefault(path.parent, []).append((path, parse_hcl(path.read_text(encoding="utf-8"))))
-        except (HclError, UnicodeDecodeError) as exc:
-            found.unreadable.append(f"{path}: {exc}")
+        except (HclError, UnicodeDecodeError, OSError) as exc:
+            found.unreadable.append(f"{path}: {exc if isinstance(exc, HclError) else problem(exc)}")
+            bad.append((path, exc))
     for files in by_dir.values():
         mod = _Module(files)
         found.stores += _aws_buckets(mod) + _aws_databases(mod) + _gcp(mod) + _azure(mod)
-    return found
+    return finish_files(found, "iac-terraform", paths, bad, errors)

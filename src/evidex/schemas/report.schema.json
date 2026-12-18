@@ -26,7 +26,18 @@
               "id": {"type": "string"},
               "version_of_text": {"type": "string"},
               "sign_off_status": {"enum": ["signed_off", "not_signed_off"]},
-              "currency": {"$ref": "#/$defs/currency"}
+              "currency": {"$ref": "#/$defs/currency"},
+              "law_status": {
+                "type": "object",
+                "required": ["status", "plain"],
+                "properties": {
+                  "status": {"enum": ["draft", "enacted", "in_force", "repealed", "not_recorded"]},
+                  "adopted_on": {"type": "string", "format": "date"},
+                  "applies_from": {"type": "string", "format": "date"},
+                  "repealed_on": {"type": "string", "format": "date"},
+                  "plain": {"type": "string"}
+                }
+              }
             }
           }
         },
@@ -74,6 +85,33 @@
               "cannot_see": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
             }
           }
+        },
+        "scans": {
+          "type": "array",
+          "description": "One entry per reader run: how many tables, files or pages it read, how many of those held nothing it looks for, and how many it failed to read. Held nothing is not never looked (blind_spots) and not failed (read_failures).",
+          "items": {
+            "type": "object",
+            "required": ["reader", "unit", "read", "held_nothing", "failed"],
+            "properties": {
+              "reader": {"type": "string"},
+              "unit": {"enum": ["tables", "files", "pages"]},
+              "source": {"type": "string"},
+              "read": {"type": "integer", "minimum": 0},
+              "held_nothing": {"type": "integer", "minimum": 0},
+              "held_nothing_examples": {"type": "array", "items": {"type": "string"}},
+              "failed": {"type": "integer", "minimum": 0}
+            }
+          }
+        },
+        "read_failures": {
+          "type": "array",
+          "description": "Lookups that went wrong: a file, folder, table or page a reader could not read. A rule that would pass on what that reader saw goes to review instead.",
+          "items": {
+            "type": "object",
+            "required": ["reader", "target", "problem"],
+            "additionalProperties": false,
+            "properties": {"reader": {"type": "string"}, "target": {"type": "string"}, "problem": {"type": "string"}}
+          }
         }
       }
     },
@@ -86,6 +124,17 @@
       "type": "array",
       "description": "Copied from the inventory: what a live check of a website showed. Listed for a person to read, not judged by a rule.",
       "items": {"type": "object", "required": ["site"]}
+    },
+    "imported_findings": {
+      "type": "object",
+      "description": "Findings from other tools: how many a person linked to a row (shown with it) and how many are still candidates. They never change a result.",
+      "required": ["linked", "candidates", "note"],
+      "properties": {
+        "linked": {"type": "integer", "minimum": 0},
+        "candidates": {"type": "integer", "minimum": 0},
+        "linked_to_missing_rule": {"type": "array", "items": {"type": "string"}},
+        "note": {"type": "string"}
+      }
     },
     "risk_acceptances": {
       "type": "array",
@@ -144,6 +193,23 @@
         }
       }
     },
+    "imported_finding": {
+      "type": "object",
+      "required": ["id", "tool", "tool_rule", "linked_by", "role", "linked_on", "in_last_import"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^imp-[0-9a-f]{16}$"},
+        "tool": {"type": "string"},
+        "tool_rule": {"type": "string"},
+        "message": {"type": "string"},
+        "location": {"type": "string"},
+        "level": {"type": "string"},
+        "linked_by": {"type": "string"},
+        "role": {"type": "string"},
+        "linked_on": {"type": "string", "format": "date"},
+        "note": {"type": "string"},
+        "in_last_import": {"type": "boolean", "description": "False when the tool's newest scan no longer shows this finding."}
+      }
+    },
     "accepted_risk": {
       "type": "object",
       "description": "A person's recorded decision to accept this row's risk for now. It never changes the result: the row stays failed or needs review, shown as accepted risk.",
@@ -187,6 +253,9 @@
         "citation_status": {"$ref": "common.schema.json#/$defs/citation_status"},
         "pack_signed_off": {"type": "boolean"},
         "coverage_note": {"type": ["string", "null"]},
+        "not_assessed": {"type": "array", "items": {"type": "string", "pattern": "^[a-z_]+$"}, "description": "Questions of law this rule never answers (ids from the core's not_assessed list), so a pass is never read as everything being fine."},
+        "against_draft": {"type": "boolean", "description": "True when the pack is built on a draft law: nothing passes, and a failure is against the draft text."},
+        "supporting_imports": {"type": "array", "description": "Findings from other tools that a person linked to this rule. They support the row; they never change its result.", "items": {"$ref": "#/$defs/imported_finding"}},
         "finding_id": {"type": "string", "pattern": "^f-[0-9a-f]{16}$", "description": "Stable id of this rule's row: the same rule of the same law always has the same id."},
         "facts_fingerprint": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$", "description": "Hash of the result, the facts cited and the check outcomes. Changes when what the row rests on changes."},
         "accepted_risk": {"$ref": "#/$defs/accepted_risk"},

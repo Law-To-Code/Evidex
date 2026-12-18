@@ -188,6 +188,7 @@ class ReaderBlindSpots:
     reader: str
     name: str
     cannot_see: tuple[str, ...]
+    if_it_fails: tuple[str, ...] = ("*",)
 
 
 UNKNOWN_READER_NOTE = (
@@ -215,7 +216,9 @@ def reader_blind_spots() -> dict[str, ReaderBlindSpots]:
             raise ValueError(f"duplicate reader in blind_spots.yaml: {item['id']}")
         if not item.get("cannot_see"):
             raise ValueError(f"reader {item['id']} lists nothing it cannot see")
-        out[item["id"]] = ReaderBlindSpots(item["id"], item["name"], tuple(item["cannot_see"]))
+        out[item["id"]] = ReaderBlindSpots(
+            item["id"], item["name"], tuple(item["cannot_see"]), tuple(item.get("if_it_fails") or ("*",))
+        )
     return out
 
 
@@ -235,4 +238,32 @@ def blind_spots_for(readers: list[str]) -> list[dict[str, object]]:
             out.append({"reader": reader, "name": reader, "cannot_see": [UNKNOWN_READER_NOTE]})
         else:
             out.append({"reader": reader, "name": spots.name, "cannot_see": list(spots.cannot_see)})
+    return out
+
+
+def checks_a_failure_touches(reader: str) -> set[str]:
+    """The checks that rest on what `reader` reads, so a failed read makes them uncertain.
+
+    An unknown reader touches every check: the safe answer when the tool cannot say.
+    """
+    spots = reader_blind_spots().get(reader)
+    patterns = spots.if_it_fails if spots else ("*",)
+    every = checks()
+    out: set[str] = set()
+    for pat in patterns:
+        if pat == "*":
+            return set(every)
+        out |= {c for c in every if c == pat or (pat.endswith(".") and c.startswith(pat))}
+    return out
+
+
+@lru_cache(maxsize=1)
+def not_assessed_items() -> dict[str, str]:
+    """The fixed list of questions of law a rule may leave open, id -> plain question."""
+    raw = resources.files("evidex.core").joinpath("not_assessed.yaml").read_text(encoding="utf-8")
+    out: dict[str, str] = {}
+    for item in load_yaml(raw)["not_assessed"]:
+        if item["id"] in out:
+            raise ValueError(f"duplicate id in not_assessed.yaml: {item['id']}")
+        out[item["id"]] = item["text"]
     return out

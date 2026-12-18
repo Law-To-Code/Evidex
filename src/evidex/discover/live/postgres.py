@@ -45,7 +45,18 @@ _KINDS = {"r": "table", "p": "partitioned table", "m": "materialized view", "f":
 _HOLDS_ROWS = {"r", "p", "m", "f"}  # views only show other tables' rows
 _CONSTRAINTS = {"p": "primary key", "f": "foreign key", "u": "unique"}
 _VERIFIED = ("verify-ca", "verify-full")  # sslmodes that check the server's certificate
-_SETTINGS = ("ssl", "password_encryption", "data_checksums", "log_connections", "log_disconnections")
+_SETTINGS = (
+    "ssl",
+    "password_encryption",
+    "data_checksums",
+    "log_connections",
+    "log_disconnections",
+    "log_statement",
+    "log_min_duration_statement",
+    "shared_preload_libraries",
+    "pgaudit.log",
+    "pgaudit.log_relation",
+)
 # Every catalogue query below leaves out PostgreSQL's own schemas. The queries are fixed text:
 # nothing from the user or the database is ever formatted into them.
 
@@ -251,6 +262,7 @@ def _read(conn, psycopg, sql, store_id, sample, detector) -> tuple[Collected, di
     settings = dict(cur.fetchall())
     cur.execute(_EXTENSIONS)
     extensions = [{"name": n, "version": v} for n, v in cur.fetchall()]
+    found.not_seen += statement_log_notes(settings, extensions)
     cur.execute(_ROLES)
     roles = [
         {"name": n, "superuser": s, "bypasses_row_level_security": b, "can_log_in": c}
@@ -386,3 +398,39 @@ def _read(conn, psycopg, sql, store_id, sample, detector) -> tuple[Collected, di
         },
     }
     return found, record
+
+
+def statement_log_notes(settings: dict[str, Any], extensions: list[dict[str, Any]]) -> list[str]:
+    """What the server's settings say about a record of who read or changed data.
+
+    Evidex reads settings, never the logs, so this is always a note on what was not seen. It
+    says whether statements are logged at all, so a person knows whether a record of access
+    could exist. It never says the logs are kept, protected or reviewed.
+    """
+    preload = [x.strip() for x in str(settings.get("shared_preload_libraries") or "").split(",")]
+    audit = "pgaudit" in preload or any(e.get("name") == "pgaudit" for e in extensions)
+    audit_log = str(settings.get("pgaudit.log") or "").strip().lower()
+    stmt = str(settings.get("log_statement") or "").strip().lower()
+    dur = str(settings.get("log_min_duration_statement") or "").strip()
+    reads_logged = stmt == "all" or dur == "0" or (audit and audit_log not in ("", "none"))
+    if "log_statement" not in settings:
+        head = "whether the server logs statements (its settings could not be seen with this role)"
+    elif reads_logged:
+        how = (
+            f"pgaudit (pgaudit.log={audit_log})"
+            if audit and audit_log not in ("", "none")
+            else f"log_statement={stmt}"
+            if stmt == "all"
+            else "log_min_duration_statement=0"
+        )
+        head = (
+            f"the statement log itself: the server is set to log statements ({how}), but Evidex reads "
+            "settings, not logs, so it cannot show the log is kept, protected or reviewed"
+        )
+    else:
+        head = (
+            f"a record of who read personal data: the server logs only {stmt or 'none'} statements "
+            "(log_statement) and pgaudit is not set to log reads, so reads of tables leave no trace "
+            "in its log"
+        )
+    return [head]

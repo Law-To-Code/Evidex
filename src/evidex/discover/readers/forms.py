@@ -18,7 +18,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 from evidex.discover._ids import slug
-from evidex.discover.readers import Findings, FormFinding, walk
+from evidex.discover.readers import Findings, FormFinding, finish_files, problem, walk
 
 TEMPLATE_SUFFIXES = (
     ".html",
@@ -131,12 +131,16 @@ def read_forms(root: str | Path) -> Findings:
     found = Findings(readers_run=["ui-templates"])
     base = Path(root) if Path(root).is_dir() else Path(root).parent
     roots = [base, *base.parents[:2]]
-    for path in walk(root, TEMPLATE_SUFFIXES):
+    errors: list[str] = []
+    paths = walk(root, TEMPLATE_SUFFIXES, errors)
+    bad: list[tuple[Path, Exception]] = []
+    for path in paths:
         found.files_read += 1
         try:
             page = _parse(path.read_text(encoding="utf-8"))
-        except (UnicodeDecodeError, AssertionError) as exc:
-            found.unreadable.append(f"{path}: {exc}")
+        except (UnicodeDecodeError, AssertionError, OSError) as exc:
+            found.unreadable.append(f"{path}: {problem(exc) if isinstance(exc, OSError) else exc}")
+            bad.append((path, exc))
             continue
         forms = [f for f in page.forms if f["fields"]]
         if not forms:
@@ -154,4 +158,4 @@ def read_forms(root: str | Path) -> Findings:
                     page_complete=complete or link is not None,
                 )
             )
-    return found
+    return finish_files(found, "ui-templates", paths, bad, errors)

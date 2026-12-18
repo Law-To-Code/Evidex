@@ -34,6 +34,7 @@ from evidex._canon import legacy_sha256_of, sha256_of
 from evidex.core import (
     blind_spots_for,
     check_question,
+    checks_a_failure_touches,
     country_label,
     country_names,
     describe_check,
@@ -42,6 +43,7 @@ from evidex.core import (
 from evidex.eval.facts import NOT_RUN, UNCLEAR, build_facts, run_checks
 from evidex.packs import is_signed_off, rego_path
 from evidex.packs.currency import other_versions, pack_currency
+from evidex.packs.law_status import DRAFT_REASON, is_draft, law_status
 from evidex.packs.regime import regime_summary
 from evidex.report import READING_RULES, validate_report
 from evidex.report.ids import add_ids
@@ -183,11 +185,14 @@ def evaluate_pack(
     decisions = out.get("rules", {})
     scope = {"pack": pack["pack"]["id"], **out["scope"]}
     signed = is_signed_off(pack)
+    shaky, draft = shaky_checks(inv), is_draft(pack)
     findings, not_run = [], set()
     for rule in pack["rules"]:
         if rule["id"] not in decisions:
             raise EvaluationError(f"{rego} gives no decision for rule {rule['id']}")
-        finding = combine(rule, decisions[rule["id"]], checks, pack["pack"]["id"], signed)
+        finding = combine(
+            rule, decisions[rule["id"]], checks, pack["pack"]["id"], signed, shaky=shaky, draft=draft
+        )
         if scope["applies"] == "no":
             finding = {
                 **_base(rule, pack["pack"]["id"], signed),
@@ -247,6 +252,66 @@ def _evidence(
 
 
 def combine(
+    rule: dict[str, Any],
+    decision: dict[str, Any],
+    checks: dict[str, dict],
+    law: str,
+    signed: bool,
+    *,
+    shaky: dict[str, list[str]] | None = None,
+    draft: bool = False,
+) -> dict[str, Any]:
+    """Apply the fixed order to one rule's Rego decision, then two limits no pack can lift.
+
+    `shaky` maps a check to the readers that failed to read something it rests on: a row that
+    would pass on such a check goes to review, because the pass could rest on what was missed.
+    With `draft`, the pack is built on a draft law: nothing passes, and the row says so.
+    """
+    finding = _combine(rule, decision, checks, law, signed)
+    if finding["result"] == "not_applicable":
+        return finding
+    finding["not_assessed"] = list(rule.get("does_not_assess") or [])
+    readers = sorted({r for c in rule["checks"] for r in (shaky or {}).get(c, [])})
+    if finding["result"] == "passed" and readers:
+        finding = _to_review(
+            finding,
+            rule,
+            "This would pass, but a reader could not read part of the system ("
+            + ", ".join(readers)
+            + "), so the pass could rest on what it missed. The read failures are listed in the report.",
+        )
+    if draft:
+        if finding["result"] == "passed":
+            finding = _to_review(finding, rule, DRAFT_REASON)
+        elif finding["result"] == "failed":
+            finding["gap"] = "Against the draft text: " + finding["gap"]
+        else:
+            finding["review_reasons"] = [*finding.get("review_reasons", []), DRAFT_REASON]
+        finding["against_draft"] = True
+    return finding
+
+
+def _to_review(finding: dict[str, Any], rule: dict[str, Any], reason: str) -> dict[str, Any]:
+    return {
+        **finding,
+        "result": "needs_review",
+        "gap": None,
+        "review_question": rule["evaluate"].get("review_question")
+        or "What does a lawyer conclude on these facts?",
+        "review_reasons": [reason],
+    }
+
+
+def shaky_checks(inv: dict[str, Any]) -> dict[str, list[str]]:
+    """For each check, the readers whose failed reads it rests on (see blind_spots.yaml)."""
+    out: dict[str, set[str]] = {}
+    for failure in (inv.get("coverage") or {}).get("read_failures") or []:
+        for check in checks_a_failure_touches(failure["reader"]):
+            out.setdefault(check, set()).add(failure["reader"])
+    return {c: sorted(r) for c, r in out.items()}
+
+
+def _combine(
     rule: dict[str, Any], decision: dict[str, Any], checks: dict[str, dict], law: str, signed: bool
 ) -> dict[str, Any]:
     """Apply the fixed order to one rule's Rego decision."""
@@ -358,6 +423,7 @@ def evaluate(
                     "currency": pack_currency(
                         p, on, max_age_days=max_source_age, other_versions=other_versions(path)
                     ),
+                    "law_status": law_status(p, on),
                 }
                 for p, path in packs
             ],
@@ -372,6 +438,8 @@ def evaluate(
             "open_questions": list(coverage.get("open_questions", [])),
             "checks_not_run": sorted(not_run),
             "blind_spots": blind_spots_for(list(coverage.get("collectors_run", []))),
+            "scans": copy.deepcopy(coverage.get("scans", [])),
+            "read_failures": copy.deepcopy(coverage.get("read_failures", [])),
         },
         "summary_by_law": summary,
     }

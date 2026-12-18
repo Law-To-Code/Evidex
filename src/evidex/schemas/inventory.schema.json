@@ -46,10 +46,17 @@
               "description": "For each running system read, when it was read; the live record of that reading carries the same time.",
               "items": {
                 "type": "object",
-                "required": ["target", "read_at"],
+                "required": [
+                  "target",
+                  "read_at"
+                ],
                 "properties": {
-                  "target": {"type": "string"},
-                  "read_at": {"type": "string"}
+                  "target": {
+                    "type": "string"
+                  },
+                  "read_at": {
+                    "type": "string"
+                  }
                 }
               }
             }
@@ -741,6 +748,77 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "scans": {
+          "type": "array",
+          "description": "One entry per reader run: how many tables, files or pages it read, how many of those held nothing it looks for, and how many it failed to read. Held nothing is not never looked (see blind_spots) and not failed (see read_failures).",
+          "items": {
+            "type": "object",
+            "required": [
+              "reader",
+              "unit",
+              "read",
+              "held_nothing",
+              "failed"
+            ],
+            "properties": {
+              "reader": {
+                "type": "string"
+              },
+              "unit": {
+                "enum": [
+                  "tables",
+                  "files",
+                  "pages"
+                ]
+              },
+              "source": {
+                "type": "string"
+              },
+              "read": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "held_nothing": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "held_nothing_examples": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "failed": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "read_failures": {
+          "type": "array",
+          "description": "Lookups that went wrong: a file, folder, table or page a reader could not read. A rule that would pass on what that reader saw goes to review instead.",
+          "items": {
+            "type": "object",
+            "required": [
+              "reader",
+              "target",
+              "problem"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "reader": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string"
+              },
+              "problem": {
+                "type": "string"
+              }
+            }
           }
         }
       }

@@ -66,6 +66,7 @@ TOP_KEYS = (
     "questions",
     "signing",
     "acceptances",
+    "imports",
 )
 SIGNING_KEYS = ("key_env", "key_file", "required")
 _SECRET_NAME = re.compile(r"pass(word|wd|phrase)?$|secret|token|private|credential|api_?key", re.IGNORECASE)
@@ -87,6 +88,7 @@ class RunSettings:
     sources: dict[str, Any]
     answers: list[Path]
     acceptances: list[Path]
+    imports: Path | None
     packs: list[Path]
     date: dt.date | None
     output: Path
@@ -182,6 +184,9 @@ def load_settings(path: str | Path) -> RunSettings:
 
     answers = [base / p for p in _strings(doc.get("answers"), f"{where}: answers")]
     acceptances = [base / p for p in _strings(doc.get("acceptances"), f"{where}: acceptances")]
+    imports = doc.get("imports")
+    if imports is not None and (not isinstance(imports, str) or not imports.strip()):
+        raise RunError(f"{where}: imports: give the path of one imported findings file")
     packs = [base / p for p in _strings(doc.get("packs"), f"{where}: packs")]
     date = doc.get("date")
     if date is not None:
@@ -219,6 +224,7 @@ def load_settings(path: str | Path) -> RunSettings:
         sources=sources,
         answers=answers,
         acceptances=acceptances,
+        imports=base / imports if imports else None,
         packs=packs,
         date=date,
         output=(base / str(doc.get("output") or "evidex-runs")).resolve(),
@@ -303,6 +309,7 @@ def run(
     for a in cfg.answers:
         _check_answers_file(a)
     accepted = _load_acceptances(cfg)
+    imported = _load_imports(cfg)
     s = cfg.sources
     if files_only and not any(s[k] for k in ("ddl", "sqlite", "models", "code", "iac", "ui")):
         raise RunError("--files-only: the settings name only live sources, so there is nothing to read")
@@ -326,6 +333,7 @@ def run(
             files_only,
             say,
             accepted,
+            imported,
         )
     except (BundleError, EvaluationError, SetupError, OSError, ValueError, RuntimeError) as exc:
         # A run that did not finish leaves nothing behind, so it is never taken as the last run.
@@ -350,6 +358,7 @@ def _run_in(
     files_only,
     say,
     accepted=(),
+    imported=None,
 ):
     from evidex.acceptances import acceptance_warnings, apply_acceptances
     from evidex.bundle import _public_hex, make_bundle
@@ -428,6 +437,11 @@ def _run_in(
     if accepted:
         apply_acceptances(report, list(accepted))
         validate_report(report)
+    if imported is not None:
+        from evidex.imports import apply_imports
+
+        apply_imports(report, imported)
+        validate_report(report)
     acceptance_notes = acceptance_warnings(report)
     (folder / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", "utf-8")
     (folder / "report.html").write_text(render_html(report), encoding="utf-8")
@@ -447,7 +461,8 @@ def _run_in(
         packs=[str(p) for p in pack_paths],
         answers=[str(a) for a in cfg.answers],
         live_records=[str(p) for p in live_files],
-        records=[("acceptances", str(p)) for p in cfg.acceptances],
+        records=[("acceptances", str(p)) for p in cfg.acceptances]
+        + ([("imports", str(cfg.imports))] if cfg.imports else []),
         signer=signer,
         made_on=started.date().isoformat(),
     )
@@ -684,6 +699,18 @@ def _load_acceptances(cfg: RunSettings) -> list[dict[str, Any]]:
         return load_acceptances(list(cfg.acceptances))
     except RecordError as exc:
         raise RunError(f"acceptances: {exc}") from exc
+
+
+def _load_imports(cfg: RunSettings) -> dict[str, Any] | None:
+    from evidex._records import RecordError
+    from evidex.imports import load_imports
+
+    if cfg.imports is None:
+        return None
+    try:
+        return load_imports(cfg.imports)
+    except RecordError as exc:
+        raise RunError(f"imports: {exc}") from exc
 
 
 def _worse(fail_on: str, diff: dict[str, Any] | None, report: dict[str, Any]) -> tuple[bool, str | None]:
