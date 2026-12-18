@@ -22,6 +22,11 @@
 - [Read failures and scan counts](read-failures.md): what each reader read and could not read, and the questions a rule never decides.
 - [Where the law stands](law-status.md): draft, adopted or in force, and why nothing passes against a draft.
 - [Findings from other tools](imported-findings.md): importing SARIF from security tools, linked to a rule by a person.
+- [Crosswalks between laws](crosswalks.md): how one law's articles relate to another's, each link reviewed by a lawyer or marked as not reviewed.
+- [Confirmation history](confirmation-history.md): an append-only, hash-chained record of who confirmed each fact, checked by `evidex history verify`.
+- [Periodic duties](periodic-duties.md): reviews, training and deletion runs, checked as on time, gapped, overdue or unknown.
+- [Sign-off steps](signoff.md): an ordered approval of a rule pack or impact assessment, by different people, for one version of the file.
+- [Retention schedule](retention-schedule.md): the periods a person confirmed, compared with each store's expiry and any lock that refuses erasure.
 - [Is the rule pack up to date?](pack-currency.md): the warnings for a pack whose law may have changed.
 - [Notes on the GDPR pack](gdpr-pack-notes.md): for the lawyer who reviews the rules.
 - [HireFlow](../benchmark/hireflow/README.md): the made-up app with planted problems that tests the tool.

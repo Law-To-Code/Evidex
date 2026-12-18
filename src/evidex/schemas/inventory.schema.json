@@ -300,6 +300,39 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "erasure_lock": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Storage that refuses to delete objects for a time: an object lock or locked retention policy, or a legal hold. Erasure requests cannot be met while it holds.",
+            "required": [
+              "kind",
+              "mode"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "object_lock",
+                  "retention_policy",
+                  "legal_hold"
+                ]
+              },
+              "mode": {
+                "type": "string"
+              },
+              "days": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "legal_hold": {
+                "type": "boolean"
+              }
+            }
           }
         }
       }

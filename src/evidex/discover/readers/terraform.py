@@ -159,8 +159,57 @@ def _aws_buckets(mod: _Module) -> list[StoreFinding]:
         days = [d for d in days if isinstance(d, int)]
         if days:
             f.ttl_days, f.notes["ttl_days"] = min(days), f"{f.locator}: objects expire after {min(days)} days"
+        _aws_lock(mod, b, label, f)
         out.append(f)
     return out
+
+
+def _aws_lock(mod: _Module, b: Block, label: str, f: StoreFinding) -> None:
+    """S3 Object Lock default retention, and legal holds on objects in the bucket."""
+    rules = [
+        (_where(p, r.line), rule)
+        for p, r in mod.attached("aws_s3_bucket_object_lock_configuration", "aws_s3_bucket", label)
+        for rule in r.children("rule")
+    ] + [(f.locator, rule) for c in b.children("object_lock_configuration") for rule in c.children("rule")]
+    for where, rule in rules:
+        for d in rule.children("default_retention"):
+            mode = mod.resolve(d.get("mode"))
+            days, years = mod.resolve(d.get("days")), mod.resolve(d.get("years"))
+            n = days if isinstance(days, int) else years * 365 if isinstance(years, int) else None
+            if mode or n:
+                f.erasure_lock = {"kind": "object_lock", "mode": str(mode or "unknown"), "days": n}
+                f.notes["erasure_lock"] = f"{where}: object lock {mode or ''} for {n} days".replace("  ", " ")
+    holds = [
+        _where(p, r.line)
+        for p, r in mod.attached("aws_s3_object", "aws_s3_bucket", label)
+        if str(mod.resolve(r.get("object_lock_legal_hold_status")) or "").upper() == "ON"
+    ]
+    if holds:
+        f.erasure_lock = {**(f.erasure_lock or {"kind": "legal_hold", "mode": "legal_hold", "days": None})}
+        f.erasure_lock["legal_hold"] = True
+        f.notes["erasure_lock"] = f"{holds[0]}: legal hold on an object in the bucket"
+
+
+def _gcs_lock(mod: _Module, b: Block, f: StoreFinding) -> None:
+    """A Cloud Storage retention policy (locked or not), and a default event-based hold."""
+    for rp in b.children("retention_policy"):
+        secs = mod.resolve(rp.get("retention_period"))
+        locked = mod.resolve(rp.get("is_locked")) is True
+        if isinstance(secs, int):
+            f.erasure_lock = {
+                "kind": "retention_policy",
+                "mode": "locked" if locked else "unlocked",
+                "days": -(-secs // 86400),
+            }
+            f.notes["erasure_lock"] = f"{f.locator}: retention policy of {f.erasure_lock['days']} days" + (
+                ", locked" if locked else ""
+            )
+    if mod.resolve(b.get("default_event_based_hold")) is True:
+        f.erasure_lock = {
+            **(f.erasure_lock or {"kind": "legal_hold", "mode": "event_based_hold", "days": None})
+        }
+        f.erasure_lock["legal_hold"] = True
+        f.notes["erasure_lock"] = f"{f.locator}: new objects are held until the hold is released"
 
 
 def _aws_databases(mod: _Module) -> list[StoreFinding]:
@@ -232,6 +281,7 @@ def _gcp(mod: _Module) -> list[StoreFinding]:
             for c in rule.children("condition")
         ]
         ages = [a for a in ages if isinstance(a, int)]
+        _gcs_lock(mod, b, f)
         if ages:
             f.ttl_days, f.notes["ttl_days"] = (
                 min(ages),

@@ -91,6 +91,8 @@ class StoreFinding:
     public: bool | None = None
     encryption_at_rest: bool | None = None
     ttl_days: int | None = None
+    # Storage that refuses to delete: an object lock or locked retention policy, or a legal hold.
+    erasure_lock: dict[str, Any] | None = None
     confidence: str = "medium"
     notes: dict[str, str] = field(default_factory=dict)  # field -> where and why
 

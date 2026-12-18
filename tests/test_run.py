@@ -101,6 +101,8 @@ def test_example_settings_load():
         ({"evidex_run": 2}, "format 1"),
         ({"signing": {"key_env": "A", "key_file": "k.pem"}}, "not both"),
         ({"imports": ["a.yaml", "b.yaml"]}, "one imported findings file"),
+        ({"retention": ["a.yaml"]}, "one retention schedule file"),
+        ({"duties": 3}, "one periodic duties file"),
     ],
 )
 def test_settings_refused(tmp_path, change, words):
@@ -113,6 +115,7 @@ def test_settings_refused(tmp_path, change, words):
 def test_imports_setting_is_one_file(tmp_path):
     cfg = load_settings(_project(tmp_path, imports="imports.yaml"))
     assert cfg.imports == tmp_path / "imports.yaml" or cfg.imports.name == "imports.yaml"
+    assert load_settings(_project(tmp_path / "r", retention="r.yaml")).retention.name == "r.yaml"
 
 
 def test_env_variable_names_are_fine(tmp_path):

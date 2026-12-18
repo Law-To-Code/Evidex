@@ -1,0 +1,21 @@
+# A made-up schedule for the HireFlow sample. The periods are examples, not legal advice.
+evidex_retention: 1
+categories:
+  - category: cv_document
+    period_days: 180
+    basis: "Kept six months after the application in case a candidate claims discrimination."
+    erasure_exceptions: ["Art 17(3)(e): legal claims"]
+    confirmed_by: "Sample DPO"
+    confirmed_on: 2026-12-01
+  - category: contact_details
+    period_days: 365
+    basis: "Kept a year for the talent pool, with the candidate's consent."
+  - category: interview_notes
+    period_days: 180
+    starts: after the job closes
+    basis: "Kept until six months after the hiring decision."
+    confirmed_by: "Sample DPO"
+    confirmed_on: 2026-12-01
+  - category: old_payroll
+    period_days: 3650
+    basis: "Not held by HireFlow; listed to show the not_in_inventory state."

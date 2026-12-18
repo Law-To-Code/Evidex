@@ -50,10 +50,27 @@ MANIFEST = "manifest.json"
 SIGNATURE = "manifest.sig"
 # Record files a person keeps next to a run; each is copied as it is, hashed, and checked where
 # the report rests on it (see `_check_records`).
-RECORD_ROLES = ("acceptances", "plan", "incident", "duties", "history", "imports", "signoff")
+RECORD_ROLES = (
+    "acceptances",
+    "plan",
+    "incident",
+    "duties",
+    "history",
+    "imports",
+    "signoff",
+    "crosswalk",
+    "retention",
+)
 ROLES = ("report", "inventory", "answers", "pack", "rules", "live", *RECORD_ROLES)
 # How many files of each role a manifest must list: (at least, at most).
-ROLE_COUNTS = {"report": (1, 1), "inventory": (1, 1), "pack": (1, None)}
+ROLE_COUNTS = {
+    "report": (1, 1),
+    "inventory": (1, 1),
+    "pack": (1, None),
+    "history": (0, 1),
+    "retention": (0, 1),
+    "duties": (0, 1),
+}
 PASSPHRASE_ENV = "EVIDEX_KEY_PASSPHRASE"  # nosec B105 - the name of an environment variable
 _WHO_ON = re.compile(r"^(.*\S) \((\d{4}-\d{2}-\d{2})\)$")
 
@@ -225,7 +242,24 @@ def _build(
         entry, dest = _copy(Path(path), work, role, used)
         files.append(entry)
         copied.append((role, dest))
+    for one in ("history", "retention", "duties"):
+        if sum(role == one for role, _ in copied) > 1:
+            raise BundleError(f"give one {one} file; a bundle holds at most one")
     _check_records(rep, copied)
+    _check_signoffs(
+        rep,
+        [p for role, p in copied if role == "signoff"],
+        {e["sha256"] for e in files if e["role"] == "pack"},
+    )
+    for role, p in copied:
+        if role == "history":
+            problems = _history_problems(p, inv)
+            if problems:
+                raise BundleError(
+                    problems[0]
+                    + (f" (and {len(problems) - 1} more)" if len(problems) > 1 else "")
+                    + "; run `evidex history record` first"
+                )
     rows, open_ = confirmations(inv, answer_docs)
     manifest: dict[str, Any] = {
         "format": FORMAT,
@@ -281,6 +315,97 @@ def _check_records(rep: dict[str, Any], copied: list[tuple[str, Path]]) -> None:
         if have[rid]["rule"] != a["rule_id"] or have[rid]["review_by"] != a.get("review_by"):
             raise BundleError(f"accepted risk {rid} differs between the acceptances file and the report")
     _check_imports(rep, [p for role, p in copied if role == "imports"])
+    _check_retention(rep, [p for role, p in copied if role == "retention"])
+    _check_duties(rep, [p for role, p in copied if role == "duties"])
+
+
+def _check_signoffs(rep: dict[str, Any], files: list[Path], pack_hashes: set[str]) -> None:
+    """Sign-offs the report shows must come from records in the bundle; an approved pack must be
+    the very pack file in the bundle."""
+    from evidex._records import RecordError
+    from evidex.signoff import load_signoff, status
+
+    try:
+        loaded = [load_signoff(f) for f in files]
+    except RecordError as exc:
+        raise BundleError(str(exc)) from exc
+    shown = rep.get("signoffs") or []
+    if shown and not files:
+        raise BundleError("the report shows sign-offs; add the sign-off record(s) it used (--signoff)")
+    for s in shown:
+        so = next(
+            (
+                x
+                for x in loaded
+                if (x["subject"]["sha256"], x["subject"]["title"]) == (s["subject_sha256"], s["title"])
+            ),
+            None,
+        )
+        if so is None:
+            raise BundleError(f"sign-off {s['title']!r}: no sign-off record in the bundle covers it")
+        again = status(so, subject_path=Path("/nonexistent"))
+        if (again["decided"], again["people"]) != (s["decided"], s["people"]):
+            raise BundleError(f"sign-off {s['title']!r} differs between its record and the report")
+        if s["state"] == "approved" and s["kind"] == "rule_pack" and s["subject_sha256"] not in pack_hashes:
+            raise BundleError(
+                f"sign-off {s['title']!r} approves another version of the pack than the one in this bundle"
+            )
+
+
+def _check_duties(rep: dict[str, Any], files: list[Path]) -> None:
+    """A report that shows periodic duties must carry the log they came from, giving the same states."""
+    import datetime as dt
+
+    from evidex._records import RecordError
+    from evidex.duties import check_duties, load_duties
+
+    shown = rep.get("periodic_duties") or []
+    if not shown:
+        return
+    if len(files) != 1:
+        raise BundleError("the report shows periodic duties; add the one duties file it used (--duties)")
+    try:
+        on = dt.date.fromisoformat(shown[0]["checked_on"])
+        again = {d["id"]: d for d in check_duties(load_duties(files[0]), on)}
+    except (RecordError, ValueError) as exc:
+        raise BundleError(str(exc)) from exc
+    for d in shown:
+        if again.get(d["id"]) != d:
+            raise BundleError(f"periodic duty {d['id']} differs between the duties file and the report")
+
+
+def _history_problems(history: Path, inv: dict[str, Any]) -> list[str]:
+    """A history in a bundle must have an unbroken chain and hold the inventory's confirmations."""
+    from evidex.history import HistoryError, read_history, unrecorded
+
+    try:
+        entries = read_history(history)
+    except HistoryError as exc:
+        return [str(exc)]
+    return [f"confirmation history: {line}" for line in unrecorded(entries, inv)]
+
+
+def _check_retention(rep: dict[str, Any], files: list[Path]) -> None:
+    """A report that compared a retention schedule must carry that schedule, with the same periods."""
+    from evidex._records import RecordError
+    from evidex.retention import load_schedule
+
+    rows = rep.get("retention_schedule") or []
+    if not rows:
+        return
+    if len(files) != 1:
+        raise BundleError(
+            "the report compares a retention schedule; add the one schedule file it used (--retention)"
+        )
+    try:
+        periods = {e["category"]: e["period_days"] for e in load_schedule(files[0])["categories"]}
+    except RecordError as exc:
+        raise BundleError(str(exc)) from exc
+    for r in rows:
+        if r["state"] != "not_scheduled" and periods.get(r["category"]) != r.get("period_days"):
+            raise BundleError(
+                f"retention schedule: {r['category']} differs between the schedule file and the report"
+            )
 
 
 def _check_imports(rep: dict[str, Any], files: list[Path]) -> None:
@@ -449,6 +574,11 @@ def verify_bundle(folder: str | Path, public_key: str | Path | None = None) -> V
         else:
             if not inventory_hash_matches(inv_doc, manifest["report"]["inventory_hash"]):
                 v.fail("the report was not written from the inventory in this bundle")
+            for e in files:
+                hp = root / e["name"]
+                if e.get("role") == "history" and hp.is_file() and not hp.is_symlink():
+                    for line in _history_problems(hp, inv_doc):
+                        v.fail(line)
 
     sig_path = root / SIGNATURE
     v.signed = "signature" in manifest or sig_path.exists()

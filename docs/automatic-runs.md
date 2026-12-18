@@ -100,6 +100,8 @@ signing:
 | `answers` | Saved answers files. They are applied in the order listed. |
 | `acceptances` | Accepted-risk files (see [Accepted risk](accepted-risk.md)). An accepted row is not a new failure while its record holds; an expired or lapsed one needs a person. |
 | `imports` | One imported findings file (see [Findings from other tools](imported-findings.md)). Linked findings show next to their row and go into the bundle; they never change a result. |
+| `retention` | One retention schedule file (see [Retention schedule](retention-schedule.md)). It is compared with each store's expiry and locks, adds notes to the storage limitation row, and goes into the bundle; it never changes a result. |
+| `duties` | One periodic duties log (see [Periodic duties](periodic-duties.md)). Each duty is checked on the run's date; the run prints those not on time. It never changes a result. |
 | `packs` | Rule packs. Defaults to the GDPR pack that comes with Evidex. |
 | `date` | Check the law as on this date. Leave it out to check today's law. |
 | `output` | Where run folders go. Defaults to `evidex-runs` beside the settings. |

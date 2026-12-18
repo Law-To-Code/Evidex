@@ -1,0 +1,35 @@
+# Made-up duties for tests. The periods are examples a company might set, not legal advice.
+evidex_duties: 1
+duties:
+  - id: ropa_review
+    title: Review the records of processing
+    every_days: 365
+    basis: "Company policy; GDPR Art 30 sets no review period."
+    law: eu-gdpr
+    article: "30"
+    owner: "Sam Ortiz"
+    done:
+      - {date: 2025-11-02, by: "Sam Ortiz", evidence: "minutes 2025-11"}
+      - {date: 2026-10-30, by: "Sam Ortiz"}
+  - id: training
+    title: Staff privacy training
+    every_days: 365
+    basis: "Company policy."
+    since: 2023-01-01
+    done:
+      - {date: 2024-06-01, by: "HR"}
+      - {date: 2025-05-01, by: "HR"}
+  - id: dpia_review
+    title: Review the screening impact assessment
+    every_days: 180
+    basis: "Company policy, to check against the law that applies."
+    done:
+      - {date: 2026-02-01, by: "DPO"}
+      - {date: 2026-07-01, by: "DPO"}
+      - {date: 2026-10-01}
+  - id: deletion_job
+    title: Check the deletion job ran
+    every_days: 30
+    basis: "Company policy."
+    done:
+      - {date: 2027-01-05, by: "Ops"}

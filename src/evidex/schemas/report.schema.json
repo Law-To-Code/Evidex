@@ -125,6 +125,92 @@
       "description": "Copied from the inventory: what a live check of a website showed. Listed for a person to read, not judged by a rule.",
       "items": {"type": "object", "required": ["site"]}
     },
+    "signoffs": {
+      "type": "array",
+      "description": "Ordered sign-off flows for rule packs and impact assessments, from sign-off records. Never changes a result.",
+      "items": {
+        "type": "object",
+        "required": ["kind", "title", "subject_sha256", "state", "steps", "decided", "people", "text"],
+        "properties": {
+          "kind": {"enum": ["rule_pack", "impact_assessment", "other"]},
+          "title": {"type": "string"},
+          "subject_sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "state": {"enum": ["approved", "rejected", "not_approved", "in_progress", "subject_changed", "subject_missing"]},
+          "steps": {"type": "integer", "minimum": 2},
+          "decided": {"type": "integer", "minimum": 0},
+          "people": {"type": "array", "items": {"type": "string"}},
+          "text": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "periodic_duties": {
+      "type": "array",
+      "description": "Acts a company repeats (reviews, training, deletion runs) checked against how often a person said they are due. Never changes a result, and never says compliant.",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "every_days", "state", "checked_on", "text"],
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "every_days": {"type": "integer", "minimum": 1},
+          "basis": {"type": "string"},
+          "law": {"type": ["string", "null"]},
+          "article": {"type": ["string", "null"]},
+          "owner": {"type": ["string", "null"]},
+          "state": {"enum": ["on_time", "gapped", "overdue", "unknown"]},
+          "acts_counted": {"type": "integer", "minimum": 0},
+          "left_out_no_person": {"type": "integer", "minimum": 0},
+          "left_out_after_check_date": {"type": "integer", "minimum": 0},
+          "checked_on": {"type": "string", "format": "date"},
+          "last_done": {"type": ["string", "null"], "format": "date"},
+          "next_due": {"type": ["string", "null"], "format": "date"},
+          "longest_gap_days": {"type": ["integer", "null"]},
+          "text": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "retention_schedule": {
+      "type": "array",
+      "description": "The confirmed retention schedule compared with each store's expiry rule and locks. Never changes a result.",
+      "items": {
+        "type": "object",
+        "required": ["category", "state", "text"],
+        "properties": {
+          "category": {"type": "string"},
+          "store": {"type": ["string", "null"]},
+          "state": {"enum": ["matches", "expiry_longer", "expiry_shorter", "no_expiry_seen", "different_start", "not_scheduled", "not_in_inventory"]},
+          "period_days": {"type": ["integer", "null"], "minimum": 0},
+          "starts": {"type": "string"},
+          "ttl_days": {"type": ["integer", "null"]},
+          "lock": {"enum": ["within_period", "longer_than_period", "legal_hold", null]},
+          "lock_days": {"type": ["integer", "null"]},
+          "erasure_conflict": {"type": "boolean"},
+          "exceptions_named": {"type": "boolean"},
+          "confirmed": {"type": "boolean"},
+          "text": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "crosswalks": {
+      "type": "array",
+      "description": "Each crosswalk the report used and how many of its links a lawyer checked.",
+      "items": {
+        "type": "object",
+        "required": ["from", "to", "links", "reviewed", "not_reviewed", "note"],
+        "properties": {
+          "from": {"type": "string"},
+          "to": {"type": "string"},
+          "links": {"type": "integer", "minimum": 0},
+          "reviewed": {"type": "integer", "minimum": 0},
+          "not_reviewed": {"type": "integer", "minimum": 0},
+          "no_counterpart": {"type": "integer", "minimum": 0},
+          "note": {"type": "string"}
+        }
+      }
+    },
     "imported_findings": {
       "type": "object",
       "description": "Findings from other tools: how many a person linked to a row (shown with it) and how many are still candidates. They never change a result.",
@@ -255,6 +341,22 @@
         "coverage_note": {"type": ["string", "null"]},
         "not_assessed": {"type": "array", "items": {"type": "string", "pattern": "^[a-z_]+$"}, "description": "Questions of law this rule never answers (ids from the core's not_assessed list), so a pass is never read as everything being fine."},
         "against_draft": {"type": "boolean", "description": "True when the pack is built on a draft law: nothing passes, and a failure is against the draft text."},
+        "counterparts": {
+          "type": "array",
+          "description": "Articles of another law that a crosswalk links to this rule's article. They never change a result; a link not reviewed by a lawyer is a lead.",
+          "items": {
+            "type": "object",
+            "required": ["law", "relationship", "confidence", "reviewed", "text"],
+            "properties": {
+              "law": {"type": "string"},
+              "article": {"type": ["string", "null"]},
+              "relationship": {"enum": ["equivalent", "related", "intersects", "subset", "superset", "stricter", "less_strict", "no_counterpart"]},
+              "confidence": {"enum": ["high", "medium", "low"]},
+              "reviewed": {"type": "boolean"},
+              "text": {"type": "string"}
+            }
+          }
+        },
         "supporting_imports": {"type": "array", "description": "Findings from other tools that a person linked to this rule. They support the row; they never change its result.", "items": {"$ref": "#/$defs/imported_finding"}},
         "finding_id": {"type": "string", "pattern": "^f-[0-9a-f]{16}$", "description": "Stable id of this rule's row: the same rule of the same law always has the same id."},
         "facts_fingerprint": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$", "description": "Hash of the result, the facts cited and the check outcomes. Changes when what the row rests on changes."},

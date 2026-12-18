@@ -67,6 +67,8 @@ TOP_KEYS = (
     "signing",
     "acceptances",
     "imports",
+    "retention",
+    "duties",
 )
 SIGNING_KEYS = ("key_env", "key_file", "required")
 _SECRET_NAME = re.compile(r"pass(word|wd|phrase)?$|secret|token|private|credential|api_?key", re.IGNORECASE)
@@ -98,6 +100,8 @@ class RunSettings:
     key_env: str | None
     key_file: Path | None
     sign_required: bool
+    retention: Path | None = None
+    duties: Path | None = None
 
     @property
     def live(self) -> list[str]:
@@ -187,6 +191,12 @@ def load_settings(path: str | Path) -> RunSettings:
     imports = doc.get("imports")
     if imports is not None and (not isinstance(imports, str) or not imports.strip()):
         raise RunError(f"{where}: imports: give the path of one imported findings file")
+    retention = doc.get("retention")
+    if retention is not None and (not isinstance(retention, str) or not retention.strip()):
+        raise RunError(f"{where}: retention: give the path of one retention schedule file")
+    duties = doc.get("duties")
+    if duties is not None and (not isinstance(duties, str) or not duties.strip()):
+        raise RunError(f"{where}: duties: give the path of one periodic duties file")
     packs = [base / p for p in _strings(doc.get("packs"), f"{where}: packs")]
     date = doc.get("date")
     if date is not None:
@@ -234,6 +244,8 @@ def load_settings(path: str | Path) -> RunSettings:
         key_env=str(key_env) if key_env else None,
         key_file=key_file,
         sign_required=required,
+        retention=base / retention if retention else None,
+        duties=base / duties if duties else None,
     )
 
 
@@ -310,6 +322,8 @@ def run(
         _check_answers_file(a)
     accepted = _load_acceptances(cfg)
     imported = _load_imports(cfg)
+    schedule = _load_retention(cfg)
+    duty_log = _load_duties(cfg)
     s = cfg.sources
     if files_only and not any(s[k] for k in ("ddl", "sqlite", "models", "code", "iac", "ui")):
         raise RunError("--files-only: the settings name only live sources, so there is nothing to read")
@@ -334,6 +348,8 @@ def run(
             say,
             accepted,
             imported,
+            schedule,
+            duty_log,
         )
     except (BundleError, EvaluationError, SetupError, OSError, ValueError, RuntimeError) as exc:
         # A run that did not finish leaves nothing behind, so it is never taken as the last run.
@@ -359,6 +375,8 @@ def _run_in(
     say,
     accepted=(),
     imported=None,
+    schedule=None,
+    duty_log=None,
 ):
     from evidex.acceptances import acceptance_warnings, apply_acceptances
     from evidex.bundle import _public_hex, make_bundle
@@ -442,6 +460,21 @@ def _run_in(
 
         apply_imports(report, imported)
         validate_report(report)
+    if schedule is not None:
+        from evidex.retention import apply_schedule, summary_lines
+
+        apply_schedule(report, schedule, inv)
+        validate_report(report)
+        for line in summary_lines(report["retention_schedule"]):
+            say(f"  {line}")
+    if duty_log is not None:
+        from evidex.duties import apply_duties
+
+        apply_duties(report, duty_log)
+        validate_report(report)
+        for d in report["periodic_duties"]:
+            if d["state"] != "on_time":
+                say(f"  duty: {d['text']}")
     acceptance_notes = acceptance_warnings(report)
     (folder / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", "utf-8")
     (folder / "report.html").write_text(render_html(report), encoding="utf-8")
@@ -462,7 +495,9 @@ def _run_in(
         answers=[str(a) for a in cfg.answers],
         live_records=[str(p) for p in live_files],
         records=[("acceptances", str(p)) for p in cfg.acceptances]
-        + ([("imports", str(cfg.imports))] if cfg.imports else []),
+        + ([("imports", str(cfg.imports))] if cfg.imports else [])
+        + ([("retention", str(cfg.retention))] if cfg.retention else [])
+        + ([("duties", str(cfg.duties))] if cfg.duties else []),
         signer=signer,
         made_on=started.date().isoformat(),
     )
@@ -711,6 +746,30 @@ def _load_imports(cfg: RunSettings) -> dict[str, Any] | None:
         return load_imports(cfg.imports)
     except RecordError as exc:
         raise RunError(f"imports: {exc}") from exc
+
+
+def _load_retention(cfg: RunSettings) -> dict[str, Any] | None:
+    from evidex._records import RecordError
+    from evidex.retention import load_schedule
+
+    if cfg.retention is None:
+        return None
+    try:
+        return load_schedule(cfg.retention)
+    except RecordError as exc:
+        raise RunError(f"retention: {exc}") from exc
+
+
+def _load_duties(cfg: RunSettings) -> dict[str, Any] | None:
+    from evidex._records import RecordError
+    from evidex.duties import load_duties
+
+    if cfg.duties is None:
+        return None
+    try:
+        return load_duties(cfg.duties)
+    except RecordError as exc:
+        raise RunError(f"duties: {exc}") from exc
 
 
 def _worse(fail_on: str, diff: dict[str, Any] | None, report: dict[str, Any]) -> tuple[bool, str | None]:

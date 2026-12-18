@@ -1,0 +1,13 @@
+# A made-up crosswalk for tests. "xx-sample" is not a real law.
+evidex_crosswalk: 1
+from: {law: eu-gdpr, articles: "1-99"}
+to:
+  law: xx-sample
+  instrument: "Sample Data Law (made up for tests)"
+  articles: ["1-30", "12a"]
+links:
+  - {from: "13", to: "11", relationship: equivalent, confidence: high, note: "Information at collection.", reviewed_by: "Test Lawyer", reviewed_on: 2026-12-18}
+  - {from: "5(1)(e)", to: "12a", relationship: subset, confidence: medium}
+  - {from: "33", to: "20", relationship: less_strict, confidence: low, note: "The sample law asks for notice in 48 hours."}
+  - {from: "22", to: null, relationship: no_counterpart, confidence: medium}
+  - {from: null, to: "30", relationship: no_counterpart, confidence: high}

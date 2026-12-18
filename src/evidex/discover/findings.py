@@ -96,6 +96,7 @@ def add_findings(inv: dict[str, Any], found: Findings) -> dict[str, Any]:
             "public": f.public,
             "encryption_at_rest": f.encryption_at_rest,
             "ttl_days": f.ttl_days,
+            "erasure_lock": f.erasure_lock,
         }
         store = stores.get(f.id)
         if store is None:

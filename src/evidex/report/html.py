@@ -212,6 +212,13 @@ def render_html(report: dict[str, Any]) -> str:
                 '<p class="muted">They support the row. They never change its result.</p>'
                 f"<ul>{rows}</ul></dd>"
             )
+        if f.get("counterparts"):
+            parts.append(
+                "<dt>The same duty in other laws (crosswalk)</dt><dd>"
+                '<p class="muted">A link not reviewed by a lawyer is a lead, not a legal opinion.</p>'
+                + _list([c["text"] for c in f["counterparts"]])
+                + "</dd>"
+            )
         if f.get("coverage_note"):
             parts.append(f"<dt>Limits of this check</dt><dd>{_e(f['coverage_note'])}</dd>")
         if f.get("not_assessed"):
@@ -235,6 +242,52 @@ def render_html(report: dict[str, Any]) -> str:
                 f"<tr><td><code>{_e(a['record'])}</code></td><td><code>{_e(a['rule_id'])}</code></td>"
                 f"<td>{_e(_ACCEPT_LABEL[a['status']])}</td><td>{_e(a.get('review_by'))}</td>"
                 f"<td>{_e(a['note'])}</td></tr>"
+            )
+        parts.append("</table>")
+
+    if report.get("signoffs"):
+        parts.append("<h2>Sign-offs</h2>")
+        parts.append(
+            '<p class="muted">Ordered approvals of a rule pack or an impact assessment. Each step needs its '
+            "own role and a different person; a skipped step is not an approval; an approval covers only "
+            "the version of the file it was given. Names are as people wrote them; Evidex does not check "
+            "who they are.</p>"
+        )
+        parts.append(
+            _list([f"{s['text']} ({s['decided']} of {s['steps']} steps decided)" for s in report["signoffs"]])
+        )
+
+    if report.get("periodic_duties"):
+        parts.append("<h2>Periodic duties</h2>")
+        parts.append(
+            '<p class="muted">Acts the company repeats, from its own dated log, against how often a person '
+            "said each is due. An act with no person named, or dated after the check, is left out. This "
+            "says whether the log shows the act on time; it does not say the act was done well.</p>"
+            "<table><tr><th>Duty</th><th>Every</th><th>State</th><th>Last done</th><th>Next due</th>"
+            "<th>What it means</th></tr>"
+        )
+        for d in report["periodic_duties"]:
+            parts.append(
+                f"<tr><td>{_e(d['title'])}</td><td>{_e(d['every_days'])} days</td>"
+                f"<td>{_e(d['state'].replace('_', ' '))}</td><td>{_e(d.get('last_done'))}</td>"
+                f"<td>{_e(d.get('next_due'))}</td><td>{_e(d['text'])}</td></tr>"
+            )
+        parts.append("</table>")
+
+    if report.get("retention_schedule"):
+        parts.append("<h2>Retention schedule against the storage</h2>")
+        parts.append(
+            '<p class="muted">The periods a person confirmed, compared with each store\'s expiry rule and '
+            "with any lock or legal hold that refuses deletion. The law sets no fixed period, so this "
+            "never changes a result; it adds notes to the storage limitation row.</p>"
+            "<table><tr><th>Data</th><th>Store</th><th>Period</th><th>Store deletes after</th>"
+            "<th>Lock</th><th>What it means</th></tr>"
+        )
+        for r in report["retention_schedule"]:
+            parts.append(
+                f"<tr><td><code>{_e(r['category'])}</code></td><td><code>{_e(r.get('store'))}</code></td>"
+                f"<td>{_e(r.get('period_days'))}</td><td>{_e(r.get('ttl_days'))}</td>"
+                f"<td>{_e((r.get('lock') or '').replace('_', ' '))}</td><td>{_e(r['text'])}</td></tr>"
             )
         parts.append("</table>")
 

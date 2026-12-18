@@ -220,9 +220,33 @@ def main(argv: list[str] | None = None) -> int:
         help="accepted-risk records (see `evidex accept`); the rows stay failed or needs review",
     )
     ev.add_argument(
+        "--crosswalk",
+        action="append",
+        default=[],
+        metavar="FILE",
+        help="a crosswalk to another law (see `evidex crosswalk`); shows each row's counterparts",
+    )
+    ev.add_argument(
         "--imports",
         metavar="FILE",
         help="findings from other tools that a person linked to a rule (see `evidex import-findings`)",
+    )
+    ev.add_argument(
+        "--signoff",
+        action="append",
+        default=[],
+        metavar="FILE",
+        help="a sign-off record for a rule pack or impact assessment (see `evidex signoff`); repeat",
+    )
+    ev.add_argument(
+        "--duties",
+        metavar="FILE",
+        help="a log of periodic duties (see `evidex duties`), checked on the report's date",
+    )
+    ev.add_argument(
+        "--retention",
+        metavar="FILE",
+        help="a confirmed retention schedule to compare with each store's expiry and locks",
     )
 
     acc = sub.add_parser(
@@ -319,6 +343,83 @@ def main(argv: list[str] | None = None) -> int:
     iun.add_argument("--imports", default="imports.yaml", metavar="FILE")
     ils = isub.add_parser("list", help="show the imported findings, linked ones first")
     ils.add_argument("--imports", default="imports.yaml", metavar="FILE")
+
+    cw = sub.add_parser(
+        "crosswalk",
+        help="check a crosswalk between two laws, and show the links of an article",
+        description=(
+            "Check a crosswalk file: one list of relationships, a reviewer and date per link, and "
+            "every article it names must exist in its law. Show the links of one article, either way "
+            "round: read in reverse, subset becomes superset and stricter becomes less_strict."
+        ),
+    )
+    cw.add_argument("file", help="the crosswalk file (see docs/crosswalks.md)")
+    cw.add_argument("--article", help="show only the links of this article, e.g. 13 or 5(1)(e)")
+    cw.add_argument("--reverse", action="store_true", help="read the crosswalk from the other law")
+
+    du = sub.add_parser(
+        "duties",
+        help="check a log of periodic duties: on time, gapped, overdue or unknown",
+        description=(
+            "Read a dated log of acts the company repeats (impact assessment reviews, records reviews, "
+            "training, deletion runs) and check each against how often it is due. Acts with no person "
+            "named, or dated after the check, are left out and counted. It never says compliant."
+        ),
+    )
+    du.add_argument("file", help="the duties file (see docs/periodic-duties.md)")
+    du.add_argument("--on", metavar="YYYY-MM-DD", help="check as of this day (default: today)")
+    du.add_argument("--fail-on-overdue", action="store_true", help="exit 1 if any duty is overdue")
+
+    so = sub.add_parser(
+        "signoff",
+        help="an ordered sign-off of a rule pack or impact assessment, by different people",
+        description=(
+            "Start a sign-off flow for a file, decide its steps in order, and check it. Each step needs "
+            "its role and a different person, and not the person who started it; one rejection rejects "
+            "the flow; a skipped step is not an approval; the approval covers only the file's version."
+        ),
+    )
+    ssub = so.add_subparsers(dest="signoff_command", required=True)
+    sst = ssub.add_parser("start", help="start a flow for a file")
+    sst.add_argument("--subject", required=True, metavar="FILE", help="the pack or assessment to sign off")
+    sst.add_argument("--kind", required=True, choices=("rule_pack", "impact_assessment", "other"))
+    sst.add_argument("--title", required=True)
+    sst.add_argument("--roles", required=True, help="the roles of the steps in order, e.g. lawyer,dpo")
+    sst.add_argument("--by", required=True, metavar="NAME", help="who starts the flow")
+    sst.add_argument("-o", "--out", required=True, metavar="FILE", help="the new sign-off record")
+    sde = ssub.add_parser("decide", help="decide the next step")
+    sde.add_argument("file")
+    sde.add_argument("--step", required=True)
+    sde.add_argument("--by", required=True, metavar="NAME")
+    sde.add_argument("--role", required=True)
+    group = sde.add_mutually_exclusive_group(required=True)
+    group.add_argument("--approve", action="store_const", const="approved", dest="decision")
+    group.add_argument("--reject", action="store_const", const="rejected", dest="decision")
+    group.add_argument("--skip", action="store_const", const="skipped", dest="decision")
+    sde.add_argument("--note")
+    sch = ssub.add_parser("check", help="check a record and show its state")
+    sch.add_argument("file")
+
+    hi = sub.add_parser(
+        "history",
+        help="keep an append-only, hash-chained history of who confirmed each fact",
+        description=(
+            "Each confirmation in an inventory, and each later change or withdrawal, is appended with "
+            "who confirmed it, when, and the hash of the entry before it. `verify` checks every link, so "
+            "an entry changed or removed later shows. The history holds hashes of values, not values."
+        ),
+    )
+    hsub = hi.add_subparsers(dest="history_command", required=True)
+    hrec = hsub.add_parser("record", help="append the confirmations that are new, changed or withdrawn")
+    hrec.add_argument("--inventory", required=True, metavar="FILE", help="the inventory with answers applied")
+    hrec.add_argument("--history", default="confirmations.jsonl", metavar="FILE")
+    hrec.add_argument("--by", metavar="NAME", help="who is recording these entries")
+    hver = hsub.add_parser("verify", help="check the chain, and that it holds an inventory's confirmations")
+    hver.add_argument("history", metavar="FILE")
+    hver.add_argument("--inventory", metavar="FILE", help="also check this inventory against the history")
+    hshow = hsub.add_parser("show", help="list the entries, or those for one fact")
+    hshow.add_argument("history", metavar="FILE")
+    hshow.add_argument("--fact", help="only this fact, e.g. stores/s3_cvs/confirmed")
 
     bc = sub.add_parser(
         "breach-clock",
@@ -452,6 +553,11 @@ def main(argv: list[str] | None = None) -> int:
         ("plan", "the fix plan"),
         ("incident", "an incident file"),
         ("imports", "the imported findings file the report used"),
+        ("crosswalk", "a crosswalk the report used"),
+        ("retention", "the retention schedule the report used"),
+        ("history", "the confirmation history (see `evidex history`)"),
+        ("duties", "the periodic duties log the report used"),
+        ("signoff", "a sign-off record the report used"),
     ):
         bun.add_argument(f"--{role}", action="append", default=[], metavar="FILE", help=f"{what}; repeat")
     bun.add_argument("--key", metavar="FILE", help="sign with this Ed25519 private key (see `evidex keygen`)")
@@ -496,6 +602,10 @@ def main(argv: list[str] | None = None) -> int:
         "plan": _plan,
         "breach-clock": _breach_clock,
         "import-findings": _import_findings,
+        "crosswalk": _crosswalk,
+        "history": _history,
+        "duties": _duties,
+        "signoff": _signoff,
     }
     if args.command == "get-opa":
         return _get_opa(args)  # the only command that uses the network on its own, to download OPA
@@ -770,11 +880,36 @@ def _evaluate(args: argparse.Namespace) -> int:
 
             apply_acceptances(report, load_acceptances(args.acceptances))
             validate_report(report)
+        if args.crosswalk:
+            from evidex.crosswalk import apply_crosswalk, load_crosswalk
+            from evidex.report import validate_report
+
+            for c in args.crosswalk:
+                apply_crosswalk(report, load_crosswalk(c))
+            validate_report(report)
         if args.imports:
             from evidex.imports import apply_imports, load_imports
             from evidex.report import validate_report
 
             apply_imports(report, load_imports(args.imports))
+            validate_report(report)
+        if args.signoff:
+            from evidex.report import validate_report
+            from evidex.signoff import load_signoff, status
+
+            report["signoffs"] = [status(load_signoff(f)) for f in args.signoff]
+            validate_report(report)
+        if args.duties:
+            from evidex.duties import apply_duties, load_duties
+            from evidex.report import validate_report
+
+            apply_duties(report, load_duties(args.duties))
+            validate_report(report)
+        if args.retention:
+            from evidex.report import validate_report
+            from evidex.retention import apply_schedule, load_schedule
+
+            apply_schedule(report, load_schedule(args.retention), inv)
             validate_report(report)
     except (ValidationFailed, EvaluationError, OSError, ValueError) as exc:
         print(f"evaluate: {exc}", file=sys.stderr)
@@ -792,6 +927,13 @@ def _evaluate(args: argparse.Namespace) -> int:
     for p in report["run"]["packs"]:
         if p["currency"]["status"] != "current":
             print(summary_line(p["id"], p["currency"]), file=sys.stderr)
+    for d in report.get("periodic_duties") or []:
+        print(f"duty: {d['text']}")
+    if report.get("retention_schedule"):
+        from evidex.retention import summary_lines
+
+        for line in summary_lines(report["retention_schedule"]):
+            print(line)
     if report.get("risk_acceptances"):
         from evidex.acceptances import acceptance_warnings
 
@@ -881,7 +1023,19 @@ def _bundle(args: argparse.Namespace) -> int:
             key=args.key,
             live_records=args.live_record,
             records=[
-                (r, f) for r in ("acceptances", "plan", "incident", "imports") for f in getattr(args, r)
+                (r, f)
+                for r in (
+                    "acceptances",
+                    "plan",
+                    "incident",
+                    "imports",
+                    "crosswalk",
+                    "retention",
+                    "history",
+                    "duties",
+                    "signoff",
+                )
+                for f in getattr(args, r)
             ],
         )
     except (BundleError, ValidationFailed, OSError, ValueError, yaml.YAMLError) as exc:
@@ -1226,3 +1380,107 @@ def _import_findings(args: argparse.Namespace) -> int:
     except (RecordError, OSError, ValueError) as exc:
         print(f"import-findings: {exc}", file=sys.stderr)
         return 1
+
+
+def _crosswalk(args: argparse.Namespace) -> int:
+    from evidex import crosswalk as cx
+
+    try:
+        cw = cx.load_crosswalk(args.file)
+        if args.reverse:
+            cw = cx.reverse(cw)
+        links = cx.counterparts(cw, args.article) if args.article else cw["links"]
+    except ValueError as exc:
+        print(f"crosswalk: {exc}", file=sys.stderr)
+        return 1
+    for link in links:
+        print(cx.line(cw, link))
+    s = cx.summary(cw)
+    print(
+        f"{args.file}: {cw['from']['law']} to {cw['to']['law']}, {s['links']} link(s); "
+        f"{s['reviewed']} reviewed by a lawyer, {s['not_reviewed']} not yet"
+    )
+    return 0
+
+
+def _history(args: argparse.Namespace) -> int:
+    from evidex import history as hx
+
+    try:
+        if args.history_command == "record":
+            inv = load_inventory(args.inventory)
+            new = hx.record(args.history, inv, recorded_by=args.by)
+            counts = {a: sum(e["action"] == a for e in new) for a in hx.ACTIONS}
+            print(
+                f"{args.history}: {len(new)} entr{'y' if len(new) == 1 else 'ies'} added "
+                f"({counts['confirmed']} confirmed, {counts['changed']} changed, "
+                f"{counts['withdrawn']} withdrawn)"
+            )
+            return 0
+        entries = hx.read_history(args.history)
+        if args.history_command == "show":
+            for e in entries:
+                if args.fact and e["fact"] != args.fact:
+                    continue
+                who = f" by {e['confirmed_by']} ({e['confirmed_on']})" if e["confirmed_by"] else ""
+                print(f"{e['seq']:>4}  {e['at']}  {e['action']:<9}  {e['fact']}{who}")
+            return 0
+        problems = hx.unrecorded(entries, load_inventory(args.inventory)) if args.inventory else []
+    except (hx.HistoryError, ValidationFailed, OSError, ValueError) as exc:
+        print(f"history: {exc}", file=sys.stderr)
+        return 1
+    for line in problems:
+        print(f"history: {line}", file=sys.stderr)
+    if problems:
+        print(f"history: {len(problems)} confirmation(s) differ from the history", file=sys.stderr)
+        return 1
+    tail = entries[-1]["hash"] if entries else "none"
+    print(
+        f"{args.history}: {len(entries)} entr{'y' if len(entries) == 1 else 'ies'}, chain unbroken; "
+        f"last hash {tail}"
+    )
+    return 0
+
+
+def _duties(args: argparse.Namespace) -> int:
+    import datetime as dt
+
+    from evidex.duties import check_duties, load_duties
+
+    try:
+        on = dt.date.fromisoformat(args.on) if args.on else None
+        rows = check_duties(load_duties(args.file), on)
+    except (OSError, ValueError) as exc:
+        print(f"duties: {exc}", file=sys.stderr)
+        return 1
+    for d in rows:
+        print(d["text"])
+    counts = {s: sum(d["state"] == s for d in rows) for s in ("on_time", "gapped", "overdue", "unknown")}
+    print(
+        f"{args.file}: {counts['on_time']} on time, {counts['gapped']} gapped, "
+        f"{counts['overdue']} overdue, {counts['unknown']} unknown"
+    )
+    return 1 if args.fail_on_overdue and counts["overdue"] else 0
+
+
+def _signoff(args: argparse.Namespace) -> int:
+    import datetime as dt
+
+    from evidex import signoff as sx
+
+    try:
+        today = dt.date.today()
+        if args.signoff_command == "start":
+            roles = [r.strip() for r in args.roles.split(",") if r.strip()]
+            sx.start(Path(args.out), Path(args.subject), args.kind, args.title, roles, args.by, today)
+            path = Path(args.out)
+        else:
+            path = Path(args.file)
+            if args.signoff_command == "decide":
+                sx.decide(path, args.step, args.by, args.role, args.decision, today, args.note)
+        st = sx.status(sx.load_signoff(path))
+    except (OSError, ValueError) as exc:
+        print(f"signoff: {exc}", file=sys.stderr)
+        return 1
+    print(f"{path}: {st['text']} ({st['decided']} of {st['steps']} steps decided)")
+    return 0 if args.signoff_command != "check" or st["state"] in ("approved", "in_progress") else 1
