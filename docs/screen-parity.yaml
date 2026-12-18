@@ -43,4 +43,5 @@ commands:
   keygen: {screen: none, note: "Setup, done once."}
   validate: {screen: none, note: "Developer task."}
   benchmark: {screen: none, note: "Developer task."}
+  explain: {screen: partly, note: "The page shows checked explanations in the report; checking a file stays a command."}
   screen: {screen: full, note: "Writes the page itself."}

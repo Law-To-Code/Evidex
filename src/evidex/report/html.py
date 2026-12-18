@@ -172,6 +172,8 @@ def render_html(report: dict[str, Any]) -> str:
         parts.extend(_accepted_lines(f.get("accepted_risk")))
         for c in f.get("cards") or []:
             parts.extend(_card_lines(c))
+        for x in f.get("explanations") or []:
+            parts.extend(_explanation_lines(x))
         parts.append("<dl>")
         if f.get("gap"):
             parts.append(f"<dt>What is wrong or missing</dt><dd>{_e(f['gap'])}</dd>")
@@ -388,6 +390,20 @@ def _card_lines(c: dict[str, Any]) -> list[str]:
     if c.get("misconceptions"):
         lines.append(f"<dt>Common mistakes</dt><dd>{_list(c['misconceptions'])}</dd>")
     lines.append("</dl></div>")
+    return lines
+
+
+def _explanation_lines(x: dict[str, Any]) -> list[str]:
+    """A checked explanation: each sentence with the law's words it cites."""
+    lines = [
+        f'<div class="plain" lang="{_e(x["language"])}"><h4>Explanation by {_e(x["written_by"])}</h4>',
+        '<p class="warn">Evidex checked only that each sentence cites the law\'s words as the rule pack '
+        "quotes them. A lawyer has not checked that the sentences read the law fairly.</p><ul>",
+    ]
+    for c in x["claims"]:
+        cites = "; ".join(f"{_e(q['ref'])}: \u201c{_e(q['quote'])}\u201d" for q in c["cites"])
+        lines.append(f'<li>{_e(c["text"])} <span class="muted">({cites})</span></li>')
+    lines.append("</ul></div>")
     return lines
 
 

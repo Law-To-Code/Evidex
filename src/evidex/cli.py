@@ -233,6 +233,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="findings from other tools that a person linked to a rule (see `evidex import-findings`)",
     )
     ev.add_argument(
+        "--explanation",
+        action="append",
+        default=[],
+        metavar="FILE",
+        help="an explanation to show under its rule, refused unless every sentence cites the pack's "
+        "quotes word for word (see `evidex explain`); repeat",
+    )
+    ev.add_argument(
         "--signoff",
         action="append",
         default=[],
@@ -370,6 +378,18 @@ def build_parser() -> argparse.ArgumentParser:
     du.add_argument("file", help="the duties file (see docs/periodic-duties.md)")
     du.add_argument("--on", metavar="YYYY-MM-DD", help="check as of this day (default: today)")
     du.add_argument("--fail-on-overdue", action="store_true", help="exit 1 if any duty is overdue")
+
+    ex = sub.add_parser(
+        "explain",
+        help="check an explanation of a rule: every sentence must cite the law's text as the pack quotes it",
+        description=(
+            "Check an explanation file, written by a person or an AI model. It is refused unless "
+            "each claim is one sentence and cites words found, word for word, in the rule pack's "
+            "quote of the law. Evidex itself calls no AI. Exit 1 if the file is refused."
+        ),
+    )
+    ex.add_argument("file", help="the explanation file (see docs/explanations.md)")
+    ex.add_argument("--pack", required=True, help="the rule pack whose quotes the explanation cites")
 
     so = sub.add_parser(
         "signoff",
@@ -626,6 +646,7 @@ def main(argv: list[str] | None = None) -> int:
         "duties": _duties,
         "signoff": _signoff,
         "screen": _screen,
+        "explain": _explain,
     }
     if args.command == "get-opa":
         return _get_opa(args)  # the only command that uses the network on its own, to download OPA
@@ -635,6 +656,34 @@ def main(argv: list[str] | None = None) -> int:
         if args.command in commands:
             return commands[args.command](args)
         return _validate(args)
+
+
+def read_explanation_rule(path: str) -> str:
+    from evidex.explain import read_explanation
+
+    return read_explanation(path)["rule"]
+
+
+def _explain(args: argparse.Namespace) -> int:
+    from evidex.explain import problems, read_explanation
+
+    try:
+        doc = read_explanation(args.file)
+        found = problems(doc, load_pack(args.pack))
+    except (OSError, ValueError) as exc:
+        print(f"explain: {exc}", file=sys.stderr)
+        return 1
+    if found:
+        print(f"{args.file}: refused, {len(found)} problem(s):", file=sys.stderr)
+        for line in found:
+            print(f"  - {line}", file=sys.stderr)
+        return 1
+    n = len(doc["claims"])
+    print(
+        f"{args.file}: every one of the {n} claim(s) is one sentence citing the pack's quotes word for word. "
+        "That is all Evidex checks: a lawyer still has to judge whether each sentence is a fair reading."
+    )
+    return 0
 
 
 def _screen(args: argparse.Namespace) -> int:
@@ -933,6 +982,20 @@ def _evaluate(args: argparse.Namespace) -> int:
             from evidex.report import validate_report
 
             apply_imports(report, load_imports(args.imports))
+            validate_report(report)
+        if args.explanation:
+            from evidex.explain import apply_explanations, check_file
+            from evidex.report import validate_report
+
+            pack_by_id = {p["pack"]["id"]: p for p, _ in packs}
+            checked = []
+            for f in args.explanation:
+                rid = str(read_explanation_rule(f))
+                pack = pack_by_id.get(rid.split("/", 1)[0])
+                if pack is None:
+                    raise ValueError(f"{f}: explains {rid}, but no rule pack for it was given")
+                checked.append(check_file(f, pack))
+            apply_explanations(report, checked)
             validate_report(report)
         if args.signoff:
             from evidex.report import validate_report
