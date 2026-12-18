@@ -72,6 +72,34 @@ jobs:
         # A separate network namespace has no network at all: the demo must still finish.
         run: sudo unshare --net env "PATH=$PATH" "HOME=$HOME" evidex demo --out /tmp/demo-offline
 
+  release-dry-run:
+    # Runs the release build on every push, publishing nothing: no tag, no signature, no
+    # upload. A release must not be the first time this code runs.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}"
+          AUTH=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH}" fetch -q --depth=1 origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: open-policy-agent/setup-opa@v2
+        with:
+          version: 1.4.2
+      - name: Install the release tools
+        # Keep these pins the same as in release.yml.
+        run: python -m pip install build==1.6.1 cyclonedx-bom==9.0.2
+      - name: Build and check the release files
+        run: .github/scripts/build-release.sh
+      - name: Check the two workflows use the same tool pins
+        run: grep -q "build==1.6.1 cyclonedx-bom==9.0.2" .github/workflows/release.yml
+
   security:
     runs-on: ubuntu-latest
     steps:

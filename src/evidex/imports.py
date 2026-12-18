@@ -45,6 +45,7 @@ from typing import Any
 
 from evidex._canon import sha256_of
 from evidex._records import RecordError, date, items, known, read_record_file, text, write_yaml
+from evidex.renames import resolve
 
 FMT_KEY, FORMAT = "evidex_imports", 1
 TOP_KEYS = (FMT_KEY, "items")
@@ -237,11 +238,14 @@ SHOWN = ("id", "tool", "tool_rule", "message", "location", "level", "linked_by",
 def apply_imports(report: dict[str, Any], doc: dict[str, Any]) -> dict[str, Any]:
     """Show linked findings next to their rule's row (in place, and returned). Results never change."""
     rows = {f["rule_id"]: f for f in report["findings"]}
-    unmatched, linked = [], 0
+    unmatched, renamed, linked = [], [], 0
     for item in doc["items"]:
         if item["status"] != "linked":
             continue
-        row = rows.get(item["linked_to"])
+        rid, entry = resolve(report, item["linked_to"])
+        if entry:
+            renamed.append(item["id"])
+        row = rows.get(rid)
         if row is None:
             unmatched.append(item["id"])
             continue
@@ -256,10 +260,16 @@ def apply_imports(report: dict[str, Any], doc: dict[str, Any]) -> dict[str, Any]
     )
     if unmatched:
         note += f" {len(unmatched)} are linked to a rule that is not in this report."
+    if renamed:
+        note += (
+            f" {len(renamed)} are linked to an old rule id that the pack renamed; they are shown with "
+            "the new rule. Link them again to the new id."
+        )
     report["imported_findings"] = {
         "linked": linked,
         "candidates": candidates,
         "linked_to_missing_rule": unmatched,
+        "linked_to_renamed_rule": renamed,
         "note": note,
     }
     return report

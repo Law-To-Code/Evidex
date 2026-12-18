@@ -219,6 +219,7 @@
         "linked": {"type": "integer", "minimum": 0},
         "candidates": {"type": "integer", "minimum": 0},
         "linked_to_missing_rule": {"type": "array", "items": {"type": "string"}},
+        "linked_to_renamed_rule": {"type": "array", "items": {"type": "string"}},
         "note": {"type": "string"}
       }
     },
@@ -233,9 +234,26 @@
           "record": {"type": "string"},
           "rule_id": {"type": "string"},
           "finding_id": {"type": ["string", "null"]},
+          "renamed_to": {"type": "string", "description": "The record names an old rule id; this is the rule that replaced it."},
           "status": {"enum": ["accepted", "expired", "lapsed", "not_needed", "no_such_rule"]},
           "review_by": {"type": "string", "format": "date"},
           "note": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "renamed_rules": {
+      "description": "Renamed rule ids from the rule packs, copied by the evaluator.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["law", "from", "to", "date"],
+        "properties": {
+          "law": {"type": "string"},
+          "from": {"type": "string"},
+          "to": {"type": "string"},
+          "date": {"type": "string", "format": "date"},
+          "reason": {"type": "string"}
         }
       }
     },

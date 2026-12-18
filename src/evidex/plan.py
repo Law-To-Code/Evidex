@@ -40,6 +40,7 @@ from pathlib import Path
 from typing import Any
 
 from evidex._records import RecordError, date, items, known, read_record_file, text, write_yaml
+from evidex.renames import resolve
 from evidex.report.ids import with_ids
 
 FMT_KEY, FORMAT = "evidex_plan", 1
@@ -120,6 +121,30 @@ def _note(item: dict[str, Any], on: str, event: str) -> None:
     hist.append({"on": on, "event": event})
 
 
+def _follow_renames(
+    plan: dict[str, Any], report: dict[str, Any], rows: dict[str, Any], on: str, changes: list[str]
+) -> None:
+    """Move an item made under an old rule id to the rule that replaced it, keeping its history."""
+    new_ids = {f["rule_id"]: fid for fid, f in rows.items()}
+    taken = {i["id"] for i in plan["items"]}
+    for item in plan["items"]:
+        if item["id"] in rows:
+            continue
+        rid, entry = resolve(report, item["rule"])
+        if not entry:
+            continue
+        fid = new_ids[rid]
+        if fid in taken:
+            _note(item, on, f"rule {item['rule']} was renamed to {rid}, which already has its own item")
+            continue
+        old_id = item["id"]
+        taken.discard(old_id)
+        taken.add(fid)
+        item.update(id=fid, rule=rid)
+        _note(item, on, f"rule {entry['from']} was renamed to {rid} on {entry['date']}; item moved to it")
+        changes.append(f"{old_id} {entry['from']}: now {fid} {rid} (rule renamed)")
+
+
 def update_plan(plan: dict[str, Any], report: dict[str, Any]) -> list[str]:
     """Bring the plan up to date with a report (in place). Returns what changed, one line each."""
     with_ids(report)
@@ -131,8 +156,9 @@ def update_plan(plan: dict[str, Any], report: dict[str, Any]) -> list[str]:
             "update a plan only with newer reports, so it never goes back in time"
         )
     rows = {f["finding_id"]: f for f in report["findings"]}
-    by_id = {i["id"]: i for i in plan["items"]}
     changes: list[str] = []
+    _follow_renames(plan, report, rows, on, changes)
+    by_id = {i["id"]: i for i in plan["items"]}
     stamp = {"report_date": on, "inventory_hash": report["run"]["inventory_hash"]}
 
     for fid, f in rows.items():

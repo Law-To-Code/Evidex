@@ -38,5 +38,8 @@
 - [Design document](design/design.md): the full design.
 - [Disclaimer](../DISCLAIMER.md): evidence, not legal advice.
 - [Security policy](../SECURITY.md): how to report a security problem.
+- [Threat model](threat-model.md): what Evidex could be tricked into doing, by whom, and what stops it.
+- [Continuity plan and end of life](continuity.md): what happens if a maintainer or a pack reviewer stops, or the project ends.
+- [Rule ids](rule-ids.md): stable ids, renames that keep old records working, and ids never reused.
 - [Releasing](releasing.md): how a release is built, signed and checked.
 - [Contributing](../CONTRIBUTING.md): how to change a rule or the code.

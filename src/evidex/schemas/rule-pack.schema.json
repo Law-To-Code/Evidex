@@ -206,6 +206,21 @@
         "$ref": "#/$defs/rule"
       }
     },
+    "renamed_rules": {
+      "description": "Rule ids this pack no longer uses, and the rule that replaced each. An old id keeps working with a warning in accepted risks, the fix plan, imported findings and diff. See docs/rule-ids.md.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to", "date"],
+        "properties": {
+          "from": {"type": "string", "minLength": 1},
+          "to": {"type": "string", "minLength": 1},
+          "date": {"type": "string", "format": "date"},
+          "reason": {"type": "string"}
+        }
+      }
+    },
     "category_classes": {
       "type": "object",
       "description": "Maps law-neutral data categories to this law's classes, such as special categories.",

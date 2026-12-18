@@ -54,26 +54,11 @@ jobs:
         run: |
           python -m pip install -e ".[dev]"
           pytest
-      - name: Build the wheel and source archive
-        run: python -m build --outdir dist .
-      - name: Check that the wheel installs and runs
-        run: |
-          python -m venv /tmp/wheel-check
-          /tmp/wheel-check/bin/pip install --require-hashes -r requirements.lock
-          /tmp/wheel-check/bin/pip install --no-deps dist/*.whl
-          # Run from another folder, so the wheel's own copy of the rule pack and HireFlow is used.
-          cd /tmp && /tmp/wheel-check/bin/evidex doctor && /tmp/wheel-check/bin/evidex demo --out /tmp/wheel-demo
-      - name: Write the software bill of materials (SBOM)
-        # The SBOM lists exactly what requirements.lock installs, plus Evidex itself.
-        run: |
-          python -m venv --without-pip /tmp/sbom-env
-          python -m pip --python /tmp/sbom-env/bin/python install --require-hashes -r requirements.lock
-          python -m pip --python /tmp/sbom-env/bin/python install --no-deps dist/*.whl
-          VERSION=$(ls dist/*.whl | sed -E 's/.*evidex-([^-]+)-.*/\1/')
-          cyclonedx-py environment --pyproject pyproject.toml --of JSON --output-reproducible \
-            -o "dist/evidex-${VERSION}.cdx.json" /tmp/sbom-env/bin/python
-      - name: Write checksums
-        run: cd dist && sha256sum * > SHA256SUMS
+      - name: Build and check the release files
+        # The same script runs in CI on every push (the release dry run), so this code has
+        # already run before any tag. It builds, installs the wheel in a clean environment,
+        # runs it, writes the SBOM and the checksums.
+        run: .github/scripts/build-release.sh
       # GitHub's build records (attestations) need a public repository on most plans, and a
       # Sigstore signature is written to a public log that shows the repository and tag. So
       # both run only once the repository is public.

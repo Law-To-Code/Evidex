@@ -34,7 +34,8 @@ from typing import Any
 
 from evidex._canon import sha256_of
 from evidex._records import RecordError, date, items, known, read_record_file, text, write_yaml
-from evidex.report.ids import with_ids
+from evidex.renames import resolve
+from evidex.report.ids import facts_fingerprint, with_ids
 
 FMT_KEY, FORMAT = "evidex_acceptances", 1
 ENTRY_KEYS = ("id", "rule", "facts_fingerprint", "accepted_by", "role", "reason", "accepted_on", "review_by")
@@ -111,8 +112,11 @@ def apply_acceptances(report: dict[str, Any], acceptances: list[dict[str, Any]])
     rows = {f["rule_id"]: f for f in report["findings"]}
     listed = []
     for a in acceptances:
-        f = rows.get(a["rule"])
+        rid, renamed = resolve(report, a["rule"])
+        f = rows.get(rid)
         item: dict[str, Any] = {"record": a["id"], "rule_id": a["rule"], "review_by": a["review_by"]}
+        if renamed:
+            item["renamed_to"] = rid
         if f is None:
             item.update(
                 finding_id=None,
@@ -131,7 +135,9 @@ def apply_acceptances(report: dict[str, Any], acceptances: list[dict[str, Any]])
             listed.append(item)
             continue
         review_by = dt.date.fromisoformat(a["review_by"])
-        if f["facts_fingerprint"] != a["facts_fingerprint"]:
+        # The fingerprint was taken under the id the record names, so compare it under that id.
+        seen = facts_fingerprint({**f, "rule_id": a["rule"]}) if renamed else f["facts_fingerprint"]
+        if seen != a["facts_fingerprint"]:
             status = "lapsed"
             note = (
                 "The facts behind this row changed after the risk was accepted, so the acceptance "
@@ -156,6 +162,9 @@ def apply_acceptances(report: dict[str, Any], acceptances: list[dict[str, Any]])
             "review_by": a["review_by"],
             "note": note,
         }
+        if renamed:
+            note += f" The record uses the old id {a['rule']}; update it to {rid}."
+            f["accepted_risk"]["note"] = note
         item.update(status=status, note=note)
         listed.append(item)
     report["risk_acceptances"] = listed
@@ -167,6 +176,11 @@ def acceptance_warnings(report: dict[str, Any], soon_days: int = SOON_DAYS) -> l
     out = []
     on = dt.date.fromisoformat(report["run"]["date"])
     for a in report.get("risk_acceptances") or []:
+        if a.get("renamed_to"):
+            out.append(
+                f"accepted risk {a['record']}: rule {a['rule_id']} is now {a['renamed_to']}; "
+                "update the record"
+            )
         if a["status"] != "accepted":
             out.append(
                 f"accepted risk {a['record']} ({a['rule_id']}): {a['status'].replace('_', ' ')}. {a['note']}"

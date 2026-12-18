@@ -45,6 +45,7 @@ from evidex.packs import is_signed_off, rego_path
 from evidex.packs.currency import other_versions, pack_currency
 from evidex.packs.law_status import DRAFT_REASON, is_draft, law_status
 from evidex.packs.regime import regime_summary
+from evidex.renames import pack_renames
 from evidex.report import READING_RULES, validate_report
 from evidex.report.ids import add_ids
 
@@ -450,5 +451,8 @@ def evaluate(
     laws = {p["pack"]["id"]: regime_summary(p) for p, _ in packs if regime_summary(p)}
     if laws:
         report["laws"] = laws
+    renames = [r for p, _ in packs for r in pack_renames(p)]
+    if renames:
+        report["renamed_rules"] = renames
     validate_report(report)
     return report

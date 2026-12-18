@@ -48,3 +48,33 @@ def test_release_workflow_publishes_only_from_a_tag_and_only_when_switched_on():
     assert jobs["github-release"]["permissions"] == {"contents": "write"}
     # The GitHub release is a draft, for a person to publish.
     assert "--draft" in str(jobs["github-release"]["steps"])
+
+
+def test_release_build_runs_in_ci_on_every_push_and_publishes_nothing():
+    ci = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+    rel = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
+    dry = ci["jobs"]["release-dry-run"]
+    # The dry run gets no write or signing rights, so it cannot publish anything.
+    assert "permissions" not in dry and ci["permissions"] == {"contents": "read"}
+    steps = str(dry["steps"])
+    assert ".github/scripts/build-release.sh" in steps
+    for word in ("sigstore", "attest", "gh release", "pypi"):
+        assert word not in steps.lower()
+    # The release builds with the very same script, so its build code has run before any tag.
+    assert ".github/scripts/build-release.sh" in str(rel["jobs"]["build"]["steps"])
+
+
+def test_release_script_stops_on_the_first_error():
+    script = (ROOT / ".github/scripts/build-release.sh").read_text()
+    assert "set -euo pipefail" in script
+    commands = "\n".join(line for line in script.splitlines() if not line.lstrip().startswith("#"))
+    assert "evidex doctor" in script and "sha256sum -c" in script
+    for word in ("sigstore", "twine", "upload", "gh release"):
+        assert word not in commands.lower()
+
+
+def test_trust_papers_exist_and_link_from_the_index():
+    index = (ROOT / "docs" / "index.md").read_text()
+    for name in ("threat-model.md", "continuity.md", "rule-ids.md"):
+        assert (ROOT / "docs" / name).is_file(), name
+        assert f"({name})" in index, name

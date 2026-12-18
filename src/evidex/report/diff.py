@@ -198,6 +198,14 @@ def diff_reports(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
 
     old_rows = {f["rule_id"]: f for f in old["findings"]}
     new_rows = {f["rule_id"]: f for f in new["findings"]}
+    for r in new.get("renamed_rules") or []:
+        old_id, new_id = r["from"], r["to"]
+        if old_id in old_rows and old_id not in new_rows and new_id in new_rows and new_id not in old_rows:
+            old_rows[new_id] = old_rows.pop(old_id)
+            notes.append(
+                f"Rule {old_id} was renamed to {new_id} on {r['date']}; "
+                "the two rows are compared as one rule."
+            )
     changes: list[dict[str, Any]] = []
     unchanged = 0
     for rid in sorted(old_rows.keys() | new_rows.keys()):
