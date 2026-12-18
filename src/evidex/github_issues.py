@@ -17,10 +17,11 @@ import re
 import urllib.request
 from collections.abc import Callable
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 API = "https://api.github.com"
 _REPO = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+MANAGED = ("overdue",)  # labels Evidex adds and takes off; the sync label is the other one
 _MARKER = re.compile(r"<!-- evidex-plan-item: (f-[0-9a-f]{16}) -->")
 
 
@@ -65,7 +66,7 @@ def existing_issues(repo: str, token: str, label: str, opener: Callable, api: st
     found: dict[str, dict] = {}
     page = 1
     while True:
-        url = f"{api}/repos/{repo}/issues?state=all&labels={label}&per_page=100&page={page}"
+        url = f"{api}/repos/{repo}/issues?state=all&labels={quote(label, safe='')}&per_page=100&page={page}"
         batch = _call(opener, "GET", url, token) or []
         for issue in batch:
             if "pull_request" in issue:
@@ -90,11 +91,13 @@ def plan_actions(payloads: list[dict[str, Any]], existing: dict[str, dict]) -> l
         have_labels = sorted(
             lbl["name"] if isinstance(lbl, dict) else str(lbl) for lbl in issue.get("labels", [])
         )
+        # Evidex sets its own label and "overdue"; any other label the team added is kept.
+        want_labels = sorted((set(have_labels) - set(MANAGED) - {p["labels"][0]}) | set(p["labels"]))
         same = (
             issue.get("title") == p["title"]
             and (issue.get("body") or "") == p["body"]
             and issue.get("state") == p["state"]
-            and sorted(set(have_labels) | set(p["labels"])) == have_labels
+            and want_labels == have_labels
         )
         if same:
             continue
@@ -102,7 +105,16 @@ def plan_actions(payloads: list[dict[str, Any]], existing: dict[str, dict]) -> l
             action = "close" if p["state"] == "closed" else "reopen"
         else:
             action = "update"
-        out.append({"action": action, "id": p["id"], "number": issue["number"], "payload": p})
+        out.append(
+            {
+                "action": action,
+                "id": p["id"],
+                "number": issue["number"],
+                "payload": p,
+                # A PATCH with labels replaces them all, so send the team's labels too.
+                "labels": want_labels,
+            }
+        )
     return out
 
 
@@ -117,7 +129,8 @@ def apply_actions(
             made = _call(opener, "POST", f"{api}/repos/{repo}/issues", token, body)
             a = {**a, "number": (made or {}).get("number")}
         else:
-            body = {"title": p["title"], "body": p["body"], "labels": p["labels"], "state": p["state"]}
+            labels = a.get("labels", p["labels"])
+            body = {"title": p["title"], "body": p["body"], "labels": labels, "state": p["state"]}
             _call(opener, "PATCH", f"{api}/repos/{repo}/issues/{a['number']}", token, body)
         done.append(a)
     return done

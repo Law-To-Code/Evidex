@@ -361,8 +361,10 @@ _ACCEPT_LABEL = {
     "accepted": "Accepted risk",
     "expired": "Acceptance expired",
     "lapsed": "Acceptance lapsed: facts changed",
+    "not_yet_given": "Acceptance dated after this report",
     "not_needed": "Not needed: row no longer open",
     "no_such_rule": "No such row",
+    "duplicate": "Second record for this row",
 }
 
 

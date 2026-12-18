@@ -90,3 +90,21 @@ def test_command(capsys):
     assert main(["duties", str(SAMPLE), "--on", "2026-12-18"]) == 0
     assert "1 overdue" in capsys.readouterr().out
     assert main(["duties", str(SAMPLE), "--on", "2026-12-18", "--fail-on-overdue"]) == 1
+
+
+def test_a_duty_never_done_since_it_started_is_overdue():
+    duty = {
+        "id": "x",
+        "title": "Annual audit",
+        "every_days": 365,
+        "basis": "policy",
+        "law": None,
+        "article": None,
+        "since": dt.date(2024, 1, 1),
+        "owner": None,
+        "done": [],
+    }
+    r = du.check_duty(duty, ON)
+    assert r["state"] == "overdue" and r["next_due"] == "2024-12-31" and "no act is logged" in r["text"]
+    assert du.check_duty({**duty, "since": dt.date(2026, 6, 1)}, ON)["state"] == "unknown"
+    assert du.check_duty({**duty, "since": None}, ON)["state"] == "unknown"

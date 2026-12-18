@@ -103,6 +103,20 @@ def test_the_clock_definition_has_a_stable_hash(tmp_path):
     pack = load_pack(PACK)
     pack["regime"]["breach_notification"]["to_regulator"]["deadline_hours"] = 96
     assert clock_definition(pack, "regulator")["deadline_hours"] == 96
+    c3 = next(
+        c
+        for c in breach_clock(
+            _incident(tmp_path, AWARE), [pack], dt.datetime.fromisoformat("2026-12-19T10:00:00+07:00")
+        )["clocks"]
+        if c["notice_to"] == "regulator"
+    )
+    assert c3["clock_definition_sha256"] != c1["clock_definition_sha256"]
+
+
+@pytest.mark.parametrize("every", ["often", 0, True])
+def test_a_bad_test_interval_is_refused(tmp_path, every):
+    with pytest.raises(RecordError, match="test_every_days"):
+        _incident(tmp_path, AWARE, readiness={"contact": "Dana", "test_every_days": every})
 
 
 def test_readiness(tmp_path):

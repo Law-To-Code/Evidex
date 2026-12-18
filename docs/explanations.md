@@ -30,7 +30,7 @@ The file is refused, with every reason listed, unless:
 
 1. **Each claim is one sentence.** Sentence ends are read in many scripts: `. ! ?`, the Khmer khan `។` and `៕`, the Devanagari danda `।`, the CJK full stop `。`, the Arabic `؟`. A full stop between digits (`5.1`) or after a short form such as `Art.` or `e.g.` does not end a sentence.
 2. **Each claim cites at least one quote.**
-3. **Each cited quote is found, word for word, in the pack's quote for that ref.** A quote from another paragraph does not count, and neither does a quote with words left out (`[...]` or `...`).
+3. **Each cited quote is found, word for word, in the pack's quote for that ref.** A quote from another paragraph does not count, and neither does a quote with words left out (`[...]` or `...`). The quote must start and end on whole words, so "lawful processing" cannot be cut out of "unlawful processing". In scripts written without spaces between words, such as Khmer and Thai, a word's edge cannot be seen from the characters, so this part is not checked there and a person reads the quote.
 4. **Each cited quote is long enough to show what the claim rests on**: at least 12 characters (not counting spaces), or the whole of the pack's quote.
 
 Before comparing, both sides are put in Unicode NFC form, so Vietnamese typed with separate tone marks (NFD) matches the pack. Runs of white space count as one space. The zero-width space, word joiner and byte order mark are ignored, because Khmer text often has zero-width spaces between words. The zero-width joiner and non-joiner are kept, because they change how some scripts are read.

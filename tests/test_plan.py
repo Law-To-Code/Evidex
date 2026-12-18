@@ -229,3 +229,26 @@ def test_plan_commands(tmp_path, capsys):
     )
     issues = json.loads((tmp_path / "i.json").read_text())
     assert all("<!-- evidex-plan-item: f-" in i["body"] for i in issues)
+
+
+def test_sync_keeps_labels_the_team_added_and_quotes_the_label():
+    plan = _plan()
+    gh_ = FakeGitHub()
+    on = dt.date(2026, 12, 18)
+    acts = gh.plan_actions(
+        fp.issue_payloads(plan, on), gh.existing_issues("o/r", "t0ken", "evidex-plan", gh_)
+    )
+    gh.apply_actions(acts, "o/r", "t0ken", gh_)
+    for issue in gh_.issues.values():
+        issue["labels"] += [{"name": "team: privacy"}, {"name": "overdue"}]
+    fp.update_plan(plan, set_result(sample_report("2027-01-10"), "eu-gdpr/A22", "passed"))
+    acts = gh.plan_actions(
+        fp.issue_payloads(plan, on), gh.existing_issues("o/r", "t0ken", "evidex-plan", gh_)
+    )
+    gh.apply_actions(acts, "o/r", "t0ken", gh_)
+    assert any(a["action"] == "close" for a in acts)
+    for issue in gh_.issues.values():
+        names = [x["name"] for x in issue["labels"]]
+        assert "team: privacy" in names and "overdue" not in names  # no item has a due date
+    gh.existing_issues("o/r", "t0ken", "a b&c", gh_)
+    assert "labels=a%20b%26c&" in gh_.calls[-1][1]

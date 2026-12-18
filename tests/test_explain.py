@@ -242,3 +242,24 @@ def test_the_explain_command(tmp_path, capsys):
     assert "a lawyer still has to judge" in capsys.readouterr().out
     assert main(["explain", str(bad), "--pack", str(GDPR)]) == 1
     assert "refused" in capsys.readouterr().err
+
+
+def test_a_quote_that_cuts_a_word_is_refused():
+    pack = {
+        "pack": {"id": "test-sea"},
+        "rules": [
+            {
+                "id": "test-sea/EN-1",
+                "citation": {"article": "2", "quote": "Unlawful processing of personal data is forbidden."},
+            }
+        ],
+    }
+    cut = doc("test-sea/EN-1", [claim("Processing is allowed.", ("2", "lawful processing of personal data"))])
+    assert any("inside a word" in p for p in problems(cut, pack))
+    whole = doc("test-sea/EN-1", [claim("It is banned.", ("2", "Unlawful processing of personal data"))])
+    assert problems(whole, pack) == []
+    vi = doc("test-sea/VI-1", [claim("Phải thông báo.", ("13(1)", VI_QUOTE[1:40]))], "vi")
+    assert any("inside a word" in p for p in problems(vi, TEST_PACK))
+    # Khmer has no spaces between words, so a word's edge cannot be checked; the quote is kept.
+    km = doc("test-sea/KM-1", [claim("ត្រូវជូនដំណឹង។", ("20", KM_QUOTE[3:30]))], "km")
+    assert problems(km, TEST_PACK) == []

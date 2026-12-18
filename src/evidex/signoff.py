@@ -52,6 +52,7 @@ STEP_KEYS = ("id", "role", "note")
 DECISION_KEYS = ("step", "by", "role", "decision", "date", "note")
 KINDS = ("rule_pack", "impact_assessment", "other")
 DECISIONS = ("approved", "rejected", "skipped")
+HEADER = "# Sign-off record. Add decisions with `evidex signoff decide`.\n"
 STATES = ("approved", "rejected", "not_approved", "in_progress", "subject_changed", "subject_missing")
 
 
@@ -76,7 +77,7 @@ def load_signoff(path: str | Path) -> dict[str, Any]:
     if kind not in KINDS:
         raise RecordError(f"{where}: subject: kind: use one of {', '.join(KINDS)}")
     sha = text(subj, "sha256", f"{where}: subject")
-    if not sha.startswith("sha256:") or len(sha) != 71:
+    if not sha.startswith("sha256:") or len(sha) != 71 or any(c not in "0123456789abcdef" for c in sha[7:]):
         raise RecordError(f"{where}: subject: sha256: give 'sha256:' and 64 hex digits")
     started_by = text(doc, "started_by", where)
     started_on = date(doc, "started_on", where)
@@ -210,22 +211,22 @@ def start(out: Path, subject: Path, kind: str, title: str, roles: list[str], by:
         "steps": [{"id": f"step{i + 1}", "role": r} for i, r in enumerate(roles)],
         "decisions": [],
     }
-    write_yaml(out, doc, header="# Sign-off record. Add decisions with `evidex signoff decide`.\n")
+    write_yaml(out, doc, header=HEADER)
     load_signoff(out)
 
 
 def decide(path: Path, step: str, by: str, role: str, decision: str, on: dt.date, note: str | None) -> dict:
     """Append one decision. The record is checked again with it, so a broken rule refuses it."""
-    import yaml
-
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     load_signoff(path)
-    raw.setdefault("decisions", []).append(
+    raw = read_record_file(path, FMT_KEY, FORMAT)
+    if not isinstance(raw.get("decisions"), list):
+        raw["decisions"] = []
+    raw["decisions"].append(
         {"step": step, "by": by, "role": role, "decision": decision, "date": on.isoformat()}
         | ({"note": note} if note else {})
     )
     tmp = path.with_name(path.name + ".new")
-    write_yaml(tmp, raw)
+    write_yaml(tmp, raw, header=HEADER)
     try:
         so = load_signoff(tmp)
     except RecordError as exc:

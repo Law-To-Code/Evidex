@@ -14,7 +14,8 @@ The history is a JSON Lines file, one entry per line:
 
 `action` is confirmed (first time), changed (the confirmed value or the person changed) or
 withdrawn (the fact is no longer confirmed). `value_sha256` is the hash of what was confirmed,
-so the history holds no personal data and no values, only proof of them. `hash` is the hash of
+so the history holds no confirmed values, only proof of them. It does hold the names of the
+people who confirmed and recorded each fact. `hash` is the hash of
 the entry without its own `hash` key.
 
 The chain proves order and that no entry was changed or removed from the middle. It does not
@@ -207,7 +208,10 @@ def record(
         new.append(entry)
         prev = entry["hash"]
     if new:
+        ends_open = path.exists() and path.stat().st_size > 0 and not path.read_bytes().endswith(b"\n")
         with path.open("a", encoding="utf-8") as out:
+            if ends_open:
+                out.write("\n")  # the last entry lost its line end; keep each entry on its own line
             for e in new:
                 out.write(json.dumps(e, ensure_ascii=False, sort_keys=False) + "\n")
     return new

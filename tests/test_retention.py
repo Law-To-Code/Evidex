@@ -94,6 +94,9 @@ def test_a_lock_longer_than_the_period_is_an_erasure_conflict():
     short = {"kind": "object_lock", "mode": "GOVERNANCE", "days": 30}
     r = states(rt.compare(rt.load_schedule(SCHEDULE), inv(ttl=180, lock=short)))[("cv_document", "s3_cvs")]
     assert (r["lock"], r["erasure_conflict"]) == ("within_period", False)
+    unread = {"kind": "object_lock", "mode": "COMPLIANCE", "days": None}
+    r = states(rt.compare(rt.load_schedule(SCHEDULE), inv(ttl=180, lock=unread)))[("cv_document", "s3_cvs")]
+    assert r["lock"] == "length_unknown" and "could not be read" in r["text"]
 
 
 def test_a_legal_hold_with_no_exception_says_erasure_cannot_be_met(tmp_path):

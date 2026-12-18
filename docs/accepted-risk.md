@@ -41,8 +41,10 @@ Each record ends up in one of these states, shown in the report, the HTML view a
 | accepted | The record covers the row as it is now. Within 30 days of the review date the note says it is due for review. |
 | expired | The report's date is after the review date. The record covers nothing until someone decides again. |
 | lapsed | The row's facts changed since the decision (a new store, a different check answer, a different result). The decision was about something else, so it covers nothing. |
+| not_yet_given | The report's date is before the decision's accepted_on date, so the decision did not cover the row then (seen when an older report is checked again). |
 | not_needed | The rule no longer fails or needs review. |
 | no_such_rule | The rule is not in this report. |
+| duplicate | Another record already covers the same row, under the rule's old or new id. Remove one. |
 
 ## How other parts use it
 

@@ -175,3 +175,22 @@ def test_bundle_needs_the_imports_file_the_report_used(tmp_path):
     im.save(store, doc)
     _check_imports(report, [store])
     write(report, tmp_path / "r.json")
+
+
+def test_odd_shapes_in_a_sarif_file_are_skipped_not_crashed_on(tmp_path):
+    doc = {
+        "runs": [
+            ["not", "a", "run"],
+            {
+                "tool": "trivy",
+                "results": [
+                    {"ruleId": "R1", "message": "plain string", "properties": ["x"], "locations": "here"},
+                    {"rule": "R2", "locations": [{"physicalLocation": {"region": {"startLine": True}}}]},
+                ],
+            },
+        ]
+    }
+    p = tmp_path / "odd.sarif"
+    p.write_text(json.dumps(doc), encoding="utf-8")
+    found, _ = im.read_sarif(p)
+    assert len(found) == 2 and all(f["tool"] == "unknown tool" for f in found)

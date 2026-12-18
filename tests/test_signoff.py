@@ -132,3 +132,13 @@ def test_commands(tmp_path, capsys):
     assert "different person" in capsys.readouterr().err
     assert main(["signoff", "check", str(rec)]) == 0
     assert "1 of 2 steps decided" in capsys.readouterr().out
+
+
+def test_a_decision_keeps_the_header_and_a_bad_hash_is_refused(flow):
+    sx.decide(flow, "step1", "Dana Lee", "lawyer", "approved", D2, None)
+    assert flow.read_text(encoding="utf-8").startswith("# Sign-off record.")
+    doc = yaml.safe_load(flow.read_text(encoding="utf-8"))
+    doc["subject"]["sha256"] = "sha256:" + "Z" * 64
+    flow.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    with pytest.raises(RecordError, match="64 hex digits"):
+        sx.load_signoff(flow)

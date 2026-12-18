@@ -184,7 +184,7 @@
           "period_days": {"type": ["integer", "null"], "minimum": 0},
           "starts": {"type": "string"},
           "ttl_days": {"type": ["integer", "null"]},
-          "lock": {"enum": ["within_period", "longer_than_period", "legal_hold", null]},
+          "lock": {"enum": ["within_period", "longer_than_period", "legal_hold", "length_unknown", null]},
           "lock_days": {"type": ["integer", "null"]},
           "erasure_conflict": {"type": "boolean"},
           "exceptions_named": {"type": "boolean"},
@@ -235,7 +235,7 @@
           "rule_id": {"type": "string"},
           "finding_id": {"type": ["string", "null"]},
           "renamed_to": {"type": "string", "description": "The record names an old rule id; this is the rule that replaced it."},
-          "status": {"enum": ["accepted", "expired", "lapsed", "not_needed", "no_such_rule"]},
+          "status": {"enum": ["accepted", "expired", "lapsed", "not_yet_given", "not_needed", "no_such_rule", "duplicate"]},
           "review_by": {"type": "string", "format": "date"},
           "note": {"type": "string", "minLength": 1}
         }
@@ -404,7 +404,7 @@
       "required": ["status", "record", "accepted_by", "role", "reason", "accepted_on", "review_by", "note"],
       "additionalProperties": false,
       "properties": {
-        "status": {"enum": ["accepted", "expired", "lapsed"]},
+        "status": {"enum": ["accepted", "expired", "lapsed", "not_yet_given"]},
         "record": {"type": "string"},
         "accepted_by": {"type": "string", "minLength": 1},
         "role": {"type": "string", "minLength": 1},

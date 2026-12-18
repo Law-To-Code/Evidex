@@ -652,10 +652,17 @@ def main(argv: list[str] | None = None) -> int:
         return _get_opa(args)  # the only command that uses the network on its own, to download OPA
     if args.command == "plan" and args.plan_command == "sync-github" and args.apply:
         return _plan(args)  # opens connections to the GitHub API alone (see _sync_github)
-    with no_network():
-        if args.command in commands:
-            return commands[args.command](args)
-        return _validate(args)
+    try:
+        with no_network():
+            if args.command in commands:
+                return commands[args.command](args)
+            return _validate(args)
+    except yaml.YAMLError as exc:
+        # A file that is not YAML at all, caught here so no command shows a traceback for it.
+        where = getattr(exc, "problem_mark", None)
+        at = f" (line {where.line + 1}, column {where.column + 1})" if where else ""
+        print(f"evidex {args.command}: a file given is not valid YAML or JSON{at}", file=sys.stderr)
+        return 1
 
 
 def read_explanation_rule(path: str) -> str:

@@ -12,8 +12,8 @@ happened on time, not that it was done well.
 |---|---|
 | `on_time` | Every gap between acts, and the time since the last act, is within the period. |
 | `gapped` | The duty is not late now, but at least one gap was longer than the period. |
-| `overdue` | The time since the last act is longer than the period. |
-| `unknown` | No act that can be counted is logged, so nothing can be said. |
+| `overdue` | The time since the last act is longer than the period, or the duty has a `since` date more than one period ago and no act that can be counted. |
+| `unknown` | No act that can be counted is logged, and no `since` date shows that one was due, so nothing can be said. |
 
 An act with no person named, or dated after the day of the check, is left out and counted. A
 log cannot look better than its evidence.

@@ -62,7 +62,7 @@ schedule must carry the schedule file, with the same periods.
 | `not_scheduled` | The inventory holds the category, but the schedule has no period for it. |
 | `not_in_inventory` | The schedule names a category the inventory does not hold. |
 
-Beside each state, the lock is `within_period`, `longer_than_period` or `legal_hold`.
+Beside each state, the lock is `within_period`, `longer_than_period`, `legal_hold` or `length_unknown` (a lock was found but its length could not be read, for example a variable with no value; a person checks it).
 
 ## For the lawyer
 

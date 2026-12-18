@@ -127,3 +127,13 @@ def test_bundle_carries_and_checks_the_history(offline, tmp_path):  # noqa: F811
     copied.write_text(copied.read_text().replace("Dara", "Dana"))
     problems = " ".join(verify_bundle(tmp_path / "b").problems)
     assert "changed since the bundle was made" in problems and "changed after it was written" in problems
+
+
+def test_a_last_line_without_its_line_end_is_not_joined_to_the_next(tmp_path, inv):
+    path = tmp_path / "h.jsonl"
+    hx.record(path, inv, at=T1)
+    path.write_bytes(path.read_bytes().rstrip(b"\n"))
+    later = copy.deepcopy(inv)
+    later["stores"][0]["region"] = "us-east-1"
+    hx.record(path, later, at=T2)
+    assert len(hx.read_history(path)) == 3

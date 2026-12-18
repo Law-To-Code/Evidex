@@ -196,3 +196,41 @@ def test_accept_command_writes_a_record(tmp_path, capsys):
     doc = yaml.safe_load(out.read_text(encoding="utf-8"))
     assert doc["acceptances"][0]["facts_fingerprint"].startswith("sha256:")
     assert json.loads(rep.read_text())["findings"][0]["result"] == "failed"  # the report is not changed
+
+
+def test_a_report_older_than_the_decision_is_not_covered(tmp_path):
+    path = _accept(tmp_path, sample_report(), on="2026-12-18")
+    old = sample_report("2026-12-01")
+    apply_acceptances(old, load_acceptances([path]))
+    validate_report(old)
+    assert row(old, "eu-gdpr/A22")["accepted_risk"]["status"] == "not_yet_given"
+    assert not is_accepted(row(old, "eu-gdpr/A22"))
+
+
+def test_old_and_new_id_records_for_one_row_count_once(tmp_path):
+    r = sample_report()
+    r["renamed_rules"] = [
+        {
+            "law": "eu-gdpr",
+            "from": "eu-gdpr/A22-old",
+            "to": "eu-gdpr/A22",
+            "date": "2026-12-01",
+            "reason": "x",
+        }
+    ]
+    new = new_acceptance(
+        r,
+        "eu-gdpr/A22",
+        accepted_by="Dana Lee",
+        role="DPO",
+        reason="Manual review of every rejection until the new step ships.",
+        review_by=dt.date(2027, 3, 31),
+        accepted_on=dt.date(2026, 12, 18),
+    )
+    old = {**new, "id": "ar-old", "rule": "eu-gdpr/A22-old"}
+    p = tmp_path / "a.yaml"
+    p.write_text(yaml.safe_dump({"evidex_acceptances": 1, "acceptances": [new, old]}), encoding="utf-8")
+    apply_acceptances(r, load_acceptances([p]))
+    validate_report(r)
+    assert [a["status"] for a in r["risk_acceptances"]] == ["accepted", "duplicate"]
+    assert row(r, "eu-gdpr/A22")["accepted_risk"]["record"] == new["id"]

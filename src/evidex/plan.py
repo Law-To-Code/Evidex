@@ -231,7 +231,7 @@ def update_plan(plan: dict[str, Any], report: dict[str, Any]) -> list[str]:
             )
             changes.append(f"{item['id']} {item['rule']}: reopened (closed by hand)")
         elif item["state"] != "closed":
-            _note(item, on, f"not in the report of {on}; stays open until a run shows the rule passing")
+            _note(item, on, "not in the latest report; stays open until a run shows the rule passing")
 
     plan["updated_on"] = on
     plan["updated_from"] = stamp

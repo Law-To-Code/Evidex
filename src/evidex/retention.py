@@ -32,7 +32,8 @@ States of each comparison, per category and store:
     not_scheduled      the inventory holds the category but the schedule has no entry
     not_in_inventory   the schedule names a category the inventory does not hold
 
-A lock is reported beside the state: within_period, longer_than_period, or legal_hold. A lock
+A lock is reported beside the state: within_period, longer_than_period, legal_hold, or
+length_unknown (a lock was found but its length could not be read, so a person checks). A lock
 longer than the period, or a legal hold, means an erasure request cannot be met in time unless
 the schedule names an exception that covers it.
 """
@@ -110,7 +111,9 @@ def _lock_state(lock: dict[str, Any] | None, period: int) -> str | None:
     if lock.get("legal_hold"):
         return "legal_hold"
     days = lock.get("days")
-    if isinstance(days, int) and days > period:
+    if not isinstance(days, int) or isinstance(days, bool):
+        return "length_unknown"
+    if days > period:
         return "longer_than_period"
     return "within_period"
 
@@ -188,6 +191,8 @@ def _say(cid, sid, state, e, ttl, ls, lock) -> str:
         out += " A legal hold stops deletion until someone releases it."
     elif ls == "longer_than_period":
         out += f" A lock refuses deletion for {lock.get('days')} days, longer than the period."
+    elif ls == "length_unknown":
+        out += " A lock refuses deletion, but its length could not be read; a person checks it."
     if ls in ("legal_hold", "longer_than_period"):
         out += (
             " The schedule names an exception for erasure requests; a lawyer checks that it covers this."
@@ -203,7 +208,11 @@ def apply_schedule(report: dict[str, Any], schedule: dict[str, Any], inv: dict[s
     """Add the comparison to the report. Results never change."""
     rows = compare(schedule, inv)
     report["retention_schedule"] = rows
-    notes = [r["text"] for r in rows if r["state"] in CONCERNS or r.get("erasure_conflict")]
+    notes = [
+        r["text"]
+        for r in rows
+        if r["state"] in CONCERNS or r.get("erasure_conflict") or r.get("lock") == "length_unknown"
+    ]
     for f in report["findings"]:
         if f.get("core_obligation") == "retention" and notes:
             f.setdefault("review_reasons", [])

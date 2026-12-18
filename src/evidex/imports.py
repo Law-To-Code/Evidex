@@ -77,6 +77,11 @@ def _clean(value: Any, limit: int = MAX_TEXT) -> str:
     return out if len(out) <= limit else out[: limit - 1] + "…"
 
 
+def _d(value: Any) -> dict[str, Any]:
+    """A SARIF object, or an empty one when the file holds something else there."""
+    return value if isinstance(value, dict) else {}
+
+
 def read_sarif(path: str | Path) -> tuple[list[dict[str, Any]], list[str]]:
     """The results of a SARIF 2.1 file as candidate findings, and warnings about what was left out."""
     path = Path(path)
@@ -91,25 +96,26 @@ def read_sarif(path: str | Path) -> tuple[list[dict[str, Any]], list[str]]:
     found: dict[str, dict[str, Any]] = {}
     warnings: list[str] = []
     for r, run in enumerate(doc["runs"]):
-        driver = ((run or {}).get("tool") or {}).get("driver") or {}
+        driver = _d(_d(_d(run).get("tool")).get("driver"))
         tool = _clean(driver.get("name"), 100) or "unknown tool"
         if tool.lower().startswith("evidex"):
             raise RecordError(
                 f"{path}: run {r} is Evidex's own output; import findings from other tools only, "
                 "so a report never supports itself"
             )
-        for i, res in enumerate((run or {}).get("results") or []):
+        results = _d(run).get("results")
+        for i, res in enumerate(results if isinstance(results, list) else []):
             if not isinstance(res, dict):
                 continue
             where = f"run {r} result {i}"
-            props = res.get("properties") or {}
+            props = _d(res.get("properties"))
             own = sorted(k for k in props if str(k).lower().startswith("evidex"))
             if own:
                 warnings.append(
                     f"{where}: left out field(s) that would set Evidex's own data: {', '.join(own)}"
                 )
-            rule = _clean(res.get("ruleId") or (res.get("rule") or {}).get("id"), 200) or "unknown rule"
-            message = _clean((res.get("message") or {}).get("text"))
+            rule = _clean(res.get("ruleId") or _d(res.get("rule")).get("id"), 200) or "unknown rule"
+            message = _clean(_d(res.get("message")).get("text"))
             location = _location(res)
             level = res.get("level") if res.get("level") in LEVELS else "warning"
             prints = res.get("partialFingerprints") or res.get("fingerprints") or {}
@@ -132,10 +138,11 @@ def read_sarif(path: str | Path) -> tuple[list[dict[str, Any]], list[str]]:
 
 
 def _location(res: dict[str, Any]) -> str:
-    for loc in res.get("locations") or []:
-        phys = (loc or {}).get("physicalLocation") or {}
-        uri = ((phys.get("artifactLocation") or {}).get("uri")) or ""
-        line = (phys.get("region") or {}).get("startLine")
+    locs = res.get("locations")
+    for loc in locs if isinstance(locs, list) else []:
+        phys = _d(_d(loc).get("physicalLocation"))
+        uri = _d(phys.get("artifactLocation")).get("uri") or ""
+        line = _d(phys.get("region")).get("startLine")
         if uri:
             return _clean(f"{uri}:{line}" if isinstance(line, int) else uri, 300)
     return ""

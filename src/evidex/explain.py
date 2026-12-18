@@ -98,6 +98,39 @@ def sentence_count(s: str) -> int:
     return count + 1 if s else 0
 
 
+def _no_space_script(ch: str) -> bool:
+    """Scripts written without spaces between words (Khmer, Thai, Lao, Myanmar, Chinese, Japanese),
+    where a word's edge cannot be seen from the characters alone."""
+    o = ord(ch)
+    return (
+        0x0E00 <= o <= 0x0EFF  # Thai, Lao
+        or 0x1000 <= o <= 0x109F  # Myanmar
+        or 0x1780 <= o <= 0x17FF  # Khmer
+        or 0x19E0 <= o <= 0x19FF  # Khmer symbols
+        or 0x3040 <= o <= 0x30FF  # Japanese kana
+        or 0x3400 <= o <= 0x9FFF  # Chinese characters
+    )
+
+
+def _cuts_a_word(outside: str, inside: str) -> bool:
+    return (
+        outside.isalnum() and inside.isalnum() and not (_no_space_script(outside) or _no_space_script(inside))
+    )
+
+
+def whole_words(quote: str, source: str) -> bool:
+    """True if the quote appears in the source at least once without starting or ending mid-word."""
+    at = source.find(quote)
+    while at != -1:
+        end = at + len(quote)
+        before = source[at - 1] if at else ""
+        after = source[end] if end < len(source) else ""
+        if not (before and _cuts_a_word(before, quote[0])) and not (after and _cuts_a_word(after, quote[-1])):
+            return True
+        at = source.find(quote, at + 1)
+    return False
+
+
 def source_quotes(rule: dict[str, Any]) -> dict[str, str]:
     """ref -> the pack's quote, for every quote the rule's citation holds."""
     c = rule.get("citation") or {}
@@ -169,6 +202,12 @@ def problems(doc: dict[str, Any], pack: dict[str, Any]) -> list[str]:
                 continue
             if quote not in sources[ref]:
                 out.append(f"{cw}: these words are not in the pack's quote of {ref}, word for word")
+                continue
+            if not whole_words(quote, sources[ref]):
+                out.append(
+                    f"{cw}: the quote starts or ends inside a word of the pack's quote of {ref} "
+                    "(for example 'lawful' inside 'unlawful'); quote whole words"
+                )
                 continue
             if len(quote.replace(" ", "")) < MIN_QUOTE_CHARS and quote != sources[ref]:
                 out.append(

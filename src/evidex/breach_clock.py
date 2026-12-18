@@ -85,6 +85,9 @@ def load_incident(path: str | Path) -> dict[str, Any]:
         raise RecordError(f"{where}: readiness: give contact, runbook and last_tested")
     if doc.get("readiness"):
         known(doc["readiness"], READINESS_KEYS, f"{where}: readiness")
+        every = doc["readiness"].get("test_every_days")
+        if every is not None and (isinstance(every, bool) or not isinstance(every, int) or every < 1):
+            raise RecordError(f"{where}: readiness: test_every_days: give a whole number of days, 1 or more")
     doc["_path"] = str(path)
     return doc
 

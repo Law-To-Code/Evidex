@@ -111,12 +111,25 @@ def apply_acceptances(report: dict[str, Any], acceptances: list[dict[str, Any]])
     on = dt.date.fromisoformat(report["run"]["date"])
     rows = {f["rule_id"]: f for f in report["findings"]}
     listed = []
+    covered: dict[str, str] = {}
     for a in acceptances:
         rid, renamed = resolve(report, a["rule"])
         f = rows.get(rid)
         item: dict[str, Any] = {"record": a["id"], "rule_id": a["rule"], "review_by": a["review_by"]}
         if renamed:
             item["renamed_to"] = rid
+        if f is not None and rid in covered:
+            # An old id and its new id can both have a record; only the first one counts.
+            item.update(
+                finding_id=f["finding_id"],
+                status="duplicate",
+                note=f"Record {covered[rid]} already covers this row (the rule was renamed). "
+                "Keep one record per rule and remove this one.",
+            )
+            listed.append(item)
+            continue
+        if f is not None:
+            covered[rid] = a["id"]
         if f is None:
             item.update(
                 finding_id=None,
@@ -142,6 +155,12 @@ def apply_acceptances(report: dict[str, Any], acceptances: list[dict[str, Any]])
             note = (
                 "The facts behind this row changed after the risk was accepted, so the acceptance "
                 "no longer covers it. A person must look again and accept it anew if it still holds."
+            )
+        elif on < dt.date.fromisoformat(a["accepted_on"]):
+            status = "not_yet_given"
+            note = (
+                f"The report's date is before the decision ({a['accepted_on']}), so the acceptance "
+                "did not cover the row on that date."
             )
         elif on > review_by:
             status = "expired"

@@ -115,7 +115,12 @@ def check_duty(duty: dict[str, Any], on: dt.date) -> dict[str, Any]:
         "checked_on": on.isoformat(),
     }
     if not counted:
-        state, last, due, longest = "unknown", None, None, None
+        last, longest = None, None
+        due = duty["since"] + dt.timedelta(days=every) if duty["since"] else None
+        # A duty that started long enough ago and was never done is overdue, not unknown.
+        state = "overdue" if due and on > due else "unknown"
+        if state == "unknown":
+            due = None
     else:
         days = [a["on"] for a in counted]
         starts = ([duty["since"]] if duty["since"] and duty["since"] < days[0] else []) + days
@@ -143,7 +148,12 @@ def check_duty(duty: dict[str, Any], on: dt.date) -> dict[str, Any]:
 
 def _say(duty, state, last, due, longest, no_person, future, on) -> str:
     out = f"{duty['title']}: {WORDS[state]}"
-    if state == "overdue":
+    if state == "overdue" and last is None:
+        out += (
+            f"; no act is logged since it started on {duty['since'].isoformat()}, and the first was due by "
+            f"{due.isoformat()} ({(on - due).days} days late)"
+        )
+    elif state == "overdue":
         out += f"; last done {last.isoformat()}, due again by {due.isoformat()} ({(on - due).days} days late)"
     elif state in ("on_time", "gapped"):
         out += f"; last done {last.isoformat()}, due again by {due.isoformat()}"

@@ -124,6 +124,17 @@ class RunResult:
 # ------------------------------------------------------------------ settings
 
 
+ACCEPTANCE_STATES = (
+    "accepted",
+    "expired",
+    "lapsed",
+    "not_yet_given",
+    "not_needed",
+    "no_such_rule",
+    "duplicate",
+)
+
+
 def load_settings(path: str | Path) -> RunSettings:
     """Read and check a run settings file. Every path in it is relative to the file's folder,
     except the sources, which are relative to `root`."""
@@ -550,7 +561,15 @@ def _run_in(
         "answers_not_used": notes,
         "accepted_risks": {
             s: sum(1 for a in report.get("risk_acceptances") or [] if a["status"] == s)
-            for s in ("accepted", "expired", "lapsed", "not_needed", "no_such_rule")
+            for s in (
+                "accepted",
+                "expired",
+                "lapsed",
+                "not_yet_given",
+                "not_needed",
+                "no_such_rule",
+                "duplicate",
+            )
         },
         "acceptance_notes": acceptance_notes,
         "live_sources_read": [r["target"] for r in records],
