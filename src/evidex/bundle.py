@@ -38,8 +38,9 @@ from typing import Any
 import yaml
 
 from evidex import __version__
+from evidex._canon import canonical_bytes
 from evidex._files import load_document
-from evidex.eval import inventory_hash
+from evidex.eval import inventory_hash, inventory_hash_matches
 from evidex.inventory import load_inventory
 from evidex.packs import load_pack, rego_path
 from evidex.report import load_report
@@ -47,7 +48,10 @@ from evidex.report import load_report
 FORMAT = "evidex-bundle/1"
 MANIFEST = "manifest.json"
 SIGNATURE = "manifest.sig"
-ROLES = ("report", "inventory", "answers", "pack", "rules", "live")
+# Record files a person keeps next to a run; each is copied as it is, hashed, and checked where
+# the report rests on it (see `_check_records`).
+RECORD_ROLES = ("acceptances", "plan", "incident", "duties", "history", "imports", "signoff")
+ROLES = ("report", "inventory", "answers", "pack", "rules", "live", *RECORD_ROLES)
 # How many files of each role a manifest must list: (at least, at most).
 ROLE_COUNTS = {"report": (1, 1), "inventory": (1, 1), "pack": (1, None)}
 PASSPHRASE_ENV = "EVIDEX_KEY_PASSPHRASE"  # nosec B105 - the name of an environment variable
@@ -60,7 +64,7 @@ class BundleError(ValueError):
 
 def canonical(manifest: dict[str, Any]) -> bytes:
     """The exact bytes that are signed: sorted keys, no spaces, UTF-8."""
-    return json.dumps(manifest, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return canonical_bytes(manifest)
 
 
 def _sha256(path: Path) -> str:
@@ -148,6 +152,7 @@ def make_bundle(
     made_on: str | None = None,
     live_records: list[str | Path] = (),
     signer: Any = None,
+    records: list[tuple[str, str | Path]] = (),
 ) -> dict[str, Any]:
     """Copy the files into `out_dir`, write the manifest, and sign it if a key is given.
 
@@ -169,7 +174,7 @@ def make_bundle(
     out.parent.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix=f".{out.name}.", dir=out.parent))
     try:
-        manifest = _build(work, report, inventory, packs, answers, made_on, signer, live_records)
+        manifest = _build(work, report, inventory, packs, answers, made_on, signer, live_records, records)
         if out.exists():
             out.rmdir()  # empty, checked above
         work.rename(out)
@@ -179,14 +184,16 @@ def make_bundle(
     return manifest
 
 
-def _build(work: Path, report, inventory, packs, answers, made_on, signer, live_records=()) -> dict[str, Any]:
+def _build(
+    work: Path, report, inventory, packs, answers, made_on, signer, live_records=(), records=()
+) -> dict[str, Any]:
     used: set[str] = set()
     rep_entry, rep_copy = _copy(Path(report), work, "report", used)
     inv_entry, inv_copy = _copy(Path(inventory), work, "inventory", used)
     rep = load_report(rep_copy)
     inv = load_inventory(inv_copy)
     have, made = inventory_hash(inv), rep["run"]["inventory_hash"]
-    if have != made:
+    if not inventory_hash_matches(inv, made):
         raise BundleError(
             f"the report was not written from this inventory (report has {made}, inventory is {have})"
         )
@@ -211,6 +218,14 @@ def _build(work: Path, report, inventory, packs, answers, made_on, signer, live_
         given = sorted(pack_ids)
         raise BundleError(f"the report used packs {report_ids}, but these packs were given: {given}")
     live = _add_live(work, inv, live_records, used, files)
+    copied: list[tuple[str, Path]] = []
+    for role, path in records:
+        if role not in RECORD_ROLES:
+            raise BundleError(f"unknown record kind {role!r}; use one of {', '.join(RECORD_ROLES)}")
+        entry, dest = _copy(Path(path), work, role, used)
+        files.append(entry)
+        copied.append((role, dest))
+    _check_records(rep, copied)
     rows, open_ = confirmations(inv, answer_docs)
     manifest: dict[str, Any] = {
         "format": FORMAT,
@@ -238,6 +253,33 @@ def _build(work: Path, report, inventory, packs, answers, made_on, signer, live_
         sig = signer.sign(canonical(manifest))
         (work / SIGNATURE).write_text(base64.b64encode(sig).decode("ascii") + "\n", encoding="ascii")
     return manifest
+
+
+def _check_records(rep: dict[str, Any], copied: list[tuple[str, Path]]) -> None:
+    """The report's accepted risks must come from acceptance files in the bundle, as they are."""
+    from evidex._records import RecordError
+    from evidex.acceptances import load_acceptances
+
+    listed = {a["record"]: a for a in rep.get("risk_acceptances") or []}
+    files = [p for role, p in copied if role == "acceptances"]
+    if listed and not files:
+        raise BundleError(
+            "the report lists accepted risks; add the acceptances file they came from "
+            "(--acceptances), so the bundle shows who accepted what"
+        )
+    try:
+        have = {a["id"]: a for a in load_acceptances(files)} if files else {}
+    except RecordError as exc:
+        raise BundleError(str(exc)) from exc
+    missing = sorted(set(listed) - set(have))
+    if missing:
+        raise BundleError(
+            f"the report lists accepted risk(s) {', '.join(missing)}, but the acceptances file(s) given "
+            "do not hold them; give the file the report was made with"
+        )
+    for rid, a in listed.items():
+        if have[rid]["rule"] != a["rule_id"] or have[rid]["review_by"] != a.get("review_by"):
+            raise BundleError(f"accepted risk {rid} differs between the acceptances file and the report")
 
 
 def _add_live(work: Path, inv: dict[str, Any], records, used: set[str], files: list) -> list[dict[str, Any]]:
@@ -367,11 +409,11 @@ def verify_bundle(folder: str | Path, public_key: str | Path | None = None) -> V
     inv_entry = next((e for e in files if e.get("role") == "inventory"), None)
     if inv_entry and (root / inv_entry["name"]).is_file() and not (root / inv_entry["name"]).is_symlink():
         try:
-            have = inventory_hash(load_document(root / inv_entry["name"]))
+            inv_doc = load_document(root / inv_entry["name"])
         except (OSError, ValueError, yaml.YAMLError) as exc:
             v.fail(f"{inv_entry['name']}: cannot be read: {exc}")
         else:
-            if have != manifest["report"]["inventory_hash"]:
+            if not inventory_hash_matches(inv_doc, manifest["report"]["inventory_hash"]):
                 v.fail("the report was not written from the inventory in this bundle")
 
     sig_path = root / SIGNATURE

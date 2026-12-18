@@ -1,5 +1,5 @@
 """Command line: `evidex get-opa`, `doctor`, `demo`, `discover`, `evaluate`, `run`, `diff`, `laws`,
-`sarif`, `bundle`, `verify`, `keygen`, `validate` and `benchmark`."""
+`sarif`, `bundle`, `verify`, `keygen`, `accept`, `plan`, `breach-clock`, `validate` and `benchmark`."""
 
 from __future__ import annotations
 
@@ -212,6 +212,95 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument(
         "--source-root", metavar="DIR", help="with --sarif: write file paths relative to this folder"
     )
+    ev.add_argument(
+        "--acceptances",
+        action="append",
+        default=[],
+        metavar="FILE",
+        help="accepted-risk records (see `evidex accept`); the rows stay failed or needs review",
+    )
+
+    acc = sub.add_parser(
+        "accept",
+        help="record a person's decision to accept a failed or needs-review row for now",
+        description=(
+            "Write an accepted-risk record for one row of a report: who accepts it, their role, why, "
+            "and when they will look again (at most a year). The row keeps its result and is shown as "
+            "accepted risk. The record lapses by itself when the row's facts change."
+        ),
+    )
+    acc.add_argument("--report", required=True, metavar="FILE", help="the report with the row")
+    acc.add_argument("--rule", required=True, help="the rule id of the row, e.g. eu-gdpr/A22")
+    acc.add_argument("--by", required=True, metavar="NAME", help="the person who accepts the risk")
+    acc.add_argument("--role", required=True, help="their role, e.g. 'Data protection officer'")
+    acc.add_argument("--reason", required=True, help="why the risk is accepted for now, in a sentence")
+    acc.add_argument("--review-by", required=True, metavar="DATE", help="when to decide again, YYYY-MM-DD")
+    acc.add_argument("--on", metavar="DATE", help="the date of the decision (default: today)")
+    acc.add_argument(
+        "-f",
+        "--file",
+        default="acceptances.yaml",
+        help="the acceptances file to add to (default: acceptances.yaml)",
+    )
+
+    pl = sub.add_parser(
+        "plan",
+        help="keep the fix plan: one item per failed or needs-review rule, closed only by a later run",
+        description=(
+            "Keep a fix plan from run to run. Each item has a stable id, an owner, a reviewer (a "
+            "different person) and a due date. An item closes only when a later report shows its "
+            "rule passing. Export it as CSV or keep one GitHub issue per item."
+        ),
+    )
+    psub = pl.add_subparsers(dest="plan_command", required=True, metavar="ACTION")
+    pu = psub.add_parser("update", help="bring the plan up to date with a newer report")
+    pu.add_argument("--report", required=True, metavar="FILE", help="the newest JSON report")
+    pu.add_argument("--plan", default="fix-plan.yaml", metavar="FILE", help="(default: fix-plan.yaml)")
+    plist = psub.add_parser("list", help="show the items, open ones first")
+    plist.add_argument("--plan", default="fix-plan.yaml", metavar="FILE")
+    plist.add_argument("--date", help="count overdue items as on this date (default: today)")
+    pset = psub.add_parser("set", help="set the owner, reviewer or due date of one item")
+    pset.add_argument("item", help="the item id (f-...) or its rule id")
+    pset.add_argument("--plan", default="fix-plan.yaml", metavar="FILE")
+    pset.add_argument("--owner")
+    pset.add_argument("--reviewer", help="must be a different person from the owner")
+    pset.add_argument("--due", metavar="DATE", help="YYYY-MM-DD")
+    pex = psub.add_parser("export", help="write the plan as CSV, or as GitHub issue payloads (JSON)")
+    pex.add_argument("--plan", default="fix-plan.yaml", metavar="FILE")
+    pex.add_argument("--format", choices=["csv", "github"], default="csv")
+    pex.add_argument("--date", help="count overdue items as on this date (default: today)")
+    pex.add_argument("-o", "--out", metavar="FILE", help="write to FILE instead of the screen")
+    psy = psub.add_parser(
+        "sync-github",
+        help="keep one GitHub issue per item; shows what it would do unless you add --apply",
+    )
+    psy.add_argument("--plan", default="fix-plan.yaml", metavar="FILE")
+    psy.add_argument("--repo", required=True, help="owner/name of the GitHub repository")
+    psy.add_argument(
+        "--label", default="evidex-plan", help="the label that marks the issues (default: evidex-plan)"
+    )
+    psy.add_argument(
+        "--token-env",
+        default="GITHUB_TOKEN",
+        help="the environment variable with the token (default: GITHUB_TOKEN)",
+    )
+    psy.add_argument("--date", help="count overdue items as on this date (default: today)")
+    psy.add_argument("--apply", action="store_true", help="really create and update the issues")
+
+    bc = sub.add_parser(
+        "breach-clock",
+        help="count the hours of a breach against each law's notice deadline (a measurement, not advice)",
+        description=(
+            "Read an incident file (events with their times) and count the hours against the breach "
+            "notice deadline each rule pack records, such as 72 hours under GDPR Art 33(1). Reports one "
+            "of four states: computed, events unresolved, events in reverse order, source incomplete."
+        ),
+    )
+    bc.add_argument("incident", help="the incident file (see docs/breach-clock.md)")
+    bc.add_argument("--pack", action="append", metavar="FILE", help="rule pack (default: the GDPR pack)")
+    bc.add_argument("--as-of", metavar="TIME", help="count up to this time, with its zone (default: now)")
+    bc.add_argument("--format", choices=["text", "json"], default="text")
+    bc.add_argument("-o", "--out", metavar="FILE", help="write to FILE instead of the screen")
 
     rn = sub.add_parser(
         "run",
@@ -325,6 +414,12 @@ def main(argv: list[str] | None = None) -> int:
         metavar="FILE",
         help="what a live source showed (from `evidex discover`); needed when the inventory read one",
     )
+    for role, what in (
+        ("acceptances", "accepted-risk records the report used"),
+        ("plan", "the fix plan"),
+        ("incident", "an incident file"),
+    ):
+        bun.add_argument(f"--{role}", action="append", default=[], metavar="FILE", help=f"{what}; repeat")
     bun.add_argument("--key", metavar="FILE", help="sign with this Ed25519 private key (see `evidex keygen`)")
     bun.add_argument("-o", "--out", required=True, metavar="DIR", help="a new folder for the bundle")
     ver = sub.add_parser(
@@ -363,9 +458,14 @@ def main(argv: list[str] | None = None) -> int:
         "verify": _verify,
         "keygen": _keygen,
         "run": _run,
+        "accept": _accept,
+        "plan": _plan,
+        "breach-clock": _breach_clock,
     }
     if args.command == "get-opa":
-        return _get_opa(args)  # the only command that uses the network, and only to download OPA
+        return _get_opa(args)  # the only command that uses the network on its own, to download OPA
+    if args.command == "plan" and args.plan_command == "sync-github" and args.apply:
+        return _plan(args)  # opens connections to the GitHub API alone (see _sync_github)
     with no_network():
         if args.command in commands:
             return commands[args.command](args)
@@ -629,6 +729,12 @@ def _evaluate(args: argparse.Namespace) -> int:
         inv = load_inventory(args.inventory)
         packs = [(load_pack(p), p) for p in _packs(args.pack)]
         report = evaluate(inv, packs, on=on, opa=args.opa, max_source_age=args.max_source_age)
+        if args.acceptances:
+            from evidex.acceptances import apply_acceptances, load_acceptances
+            from evidex.report import validate_report
+
+            apply_acceptances(report, load_acceptances(args.acceptances))
+            validate_report(report)
     except (ValidationFailed, EvaluationError, OSError, ValueError) as exc:
         print(f"evaluate: {exc}", file=sys.stderr)
         return 1
@@ -645,6 +751,13 @@ def _evaluate(args: argparse.Namespace) -> int:
     for p in report["run"]["packs"]:
         if p["currency"]["status"] != "current":
             print(summary_line(p["id"], p["currency"]), file=sys.stderr)
+    if report.get("risk_acceptances"):
+        from evidex.acceptances import acceptance_warnings
+
+        n = sum(1 for a in report["risk_acceptances"] if a["status"] == "accepted")
+        print(f"accepted risks: {n} of {len(report['risk_acceptances'])} record(s) cover their row")
+        for line in acceptance_warnings(report):
+            print(f"note: {line}", file=sys.stderr)
     print(f"{args.out}: report written" + (f"; {args.html}: open it in a web browser" if args.html else ""))
     if args.sarif:
         print(f"{args.sarif}: SARIF written, for code scanning tools")
@@ -726,6 +839,7 @@ def _bundle(args: argparse.Namespace) -> int:
             answers=args.answers,
             key=args.key,
             live_records=args.live_record,
+            records=[(r, f) for r in ("acceptances", "plan", "incident") for f in getattr(args, r)],
         )
     except (BundleError, ValidationFailed, OSError, ValueError, yaml.YAMLError) as exc:
         print(f"bundle: {exc}", file=sys.stderr)
@@ -757,6 +871,170 @@ def _verify(args: argparse.Namespace) -> int:
         return 0
     print(f"{args.folder}: does NOT match; do not rely on it")
     return 1
+
+
+def _accept(args: argparse.Namespace) -> int:
+    import datetime as dt
+
+    from evidex._records import RecordError
+    from evidex.acceptances import add_to_file, new_acceptance
+
+    try:
+        report = load_report(args.report)
+        entry = new_acceptance(
+            report,
+            args.rule,
+            accepted_by=args.by,
+            role=args.role,
+            reason=args.reason,
+            review_by=dt.date.fromisoformat(args.review_by),
+            accepted_on=dt.date.fromisoformat(args.on) if args.on else None,
+        )
+        add_to_file(args.file, entry)
+    except (ValidationFailed, RecordError, OSError, ValueError) as exc:
+        print(f"accept: {exc}", file=sys.stderr)
+        return 1
+    print(
+        f"{args.file}: accepted risk {entry['id']} for {entry['rule']} until {entry['review_by']}. "
+        "The row stays as it is and is shown as accepted risk; it lapses if its facts change. "
+        "Use it with: evidex evaluate ... --acceptances " + args.file
+    )
+    return 0
+
+
+def _plan(args: argparse.Namespace) -> int:
+    import datetime as dt
+    import json
+
+    from evidex import plan as fp
+    from evidex._records import RecordError
+    from evidex.github_issues import SyncError
+
+    on = dt.date.fromisoformat(args.date) if getattr(args, "date", None) else dt.date.today()
+    try:
+        if args.plan_command == "update":
+            report = load_report(args.report)
+            path = Path(args.plan)
+            plan = (
+                fp.load_plan(path) if path.exists() else fp.new_plan(report.get("system", {}).get("name", ""))
+            )
+            changes = fp.update_plan(plan, report)
+            fp.save_plan(plan, path)
+            for c in changes:
+                print(c)
+            n = fp.summary(plan, dt.date.fromisoformat(report["run"]["date"]))
+            print(
+                f"{path}: {n['open']} open, {n['closed']} closed, {n['overdue']} overdue; "
+                f"{n['no_owner']} open item(s) without an owner, {n['no_reviewer']} without a reviewer"
+            )
+            return 0
+        plan = fp.load_plan(args.plan)
+        if args.plan_command == "list":
+            for i in sorted(
+                plan["items"], key=lambda i: (not fp.is_open(i), i.get("due") or "9999", i["rule"])
+            ):
+                late = " OVERDUE" if fp.overdue(i, on) else ""
+                print(
+                    f"{i['id']}  {i['state']:<8} {i['rule']:<18} owner {i.get('owner') or '-'}, "
+                    f"reviewer {i.get('reviewer') or '-'}, due {i.get('due') or '-'}{late}"
+                )
+            return 0
+        if args.plan_command == "set":
+            item = fp.set_fields(
+                plan,
+                args.item,
+                on=dt.date.today().isoformat(),
+                owner=args.owner,
+                reviewer=args.reviewer,
+                due=args.due,
+            )
+            fp.save_plan(plan, args.plan)
+            print(
+                f"{args.plan}: {item['id']} owner {item.get('owner')}, "
+                f"reviewer {item.get('reviewer')}, due {item.get('due')}"
+            )
+            return 0
+        if args.plan_command == "export":
+            if args.format == "csv":
+                out = fp.to_csv(plan, on)
+            else:
+                out = json.dumps(fp.issue_payloads(plan, on), indent=2, ensure_ascii=False) + "\n"
+            if args.out:
+                Path(args.out).write_text(out, encoding="utf-8")
+                print(f"{args.out}: {len(plan['items'])} item(s) written")
+            else:
+                sys.stdout.write(out)
+            return 0
+        return _sync_github(args, plan, on)
+    except (ValidationFailed, RecordError, SyncError, OSError, ValueError) as exc:
+        print(f"plan: {exc}", file=sys.stderr)
+        return 1
+
+
+def _sync_github(args: argparse.Namespace, plan: dict, on) -> int:
+    import os
+
+    from evidex import github_issues as gh
+    from evidex import plan as fp
+    from evidex.offline import only_to
+
+    repo = gh.check_repo(args.repo)
+    payloads = fp.issue_payloads(plan, on, label=args.label)
+    token = os.environ.get(args.token_env, "")
+    if not args.apply:
+        print(
+            f"Would keep {len(payloads)} issue(s) in {repo} with the label {args.label}. Nothing was "
+            "sent. Add --apply to create and update them (it needs a token in "
+            f"${args.token_env} with permission to write issues)."
+        )
+        for p in payloads:
+            print(f"  {p['id']}: {p['state']}: {p['title']}")
+        return 0
+    if not token:
+        print(
+            f"plan: sync-github: ${args.token_env} is empty; set it to a token that can write issues",
+            file=sys.stderr,
+        )
+        return 1
+    with no_network(), only_to(gh.allowed_hosts()):
+        opener = gh.default_opener()
+        existing = gh.existing_issues(repo, token, args.label, opener)
+        actions = gh.plan_actions(payloads, existing)
+        done = gh.apply_actions(actions, repo, token, opener)
+    for a in done:
+        print(f"  {a['action']}: #{a['number']} {a['id']}")
+    print(
+        f"{repo}: {len(done)} issue(s) changed, {len(payloads) - len(done)} already up to date or not needed"
+    )
+    return 0
+
+
+def _breach_clock(args: argparse.Namespace) -> int:
+    import datetime as dt
+    import json
+
+    from evidex._records import RecordError
+    from evidex.breach_clock import breach_clock, load_incident, to_text
+
+    try:
+        incident = load_incident(args.incident)
+        packs = [load_pack(p) for p in _packs(args.pack)]
+        as_of = None
+        if args.as_of:
+            as_of = dt.datetime.fromisoformat(args.as_of.replace("Z", "+00:00"))
+        result = breach_clock(incident, packs, as_of)
+    except (ValidationFailed, RecordError, OSError, ValueError) as exc:
+        print(f"breach-clock: {exc}", file=sys.stderr)
+        return 1
+    out = (
+        json.dumps(result, indent=2, ensure_ascii=False) + "\n" if args.format == "json" else to_text(result)
+    )
+    if args.out:
+        Path(args.out).write_text(out, encoding="utf-8")
+        print(f"{args.out}: breach clock written")
+    else:
+        sys.stdout.write(out)
+    return 0
 
 
 def _keygen(args: argparse.Namespace) -> int:

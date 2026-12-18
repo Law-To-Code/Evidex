@@ -473,6 +473,13 @@
           "minimum": 0,
           "description": "A fixed deadline in hours, where the law sets one."
         },
+        "clock_starts": {
+          "enum": [
+            "aware",
+            "detected"
+          ],
+          "description": "For a deadline in hours: the event the hours are counted from, as `evidex breach-clock` reads an incident file. aware (the default): when the organisation became aware of the breach; detected: the first sign of it."
+        },
         "citation": {
           "$ref": "#/$defs/citation"
         }

@@ -87,6 +87,23 @@
       "description": "Copied from the inventory: what a live check of a website showed. Listed for a person to read, not judged by a rule.",
       "items": {"type": "object", "required": ["site"]}
     },
+    "risk_acceptances": {
+      "type": "array",
+      "description": "Every accepted-risk record given for this run and what became of it. Separate from summary_by_law, whose counts never change because of an acceptance.",
+      "items": {
+        "type": "object",
+        "required": ["record", "rule_id", "status", "note"],
+        "additionalProperties": false,
+        "properties": {
+          "record": {"type": "string"},
+          "rule_id": {"type": "string"},
+          "finding_id": {"type": ["string", "null"]},
+          "status": {"enum": ["accepted", "expired", "lapsed", "not_needed", "no_such_rule"]},
+          "review_by": {"type": "string", "format": "date"},
+          "note": {"type": "string", "minLength": 1}
+        }
+      }
+    },
     "summary_by_law": {
       "type": "object",
       "additionalProperties": {
@@ -127,6 +144,22 @@
         }
       }
     },
+    "accepted_risk": {
+      "type": "object",
+      "description": "A person's recorded decision to accept this row's risk for now. It never changes the result: the row stays failed or needs review, shown as accepted risk.",
+      "required": ["status", "record", "accepted_by", "role", "reason", "accepted_on", "review_by", "note"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {"enum": ["accepted", "expired", "lapsed"]},
+        "record": {"type": "string"},
+        "accepted_by": {"type": "string", "minLength": 1},
+        "role": {"type": "string", "minLength": 1},
+        "reason": {"type": "string", "minLength": 1},
+        "accepted_on": {"type": "string", "format": "date"},
+        "review_by": {"type": "string", "format": "date"},
+        "note": {"type": "string", "minLength": 1}
+      }
+    },
     "evidence": {
       "type": "object",
       "required": ["locator"],
@@ -154,6 +187,9 @@
         "citation_status": {"$ref": "common.schema.json#/$defs/citation_status"},
         "pack_signed_off": {"type": "boolean"},
         "coverage_note": {"type": ["string", "null"]},
+        "finding_id": {"type": "string", "pattern": "^f-[0-9a-f]{16}$", "description": "Stable id of this rule's row: the same rule of the same law always has the same id."},
+        "facts_fingerprint": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$", "description": "Hash of the result, the facts cited and the check outcomes. Changes when what the row rests on changes."},
+        "accepted_risk": {"$ref": "#/$defs/accepted_risk"},
         "checks": {
           "type": "array",
           "description": "The law-neutral checks the rule used, with their outcomes.",

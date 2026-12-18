@@ -98,6 +98,7 @@ signing:
 | `root` | The folder the sources are in. Defaults to the settings file's folder. |
 | `sources` | What to read. File sources: `ddl`, `sqlite`, `models`, `code`, `iac`, `ui`, with `store` naming the database a DDL file describes. Live sources: `postgres` (connection strings with no password), `postgres_env` (names of variables that hold a connection string) and `sites`. Options: `sample`, `detector`, `spacy_model`, `site_delay`, `site_pages`, `site_ca`, as in [Live sources](live-sources.md). |
 | `answers` | Saved answers files. They are applied in the order listed. |
+| `acceptances` | Accepted-risk files (see [Accepted risk](accepted-risk.md)). An accepted row is not a new failure while its record holds; an expired or lapsed one needs a person. |
 | `packs` | Rule packs. Defaults to the GDPR pack that comes with Evidex. |
 | `date` | Check the law as on this date. Leave it out to check today's law. |
 | `output` | Where run folders go. Defaults to `evidex-runs` beside the settings. |

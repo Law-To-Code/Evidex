@@ -76,6 +76,11 @@ def _finding_details(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
     if old.get("pack_signed_off") != new.get("pack_signed_off"):
         state = "signed off by a lawyer" if new.get("pack_signed_off") else "not signed off"
         out.append(f"Rule is now {state}")
+    acc_a = (old.get("accepted_risk") or {}).get("status")
+    acc_b = (new.get("accepted_risk") or {}).get("status")
+    if acc_a != acc_b:
+        word = {None: "none", "lapsed": "lapsed (facts changed)"}
+        out.append(f"Accepted risk: was {word.get(acc_a, acc_a)}, now {word.get(acc_b, acc_b)}")
     old_ev = {_evidence_key(e): e for e in old.get("evidence", [])}
     new_ev = {_evidence_key(e): e for e in new.get("evidence", [])}
     for k in sorted(new_ev.keys() - old_ev.keys()):

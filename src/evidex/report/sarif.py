@@ -27,6 +27,7 @@ from urllib.parse import quote
 
 from evidex import __version__
 from evidex.core import obligation_types
+from evidex.report.ids import finding_id
 
 SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 INFO_URI = "https://github.com/Law-To-Code/Evidex"
@@ -153,6 +154,20 @@ def to_sarif(report: dict[str, Any], source_root: str | Path | None = None) -> d
             result.update(kind="fail", level="error")
         else:
             result.update(kind="review", level="none")
+        accepted = f.get("accepted_risk") or {}
+        result["properties"]["evidex_finding_id"] = f.get("finding_id") or finding_id(f)
+        if accepted:
+            result["properties"]["evidex_accepted_risk"] = accepted["status"]
+        if accepted.get("status") == "accepted":
+            # Code scanning shows a suppressed result as dismissed, with the person's reason.
+            result["suppressions"] = [
+                {
+                    "kind": "external",
+                    "status": "accepted",
+                    "justification": f"Accepted risk by {accepted['accepted_by']} ({accepted['role']}) "
+                    f"until {accepted['review_by']}: {accepted['reason']}",
+                }
+            ]
         if locations:
             result["locations"] = locations
         else:

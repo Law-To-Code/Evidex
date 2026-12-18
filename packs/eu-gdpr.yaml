@@ -68,6 +68,7 @@ regime:
       summary: "Without undue delay and, where feasible, within 72 hours of becoming aware, unless the breach is unlikely to result in a risk to people; reasons must be given for a later notice."
       required: conditional
       deadline_hours: 72
+      clock_starts: aware
       citation: {article: "33", clause: "1", verified: text_extraction, verified_on: 2026-12-16}
     to_people:
       summary: "Without undue delay when the breach is likely to result in a high risk to people. Not needed if the data were made unintelligible (for example encrypted), the high risk is no longer likely, or it would take disproportionate effort (then a public notice instead)."

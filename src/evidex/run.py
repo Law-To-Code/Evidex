@@ -65,6 +65,7 @@ TOP_KEYS = (
     "fail_on",
     "questions",
     "signing",
+    "acceptances",
 )
 SIGNING_KEYS = ("key_env", "key_file", "required")
 _SECRET_NAME = re.compile(r"pass(word|wd|phrase)?$|secret|token|private|credential|api_?key", re.IGNORECASE)
@@ -85,6 +86,7 @@ class RunSettings:
     root: Path
     sources: dict[str, Any]
     answers: list[Path]
+    acceptances: list[Path]
     packs: list[Path]
     date: dt.date | None
     output: Path
@@ -179,6 +181,7 @@ def load_settings(path: str | Path) -> RunSettings:
     sources["site_ca"] = str((root / raw["site_ca"]).resolve()) if raw.get("site_ca") else None
 
     answers = [base / p for p in _strings(doc.get("answers"), f"{where}: answers")]
+    acceptances = [base / p for p in _strings(doc.get("acceptances"), f"{where}: acceptances")]
     packs = [base / p for p in _strings(doc.get("packs"), f"{where}: packs")]
     date = doc.get("date")
     if date is not None:
@@ -215,6 +218,7 @@ def load_settings(path: str | Path) -> RunSettings:
         root=root,
         sources=sources,
         answers=answers,
+        acceptances=acceptances,
         packs=packs,
         date=date,
         output=(base / str(doc.get("output") or "evidex-runs")).resolve(),
@@ -298,6 +302,7 @@ def run(
     pack_paths = _pack_paths(cfg)
     for a in cfg.answers:
         _check_answers_file(a)
+    accepted = _load_acceptances(cfg)
     s = cfg.sources
     if files_only and not any(s[k] for k in ("ddl", "sqlite", "models", "code", "iac", "ui")):
         raise RunError("--files-only: the settings name only live sources, so there is nothing to read")
@@ -320,6 +325,7 @@ def run(
             base_path,
             files_only,
             say,
+            accepted,
         )
     except (BundleError, EvaluationError, SetupError, OSError, ValueError, RuntimeError) as exc:
         # A run that did not finish leaves nothing behind, so it is never taken as the last run.
@@ -332,14 +338,27 @@ def run(
 
 
 def _run_in(
-    cfg, folder, started, signer, signer_from, binary, pack_paths, env_conns, base_path, files_only, say
+    cfg,
+    folder,
+    started,
+    signer,
+    signer_from,
+    binary,
+    pack_paths,
+    env_conns,
+    base_path,
+    files_only,
+    say,
+    accepted=(),
 ):
+    from evidex.acceptances import acceptance_warnings, apply_acceptances
     from evidex.bundle import _public_hex, make_bundle
     from evidex.discover.live import LiveSourceError, live_record, write_live_record
     from evidex.discover.run import discover, make_detector
     from evidex.eval import evaluate
     from evidex.inventory import validate_inventory
     from evidex.packs import load_pack
+    from evidex.report import validate_report
     from evidex.report.html import render_html
     from evidex.report.sarif import to_sarif
     from evidex.scope import AnswerError, questions_document
@@ -406,6 +425,10 @@ def _run_in(
     # 2. Evaluate and write the reports.
     packs = [(load_pack(p), str(p)) for p in pack_paths]
     report = evaluate(inv, packs, on=cfg.date, opa=binary)
+    if accepted:
+        apply_acceptances(report, list(accepted))
+        validate_report(report)
+    acceptance_notes = acceptance_warnings(report)
     (folder / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", "utf-8")
     (folder / "report.html").write_text(render_html(report), encoding="utf-8")
     sarif = to_sarif(report, source_root=str(cfg.root))
@@ -424,6 +447,7 @@ def _run_in(
         packs=[str(p) for p in pack_paths],
         answers=[str(a) for a in cfg.answers],
         live_records=[str(p) for p in live_files],
+        records=[("acceptances", str(p)) for p in cfg.acceptances],
         signer=signer,
         made_on=started.date().isoformat(),
     )
@@ -446,7 +470,8 @@ def _run_in(
     open_ids = [q.id for q in open_qs]
     base_open = set(((diff or {}).get("_base_open")) or [])
     new_ids = [q for q in open_ids if q not in base_open] if diff is not None else open_ids
-    needs_person = bool(open_ids if cfg.questions == "any" else new_ids)
+    stale = [a for a in report.get("risk_acceptances") or [] if a["status"] in ("expired", "lapsed")]
+    needs_person = bool(open_ids if cfg.questions == "any" else new_ids) or bool(stale)
     worse, why_worse = _worse(cfg.fail_on, diff, report)
     status = EXIT_WORSE if worse else EXIT_PERSON if needs_person else EXIT_OK
     if diff is not None:
@@ -473,6 +498,11 @@ def _run_in(
         "open_questions": open_ids,
         "new_open_questions": new_ids,
         "answers_not_used": notes,
+        "accepted_risks": {
+            s: sum(1 for a in report.get("risk_acceptances") or [] if a["status"] == s)
+            for s in ("accepted", "expired", "lapsed", "not_needed", "no_such_rule")
+        },
+        "acceptance_notes": acceptance_notes,
         "live_sources_read": [r["target"] for r in records],
         "live_sources_skipped": live_skipped,
         "bundle": {"files": len(manifest["files"]), "signed": key_id is not None, "public_key": key_id},
@@ -487,6 +517,8 @@ def _run_in(
 
     for n in notes:
         say(f"  answer not used: {n}")
+    for n in acceptance_notes:
+        say(f"  {n}")
     if open_ids:
         newer = f", {len(new_ids)} new since the last run" if diff is not None else ""
         needed = folder / "answers-needed.yaml"
@@ -496,6 +528,8 @@ def _run_in(
     result_text = f"{why_worse} (fail_on: {cfg.fail_on})" if worse else STATUS_TEXT[status]
     if worse and needs_person:
         result_text += "; a person also needs to answer or confirm something"
+    if stale and not open_ids:
+        result_text += f" ({_count(len(stale), 'accepted risk')} expired or lapsed)"
     say(f"Result: {result_text}. Exit status {status}. Summary: {_show(folder / 'summary.md')}")
     return RunResult(status, folder, summary)
 
@@ -642,13 +676,35 @@ def _compare(base_path: Path | None, report: dict[str, Any], folder: Path) -> tu
     return diff, None
 
 
+def _load_acceptances(cfg: RunSettings) -> list[dict[str, Any]]:
+    from evidex._records import RecordError
+    from evidex.acceptances import load_acceptances
+
+    try:
+        return load_acceptances(list(cfg.acceptances))
+    except RecordError as exc:
+        raise RunError(f"acceptances: {exc}") from exc
+
+
 def _worse(fail_on: str, diff: dict[str, Any] | None, report: dict[str, Any]) -> tuple[bool, str | None]:
+    """Did the run get worse? A row whose risk a person accepted (and whose acceptance still
+    holds) does not count; an expired or lapsed acceptance covers nothing."""
+    from evidex.acceptances import is_accepted
     from evidex.report.diff import should_fail
 
+    accepted = {f["rule_id"] for f in report.get("findings", []) if is_accepted(f)}
     totals = {"failed": 0, "needs_review": 0}
-    for c in report["summary_by_law"].values():
-        for k in totals:
-            totals[k] += c.get(k, 0)
+    for f in report.get("findings", []):
+        if f["result"] in totals and f["rule_id"] not in accepted:
+            totals[f["result"]] += 1
+    if diff is not None and accepted and fail_on in ("new-failures", "worse"):
+        diff = {
+            **diff,
+            "findings": [c for c in diff["findings"] if c["rule_id"] not in accepted],
+        }
+        diff["counts"] = {**diff["counts"], "new_failure": 0}
+        diff["counts"]["new_failure"] = sum(1 for c in diff["findings"] if c["change"] == "new_failure")
+        diff["worse"] = sum(1 for c in diff["findings"] if c["direction"] == "worse")
     if fail_on == "never":
         return False, None
     if fail_on == "failures":
@@ -761,6 +817,9 @@ def summary_markdown(summary: dict[str, Any], open_qs: list, diff: dict[str, Any
         for q in open_qs:
             mark = " (new)" if diff is not None and q.id in new else ""
             lines.append(f"- {e(q.id)}{mark}: {e(q.text)}")
+    if summary.get("acceptance_notes"):
+        lines += ["", "### Accepted risks to look at", ""]
+        lines += [f"- {e(n)}" for n in summary["acceptance_notes"]]
     if summary["answers_not_used"]:
         lines += ["", "### Saved answers not used", ""]
         lines += [f"- {e(n)}" for n in summary["answers_not_used"]]

@@ -20,7 +20,6 @@ import atexit
 import contextlib
 import copy
 import datetime as dt
-import hashlib
 import json
 import os
 import shutil
@@ -31,6 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from evidex import __version__
+from evidex._canon import legacy_sha256_of, sha256_of
 from evidex.core import (
     blind_spots_for,
     check_question,
@@ -44,6 +44,7 @@ from evidex.packs import is_signed_off, rego_path
 from evidex.packs.currency import other_versions, pack_currency
 from evidex.packs.regime import regime_summary
 from evidex.report import READING_RULES, validate_report
+from evidex.report.ids import add_ids
 
 
 class EvaluationError(RuntimeError):
@@ -138,8 +139,12 @@ def package_name(pack_id: str) -> str:
 
 
 def inventory_hash(inv: dict[str, Any]) -> str:
-    canon = json.dumps(inv, sort_keys=True, separators=(",", ":"), default=str)
-    return "sha256:" + hashlib.sha256(canon.encode("utf-8")).hexdigest()
+    return sha256_of(inv)
+
+
+def inventory_hash_matches(inv: dict[str, Any], recorded: str) -> bool:
+    """Does the inventory give the recorded hash? Hashes from before `canonical_bytes` still count."""
+    return recorded in (sha256_of(inv), legacy_sha256_of(inv))
 
 
 def _in_force(pack: dict[str, Any], on: dt.date) -> bool:
@@ -332,7 +337,7 @@ def evaluate(
             raise EvaluationError(f"pack {pack['pack']['id']} is not in force on {on.isoformat()}")
         scope, rows, missed = evaluate_pack(inv, pack, path, binary)
         scopes.append(scope)
-        findings.extend(rows)
+        findings.extend(add_ids(r) for r in rows)
         not_run |= missed
     coverage = inv.get("coverage") or {}
     summary: dict[str, dict[str, int]] = {}

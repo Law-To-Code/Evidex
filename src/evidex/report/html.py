@@ -63,7 +63,7 @@ h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 8px}h3{font-siz
 .tag{display:inline-block;border-radius:4px;padding:1px 8px;font-size:13px;font-weight:600}
 .failed{background:#fde7e9;color:#a50e0e}.needs_review{background:#fef3d6;color:#7a4a00}
 .passed{background:#e3f4e8;color:#0d652d}.not_applicable{background:#eceff1;color:#455a64}
-.warn{color:#a50e0e;font-size:13px}.banner{border:2px solid #a50e0e;border-radius:6px;padding:8px 12px;margin:12px 0;color:#a50e0e}code{font-size:13px;background:#f5f5f7;padding:1px 4px;border-radius:3px}
+.accepted{background:#e8eaf6;color:#283593}.warn{color:#a50e0e;font-size:13px}.banner{border:2px solid #a50e0e;border-radius:6px;padding:8px 12px;margin:12px 0;color:#a50e0e}code{font-size:13px;background:#f5f5f7;padding:1px 4px;border-radius:3px}
 dl{margin:8px 0 0}dt{font-weight:600;margin-top:8px}dd{margin:2px 0 0}
 @media (prefers-color-scheme:dark){body{background:#1d1d1f;color:#f5f5f7}.rules,code{background:#2c2c2e}
 .card,td,th{border-color:#3a3a3c}.muted{color:#a1a1a6}}
@@ -166,6 +166,7 @@ def render_html(report: dict[str, Any]) -> str:
             warnings.append("The quote from the law has not been checked against the official text yet.")
         if warnings:
             parts.append(f'<p class="warn">{_e(" ".join(warnings))}</p>')
+        parts.extend(_accepted_lines(f.get("accepted_risk")))
         parts.append("<dl>")
         if f.get("gap"):
             parts.append(f"<dt>What is wrong or missing</dt><dd>{_e(f['gap'])}</dd>")
@@ -196,6 +197,21 @@ def render_html(report: dict[str, Any]) -> str:
         if f.get("coverage_note"):
             parts.append(f"<dt>Limits of this check</dt><dd>{_e(f['coverage_note'])}</dd>")
         parts.append("</dl></div>")
+
+    if report.get("risk_acceptances"):
+        parts.append("<h2>Accepted risks</h2>")
+        parts.append(
+            '<p class="muted">An accepted risk is a person\'s dated decision to live with a row for now. '
+            "It never turns a row into passed, and the counts above do not change because of it.</p>"
+            "<table><tr><th>Record</th><th>Rule</th><th>State</th><th>Review by</th><th>Note</th></tr>"
+        )
+        for a in report["risk_acceptances"]:
+            parts.append(
+                f"<tr><td><code>{_e(a['record'])}</code></td><td><code>{_e(a['rule_id'])}</code></td>"
+                f"<td>{_e(_ACCEPT_LABEL[a['status']])}</td><td>{_e(a.get('review_by'))}</td>"
+                f"<td>{_e(a['note'])}</td></tr>"
+            )
+        parts.append("</table>")
 
     for law, regime in (report.get("laws") or {}).items():
         facts = fact_lines(regime)
@@ -237,6 +253,27 @@ def render_html(report: dict[str, Any]) -> str:
     parts.extend(f"<dt>{_e(term)}</dt><dd>{_e(text)}</dd>" for term, text in GLOSSARY)
     parts.append("</dl></body></html>")
     return "\n".join(parts) + "\n"
+
+
+_ACCEPT_LABEL = {
+    "accepted": "Accepted risk",
+    "expired": "Acceptance expired",
+    "lapsed": "Acceptance lapsed: facts changed",
+    "not_needed": "Not needed: row no longer open",
+    "no_such_rule": "No such row",
+}
+
+
+def _accepted_lines(a: dict | None) -> list[str]:
+    if not a:
+        return []
+    cls = "accepted" if a["status"] == "accepted" else "failed"
+    return [
+        f'<p><span class="tag {cls}">{_e(_ACCEPT_LABEL[a["status"]])}</span> '
+        f"by {_e(a['accepted_by'])} ({_e(a['role'])}) on {_e(a['accepted_on'])}, review by "
+        f"{_e(a['review_by'])}. Reason: {_e(a['reason'])} "
+        f'<span class="muted">{_e(a["note"])}</span></p>'
+    ]
 
 
 def _currency_cell(cur: dict | None) -> str:

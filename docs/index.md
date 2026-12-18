@@ -16,6 +16,9 @@
 - [Evaluation](evaluation.md): how each rule is decided, and what is in the report.
 - [What changed between two reports](diff.md): `evidex diff`, and how to use it in CI.
 - [Automatic runs](automatic-runs.md): `evidex run`, the whole check in one command, and a ready-made GitHub Actions job.
+- [Accepted risk](accepted-risk.md): writing down a decision to live with a failed rule for now, without changing the result.
+- [The fix plan](fix-plan.md): one item per problem, closed only by a later report, with CSV and GitHub issues.
+- [The breach clock](breach-clock.md): counting the hours against a breach notice deadline.
 - [Is the rule pack up to date?](pack-currency.md): the warnings for a pack whose law may have changed.
 - [Notes on the GDPR pack](gdpr-pack-notes.md): for the lawyer who reviews the rules.
 - [HireFlow](../benchmark/hireflow/README.md): the made-up app with planted problems that tests the tool.
