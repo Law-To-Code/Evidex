@@ -268,6 +268,8 @@ def combine(
     With `draft`, the pack is built on a draft law: nothing passes, and the row says so.
     """
     finding = _combine(rule, decision, checks, law, signed)
+    if rule.get("cards"):
+        finding["cards"] = copy.deepcopy(rule["cards"])
     if finding["result"] == "not_applicable":
         return finding
     finding["not_assessed"] = list(rule.get("does_not_assess") or [])

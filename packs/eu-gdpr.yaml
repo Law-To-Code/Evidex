@@ -142,6 +142,22 @@ rules:
       fixed_period: null   # GDPR sets no fixed period; the period is what is necessary for the purpose
     checks: [retention.period_documented, retention.ttl_configured, retention.deletion_job, retention.db_age_sample]
     does_not_assess: [retention_period_justified, lawful_basis]  # for the lawyer to confirm
+    cards:
+      - language: en
+        plain_english: "Keep personal data only as long as you need it for the reason you collected it. Then delete it or make it anonymous."
+        why_it_matters: "Old data you no longer need is risk with no benefit: it can leak, and people can ask what you hold and why. Regulators often ask how long you keep data and how you delete it."
+        what_to_do:
+          - "Write down a period for each kind of data, and the reason for it."
+          - "Set the storage to delete after that period, or run a deletion job and keep a log that it ran."
+          - "Check that backups, exports and copies follow the same period."
+        effort: {size: medium, note: "A few days to agree periods with the business and set expiry rules; longer if old data must be cleaned up."}
+        misconceptions:
+          - "The GDPR does not set a fixed number of days. You decide the period, and you must be able to explain it."
+          - "Deleting the main copy is not enough if backups, exports or logs keep the data longer."
+          - "Data kept only for archiving in the public interest, research or statistics can be kept longer, but only with safeguards (Art 89(1))."
+        written_by: "Evidex maintainers (draft for the pack lawyer)"
+        reviewed_by: null
+        reviewed_on: null
     evaluate:
       # No failed_if: Art 5(1)(e) sets no fixed period, so the tool cannot decide that data is kept
       # too long (design, Part 5 and the validation section in Part 6). Missing deletion controls
@@ -198,6 +214,22 @@ rules:
         citation: {article: "13", clause: "4", verified: text_extraction, verified_on: 2026-12-14}
     checks: [notice.shown_before_submit, notice.items_present]
     does_not_assess: [notice_wording, lawful_basis]  # for the lawyer to confirm
+    cards:
+      - language: en
+        plain_english: "When you collect personal data from someone, tell them at that moment who you are, why you want the data and on what legal basis, who receives it, how long you keep it, and what rights they have."
+        why_it_matters: "People can only use their rights if they know what happens to their data. A missing or late notice is one of the most common problems people complain about."
+        what_to_do:
+          - "Show the privacy notice, or a clear link to it, on every form before the person submits it."
+          - "Check that the notice holds each item this rule lists, such as the keeping period and the right to complain."
+          - "Update the notice when you add a purpose, a recipient or a transfer abroad."
+        effort: {size: small, note: "Usually a text change and a link on each form; the lawyer's review of the wording takes longer."}
+        misconceptions:
+          - "A notice only in the website footer may not reach the person at the time of collection."
+          - "Ticking a box to accept a privacy policy is not the same as consent, and consent is not always the right legal basis."
+          - "You need not repeat information the person already has (Art 13(4)), but you must be able to show that they have it."
+        written_by: "Evidex maintainers (draft for the pack lawyer)"
+        reviewed_by: null
+        reviewed_on: null
     evaluate:
       failed_if: "notice.shown_before_submit == missing, or notice.items_present == missing for an item whose required_when holds, and the already_informed exception is not confirmed"
       passed_if: "notice.shown_before_submit == found and notice.items_present == found for every item whose required_when holds"
@@ -225,6 +257,22 @@ rules:
       exceptions_in_text: [contract_necessity, authorised_by_law, explicit_consent]       # Art 22(2)(a)-(c)
     checks: [adm.solely_automated_path, adm.human_review_step, adm.contest_channel, adm.special_category_inputs]
     does_not_assess: [human_review_meaningful, decision_exception_valid]  # for the lawyer to confirm
+    cards:
+      - language: en
+        plain_english: "People have the right not to be subject to a decision made only by software, including profiling, when it has legal or similarly significant effects on them, such as rejecting a job application. Such a decision is allowed only in narrow cases, and then with safeguards."
+        why_it_matters: "An automatic rejection can be wrong or unfair, and the person may never learn why. It is also where regulators look first in hiring and credit."
+        what_to_do:
+          - "Find every place where software decides about a person with no human step."
+          - "Where the decision matters to the person, add a real human review, or check that an exception in Art 22(2) applies."
+          - "Let people give their view and contest the decision, and explain the logic in your notice."
+        effort: {size: medium, note: "Adding a review step and a way to contest takes design work; the legal check of the exception takes a lawyer."}
+        misconceptions:
+          - "A person who approves every result without looking at it is not a real human review, according to guidance from EU regulators."
+          - "A contract or explicit consent can allow such a decision, but safeguards are still needed."
+          - "Using health or other special category data in such a decision is allowed only in very limited cases (Art 22(4))."
+        written_by: "Evidex maintainers (draft for the pack lawyer)"
+        reviewed_by: null
+        reviewed_on: null
     evaluate:
       # Under each exception in Art 22(2) the decision still needs safeguards: Art 22(3) for (a) and (c),
       # and measures laid down by the authorising law for (b). A solely automated decision with no
@@ -254,6 +302,23 @@ rules:
       measures_named_in_text: [pseudonymisation, encryption, confidentiality_integrity_availability_resilience, restore_after_incident, regular_testing]
     checks: [sec.public_buckets, sec.encryption_at_rest, sec.access_policy, sec.backup_restore, sec.security_testing]
     does_not_assess: [security_appropriate_to_risk, processor_contracts]  # for the lawyer to confirm
+    cards:
+      - language: en
+        plain_english: "Protect personal data with security measures that fit the risk, such as encryption, access control, backups you can restore, and regular testing."
+        why_it_matters: "A leak harms the people whose data it is, and it is often the most costly data protection problem a company faces."
+        what_to_do:
+          - "Make sure no storage that holds personal data is open to the public."
+          - "Encrypt data at rest and in transit, and keep the keys apart from the data."
+          - "Give access only to people who need it, and review it."
+          - "Test that backups restore, and test your security regularly."
+        effort: {size: medium, note: "Depends on the system: closing a public bucket takes minutes, a full access review takes weeks."}
+        misconceptions:
+          - "No fixed list of measures is always enough. The measures must fit the risk."
+          - "Encryption does not help if anyone can read the keys."
+          - "A cloud provider secures its platform, but your own settings, such as a public bucket, stay your responsibility."
+        written_by: "Evidex maintainers (draft for the pack lawyer)"
+        reviewed_by: null
+        reviewed_on: null
     evaluate:
       # "Appropriate to the risk" is a judgement, so this rule never passes. It fails only where
       # personal data is open to anyone, which no assessment of risk could make appropriate
@@ -297,6 +362,22 @@ rules:
       mechanisms_46_2: [public_authority_instrument, binding_corporate_rules, commission_sccs, sa_sccs, code_of_conduct, certification]
     checks: [xfer.store_region, xfer.observed_destinations, xfer.vendor_country, xfer.mechanism_recorded]
     does_not_assess: [transfer_safeguard_valid, processor_contracts]  # for the lawyer to confirm
+    cards:
+      - language: en
+        plain_english: "Personal data may leave the European Economic Area only to a country the European Commission has found adequate, or with safeguards such as standard contractual clauses, or under a narrow exception."
+        why_it_matters: "Once data leaves, EU rules may not protect it. Transfers to service providers abroad are easy to miss."
+        what_to_do:
+          - "List every service and store outside the EEA that receives personal data, including support tools and analytics."
+          - "For each, write down the basis: the adequacy decision, or the safeguard you signed."
+          - "Check where the provider's own subcontractors are."
+        effort: {size: medium, note: "Listing vendors takes a few days; signing safeguards depends on each vendor."}
+        misconceptions:
+          - "Storing data in an EU region does not help if staff abroad can read it."
+          - "For the United States, the adequacy decision covers only organisations certified under the EU-US Data Privacy Framework."
+          - "Standard contractual clauses may need extra measures after a transfer impact assessment."
+        written_by: "Evidex maintainers (draft for the pack lawyer)"
+        reviewed_by: null
+        reviewed_on: null
     evaluate:
       failed_if: "a destination is outside the EEA, is not in the adequacy list, xfer.mechanism_recorded == missing for that flow or store, and no Art 49 derogation is claimed"
       needs_review_if: "any other transfer: the destination is on the adequacy list (whether the decision covers this recipient), a mechanism is recorded (whether it is in place and effective), or an Art 49 derogation is claimed"

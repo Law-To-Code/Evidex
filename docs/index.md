@@ -27,6 +27,7 @@
 - [Periodic duties](periodic-duties.md): reviews, training and deletion runs, checked as on time, gapped, overdue or unknown.
 - [Sign-off steps](signoff.md): an ordered approval of a rule pack or impact assessment, by different people, for one version of the file.
 - [Retention schedule](retention-schedule.md): the periods a person confirmed, compared with each store's expiry and any lock that refuses erasure.
+- [Rule cards in plain words](rule-cards.md): what each rule asks, why it matters and what to do, written by people and reviewed by a lawyer.
 - [Is the rule pack up to date?](pack-currency.md): the warnings for a pack whose law may have changed.
 - [Notes on the GDPR pack](gdpr-pack-notes.md): for the lawyer who reviews the rules.
 - [HireFlow](../benchmark/hireflow/README.md): the made-up app with planted problems that tests the tool.

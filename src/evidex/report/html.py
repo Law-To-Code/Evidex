@@ -57,7 +57,7 @@ GLOSSARY = (
 _CSS = """
 body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0 auto;max-width:1000px;padding:24px;color:#1d1d1f;background:#fff}
 h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 8px}h3{font-size:16px;margin:0}
-.muted{color:#5f6368}.rules{background:#f5f5f7;border-radius:8px;padding:12px 16px}
+.muted{color:#5f6368}.plain{border-left:3px solid #1a73e8;padding:4px 12px;margin:8px 0}.rules{background:#f5f5f7;border-radius:8px;padding:12px 16px}
 .rules li{margin:4px 0}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid #e0e0e0;vertical-align:top}
 .card{border:1px solid #e0e0e0;border-radius:8px;padding:14px 16px;margin:12px 0}
 .tag{display:inline-block;border-radius:4px;padding:1px 8px;font-size:13px;font-weight:600}
@@ -170,6 +170,8 @@ def render_html(report: dict[str, Any]) -> str:
         if warnings:
             parts.append(f'<p class="warn">{_e(" ".join(warnings))}</p>')
         parts.extend(_accepted_lines(f.get("accepted_risk")))
+        for c in f.get("cards") or []:
+            parts.extend(_card_lines(c))
         parts.append("<dl>")
         if f.get("gap"):
             parts.append(f"<dt>What is wrong or missing</dt><dd>{_e(f['gap'])}</dd>")
@@ -360,6 +362,33 @@ _ACCEPT_LABEL = {
     "not_needed": "Not needed: row no longer open",
     "no_such_rule": "No such row",
 }
+
+
+def _card_lines(c: dict[str, Any]) -> list[str]:
+    """A plain-language card for a rule. A card explains; it never changes the result."""
+    lines = [f'<div class="plain" lang="{_e(c["language"])}"><h4>In plain words</h4>']
+    if c.get("reviewed_by"):
+        lines.append(
+            f'<p class="muted">Written by {_e(c["written_by"])}; reviewed by {_e(c["reviewed_by"])} '
+            f"on {_e(c['reviewed_on'])}.</p>"
+        )
+    else:
+        lines.append(
+            f'<p class="warn">Draft by {_e(c["written_by"])}. A lawyer has not reviewed this card yet, '
+            "so read it as a guide, not as legal advice.</p>"
+        )
+    lines.append(f"<p>{_e(c['plain_english'])}</p><dl>")
+    lines.append(f"<dt>Why it matters</dt><dd>{_e(c['why_it_matters'])}</dd>")
+    lines.append(f"<dt>What to do</dt><dd>{_list(c['what_to_do'])}</dd>")
+    effort = c.get("effort")
+    if effort:
+        size = str(effort["size"])
+        note = f" {_e(effort['note'])}" if effort.get("note") else ""
+        lines.append(f"<dt>Effort</dt><dd>{_e(size.capitalize())}.{note}</dd>")
+    if c.get("misconceptions"):
+        lines.append(f"<dt>Common mistakes</dt><dd>{_list(c['misconceptions'])}</dd>")
+    lines.append("</dl></div>")
+    return lines
 
 
 def _accepted_lines(a: dict | None) -> list[str]:

@@ -41,6 +41,12 @@ def binding_errors(pack: dict[str, Any]) -> list[str]:
         for item in rule.get("does_not_assess") or []:
             if item not in not_assessed_items():
                 errors.append(f"rule {rid}: unknown does_not_assess item {item!r}")
+        langs = [c["language"] for c in rule.get("cards") or []]
+        if len(langs) != len(set(langs)):
+            errors.append(f"rule {rid}: two cards in the same language")
+        for c in rule.get("cards") or []:
+            if bool(c.get("reviewed_by")) != bool(c.get("reviewed_on")):
+                errors.append(f"rule {rid}: card {c['language']}: reviewed_by and reviewed_on go together")
         evaluate = rule.get("evaluate", {})
         if evaluate.get("needs_review_if", "").strip() == "true" and "passed_if" in evaluate:
             errors.append(f"rule {rid}: always goes to review, so it cannot have passed_if")
