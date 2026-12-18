@@ -57,6 +57,7 @@ jobs:
         run: |
           evidex doctor
           evidex demo --out /tmp/demo
+          evidex screen --report /tmp/demo/report.json --questions /tmp/demo/questions.yaml -o /tmp/screen.html
       - name: Automatic run on HireFlow
         # The first run has nothing to compare with, so HireFlow's planted failures stop it (3);
         # the second compares with the first, finds nothing changed and passes (0).

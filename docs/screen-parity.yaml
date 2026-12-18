@@ -1,0 +1,46 @@
+# Which command-line commands a person can do on the offline page from `evidex screen`.
+#
+# Every command must be listed here: a test fails when one is missing or when this file names
+# a command that does not exist. The number of commands with `screen: none` may only go down:
+# the ceiling is in tests/test_screen.py. A new command needs a screen, or a reviewed change
+# to that ceiling.
+#
+# screen: full     the page does it
+# screen: partly   the page does part of it; `note` says which part
+# screen: none     terminal only for now; `note` says why it can wait
+# (Not yes and no: YAML reads a bare yes or no as true or false.)
+commands:
+  get-opa: {screen: none, note: "Setup, done once by whoever installs Evidex."}
+  doctor: {screen: none, note: "Setup check for whoever installs Evidex."}
+  demo: {screen: none, note: "For trying the tool; the page can show the demo's report."}
+  discover: {screen: partly, note: "The page answers the open questions and saves the answers file; reading the system stays a command."}
+  evaluate: {screen: partly, note: "The page shows the report; making it stays a command."}
+  accept: {screen: none, note: "Recording an accepted risk names a person; wait for early users."}
+  plan update: {screen: none, note: "Run by the automatic run."}
+  plan list: {screen: none, note: "To add: show the fix plan."}
+  plan set: {screen: none, note: "To add: set owner, reviewer and due date."}
+  plan export: {screen: none, note: "CSV can be opened from the command's output."}
+  plan sync-github: {screen: none, note: "Needs a GitHub token; stays a command."}
+  import-findings add: {screen: none, note: "Developer task."}
+  import-findings link: {screen: none, note: "To add: link a finding to a rule with your name."}
+  import-findings unlink: {screen: none, note: "Developer task."}
+  import-findings list: {screen: none, note: "Linked findings show in the report on the page."}
+  crosswalk: {screen: none, note: "For pack lawyers."}
+  duties: {screen: none, note: "To add: show duties on time and overdue."}
+  signoff start: {screen: none, note: "For pack lawyers and DPOs."}
+  signoff decide: {screen: none, note: "To add: approve or reject a step."}
+  signoff check: {screen: none, note: "Sign-offs show in the report on the page."}
+  history record: {screen: none, note: "Run by the automatic run."}
+  history verify: {screen: none, note: "Run by `evidex verify`."}
+  history show: {screen: none, note: "Developer task."}
+  breach-clock: {screen: none, note: "To add first: urgent and used by non-developers."}
+  run: {screen: none, note: "Runs in CI."}
+  laws: {screen: none, note: "The report on the page lists the laws checked."}
+  diff: {screen: none, note: "To add: what changed since the last run."}
+  sarif: {screen: none, note: "For code-scanning tools, not people."}
+  bundle: {screen: none, note: "Runs in CI."}
+  verify: {screen: none, note: "For auditors, who use a terminal."}
+  keygen: {screen: none, note: "Setup, done once."}
+  validate: {screen: none, note: "Developer task."}
+  benchmark: {screen: none, note: "Developer task."}
+  screen: {screen: full, note: "Writes the page itself."}

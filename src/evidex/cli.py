@@ -32,7 +32,8 @@ New here? Run these three commands:
 EPILOG = "Run `evidex COMMAND --help` to see the options for one command. Guide: docs/index.md"
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
+    """Every command and option. Also read by the test that keeps docs/screen-parity.yaml complete."""
     parser = argparse.ArgumentParser(
         prog="evidex",
         description=DESCRIPTION,
@@ -583,6 +584,24 @@ def main(argv: list[str] | None = None) -> int:
     bm.add_argument("folder", help="folder with cases.yaml, e.g. benchmark/hireflow")
     bm.add_argument("--opa", help="path to the opa program, if it is somewhere else")
     bm.add_argument("-o", "--out", help="write the full results as JSON")
+
+    scr = sub.add_parser(
+        "screen",
+        help="write one offline page to read a report and answer the open questions, with no terminal",
+        description=(
+            "Write a single HTML file that works offline: it shows the report and a form for the "
+            "questions from `evidex discover`. The form saves an answers file in your browser; "
+            "nothing is sent anywhere. Give that file to `evidex discover --answers`."
+        ),
+    )
+    scr.add_argument("--report", help="the report from `evidex evaluate` (JSON)")
+    scr.add_argument("--questions", help="the questions file from `evidex discover --questions`")
+    scr.add_argument("-o", "--out", default="evidex-screen.html", help="where to write the page")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
     args = parser.parse_args(argv)
 
     commands = {
@@ -606,6 +625,7 @@ def main(argv: list[str] | None = None) -> int:
         "history": _history,
         "duties": _duties,
         "signoff": _signoff,
+        "screen": _screen,
     }
     if args.command == "get-opa":
         return _get_opa(args)  # the only command that uses the network on its own, to download OPA
@@ -615,6 +635,27 @@ def main(argv: list[str] | None = None) -> int:
         if args.command in commands:
             return commands[args.command](args)
         return _validate(args)
+
+
+def _screen(args: argparse.Namespace) -> int:
+    from evidex.screen import ScreenError, load_questions, render_screen
+
+    if not args.report and not args.questions:
+        print("screen: give --report, --questions or both", file=sys.stderr)
+        return 2
+    try:
+        report = questions = None
+        if args.report:
+            report = load_report(args.report)
+        if args.questions:
+            questions = load_questions(args.questions)
+        page = render_screen(report, questions)
+    except (OSError, ValueError, ScreenError) as exc:
+        print(f"screen: {exc}", file=sys.stderr)
+        return 1
+    Path(args.out).write_text(page, encoding="utf-8")
+    print(f"Wrote {args.out}. Open it in a browser; it needs no network and sends nothing.")
+    return 0
 
 
 def _validate(args: argparse.Namespace) -> int:
