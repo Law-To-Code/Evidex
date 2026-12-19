@@ -142,20 +142,21 @@ rules:
       fixed_period: null   # GDPR sets no fixed period; the period is what is necessary for the purpose
     checks: [retention.period_documented, retention.ttl_configured, retention.deletion_job, retention.db_age_sample]
     does_not_assess: [retention_period_justified, lawful_basis]  # for the lawyer to confirm
+    # Card sources, checked 2026-12-19 by an automated reader, not by a lawyer: Art 5(1)(e), 5(2), 89(1): adopted text (legislation.gov.uk /adopted copy).
     cards:
       - language: en
         plain_english: "Keep personal data only as long as you need it for the reason you collected it. Then delete it or make it anonymous."
-        why_it_matters: "Old data you no longer need is risk with no benefit: it can leak, and people can ask what you hold and why. Regulators often ask how long you keep data and how you delete it."
+        why_it_matters: "Old data you no longer need is risk with no benefit: it can leak, and people can ask what you hold and why. You must be able to show how long you keep data and that you delete it (Art 5(2))."
         what_to_do:
           - "Write down a period for each kind of data, and the reason for it."
           - "Set the storage to delete after that period, or run a deletion job and keep a log that it ran."
-          - "Check that backups, exports and copies follow the same period."
+          - "Include backups, exports and copies: say how and when each is deleted, for example when the backup cycle overwrites it."
         effort: {size: medium, note: "A few days to agree periods with the business and set expiry rules; longer if old data must be cleaned up."}
         misconceptions:
           - "The GDPR does not set a fixed number of days. You decide the period, and you must be able to explain it."
-          - "Deleting the main copy is not enough if backups, exports or logs keep the data longer."
-          - "Data kept only for archiving in the public interest, research or statistics can be kept longer, but only with safeguards (Art 89(1))."
-        written_by: "Evidex maintainers (draft for the pack lawyer)"
+          - "Deleting the main copy is not the end of it: copies in backups, exports and logs need their own planned deletion."
+          - "Data processed only for archiving in the public interest, scientific or historical research, or statistics can be kept longer, but only with the safeguards of Art 89(1)."
+        written_by: "Evidex maintainers, drafted with an AI assistant (draft for the pack lawyer)"
         reviewed_by: null
         reviewed_on: null
     evaluate:
@@ -214,20 +215,21 @@ rules:
         citation: {article: "13", clause: "4", verified: text_extraction, verified_on: 2026-12-14}
     checks: [notice.shown_before_submit, notice.items_present]
     does_not_assess: [notice_wording, lawful_basis]  # for the lawyer to confirm
+    # Card sources, checked 2026-12-19 by an automated reader, not by a lawyer: Art 5(2), 7(2), 13(1)-(4): adopted text (legislation.gov.uk /adopted copy); EDPB Guidelines 05/2020 on consent, para 71.
     cards:
       - language: en
         plain_english: "When you collect personal data from someone, tell them at that moment who you are, why you want the data and on what legal basis, who receives it, how long you keep it, and what rights they have."
-        why_it_matters: "People can only use their rights if they know what happens to their data. A missing or late notice is one of the most common problems people complain about."
+        why_it_matters: "People can only use their rights if they know what happens to their data, and you must be able to show that you told them (Art 5(2))."
         what_to_do:
           - "Show the privacy notice, or a clear link to it, on every form before the person submits it."
           - "Check that the notice holds each item this rule lists, such as the keeping period and the right to complain."
-          - "Update the notice when you add a purpose, a recipient or a transfer abroad."
+          - "Before you use the data for a new purpose, tell people first (Art 13(3)). Update the notice when you add a recipient or a transfer abroad."
         effort: {size: small, note: "Usually a text change and a link on each form; the lawyer's review of the wording takes longer."}
         misconceptions:
           - "A notice only in the website footer may not reach the person at the time of collection."
-          - "Ticking a box to accept a privacy policy is not the same as consent, and consent is not always the right legal basis."
-          - "You need not repeat information the person already has (Art 13(4)), but you must be able to show that they have it."
-        written_by: "Evidex maintainers (draft for the pack lawyer)"
+          - "Ticking a box to accept a privacy policy is not consent: a request for consent must stand apart from other terms (Art 7(2)). And consent is not always the right legal basis."
+          - "You need not repeat information the person already has (Art 13(4)), but you must be able to show that they have it (Art 5(2))."
+        written_by: "Evidex maintainers, drafted with an AI assistant (draft for the pack lawyer)"
         reviewed_by: null
         reviewed_on: null
     evaluate:
@@ -257,20 +259,22 @@ rules:
       exceptions_in_text: [contract_necessity, authorised_by_law, explicit_consent]       # Art 22(2)(a)-(c)
     checks: [adm.solely_automated_path, adm.human_review_step, adm.contest_channel, adm.special_category_inputs]
     does_not_assess: [human_review_meaningful, decision_exception_valid]  # for the lawyer to confirm
+    # Card sources, checked 2026-12-19 by an automated reader, not by a lawyer: Art 9(2), 13(2)(f), 22(1)-(4), Recital 71: adopted text; WP29 Guidelines WP251rev.01 (general prohibition p.19, token gesture p.21, contract necessity read narrowly p.13), endorsed by the EDPB; CJEU C-634/21 SCHUFA, 7 Dec 2023 (OJ C/2024/913).
     cards:
       - language: en
-        plain_english: "People have the right not to be subject to a decision made only by software, including profiling, when it has legal or similarly significant effects on them, such as rejecting a job application. Such a decision is allowed only in narrow cases, and then with safeguards."
+        plain_english: "People have the right not to be subject to a decision based only on automated processing, including profiling, when it has legal effects on them or affects them similarly significantly, such as rejecting a job application with no human involved (Recital 71). EU regulators read this as a general ban: such a decision is allowed only in the three cases of Art 22(2), and then with safeguards."
         why_it_matters: "An automatic rejection can be wrong or unfair, and the person may never learn why. It is also where regulators look first in hiring and credit."
         what_to_do:
           - "Find every place where software decides about a person with no human step."
-          - "Where the decision matters to the person, add a real human review, or check that an exception in Art 22(2) applies."
-          - "Let people give their view and contest the decision, and explain the logic in your notice."
+          - "Where the decision matters to the person, add a real human review, or check that an exception in Art 22(2) applies. Necessary for a contract is read narrowly."
+          - "Let people get a human review, give their view and contest the decision (Art 22(3)), and give meaningful information about the logic and its likely effects in your notice (Art 13(2)(f))."
         effort: {size: medium, note: "Adding a review step and a way to contest takes design work; the legal check of the exception takes a lawyer."}
         misconceptions:
-          - "A person who approves every result without looking at it is not a real human review, according to guidance from EU regulators."
-          - "A contract or explicit consent can allow such a decision, but safeguards are still needed."
-          - "Using health or other special category data in such a decision is allowed only in very limited cases (Art 22(4))."
-        written_by: "Evidex maintainers (draft for the pack lawyer)"
+          - "A person who approves every result without the power or the habit of changing it is not a real human review. EU regulators call that a token gesture."
+          - "A score is not just an input when the person deciding draws strongly on it. The Court of Justice treated such a score as the decision itself (Case C-634/21, SCHUFA, 7 December 2023)."
+          - "A contract or explicit consent can allow such a decision, but the person still gets at least a human review, a chance to give their view and a way to contest it (Art 22(3)). A law that allows it must set its own safeguards (Art 22(2)(b))."
+          - "Health or other special category data may be used in such a decision only with explicit consent or for a substantial public interest set out in law, and with safeguards (Art 22(4) with Art 9(2)(a) or (g))."
+        written_by: "Evidex maintainers, drafted with an AI assistant (draft for the pack lawyer)"
         reviewed_by: null
         reviewed_on: null
     evaluate:
@@ -302,21 +306,22 @@ rules:
       measures_named_in_text: [pseudonymisation, encryption, confidentiality_integrity_availability_resilience, restore_after_incident, regular_testing]
     checks: [sec.public_buckets, sec.encryption_at_rest, sec.access_policy, sec.backup_restore, sec.security_testing]
     does_not_assess: [security_appropriate_to_risk, processor_contracts]  # for the lawyer to confirm
+    # Card sources, checked 2026-12-19 by an automated reader, not by a lawyer: Art 32(1), 32(4), 33(1): adopted text (legislation.gov.uk /adopted copy).
     cards:
       - language: en
         plain_english: "Protect personal data with security measures that fit the risk, such as encryption, access control, backups you can restore, and regular testing."
-        why_it_matters: "A leak harms the people whose data it is, and it is often the most costly data protection problem a company faces."
+        why_it_matters: "A leak harms the people whose data it is, and it may have to be reported to the regulator without undue delay and, where feasible, within 72 hours (Art 33(1))."
         what_to_do:
           - "Make sure no storage that holds personal data is open to the public."
-          - "Encrypt data at rest and in transit, and keep the keys apart from the data."
-          - "Give access only to people who need it, and review it."
+          - "Encrypt data at rest and in transit where the risk calls for it, and keep the keys apart from the data."
+          - "Give access only to people who need it, review it, and make sure they act only on your instructions (Art 32(4))."
           - "Test that backups restore, and test your security regularly."
         effort: {size: medium, note: "Depends on the system: closing a public bucket takes minutes, a full access review takes weeks."}
         misconceptions:
           - "No fixed list of measures is always enough. The measures must fit the risk."
           - "Encryption does not help if anyone can read the keys."
-          - "A cloud provider secures its platform, but your own settings, such as a public bucket, stay your responsibility."
-        written_by: "Evidex maintainers (draft for the pack lawyer)"
+          - "A cloud provider secures its platform, but your own settings, such as a public bucket, stay your responsibility. The duty applies to both controller and processor (Art 32(1))."
+        written_by: "Evidex maintainers, drafted with an AI assistant (draft for the pack lawyer)"
         reviewed_by: null
         reviewed_on: null
     evaluate:
@@ -362,20 +367,21 @@ rules:
       mechanisms_46_2: [public_authority_instrument, binding_corporate_rules, commission_sccs, sa_sccs, code_of_conduct, certification]
     checks: [xfer.store_region, xfer.observed_destinations, xfer.vendor_country, xfer.mechanism_recorded]
     does_not_assess: [transfer_safeguard_valid, processor_contracts]  # for the lawyer to confirm
+    # Card sources, checked 2026-12-19 by an automated reader, not by a lawyer: Art 44-46, 49: adopted text; EDPB Guidelines 05/2021 v2.0 (remote access, Example 11; own employee abroad, Examples 8.1-8.2); Decision (EU) 2023/1795; General Court T-553/23 press release 106/25 of 3 Sep 2025; CJEU C-311/18.
     cards:
       - language: en
-        plain_english: "Personal data may leave the European Economic Area only to a country the European Commission has found adequate, or with safeguards such as standard contractual clauses, or under a narrow exception."
+        plain_english: "Personal data may go to a country outside the European Economic Area, or to an international organisation, only if the European Commission has found it adequate (Art 45), with appropriate safeguards such as standard contractual clauses (Art 46), or under a narrow exception (Art 49)."
         why_it_matters: "Once data leaves, EU rules may not protect it. Transfers to service providers abroad are easy to miss."
         what_to_do:
           - "List every service and store outside the EEA that receives personal data, including support tools and analytics."
           - "For each, write down the basis: the adequacy decision, or the safeguard you signed."
-          - "Check where the provider's own subcontractors are."
+          - "Check where the provider's own subcontractors are: onward transfers must meet the same rules (Art 44)."
         effort: {size: medium, note: "Listing vendors takes a few days; signing safeguards depends on each vendor."}
         misconceptions:
-          - "Storing data in an EU region does not help if staff abroad can read it."
-          - "For the United States, the adequacy decision covers only organisations certified under the EU-US Data Privacy Framework."
-          - "Standard contractual clauses may need extra measures after a transfer impact assessment."
-        written_by: "Evidex maintainers (draft for the pack lawyer)"
+          - "Storing data in an EU region does not avoid a transfer if another company abroad, such as a support provider, can reach it: remote access from a third country is a transfer. Your own employee reading data on a trip abroad is not."
+          - "For the United States, the adequacy decision covers only organisations certified under the EU-US Data Privacy Framework (Decision (EU) 2023/1795). The EU General Court upheld it on 3 September 2025 (Case T-553/23), and an appeal was brought, so check that it still stands."
+          - "Standard contractual clauses may need extra measures once you have assessed the law and practice of the country the data go to (Case C-311/18, Schrems II)."
+        written_by: "Evidex maintainers, drafted with an AI assistant (draft for the pack lawyer)"
         reviewed_by: null
         reviewed_on: null
     evaluate:

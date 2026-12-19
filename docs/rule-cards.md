@@ -43,7 +43,7 @@ rules:
 
 Cards are written by people, and a lawyer reviews them. Evidex never writes a card and calls no AI to make one. Until `reviewed_by` and `reviewed_on` are set, the HTML says the card is a draft that a lawyer has not reviewed, so the reader takes it as a guide and not as legal advice.
 
-The five GDPR rules ship with draft English cards written by the Evidex maintainers. None is reviewed yet.
+The five GDPR rules ship with draft English cards that the Evidex maintainers drafted with an AI assistant. None is reviewed yet. Above each card, a comment in `packs/eu-gdpr.yaml` lists the articles, guidelines and cases its wording was checked against (by an automated reader, on 2026-12-19), so the reviewing lawyer can start from them.
 
 ## In the report
 

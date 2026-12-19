@@ -46,4 +46,10 @@ The GDPR pack has 72 hours for the regulator and no fixed hours for people (Art 
 ## For the lawyer
 
 - The start event for the GDPR (`aware`) comes from the pack's reading of Art 33(1). When exactly a controller "becomes aware" is a legal question; the tool uses the time the incident file records and who confirmed it.
-- Other laws (for example Vietnam, Thailand and Cambodia) will need their own deadlines and start events in their packs. None are recorded yet, and each must be checked against the official text.
+- Other laws (for example Vietnam, Thailand and Cambodia) will need their own deadlines and start events in their packs. No pack records them yet. What an automated reader found on 2026-12-19, for the pack lawyer to confirm before any pack uses it:
+
+| Law | Deadline to the regulator | Clock starts | Source read | Still to check |
+|---|---|---|---|---|
+| Vietnam, Law on Personal Data Protection No. 91/2025/QH15 (in force 1 January 2026, Art 38(1)) | At the latest 72 hours ("chậm nhất là 72 giờ"), to the specialised personal data protection agency, Art 23(1) | When the violation is discovered ("kể từ khi phát hiện hành vi vi phạm") | Official Gazette (Công báo) No. 971+972 of 24 July 2025 | Art 23(1) applies only where the violation may harm national defence, security, social order, or a person's life, health, honour, dignity or property. A processor tells the controller "kịp thời" (promptly). Whether Decree 356/2025/ND-CP adds details was not read. The older Decree 13/2023 counted from when the violation occurred. |
+| Thailand, Personal Data Protection Act B.E. 2562 (2019), s 37(4) | Without delay and, where feasible, within 72 hours | When the controller becomes aware of the breach | An English translation marked unofficial, with no translator named | Not read in the Thai text. No notice is needed if the breach is unlikely to result in a risk; data subjects are told without delay if the risk is high. The PDPC's own notification on breach criteria and procedure was not read. |
+| Cambodia | None found | None found | DLA Piper, Data Protection Laws of the World (page dated 13 February 2026), a secondary source | No primary text found. The Law on Personal Data Protection was still a draft as of that page, so no enacted breach deadline exists to record. Check whether the law has been adopted since. |
