@@ -175,10 +175,12 @@ def _aws_lock(mod: _Module, b: Block, label: str, f: StoreFinding) -> None:
         for d in rule.children("default_retention"):
             mode = mod.resolve(d.get("mode"))
             days, years = mod.resolve(d.get("days")), mod.resolve(d.get("years"))
+            days, years = (int(v) if isinstance(v, str) and v.strip().isdigit() else v for v in (days, years))
             n = days if isinstance(days, int) else years * 365 if isinstance(years, int) else None
             if mode or n:
                 f.erasure_lock = {"kind": "object_lock", "mode": str(mode or "unknown"), "days": n}
-                f.notes["erasure_lock"] = f"{where}: object lock {mode or ''} for {n} days".replace("  ", " ")
+                length = f"{n} days" if n is not None else "a length that could not be read"
+                f.notes["erasure_lock"] = f"{where}: object lock {mode or ''} for {length}".replace("  ", " ")
     holds = [
         _where(p, r.line)
         for p, r in mod.attached("aws_s3_object", "aws_s3_bucket", label)
@@ -194,16 +196,21 @@ def _gcs_lock(mod: _Module, b: Block, f: StoreFinding) -> None:
     """A Cloud Storage retention policy (locked or not), and a default event-based hold."""
     for rp in b.children("retention_policy"):
         secs = mod.resolve(rp.get("retention_period"))
+        if isinstance(secs, str) and secs.strip().isdigit():
+            secs = int(secs)
         locked = mod.resolve(rp.get("is_locked")) is True
-        if isinstance(secs, int):
-            f.erasure_lock = {
-                "kind": "retention_policy",
-                "mode": "locked" if locked else "unlocked",
-                "days": -(-secs // 86400),
-            }
-            f.notes["erasure_lock"] = f"{f.locator}: retention policy of {f.erasure_lock['days']} days" + (
-                ", locked" if locked else ""
-            )
+        # A policy whose length cannot be read is still a lock: it is kept with no days, so the
+        # retention comparison says its length is unknown instead of seeing no lock at all.
+        days = -(-secs // 86400) if isinstance(secs, int) and not isinstance(secs, bool) else None
+        f.erasure_lock = {
+            "kind": "retention_policy",
+            "mode": "locked" if locked else "unlocked",
+            "days": days,
+        }
+        length = f"{days} days" if days is not None else "a length that could not be read"
+        f.notes["erasure_lock"] = f"{f.locator}: retention policy of {length}" + (
+            ", locked" if locked else ""
+        )
     if mod.resolve(b.get("default_event_based_hold")) is True:
         f.erasure_lock = {
             **(f.erasure_lock or {"kind": "legal_hold", "mode": "event_based_hold", "days": None})

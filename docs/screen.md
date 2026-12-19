@@ -11,7 +11,7 @@ Give either file, or both. Send the page to the person who knows the answers (fo
 ## What the page does
 
 - **Shows the report**, the same as the HTML report from `evidex evaluate --html`.
-- **Asks the open questions** from `evidex discover --questions`. Each box starts with an example answer. The person changes it to the true answer, or empties it to leave the question open, and fills in their name, role and the date.
+- **Asks the open questions** from `evidex discover --questions`. Each box starts empty and shows an example answer in grey, so an example is never sent as an answer by mistake. The person types the true answer the same way, or leaves the box empty to leave the question open, and fills in their name, role and the date.
 - **Makes the answers file.** "Make the answers file" builds `answers.yaml` in the browser, to save or copy. The developer then runs `evidex discover ... --answers answers.yaml`, which checks every answer exactly as it checks a file written by hand, and names the person as the one who confirmed each answer.
 
 ## What it never does

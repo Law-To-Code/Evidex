@@ -263,3 +263,9 @@ def test_statement_log_notes():
     assert "pgaudit.log=read" in on[0] and "cannot show the log is kept" in on[0]
     assert "log_statement=all" in statement_log_notes({"log_statement": "all"}, [])[0]
     assert "could not be seen" in statement_log_notes({}, [])[0]
+    # pgaudit logging only writes, or everything but reads, leaves reads unlogged.
+    for classes in ("write, ddl", "all, -read"):
+        only = statement_log_notes(
+            {"log_statement": "none", "shared_preload_libraries": "pgaudit", "pgaudit.log": classes}, []
+        )
+        assert "reads of tables leave no trace" in only[0]

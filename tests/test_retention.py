@@ -155,6 +155,13 @@ def test_terraform_reads_object_locks_and_holds(tmp_path):
                 is_locked        = true
               }
             }
+            variable "keep" {}
+            resource "google_storage_bucket" "v" {
+              location = "EUROPE-WEST3"
+              retention_policy {
+                retention_period = var.keep
+              }
+            }
             resource "google_storage_bucket" "e" {
               location                 = "EUROPE-WEST3"
               default_event_based_hold = true
@@ -169,6 +176,9 @@ def test_terraform_reads_object_locks_and_holds(tmp_path):
     assert stores["plain"].erasure_lock is None
     assert stores["g"].erasure_lock == {"kind": "retention_policy", "mode": "locked", "days": 2}
     assert stores["e"].erasure_lock["mode"] == "event_based_hold"
+    # A policy whose length is a variable with no value is still a lock, of unknown length.
+    assert stores["v"].erasure_lock == {"kind": "retention_policy", "mode": "unlocked", "days": None}
+    assert "could not be read" in stores["v"].notes["erasure_lock"]
 
 
 def test_bundle_needs_the_schedule_the_report_used(tmp_path):

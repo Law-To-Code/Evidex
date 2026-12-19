@@ -67,6 +67,8 @@ def test_the_page_shows_the_report_and_the_questions():
     assert 'data-qid="retention"' in page
     assert "Open questions (3)" in page
     assert "6 months" in page
+    # An example shows as a hint only; every answer box starts empty, so it is never sent as an answer.
+    assert re.findall(r"<textarea[^>]*data-qid[^>]*>([^<]*)</textarea>", page) == ["", "", ""]
 
 
 def test_everything_from_the_files_is_escaped():
@@ -83,6 +85,8 @@ def test_only_its_own_script_may_run_and_nothing_is_loaded():
     assert page.count("<script") == 1
     assert not re.search(r"""(src|href)\s*=\s*["']?(https?:)?//""", page)
     assert "fetch(" not in _SCRIPT and "XMLHttpRequest" not in _SCRIPT
+    # The policy blocks inline handlers such as onsubmit=, so the page must not rely on any.
+    assert not re.search(r"<[^>]+\son[a-z]+\s*=", page)
 
 
 def test_nothing_to_show_is_refused():

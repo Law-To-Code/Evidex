@@ -69,6 +69,8 @@ function evidexAnswers(by, on, pairs) {
 (function () {
   var form = document.getElementById("answers");
   if (!form) return;
+  // Pressing Enter must never send the form and reload the page, which would lose the answers.
+  form.addEventListener("submit", function (ev) { ev.preventDefault(); });
   document.getElementById("make").addEventListener("click", function () {
     var by = document.getElementById("answered_by").value.trim();
     var on = document.getElementById("answered_on").value.trim();
@@ -107,11 +109,12 @@ def _form(questions: list[dict[str, Any]]) -> list[str]:
     e = escape
     parts = [
         '<h2 id="questions">Questions only a person at the company can answer</h2>',
-        '<p class="muted">Each box starts with an example answer. Change it to the true answer, '
-        "written the same way as the example, or empty the box to leave the question open. "
+        '<p class="muted">Each box is empty and shows an example answer in grey. Type the true answer '
+        "the same way as the example, or leave the box empty to leave the question open. "
+        "An example is never taken as an answer. "
         "Nothing you type leaves this computer. "
         "The answers file is checked when you give it to <code>evidex discover --answers</code>.</p>",
-        '<form id="answers" onsubmit="return false">',
+        '<form id="answers">',
         '<label for="answered_by">Your name and role</label><input id="answered_by" size="40">',
         '<label for="answered_on">Today\'s date (YYYY-MM-DD)</label><input id="answered_on" size="12">',
     ]
@@ -130,7 +133,8 @@ def _form(questions: list[dict[str, Any]]) -> list[str]:
         rows = min(12, max(2, example.count("\n") + 2))
         parts.append(
             f'<label for="a-{e(qid)}">Answer</label>'
-            f'<textarea id="a-{e(qid)}" data-qid="{e(qid)}" rows="{rows}">{e(example)}</textarea></div>'
+            f'<textarea id="a-{e(qid)}" data-qid="{e(qid)}" rows="{rows}" '
+            f'placeholder="{e(example)}"></textarea></div>'
         )
     parts.append(
         '<p><button id="make" type="button">Make the answers file</button> '

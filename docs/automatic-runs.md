@@ -98,7 +98,7 @@ signing:
 | `root` | The folder the sources are in. Defaults to the settings file's folder. |
 | `sources` | What to read. File sources: `ddl`, `sqlite`, `models`, `code`, `iac`, `ui`, with `store` naming the database a DDL file describes. Live sources: `postgres` (connection strings with no password), `postgres_env` (names of variables that hold a connection string) and `sites`. Options: `sample`, `detector`, `spacy_model`, `site_delay`, `site_pages`, `site_ca`, as in [Live sources](live-sources.md). |
 | `answers` | Saved answers files. They are applied in the order listed. |
-| `acceptances` | Accepted-risk files (see [Accepted risk](accepted-risk.md)). An accepted row is not a new failure while its record holds; an expired or lapsed one needs a person. |
+| `acceptances` | Accepted-risk files (see [Accepted risk](accepted-risk.md)). An accepted row is not a new failure while its record holds; an expired, lapsed or doubled one, or one dated after the run, needs a person. |
 | `imports` | One imported findings file (see [Findings from other tools](imported-findings.md)). Linked findings show next to their row and go into the bundle; they never change a result. |
 | `retention` | One retention schedule file (see [Retention schedule](retention-schedule.md)). It is compared with each store's expiry and locks, adds notes to the storage limitation row, and goes into the bundle; it never changes a result. |
 | `duties` | One periodic duties log (see [Periodic duties](periodic-duties.md)). Each duty is checked on the run's date; the run prints those not on time. It never changes a result. |

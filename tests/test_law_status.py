@@ -44,6 +44,16 @@ def test_a_pack_without_status_is_not_recorded(pack):
     assert not is_draft(p)
 
 
+def test_a_repeal_counts_from_its_date(pack):
+    p = _with(pack, status="in_force", applies_from=dt.date(2018, 5, 25), repealed_on=dt.date(2030, 1, 1))
+    before = law_status(p, dt.date(2026, 12, 18))
+    assert before["status"] == "in_force" and "repealed from 2030-01-01" in before["plain"]
+    after = law_status(p, dt.date(2030, 6, 1))
+    assert after["status"] == "repealed" and after["plain"] == "Repealed on 2030-01-01."
+    early = law_status(_with(pack, status="repealed", repealed_on=dt.date(2030, 1, 1)), dt.date(2026, 1, 1))
+    assert early["plain"].startswith("Still applies")
+
+
 def test_repealed_needs_a_date_and_a_draft_has_no_adoption(pack):
     assert any("repealed_on" in e for e in binding_errors(_with(pack, status="repealed")))
     errs = binding_errors(_with(pack, status="draft", adopted_on=dt.date(2026, 1, 1)))

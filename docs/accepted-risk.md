@@ -48,7 +48,7 @@ Each record ends up in one of these states, shown in the report, the HTML view a
 
 ## How other parts use it
 
-- **Automatic runs:** a row whose acceptance still holds does not count as a new failure or a worse result. An expired or lapsed acceptance needs a person, so the run says so.
+- **Automatic runs:** a row whose acceptance still holds does not count as a new failure or a worse result. An expired or lapsed acceptance, a second record for the same row, or one dated after the run needs a person, so the run says so.
 - **SARIF:** an accepted row carries a suppression with the reason, so GitHub's Security tab can hide it while it holds.
 - **Diff:** `evidex diff` shows when an acceptance's state changed.
 - **Bundle:** `evidex bundle --acceptances FILE` puts the records in the evidence bundle. The bundle refuses records that do not match the report.

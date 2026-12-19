@@ -412,13 +412,16 @@ def statement_log_notes(settings: dict[str, Any], extensions: list[dict[str, Any
     audit_log = str(settings.get("pgaudit.log") or "").strip().lower()
     stmt = str(settings.get("log_statement") or "").strip().lower()
     dur = str(settings.get("log_min_duration_statement") or "").strip()
-    reads_logged = stmt == "all" or dur == "0" or (audit and audit_log not in ("", "none"))
+    # pgaudit.log is a list of classes (read, write, ddl, all, ...); "-read" takes one away.
+    classes = [c.strip() for c in audit_log.split(",") if c.strip()]
+    audit_reads = audit and ("read" in classes or ("all" in classes and "-read" not in classes))
+    reads_logged = stmt == "all" or dur == "0" or audit_reads
     if "log_statement" not in settings:
         head = "whether the server logs statements (its settings could not be seen with this role)"
     elif reads_logged:
         how = (
             f"pgaudit (pgaudit.log={audit_log})"
-            if audit and audit_log not in ("", "none")
+            if audit_reads
             else f"log_statement={stmt}"
             if stmt == "all"
             else "log_min_duration_statement=0"

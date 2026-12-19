@@ -133,6 +133,8 @@ ACCEPTANCE_STATES = (
     "no_such_rule",
     "duplicate",
 )
+# Acceptance states that only a person can settle: decide again, or remove a record.
+NEEDS_A_PERSON = ("expired", "lapsed", "not_yet_given", "duplicate")
 
 
 def load_settings(path: str | Path) -> RunSettings:
@@ -531,7 +533,7 @@ def _run_in(
     open_ids = [q.id for q in open_qs]
     base_open = set(((diff or {}).get("_base_open")) or [])
     new_ids = [q for q in open_ids if q not in base_open] if diff is not None else open_ids
-    stale = [a for a in report.get("risk_acceptances") or [] if a["status"] in ("expired", "lapsed")]
+    stale = [a for a in report.get("risk_acceptances") or [] if a["status"] in NEEDS_A_PERSON]
     needs_person = bool(open_ids if cfg.questions == "any" else new_ids) or bool(stale)
     worse, why_worse = _worse(cfg.fail_on, diff, report)
     status = EXIT_WORSE if worse else EXIT_PERSON if needs_person else EXIT_OK
@@ -561,15 +563,7 @@ def _run_in(
         "answers_not_used": notes,
         "accepted_risks": {
             s: sum(1 for a in report.get("risk_acceptances") or [] if a["status"] == s)
-            for s in (
-                "accepted",
-                "expired",
-                "lapsed",
-                "not_yet_given",
-                "not_needed",
-                "no_such_rule",
-                "duplicate",
-            )
+            for s in ACCEPTANCE_STATES
         },
         "acceptance_notes": acceptance_notes,
         "live_sources_read": [r["target"] for r in records],
@@ -598,7 +592,10 @@ def _run_in(
     if worse and needs_person:
         result_text += "; a person also needs to answer or confirm something"
     if stale and not open_ids:
-        result_text += f" ({_count(len(stale), 'accepted risk')} expired or lapsed)"
+        result_text += (
+            f" ({_count(len(stale), 'accepted risk')} need a person: "
+            "expired, lapsed, dated after the run or listed twice)"
+        )
     say(f"Result: {result_text}. Exit status {status}. Summary: {_show(folder / 'summary.md')}")
     return RunResult(status, folder, summary)
 
