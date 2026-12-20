@@ -38,6 +38,7 @@
 
 - [Roadmap](roadmap.md): what is done and what comes next.
 - [Design document](design/design.md): the full design.
+- [Rust migration plan](design/rust-migration.md): why and how the CLI moves to a Rust binary, in waves.
 - [Disclaimer](../DISCLAIMER.md): evidence, not legal advice.
 - [Security policy](../SECURITY.md): how to report a security problem.
 - [Threat model](threat-model.md): what Evidex could be tricked into doing, by whom, and what stops it.
