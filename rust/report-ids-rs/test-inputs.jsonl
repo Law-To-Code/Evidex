@@ -1,0 +1,150 @@
+{"fn":"finding_id","args":[{"law":"eu-gdpr","rule_id":"eu-gdpr/A22"}]}
+{"fn":"finding_id","args":[{"law":"eu-gdpr","rule_id":"eu-gdpr/A13"}]}
+{"fn":"finding_id","args":[{"law":"","rule_id":""}]}
+{"fn":"finding_id","args":[{"law":"ទិន្នន័យ","rule_id":"ច្បាប់/មាត្រា"}]}
+{"fn":"finding_id","args":[{"law":"Việt Nam","rule_id":"luật/điều-1"}]}
+{"fn":"finding_id","args":[{"law":"law with spaces","rule_id":"rule/with/slashes"}]}
+{"fn":"finding_id","args":[{"law":123,"rule_id":456}]}
+{"fn":"finding_id","args":[{"law":-1,"rule_id":0}]}
+{"fn":"finding_id","args":[{"law":null,"rule_id":null}]}
+{"fn":"finding_id","args":[{"law":true,"rule_id":false}]}
+{"fn":"finding_id","args":[{"law":1.0,"rule_id":1.5}]}
+{"fn":"finding_id","args":[{"law":1e+20,"rule_id":-0.0}]}
+{"fn":"finding_id","args":[{"law":["b","a"],"rule_id":{"z":1,"a":2}}]}
+{"fn":"finding_id","args":[{"law":{"$int":"123456789012345678901234567890"},"rule_id":{"$int":"123456789012345678901234567891"}}]}
+{"fn":"finding_id","args":[{"law":{"$tuple":[1,2]},"rule_id":{"$set":[]}}]}
+{"fn":"finding_id","args":[{"law":"eu-gdpr"}]}
+{"fn":"finding_id","args":[{"rule_id":"eu-gdpr/A22"}]}
+{"fn":"finding_id","args":[{}]}
+{"fn":"finding_id","args":[5]}
+{"fn":"finding_id","args":["abc"]}
+{"fn":"finding_id","args":[null]}
+{"fn":"finding_id","args":[[1,2]]}
+{"fn":"finding_id","args":[true]}
+{"fn":"finding_id","args":[{"law":"eu-gdpr","rule_id":"eu-gdpr/A22","unused":[1,2]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"eu-gdpr/A22","law":"eu-gdpr","article":"22","core_obligation":"automated_decision_making","result":"failed","gap":"No human review.","evidence":[{"fact_id":"flows/screening","locator":"svc/screening.py:142","confirmed_by":"DPO"},{"fact_id":"stores/candidates","locator":"answers.yaml#retention"}],"checks":[{"id":"adm.human_review","outcome":"missing"},{"id":"adm.notice","outcome":"found"}],"citation_status":"text_extraction","pack_signed_off":false}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"eu-gdpr/A22","law":"eu-gdpr","result":"failed","gap":"Reworded.","evidence":[{"fact_id":"flows/screening","locator":"svc/screening.py:142","excerpt":"other"},{"fact_id":"stores/candidates","locator":"answers.yaml#retention","excerpt":"other"}],"checks":[{"id":"adm.notice","outcome":"found"},{"id":"adm.human_review","outcome":"missing"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","checks":[]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[],"checks":[]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed"}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":null,"checks":null}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"needs_review","evidence":[{"locator":"svc/screening.py:142"},{"locator":"svc/screening.py:150"},{"locator":"svc/screening.py:142"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"locator":"x.py:12 "}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"locator":"x.py:12 (users.email)"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"locator":"x.py:12\tusers"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"locator":"x.py:12abc"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"locator":"x.py:12:34"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"locator":"x.py:١٢"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"locator":"x.py:１２"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"locator":"x.py:²"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"locator":"x.py:0"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"locator":":12"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"locator":"x.py:"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"locator":"x.py:12\n"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"locator":""}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"locator":"a:/b:2 c:3"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"fact_id":"f1","locator":"x.py:4"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"fact_id":1,"locator":"x.py:4"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"fact_id":true,"locator":"x.py:4"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"fact_id":[1,2],"locator":"x.py:4"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"fact_id":{"a":1},"locator":"x.py:4"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"fact_id":"ទិន្នន័យ","locator":"x.py:4"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"fact_id":"","locator":"x.py:4"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"fact_id":0,"locator":"x.py:4"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"fact_id":false,"locator":"x.py:4"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"fact_id":null,"locator":"x.py:4"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"fact_id":[],"locator":"x.py:4"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"fact_id":{},"locator":"x.py:4"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"fact_id":"","locator":"x.py:4"},{"fact_id":"f1","locator":"x.py:5"},{"fact_id":"f1","locator":"x.py:6"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"fact_id":"f","locator":null}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"fact_id":"f","locator":12}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"fact_id":"f","locator":["a"]}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[5]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":["abc"]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":{"a":1}}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":5}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","evidence":[{"fact_id":"b"},{"fact_id":"a"},{"fact_id":"ä"},{"fact_id":"Z"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","checks":[{"id":"b","outcome":"found"},{"id":"a","outcome":"missing"},{"id":"a","outcome":"found"},{"id":"a","outcome":"found"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","checks":[{"id":2,"outcome":"b"},{"id":10,"outcome":"a"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","checks":[{"id":1,"outcome":"b"},{"id":1.5,"outcome":"a"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","checks":[{"id":"a","outcome":1},{"id":"a","outcome":10}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","checks":[{"id":"a","outcome":"x"},{"id":2,"outcome":"y"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","checks":[{"id":null,"outcome":"b"},{"id":null,"outcome":"a"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","checks":[{"id":[1],"outcome":"b"},{"id":[2],"outcome":"a"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","checks":[{"outcome":"x"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","checks":[{"id":"x"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","checks":[5]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","checks":"ab"}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","checks":{"a":1}}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":"passed","checks":5}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":1,"evidence":[{"locator":"x:1"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":null,"evidence":[{"locator":"x:1"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":true,"evidence":[{"locator":"x:1"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":1.0,"evidence":[{"locator":"x:1"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":["x"],"evidence":[{"locator":"x:1"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r","result":{"k":"v"},"evidence":[{"locator":"x:1"}]}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":1,"result":"passed"}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":null,"result":"passed"}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":true,"result":"passed"}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":1.0,"result":"passed"}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":["x"],"result":"passed"}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":{"k":"v"},"result":"passed"}]}
+{"fn":"facts_fingerprint","args":[{"result":"passed"}]}
+{"fn":"facts_fingerprint","args":[{"rule_id":"r"}]}
+{"fn":"facts_fingerprint","args":[5]}
+{"fn":"facts_fingerprint","args":["abc"]}
+{"fn":"facts_fingerprint","args":[null]}
+{"fn":"facts_fingerprint","args":[[1,2]]}
+{"fn":"add_ids","args":[{"rule_id":"eu-gdpr/A22","law":"eu-gdpr","article":"22","core_obligation":"automated_decision_making","result":"failed","gap":"No human review.","evidence":[{"fact_id":"flows/screening","locator":"svc/screening.py:142"},{"fact_id":"stores/candidates","locator":"answers.yaml#retention"}],"checks":[{"id":"adm.human_review","outcome":"missing"},{"id":"adm.notice","outcome":"found"}],"citation_status":"text_extraction","pack_signed_off":false}]}
+{"fn":"add_ids","args":[{"law":"eu-gdpr","rule_id":"eu-gdpr/A22","result":"passed","finding_id":"f-existing","facts_fingerprint":"old"}]}
+{"fn":"add_ids","args":[{"law":"eu-gdpr","rule_id":"eu-gdpr/A22","result":"passed","finding_id":"","facts_fingerprint":"old"}]}
+{"fn":"add_ids","args":[{"law":"eu-gdpr","rule_id":"eu-gdpr/A22","result":"passed","finding_id":"f-old","facts_fingerprint":""}]}
+{"fn":"add_ids","args":[{"law":"eu-gdpr","rule_id":"eu-gdpr/A22","result":"passed","finding_id":0,"facts_fingerprint":null}]}
+{"fn":"add_ids","args":[{"law":"x","rule_id":"y","result":"passed","$tuple":[1,2]}]}
+{"fn":"add_ids","args":[{"law":"x","rule_id":"y","result":"passed","finding_id":"old"}]}
+{"fn":"add_ids","args":[{"law":"x","rule_id":"y","result":"passed","evidence":5}]}
+{"fn":"add_ids","args":[{"law":"x"}]}
+{"fn":"add_ids","args":[{"rule_id":"y"}]}
+{"fn":"add_ids","args":[{}]}
+{"fn":"add_ids","args":[5]}
+{"fn":"add_ids","args":["abc"]}
+{"fn":"add_ids","args":[null]}
+{"fn":"add_ids","args":[[1,2]]}
+{"fn":"with_ids","args":[{"findings":[{"rule_id":"r1","law":"eu-gdpr","result":"passed","evidence":[{"locator":"x.py:1"}]},{"rule_id":"r2","law":"eu-gdpr","result":"passed","evidence":[{"locator":"x.py:1"}]}],"other":1}]}
+{"fn":"with_ids","args":[{"findings":[{"rule_id":"r1","law":"eu-gdpr","result":"passed","evidence":[{"locator":"x.py:1"}],"finding_id":"keep","facts_fingerprint":"keepfp"},{"rule_id":"r2","law":"eu-gdpr","result":"passed","evidence":[{"locator":"x.py:1"}]}]}]}
+{"fn":"with_ids","args":[{"findings":[{"rule_id":"r1","law":"eu-gdpr","result":"passed","evidence":[{"locator":"x.py:1"}],"finding_id":"","facts_fingerprint":"old"}]}]}
+{"fn":"with_ids","args":[{"findings":[{"rule_id":"r1","law":"eu-gdpr","result":"passed","evidence":[{"locator":"x.py:1"}],"finding_id":"","facts_fingerprint":""}]}]}
+{"fn":"with_ids","args":[{}]}
+{"fn":"with_ids","args":[{"findings":null}]}
+{"fn":"with_ids","args":[{"findings":[]}]}
+{"fn":"with_ids","args":[{"findings":[{"rule_id":"r1","law":"eu-gdpr","result":"passed","evidence":[{"locator":"x.py:1"}]}],"run":{"date":"2026-12-18"}}]}
+{"fn":"with_ids","args":[{"findings":{"$tuple":[{"rule_id":"r1","law":"eu-gdpr","result":"passed","evidence":[{"locator":"x.py:1"}]},{"rule_id":"r2","law":"eu-gdpr","result":"passed","evidence":[{"locator":"x.py:1"}]}]}}]}
+{"fn":"with_ids","args":[{"findings":[5]}]}
+{"fn":"with_ids","args":[{"findings":[5,{"rule_id":"r2","law":"eu-gdpr","result":"passed","evidence":[{"locator":"x.py:1"}]}]}]}
+{"fn":"with_ids","args":[{"findings":[{"rule_id":"r1","law":"eu-gdpr","result":"passed","evidence":[{"locator":"x.py:1"}]},5]}]}
+{"fn":"with_ids","args":[{"findings":"ab"}]}
+{"fn":"with_ids","args":[{"findings":5}]}
+{"fn":"with_ids","args":[{"findings":{"a":1}}]}
+{"fn":"with_ids","args":[{"findings":[{"law":"x"}]}]}
+{"fn":"with_ids","args":[{"findings":[{"law":"x","rule_id":"y","result":"passed","$set":[]}]}]}
+{"fn":"with_ids","args":[{"findings":[{"rule_id":"r1","law":"eu-gdpr","result":"passed","evidence":[{"locator":"x.py:1"}],"checks":[{"id":"c","outcome":"found"}]}]}]}
+{"fn":"with_ids","args":[5]}
+{"fn":"with_ids","args":["abc"]}
+{"fn":"with_ids","args":[null]}
+{"fn":"with_ids","args":[[1,2]]}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"fact_id": "automated_decisions/auto_reject", "locator": "svc/screening.py:142", "excerpt": "status set to rejected when score < 0.4"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only."}], "from": {"source": "tests", "test": "tests/test_ids.py::test_fingerprint_ignores_wording_and_line_numbers", "file": "tests/test_ids.py", "line": 56}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"fact_id": "automated_decisions/auto_reject", "locator": "svc/screening.py:142", "excerpt": "other words"}], "gap": "Reworded.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only."}], "from": {"source": "tests", "test": "tests/test_ids.py::test_fingerprint_ignores_wording_and_line_numbers", "file": "tests/test_ids.py", "line": 56}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"locator": "svc/screening.py:142"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only."}], "from": {"source": "tests", "test": "tests/test_ids.py::test_fingerprint_ignores_wording_and_line_numbers", "file": "tests/test_ids.py", "line": 59}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"locator": "svc/screening.py:150"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only."}], "from": {"source": "tests", "test": "tests/test_ids.py::test_fingerprint_ignores_wording_and_line_numbers", "file": "tests/test_ids.py", "line": 59}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "needs_review", "evidence": [{"fact_id": "automated_decisions/auto_reject", "locator": "svc/screening.py:142", "excerpt": "status set to rejected when score < 0.4"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only."}], "from": {"source": "tests", "test": "tests/test_ids.py::test_fingerprint_changes_when_facts_or_result_change", "file": "tests/test_ids.py", "line": 65}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"fact_id": "automated_decisions/auto_reject", "locator": "svc/screening.py:142", "excerpt": "status set to rejected when score < 0.4"}, {"fact_id": "stores/new", "locator": "x.py:1"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only."}], "from": {"source": "tests", "test": "tests/test_ids.py::test_fingerprint_changes_when_facts_or_result_change", "file": "tests/test_ids.py", "line": 68}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"fact_id": "automated_decisions/auto_reject", "locator": "svc/screening.py:142", "excerpt": "status set to rejected when score < 0.4"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only.", "checks": [{"id": "adm.human_review", "outcome": "missing"}]}], "from": {"source": "tests", "test": "tests/test_ids.py::test_fingerprint_changes_when_facts_or_result_change", "file": "tests/test_ids.py", "line": 70}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"fact_id": "automated_decisions/auto_reject", "locator": "svc/screening.py:142", "excerpt": "status set to rejected when score < 0.4"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only.", "finding_id": "f-7640cf64468388da"}], "from": {"source": "tests", "test": "tests/test_ids.py::test_old_reports_get_ids_and_still_validate", "file": "tests/test_ids.py", "line": 74}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A5-1-e", "law": "eu-gdpr", "article": "Art. 5(1)(e)", "core_obligation": "retention", "result": "needs_review", "evidence": [{"fact_id": "stores/pg_main", "locator": "infra/rds.tf:4"}], "gap": "No deletion job was found.", "review_question": "What period is necessary for rejected candidates' CVs, and why?", "citation_status": "official_text", "pack_signed_off": false, "finding_id": "f-0d51b1cf56ebc8e2"}], "from": {"source": "tests", "test": "tests/test_ids.py::test_old_reports_get_ids_and_still_validate", "file": "tests/test_ids.py", "line": 74}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A13", "law": "eu-gdpr", "article": "13", "core_obligation": "notice_at_collection", "result": "passed", "evidence": [{"locator": "answers.yaml#notice", "fact_id": "notice", "confirmed_by": "DPO (2026-12-14)"}], "citation_status": "text_extraction", "pack_signed_off": false, "finding_id": "f-aa15b457033ca6b1"}], "from": {"source": "tests", "test": "tests/test_ids.py::test_old_reports_get_ids_and_still_validate", "file": "tests/test_ids.py", "line": 74}}
+{"fn": "finding_id", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"fact_id": "automated_decisions/auto_reject", "locator": "svc/screening.py:142", "excerpt": "status set to rejected when score < 0.4"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only."}], "from": {"source": "tests", "test": "tests/test_ids.py::test_finding_id_depends_only_on_law_and_rule", "file": "tests/test_ids.py", "line": 46}}
+{"fn": "finding_id", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "needs_review", "evidence": [], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": "?", "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only."}], "from": {"source": "tests", "test": "tests/test_ids.py::test_finding_id_depends_only_on_law_and_rule", "file": "tests/test_ids.py", "line": 46}}
+{"fn": "finding_id", "args": [{"rule_id": "eu-gdpr/A13", "law": "eu-gdpr", "article": "13", "core_obligation": "notice_at_collection", "result": "passed", "evidence": [{"locator": "answers.yaml#notice", "fact_id": "notice", "confirmed_by": "DPO (2026-12-14)"}], "citation_status": "text_extraction", "pack_signed_off": false}], "from": {"source": "tests", "test": "tests/test_ids.py::test_finding_id_depends_only_on_law_and_rule", "file": "tests/test_ids.py", "line": 48}}
+{"fn": "finding_id", "args": [{"rule_id": "eu-gdpr/A5-1-e", "law": "eu-gdpr", "article": "Art. 5(1)(e)", "core_obligation": "retention", "result": "needs_review", "evidence": [{"fact_id": "stores/pg_main", "locator": "infra/rds.tf:4"}], "gap": "No deletion job was found.", "review_question": "What period is necessary for rejected candidates' CVs, and why?", "citation_status": "official_text", "pack_signed_off": false}], "from": {"source": "tests", "test": "tests/test_ids.py::test_old_reports_get_ids_and_still_validate", "file": "tests/test_ids.py", "line": 74}}
+{"fn": "with_ids", "args": [{"reading_rules": ["This report is evidence for a person to review. It is not legal advice.", "Passed means the tool found evidence that the control is in place. It does not prove that the system complies with the law.", "Needs review is a question for a lawyer or privacy officer to answer. It is not a softer kind of failure.", "If a rule pack has not been checked by a lawyer, or a quote from the law has not been checked against the official text, the row says so."], "run": {"tool_version": "fixture", "packs": [{"id": "eu-gdpr", "version_of_text": "OJ L 119, 4.5.2016", "sign_off_status": "not_signed_off"}], "inventory_hash": "sha256:fixture", "date": "2026-12-18"}, "scope_decisions": [{"pack": "eu-gdpr", "applies": "needs_review", "reason": "No EU establishment; job ads target Germany.", "citation": "Art 3(2)(a)", "review_question": "Does advertising jobs to candidates in Germany amount to offering services to data subjects in the Union?"}], "findings": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"fact_id": "automated_decisions/auto_reject", "locator": "svc/screening.py:142", "excerpt": "status set to rejected when score < 0.4"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only."}, {"rule_id": "eu-gdpr/A5-1-e", "law": "eu-gdpr", "article": "Art. 5(1)(e)", "core_obligation": "retention", "result": "needs_review", "evidence": [{"fact_id": "stores/pg_main", "locator": "infra/rds.tf:4"}], "gap": "No deletion job was found.", "review_question": "What period is necessary for rejected candidates' CVs, and why?", "citation_status": "official_text", "pack_signed_off": false}, {"rule_id": "eu-gdpr/A13", "law": "eu-gdpr", "article": "13", "core_obligation": "notice_at_collection", "result": "passed", "evidence": [{"locator": "answers.yaml#notice", "fact_id": "notice", "confirmed_by": "DPO (2026-12-14)"}], "citation_status": "text_extraction", "pack_signed_off": false}], "coverage": {"not_seen": ["batch jobs outside scanned repos", "vendor-side processing"], "blind_spots": [{"reader": "sql-ddl", "name": "SQL schema reader", "cannot_see": ["the values stored in the columns (it reads table plans, not data)"]}]}, "summary_by_law": {"eu-gdpr": {"passed": 1, "failed": 1, "needs_review": 1, "not_applicable": 0}}, "system": {"name": "HireFlow", "version": "1.0"}}], "from": {"source": "tests", "test": "tests/test_ids.py::test_old_reports_get_ids_and_still_validate", "file": "tests/test_ids.py", "line": 74}}

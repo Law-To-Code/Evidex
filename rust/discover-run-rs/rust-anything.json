@@ -1,0 +1,43 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/discover/run.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "discover-run-rs",
+  "exports": [
+    {
+      "name": "unmatched_databases",
+      "file": "src/evidex/discover/run.py",
+      "line": 125,
+      "params": [
+        {
+          "name": "inv",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "tuple",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "discover",
+      "file": "src/evidex/discover/run.py",
+      "line": 26,
+      "reason": "orchestrates filesystem/PostgreSQL/site readers, YAML load_document and answer/validation steps"
+    },
+    {
+      "name": "make_detector",
+      "file": "src/evidex/discover/run.py",
+      "line": 143,
+      "reason": "returns a PatternDetector or PresidioDetector instance of a kept class"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "unit": "src/evidex/plan.py",
+  "files": 1,
+  "fingerprint": "a2e7bb6c7f09cfbe",
+  "file_sha256": {
+    "src/evidex/plan.py": "2e7213515c0bdffb36961c7ad96efd8c0e74c6109e71c3cce42711ad03f711d7"
+  },
+  "closure": 2,
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Asia/Shanghai"
+  },
+  "locale": {
+    "LC_ALL": null,
+    "LC_CTYPE": null,
+    "LC_MESSAGES": null,
+    "LANG": "en_US.UTF-8"
+  },
+  "cases": 991,
+  "cases_hash": "5b1a0c9395aec9fb",
+  "coverage": {
+    "lines": 229,
+    "reached": 58,
+    "files": [
+      {
+        "file": "src/evidex/plan.py",
+        "lines": 229,
+        "reached": 58,
+        "missed": "106, 110, 112-114, 118-121, 128-145, 150-155, 158-162, 164-183, 185-187, 189-199, 201-207, 209-220, 222-230, 232-234, 236-239, 247, 251-258, 263-265, 267, 275-288, 312-313, 317-325, 327-328, 333-340, 342-348, 351-358, 361"
+      }
+    ]
+  },
+  "generated": 991,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.14.9"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/plan-rs",
+      "--inputs",
+      "rust/plan-rs/test-inputs.jsonl",
+      "--from-tests",
+      "--",
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_plan.py"
+    ],
+    "cwd": "../.."
+  }
+}

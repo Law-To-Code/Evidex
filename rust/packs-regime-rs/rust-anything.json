@@ -1,0 +1,102 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/packs/regime.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "packs-regime-rs",
+  "exports": [
+    {
+      "name": "article_ref",
+      "file": "src/evidex/packs/regime.py",
+      "line": 49,
+      "params": [
+        {
+          "name": "citation",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cite",
+      "file": "src/evidex/packs/regime.py",
+      "line": 61,
+      "params": [
+        {
+          "name": "citation",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fact_lines",
+      "file": "src/evidex/packs/regime.py",
+      "line": 75,
+      "params": [
+        {
+          "name": "regime",
+          "ts_type": "Record<string, unknown> | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "tuple[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "regime_summary",
+      "file": "src/evidex/packs/regime.py",
+      "line": 102,
+      "params": [
+        {
+          "name": "pack",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown> | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "compare_text",
+      "file": "src/evidex/packs/regime.py",
+      "line": 107,
+      "params": [
+        {
+          "name": "packs",
+          "ts_type": "Record<string, unknown>[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": []
+}

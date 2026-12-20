@@ -1,0 +1,37 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/packs/law_status.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "packs-law-status-rs",
+  "exports": [
+    {
+      "name": "is_draft",
+      "file": "src/evidex/packs/law_status.py",
+      "line": 28,
+      "params": [
+        {
+          "name": "pack",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "law_status",
+      "file": "src/evidex/packs/law_status.py",
+      "line": 32,
+      "reason": "Python date argument does not cross the PyO3 binding (TypeError: unsupported argument type date)"
+    }
+  ]
+}

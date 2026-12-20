@@ -1,0 +1,225 @@
+{"fn": "unmatched_databases", "args": [{"b": {"a": {"b": "c"}}, "home": {"a": {"b": "c"}}, "2": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a": 0, "title": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "unmatched_databases", "args": [{"b": 0, "10": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": {"a": {"b": "c"}}, "10": null}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": null, "a.b": true, "nav": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [[]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "unmatched_databases", "args": [{"nav": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": "x", "a.b": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [null], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": ["a", 1], "😀": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": 0, "ünï": true, "10": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": {"a": {"b": "c"}}, "ünï": "x", "2": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "unmatched_databases", "args": [{"😀": {"a": "b"}, "home": true, "a.b": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"home": 0, "2": {"a": {"b": "c"}}, "a": {"a": "b"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"10": null}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": [], "a": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a": {}, "nav": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"home": "x", "b": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"home": [], "nav": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"nav": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"😀": {"a": "b"}, "title": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a": {"b": "c"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": 0, "a": null}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": 0, "title": 0, "10": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": ["a", 1], "😀": ["a", 1], "title": null}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"😀": ["a", 1], "2": 0, "a": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"nav": 0, "a.b": "x", "b": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": {"a": "b"}, "ünï": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": "x", "2": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": {}, "a.b": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": ["x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "unmatched_databases", "args": [{"a": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"😀": {"a": "b"}, "2": ["a", 1], "nav": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": {"a": {"b": "c"}}, "a.b": ["a", 1], "a": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"10": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": null, "nav": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"😀": 0, "10": {}, "a.b": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"home": {"a": "b"}, "a.b": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": ["a", 1], "ünï": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": null, "2": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": {"a": {"b": "c"}}, "home": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": [], "b": "x", "😀": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [0], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "unmatched_databases", "args": [{"title": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": [], "a.b": "x", "title": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": 0, "title": true, "a": {"a": "b"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": [], "10": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a": null, "a.b": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": {"a": {"b": "c"}}, "home": null}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a": null, "ünï": null, "nav": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": "x", "nav": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"😀": {"a": "b"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"😀": {"a": "b"}, "home": {"a": "b"}, "10": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": [], "nav": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"home": "x", "😀": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": null, "a": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": ["a", 1], "a.b": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": {"a": "b"}, "a": {"a": "b"}, "2": null}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"nav": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": {}, "😀": {"a": "b"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"home": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": "x", "a.b": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": null}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a": "b"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": null, "2": ["a", 1], "😀": {"a": "b"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": "x", "title": ["a", 1], "ünï": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"10": [], "nav": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"home": ["a", 1], "a.b": [], "10": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a": {"a": "b"}, "a.b": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"nav": ["a", 1], "a.b": {}, "10": {"a": "b"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a": "x", "home": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": {}, "nav": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": null, "nav": {"a": "b"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": {}, "10": {}, "nav": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": {"a": "b"}, "home": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": "x", "2": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": "x", "10": {"a": "b"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": [], "ünï": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": 0, "nav": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": [], "2": {"a": {"b": "c"}}, "a.b": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": {"a": "b"}, "home": null, "😀": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"10": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"home": [], "😀": ["a", 1], "a.b": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a": {"a": "b"}, "nav": ["a", 1], "ünï": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"😀": true, "2": ["a", 1], "home": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": true, "10": true, "nav": {"a": "b"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": true, "😀": {}, "home": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": "x", "a": [], "😀": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"10": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"10": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"😀": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": {}, "10": {"a": {"b": "c"}}, "home": null}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": null, "10": [], "ünï": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": {"a": "b"}, "ünï": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"nav": {"a": {"b": "c"}}, "b": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"home": [], "b": {}, "10": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"10": null, "nav": ["a", 1], "title": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"😀": null, "2": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": {"a": "b"}, "10": {}, "a": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": {"a": "b"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": true, "ünï": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": {"a": "b"}, "ünï": null, "10": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": 0, "a": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a": {"a": {"b": "c"}}, "b": "x", "10": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": null, "ünï": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a": {"a": "b"}, "ünï": true, "10": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"nav": 0, "10": 0, "b": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": true, "😀": {"a": "b"}, "title": null}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": ["a", 1], "a.b": null, "😀": null}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"nav": 0, "home": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"home": ["a", 1], "title": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": [], "b": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": true, "home": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": {"a": "b"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"😀": {}, "a": {"a": "b"}, "b": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": {}, "ünï": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"10": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"nav": true, "a.b": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": [], "home": "x", "title": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"😀": null}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"nav": {"a": "b"}, "a": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": 0, "home": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": ["a", 1], "2": "x", "title": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": "x", "10": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"home": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": {"a": {"b": "c"}}, "a": {"a": "b"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": 0, "😀": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": [], "a.b": true, "😀": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": "x", "2": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": {}, "nav": "x", "a": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"nav": null, "10": null, "title": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": {"a": {"b": "c"}}, "2": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": {"a": "b"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"nav": null}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": true}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": [], "2": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a": true, "a.b": {"a": {"b": "c"}}, "b": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": true, "home": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"😀": {"a": "b"}, "a.b": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": {"a": "b"}, "title": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a": null, "b": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": null}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": null, "a.b": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": true, "ünï": {"a": "b"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": {"a": "b"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": null, "ünï": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": {}, "ünï": 0, "a": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"nav": ["a", 1], "10": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": {"a": "b"}, "😀": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": ["a", 1], "a": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": null}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"😀": {}, "10": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"10": null, "b": "x", "a": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"nav": [], "home": null}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"nav": {"a": "b"}, "title": null}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"nav": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": "x", "a.b": 0, "a": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"nav": {"a": "b"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": ["a", 1], "a.b": ["a", 1], "a": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": {"a": {"b": "c"}}, "nav": "x", "2": {"a": "b"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": "x", "a": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"ünï": [], "title": {"a": "b"}, "a.b": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a": 0, "😀": {"a": "b"}, "home": "x"}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a": {"a": "b"}, "title": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a": {}, "a.b": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"b": [], "a.b": ["a", 1]}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"home": "x", "b": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": true, "b": {"a": {"b": "c"}}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"2": {}, "b": null}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": {}, "nav": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"a.b": []}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"title": 0, "a.b": true, "10": {}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"extra": {"keep": "v1"}}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"extra": {"keep": "v1"}, "value": null}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"extra": {"keep": "v1"}, "value": false}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{"extra": {"keep": "v1"}, "value": 0}], "ok": {"$tuple": [[], []]}, "post": true}
+{"fn": "unmatched_databases", "args": [{}], "ok": {"$tuple": [[], []]}, "post": true,"from":{"source":"inputs","file":"rust/discover-run-rs/test-inputs.jsonl","line":1}}
+{"fn": "unmatched_databases", "args": [{"stores": []}], "ok": {"$tuple": [[], []]}, "post": true,"from":{"source":"inputs","file":"rust/discover-run-rs/test-inputs.jsonl","line":2}}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "a", "type": "object_store"}]}], "ok": {"$tuple": [[], []]}, "post": true,"from":{"source":"inputs","file":"rust/discover-run-rs/test-inputs.jsonl","line":3}}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "db1", "type": "relational_database", "provenance": {"source": "schema"}}]}], "ok": {"$tuple": [[], []]}, "post": true,"from":{"source":"inputs","file":"rust/discover-run-rs/test-inputs.jsonl","line":4}}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "db1", "type": "relational_database", "provenance": {"source": "iac"}}]}], "ok": {"$tuple": [[], []]}, "post": true,"from":{"source":"inputs","file":"rust/discover-run-rs/test-inputs.jsonl","line":5}}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "db1", "type": "relational_database", "provenance": {"source": "schema"}}, {"id": "db2", "type": "relational_database", "provenance": {"source": "iac"}}, {"id": "db3", "type": "relational_database", "provenance": {"source": "code"}}, {"id": "s3", "type": "object_store"}]}], "ok": {"$tuple": [["db1", "db3"], ["db2"]]}, "post": true,"from":{"source":"inputs","file":"rust/discover-run-rs/test-inputs.jsonl","line":6}}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "db1", "type": "relational_database"}, {"id": "db2", "type": "relational_database", "provenance": {"source": "iac"}}]}], "ok": {"$tuple": [["db1"], ["db2"]]}, "post": true,"from":{"source":"inputs","file":"rust/discover-run-rs/test-inputs.jsonl","line":7}}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "db1", "type": "relational_database", "provenance": null}, {"id": "db2", "type": "relational_database", "provenance": {"source": "iac"}}]}], "ok": {"$tuple": [["db1"], ["db2"]]}, "post": true,"from":{"source":"inputs","file":"rust/discover-run-rs/test-inputs.jsonl","line":8}}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "db1", "type": "relational_database", "provenance": {}}, {"id": "db2", "type": "relational_database", "provenance": {"source": "iac"}}]}], "ok": {"$tuple": [["db1"], ["db2"]]}, "post": true,"from":{"source":"inputs","file":"rust/discover-run-rs/test-inputs.jsonl","line":9}}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "db1", "type": "relational_database", "provenance": {"source": null}}, {"id": "db2", "type": "relational_database", "provenance": {"source": "iac"}}]}], "ok": {"$tuple": [["db1"], ["db2"]]}, "post": true,"from":{"source":"inputs","file":"rust/discover-run-rs/test-inputs.jsonl","line":10}}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "db1", "type": "relational_database", "provenance": "x"}]}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true,"from":{"source":"inputs","file":"rust/discover-run-rs/test-inputs.jsonl","line":11}}
+{"fn": "unmatched_databases", "args": [{"stores": [{"type": "relational_database"}]}], "error": "KeyError: 'id'", "post": true,"from":{"source":"inputs","file":"rust/discover-run-rs/test-inputs.jsonl","line":12}}
+{"fn": "unmatched_databases", "args": [{"stores": ["nope"]}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true,"from":{"source":"inputs","file":"rust/discover-run-rs/test-inputs.jsonl","line":13}}
+{"fn": "unmatched_databases", "args": [{"stores": {"a": {}}}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true,"from":{"source":"inputs","file":"rust/discover-run-rs/test-inputs.jsonl","line":14}}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": 1, "type": "relational_database", "provenance": {"source": "schema"}}, {"id": 2, "type": "relational_database", "provenance": {"source": "iac"}}]}], "ok": {"$tuple": [[1], [2]]}, "post": true,"from":{"source":"inputs","file":"rust/discover-run-rs/test-inputs.jsonl","line":15}}
+{"fn": "unmatched_databases", "args": [{"stores": null}], "error": "TypeError: 'NoneType' object is not iterable", "post": true,"from":{"source":"inputs","file":"rust/discover-run-rs/test-inputs.jsonl","line":16}}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "x", "type": "relational_database", "provenance": []}]}], "ok": {"$tuple": [[], []]}, "post": true,"from":{"source":"inputs","file":"rust/discover-run-rs/test-inputs.jsonl","line":17}}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "x", "type": "relational_database", "provenance": {"source": 1}}]}], "ok": {"$tuple": [[], []]}, "post": true,"from":{"source":"inputs","file":"rust/discover-run-rs/test-inputs.jsonl","line":18}}
+{"fn": "unmatched_databases", "args": [{"system": {"name": "HireFlow", "scanned_at": "2026-12-20", "scan_scope": {"repos": ["tests/fixtures/discover/hr_schema.sql"]}}, "data_categories": [{"id": "assessment_result", "stores": ["hr_schema"], "evidence": [{"source": "schema", "locator": "tests/fixtures/discover/hr_schema.sql:22 (applications.fit_score)", "collector": "sql-ddl", "confidence": "medium", "confirmed_by": "Test DPO (2026-12-14)"}]}, {"id": "contact_details", "stores": ["hr_schema"], "evidence": [{"source": "schema", "locator": "tests/fixtures/discover/hr_schema.sql:6 (candidates.email)", "collector": "sql-ddl", "confidence": "medium", "confirmed_by": "Test DPO (2026-12-14)"}, {"source": "schema", "locator": "tests/fixtures/discover/hr_schema.sql:7 (candidates.phone_number)", "collector": "sql-ddl", "confidence": "medium", "confirmed_by": "Test DPO (2026-12-14)"}]}, {"id": "criminal_record", "stores": ["hr_schema"], "evidence": [{"source": "schema", "locator": "tests/fixtures/discover/hr_schema.sql:37 (candidates.background_check_result)", "collector": "sql-ddl", "confidence": "medium", "confirmed_by": "Test DPO (2026-12-14)"}]}, {"id": "cv_document", "stores": ["hr_schema"], "evidence": [{"source": "schema", "locator": "tests/fixtures/discover/hr_schema.sql:11 (candidates.cv_path)", "collector": "sql-ddl", "confidence": "medium", "confirmed_by": "Test DPO (2026-12-14)"}], "retention": {"period": "6 months after the application is closed", "deleted_by": "none yet", "provenance": {"source": "user_answer", "locator": "answers.yaml#retention.cv_document", "collector": "questionnaire", "confidence": "high", "confirmed_by": "Test DPO (2026-12-14)"}}}, {"id": "date_of_birth", "stores": ["hr_schema"], "evidence": [{"source": "schema", "locator": "tests/fixtures/discover/hr_schema.sql:8 (candidates.date_of_birth)", "collector": "sql-ddl", "confidence": "medium", "confirmed_by": "Test DPO (2026-12-14)"}]}, {"id": "decision_outcome", "stores": ["hr_schema"], "evidence": [{"source": "schema", "locator": "tests/fixtures/discover/hr_schema.sql:23 (applications.rejection_reason)", "collector": "sql-ddl", "confidence": "medium", "confirmed_by": "Test DPO (2026-12-14)"}]}, {"id": "government_id", "stores": ["hr_schema"], "evidence": [{"source": "schema", "locator": "tests/fixtures/discover/hr_schema.sql:9 (candidates.national_id)", "collector": "sql-ddl", "confidence": "medium", "confirmed_by": "Test DPO (2026-12-14)"}, {"source": "schema", "locator": "tests/fixtures/discover/hr_schema.sql:38 (candidates.tax_id)", "collector": "sql-ddl", "confidence": "medium", "confirmed_by": "Test DPO (2026-12-14)"}]}, {"id": "health", "stores": ["hr_schema"], "evidence": [{"source": "schema", "locator": "tests/fixtures/discover/hr_schema.sql:32 (health_declarations.disability)", "collector": "sql-ddl", "confidence": "medium", "confirmed_by": "Test DPO (2026-12-14)"}]}, {"id": "interview_notes", "stores": ["hr_schema"], "evidence": [{"source": "schema", "locator": "tests/fixtures/discover/hr_schema.sql:24 (applications.interview_notes)", "collector": "sql-ddl", "confidence": "medium", "confirmed_by": "Test DPO (2026-12-14)"}]}, {"id": "name", "stores": ["hr_schema"], "evidence": [{"source": "schema", "locator": "tests/fixtures/discover/hr_schema.sql:4 (candidates.first_name)", "collector": "sql-ddl", "confidence": "medium", "confirmed_by": "Test DPO (2026-12-14)"}, {"source": "schema", "locator": "tests/fixtures/discover/hr_schema.sql:5 (candidates.lastName)", "collector": "sql-ddl", "confidence": "medium", "confirmed_by": "Test DPO (2026-12-14)"}]}, {"id": "nationality", "stores": ["hr_schema"], "evidence": [{"source": "schema", "locator": "tests/fixtures/discover/hr_schema.sql:10 (candidates.nationality)", "collector": "sql-ddl", "confidence": "medium", "confirmed_by": "Test DPO (2026-12-14)"}]}], "stores": [{"id": "hr_schema", "type": "postgres", "region": "eu-central-1", "encryption_at_rest": true, "ttl_days": null, "provenance": {"source": "schema", "locator": "tests/fixtures/discover/hr_schema.sql", "collector": "sql-ddl", "confidence": "medium", "confirmed_by": null}, "country": "DE", "confirmed": {"source": "user_answer", "locator": "answers.yaml#store.hr_schema", "collector": "questionnaire", "confidence": "high", "confirmed_by": "Test DPO (2026-12-14)"}}], "coverage": {"collectors_run": ["sql-ddl"], "columns_seen": 23, "unclassified_columns": ["applications.status"], "not_seen": ["values stored in columns (no samples were read, so only column names were checked)", "data flows to outside services in code or network traffic (no code-flow or traffic collector yet)", "storage regions, encryption, backups and lifecycle rules in infrastructure code (no IaC collector yet)", "notices, consent boxes and rights links in the user interface (no UI capture yet)", "documents such as the privacy notice, records of processing, DPIA and contracts (not read yet)", "batch jobs, vendor-side processing, paper records and code outside the scanned paths"], "open_questions": ["org.headcount_band", "data_subjects", "purposes", "retention", "other_stores", "notice"], "answered": ["automated_decisions", "confirm_categories", "org.dpo_appointed", "org.establishments", "org.offers_to", "org.role", "recipients", "retention", "store.hr_schema"], "scans": [{"reader": "sql-ddl", "unit": "tables", "read": 3, "held_nothing": 0, "held_nothing_examples": [], "failed": 0, "source": "tests/fixtures/discover/hr_schema.sql"}], "read_failures": []}, "organisation": {"establishments": [{"country": "US", "role": "head_office"}], "answered": {"by": "Test DPO", "on": "2026-12-14"}, "role": "controller", "offers_to": ["US", "DE"], "dpo_appointed": false}, "flows": [{"from": "app", "id": "cv_parser", "to": "CV-parsing SaaS", "data_categories": ["cv_document"], "destination_country": "US", "mechanism": null, "provenance": {"source": "user_answer", "locator": "answers.yaml#recipients", "collector": "questionnaire", "confidence": "high", "confirmed_by": "Test DPO (2026-12-14)"}}], "automated_decisions": [{"id": "auto_reject", "component": "screening service", "inputs": ["assessment_result"], "output": "rejected", "human_review_step": false, "provenance": {"source": "user_answer", "locator": "answers.yaml#automated_decisions", "collector": "questionnaire", "confidence": "high", "confirmed_by": "Test DPO (2026-12-14)"}}]}], "ok": {"$tuple": [[], []]}, "post": true,"from":{"source":"tests","test":"tests/test_discover.py::test_cli_discover_writes_inventory_and_questions","file":"tests/test_discover.py","line":261}}

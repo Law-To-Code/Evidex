@@ -1,0 +1,57 @@
+{
+  "unit": "src/evidex/scope/answers.py",
+  "files": 1,
+  "fingerprint": "6705119f367b6108",
+  "file_sha256": {
+    "src/evidex/scope/answers.py": "f59fa459a77fc1452f2e0c6b7b57c53cd70024a45c5ff069956ee0525e665633"
+  },
+  "closure": 2,
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Asia/Shanghai"
+  },
+  "locale": {
+    "LC_ALL": null,
+    "LC_CTYPE": null,
+    "LC_MESSAGES": null,
+    "LANG": "en_US.UTF-8"
+  },
+  "cases": 662,
+  "cases_hash": "032bcf30005a63fc",
+  "coverage": {
+    "lines": 259,
+    "reached": 259,
+    "files": [
+      {
+        "file": "src/evidex/scope/answers.py",
+        "lines": 259,
+        "reached": 259,
+        "missed": ""
+      }
+    ]
+  },
+  "generated": 662,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.14.9"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/scope-answers-rs",
+      "--inputs",
+      "rust/scope-answers-rs/test-inputs.jsonl"
+    ],
+    "cwd": "../.."
+  }
+}

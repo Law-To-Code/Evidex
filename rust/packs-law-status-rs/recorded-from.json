@@ -1,0 +1,59 @@
+{
+  "unit": "src/evidex/packs/law_status.py",
+  "files": 1,
+  "fingerprint": "adfb6ab4f950c6c5",
+  "file_sha256": {
+    "src/evidex/packs/law_status.py": "32eff12e139992f1eea421f84277541ef8500d5cde28ec4ccecda2f2da82ca91"
+  },
+  "closure": 2,
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Asia/Shanghai"
+  },
+  "locale": {
+    "LC_ALL": null,
+    "LC_CTYPE": null,
+    "LC_MESSAGES": null,
+    "LANG": "en_US.UTF-8"
+  },
+  "cases": 116,
+  "cases_hash": "1093d00727317135",
+  "coverage": {
+    "lines": 47,
+    "reached": 9,
+    "files": [
+      {
+        "file": "src/evidex/packs/law_status.py",
+        "lines": 47,
+        "reached": 9,
+        "missed": "23-25, 34-38, 40-48, 51-57, 59-66, 68-73"
+      }
+    ]
+  },
+  "generated": 116,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.14.9"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/packs-law-status-rs",
+      "--count",
+      "100",
+      "--inputs",
+      "rust/packs-law-status-rs/test-inputs.jsonl"
+    ],
+    "cwd": "../.."
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/report/diff.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "report-diff-rs",
+  "exports": [
+    {
+      "name": "has_changes",
+      "file": "src/evidex/report/diff.py",
+      "line": 320,
+      "params": [
+        {
+          "name": "diff",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "should_fail",
+      "file": "src/evidex/report/diff.py",
+      "line": 329,
+      "params": [
+        {
+          "name": "diff",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fail_on",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "to_text",
+      "file": "src/evidex/report/diff.py",
+      "line": 393,
+      "params": [
+        {
+          "name": "diff",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "to_markdown",
+      "file": "src/evidex/report/diff.py",
+      "line": 461,
+      "params": [
+        {
+          "name": "diff",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "diff_reports",
+      "file": "src/evidex/report/diff.py",
+      "line": 138,
+      "reason": "calls evidex.core.check_question, which loads checks.yaml through evidex._files.load_yaml; PyYAML/data decision pending"
+    }
+  ]
+}

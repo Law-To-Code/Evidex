@@ -1,0 +1,115 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/bench/__init__.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "bench-rs",
+  "exports": [
+    {
+      "name": "case_answers",
+      "file": "src/evidex/bench/__init__.py",
+      "line": 67,
+      "params": [
+        {
+          "name": "bench",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "case",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "score_case",
+      "file": "src/evidex/bench/__init__.py",
+      "line": 111,
+      "params": [
+        {
+          "name": "case",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "report",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "summarise",
+      "file": "src/evidex/bench/__init__.py",
+      "line": 131,
+      "params": [
+        {
+          "name": "bench",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "scored",
+          "ts_type": "Record<string, unknown>[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "BenchmarkError",
+      "file": "src/evidex/bench/__init__.py",
+      "line": 39,
+      "reason": "class: inherits from ValueError"
+    },
+    {
+      "name": "load_benchmark",
+      "file": "src/evidex/bench/__init__.py",
+      "line": 43,
+      "reason": "reads cases.yaml through _files.load_document (YAML decision pending) and attaches a Path as _folder"
+    },
+    {
+      "name": "run_case",
+      "file": "src/evidex/bench/__init__.py",
+      "line": 99,
+      "reason": "runs the full discover/apply_answers/questions/validate_inventory/evaluate pipeline with filesystem paths and the OPA subprocess"
+    },
+    {
+      "name": "score_readers",
+      "file": "src/evidex/bench/__init__.py",
+      "line": 215,
+      "reason": "runs _discover and resolves filesystem Paths with _file(); needs the discovery pipeline"
+    },
+    {
+      "name": "run_benchmark",
+      "file": "src/evidex/bench/__init__.py",
+      "line": 247,
+      "reason": "orchestrates load_benchmark, load_pack, run_case, summarise and score_readers including the OPA subprocess"
+    }
+  ]
+}

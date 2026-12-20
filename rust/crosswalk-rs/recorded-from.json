@@ -1,0 +1,66 @@
+{
+  "unit": "src/evidex/crosswalk.py",
+  "files": 1,
+  "fingerprint": "e4b065c264854c26",
+  "file_sha256": {
+    "src/evidex/crosswalk.py": "35316d7868f2f31777c622208b41a5ffa6d5978523c5ad126b78a5b8147d37ff"
+  },
+  "closure": 2,
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Asia/Shanghai"
+  },
+  "locale": {
+    "LC_ALL": null,
+    "LC_CTYPE": null,
+    "LC_MESSAGES": null,
+    "LANG": "en_US.UTF-8"
+  },
+  "cases": 1575,
+  "cases_hash": "b35986cf94c987d1",
+  "coverage": {
+    "lines": 183,
+    "reached": 107,
+    "files": [
+      {
+        "file": "src/evidex/crosswalk.py",
+        "lines": 183,
+        "reached": 107,
+        "missed": "75-88, 90-93, 105-112, 116-164, 167"
+      }
+    ]
+  },
+  "generated": 1575,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.14.9"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/crosswalk-rs",
+      "--inputs",
+      "rust/crosswalk-rs/test-inputs.jsonl",
+      "--from-tests",
+      "--",
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_crosswalk.py",
+      "-k",
+      "bad_links or every_relationship or shipped_crosswalks"
+    ],
+    "cwd": "../.."
+  }
+}

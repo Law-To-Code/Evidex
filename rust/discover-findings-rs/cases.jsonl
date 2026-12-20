@@ -1,0 +1,213 @@
+{"fn": "tables_by_category", "args": [{"😀": {}, "nav": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [[]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "tables_by_category", "args": [{"😀": {"a": {"b": "c"}}, "a": {}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"b": {"a": {"b": "c"}}, "ünï": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": null, "b": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [0], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "tables_by_category", "args": [{"2": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"home": {}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"b": {"a": {"b": "c"}}, "10": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": [], "a.b": {}, "home": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": [], "😀": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": {"b": "c"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"home": [], "10": {"a": {"b": "c"}}, "title": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"home": {"a": {"b": "c"}}, "10": null, "2": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": "b"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": {"a": "b"}, "a.b": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": {"a": {"b": "c"}}, "a.b": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"ünï": 0, "a.b": true, "b": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": {"a": "b"}, "b": ["a", 1], "😀": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"ünï": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": [], "2": "x", "nav": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"2": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": {"a": {"b": "c"}}, "10": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": ["a", 1], "😀": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": ["a", 1], "a.b": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": null, "home": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"home": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"ünï": true, "b": {}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"2": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"b": null, "nav": true, "a": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"10": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "tables_by_category", "args": [{"nav": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"home": {"a": {"b": "c"}}, "10": [], "a.b": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": {"a": {"b": "c"}}, "10": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"b": {}, "10": {}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": ["x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "tables_by_category", "args": [{"10": ["a", 1], "a.b": "x", "😀": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": null, "ünï": "x", "home": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": 0, "ünï": 0, "nav": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": [], "home": {"a": "b"}, "b": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": null, "b": "x", "a.b": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"2": "x", "😀": true, "ünï": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": true, "ünï": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"b": [], "a.b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"home": [], "ünï": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"b": 0, "home": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": {"a": {"b": "c"}}, "a": {"a": "b"}, "😀": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"b": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": [], "ünï": 0, "home": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": true, "title": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"ünï": ["a", 1], "10": [], "a.b": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"2": "x", "10": {"a": "b"}, "title": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"2": [], "a": [], "10": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"10": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"home": {"a": "b"}, "a.b": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"10": {}, "😀": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": ["a", 1], "a.b": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [null], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": 0, "nav": {"a": "b"}, "10": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"home": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"b": ["a", 1], "a.b": {"a": {"b": "c"}}, "nav": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"ünï": ["a", 1], "title": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"ünï": ["a", 1], "10": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"2": {}, "nav": {}, "title": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"10": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": true, "ünï": {"a": "b"}, "title": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"ünï": 0, "a.b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": "x", "10": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": {}, "b": true, "10": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": null, "2": {"a": "b"}, "home": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": true, "a.b": 0, "2": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"10": ["a", 1], "ünï": {}, "b": {}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"home": "x", "b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"10": ["a", 1], "a": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": {"a": "b"}, "a": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": {"a": {"b": "c"}}, "title": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"2": {}, "ünï": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"2": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": {"a": "b"}, "2": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"ünï": null, "10": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": "x", "10": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"10": "x", "home": {"a": "b"}, "title": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": ["a", 1], "b": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": {}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"ünï": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"ünï": 0, "nav": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"10": "x", "2": null, "b": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"10": "x", "a": null, "a.b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": {}, "a": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"ünï": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"b": "x", "😀": ["a", 1], "a.b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"home": {}, "nav": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"b": 0, "2": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"2": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"2": {}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": {}, "home": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": "x", "10": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": ["a", 1], "2": [], "😀": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": 0, "home": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": true, "home": {}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": {"a": {"b": "c"}}, "a.b": ["a", 1], "ünï": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"b": {}, "home": {"a": {"b": "c"}}, "2": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": "x", "nav": "x", "2": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": null, "😀": ["a", 1], "nav": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": true, "10": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"b": null, "😀": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"home": {"a": {"b": "c"}}, "ünï": 0, "2": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": true, "b": {"a": "b"}, "a.b": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"home": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": [], "ünï": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": {"a": {"b": "c"}}, "nav": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"home": null, "title": [], "a": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"home": null, "nav": {"a": "b"}, "2": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"home": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": [], "2": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"10": {"a": {"b": "c"}}, "😀": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"b": ["a", 1], "title": {}, "ünï": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": "x", "10": true, "a": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": "x", "nav": {"a": "b"}, "a.b": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"10": 0, "a.b": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"ünï": {"a": "b"}, "a": {}, "nav": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": ["a", 1], "a": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": {}, "😀": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"10": ["a", 1], "home": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": {}, "a": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"b": {}, "2": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": {"a": {"b": "c"}}, "title": ["a", 1], "10": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"10": null, "ünï": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": {}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": null, "😀": "x", "b": {}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"ünï": true, "a": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"10": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": {"a": "b"}, "2": "x", "a.b": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": {"a": "b"}, "home": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": {"a": {"b": "c"}}, "a.b": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"home": ["a", 1], "2": ["a", 1], "b": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": true, "ünï": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": [], "2": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"2": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": {"a": {"b": "c"}}, "b": {}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": {}, "home": ["a", 1], "😀": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"2": ["a", 1], "😀": {"a": "b"}, "b": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"2": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"home": null, "b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": {"a": {"b": "c"}}, "10": true, "ünï": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"2": null, "b": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": ["a", 1], "a.b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": [], "2": 0, "b": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": {"a": {"b": "c"}}, "10": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": "x", "b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": {}, "a.b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": "x", "home": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"b": "x", "10": {"a": {"b": "c"}}, "nav": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"10": [], "2": true, "b": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": "x", "a.b": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"home": ["a", 1], "nav": {}, "a": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"10": true, "a": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a": "x", "b": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"2": "x", "😀": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": null, "2": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": [], "home": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"10": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"ünï": "x", "a.b": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": [], "home": 0, "nav": {}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": "x", "home": ["a", 1], "😀": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": [], "😀": {"a": {"b": "c"}}, "nav": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"10": [], "2": {"a": {"b": "c"}}, "😀": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": "x", "😀": {"a": "b"}, "b": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"a.b": true, "ünï": []}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"title": {}, "b": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"2": [], "home": {}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"nav": true, "10": true}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"😀": 0, "a": "x"}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"extra": {"keep": "v1"}}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"extra": {"keep": "v1"}, "value": null}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"extra": {"keep": "v1"}, "value": false}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"extra": {"keep": "v1"}, "value": 0}], "ok": {}, "post": true}
+{"fn": "tables_by_category", "args": [{"data_categories": [{"id": "b", "evidence": [{"source": "schema", "locator": "x (t.c)"}]}, {"id": "a", "evidence": [{"source": "code", "locator": "y (s.u.d)"}]}]}], "ok": {"t": {"$set": ["b"]}, "u": {"$set": ["a"]}}, "post": true,"from":{"source":"inputs","file":"rust/discover-findings-rs/test-inputs.jsonl","line":1}}
+{"fn": "tables_by_category", "args": [{}], "ok": {}, "post": true,"from":{"source":"inputs","file":"rust/discover-findings-rs/test-inputs.jsonl","line":2}}
+{"fn": "tables_by_category", "args": [{"data_categories": [{"id": "z", "evidence": [{"source": "ui", "locator": "x (t.c)"}, {"source": "schema", "locator": "no parens"}]}]}], "ok": {}, "post": true,"from":{"source":"inputs","file":"rust/discover-findings-rs/test-inputs.jsonl","line":3}}
+{"fn": "tables_by_category", "args": [{"data_categories": [{"id": "b", "evidence": [{"source": "schema", "locator": "x (T.c)"}]}, {"id": "a", "evidence": [{"source": "schema", "locator": "x (t.c)"}]}, {"id": "c", "evidence": [{"source": "schema", "locator": "x (t.c)"}]}, {"id": "b", "evidence": [{"source": "schema", "locator": "x (t.c)"}]}]}], "ok": {"t": {"$set": ["a", "b", "c"]}}, "post": true,"from":{"source":"inputs","file":"rust/discover-findings-rs/test-inputs.jsonl","line":4}}
+{"fn": "tables_by_category", "args": [{"data_categories": [{"id": "x", "evidence": [{"source": "schema", "locator": "schema.table.column)"}]}]}], "ok": {}, "post": true,"from":{"source":"inputs","file":"rust/discover-findings-rs/test-inputs.jsonl","line":5}}
+{"fn": "tables_by_category", "args": [{"data_categories": [{"id": "x", "evidence": [{"source": "schema", "locator": "file:1 (public.candidates)"}]}]}], "ok": {"public": {"$set": ["x"]}}, "post": true,"from":{"source":"inputs","file":"rust/discover-findings-rs/test-inputs.jsonl","line":6}}
+{"fn": "tables_by_category", "args": [{"data_categories": [{"id": "x", "evidence": [{"source": "code", "locator": "a (public.candidates)\n"}]}]}], "ok": {"public": {"$set": ["x"]}}, "post": true,"from":{"source":"inputs","file":"rust/discover-findings-rs/test-inputs.jsonl","line":7}}

@@ -1,0 +1,49 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/run_report.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "run-report-rs",
+  "exports": [
+    {
+      "name": "summary_markdown",
+      "file": "src/evidex/run_report.py",
+      "line": 53,
+      "params": [
+        {
+          "name": "summary",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "open_qs",
+          "ts_type": "unknown[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "diff",
+          "ts_type": "Record<string, unknown> | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "answers_template",
+      "file": "src/evidex/run_report.py",
+      "line": 16,
+      "reason": "calls dump_yaml (PyYAML decision pending) and evidex.scope statement helpers"
+    }
+  ]
+}

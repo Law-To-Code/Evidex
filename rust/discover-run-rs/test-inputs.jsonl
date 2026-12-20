@@ -1,0 +1,18 @@
+{"fn": "unmatched_databases", "args": [{}]}
+{"fn": "unmatched_databases", "args": [{"stores": []}]}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "a", "type": "object_store"}]}]}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "db1", "type": "relational_database", "provenance": {"source": "schema"}}]}]}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "db1", "type": "relational_database", "provenance": {"source": "iac"}}]}]}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "db1", "type": "relational_database", "provenance": {"source": "schema"}}, {"id": "db2", "type": "relational_database", "provenance": {"source": "iac"}}, {"id": "db3", "type": "relational_database", "provenance": {"source": "code"}}, {"id": "s3", "type": "object_store"}]}]}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "db1", "type": "relational_database"}, {"id": "db2", "type": "relational_database", "provenance": {"source": "iac"}}]}]}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "db1", "type": "relational_database", "provenance": null}, {"id": "db2", "type": "relational_database", "provenance": {"source": "iac"}}]}]}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "db1", "type": "relational_database", "provenance": {}}, {"id": "db2", "type": "relational_database", "provenance": {"source": "iac"}}]}]}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "db1", "type": "relational_database", "provenance": {"source": null}}, {"id": "db2", "type": "relational_database", "provenance": {"source": "iac"}}]}]}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "db1", "type": "relational_database", "provenance": "x"}]}]}
+{"fn": "unmatched_databases", "args": [{"stores": [{"type": "relational_database"}]}]}
+{"fn": "unmatched_databases", "args": [{"stores": ["nope"]}]}
+{"fn": "unmatched_databases", "args": [{"stores": {"a": {}}}]}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": 1, "type": "relational_database", "provenance": {"source": "schema"}}, {"id": 2, "type": "relational_database", "provenance": {"source": "iac"}}]}]}
+{"fn": "unmatched_databases", "args": [{"stores": null}]}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "x", "type": "relational_database", "provenance": []}]}]}
+{"fn": "unmatched_databases", "args": [{"stores": [{"id": "x", "type": "relational_database", "provenance": {"source": 1}}]}]}

@@ -1,0 +1,861 @@
+{"fn": "facts", "args": [{"10": ["a", 1], "ünï": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": 0}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"home": 0, "ünï": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [[]], "ok": {}, "post": true}
+{"fn": "facts", "args": [{}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": ["a", 1], "b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": 0, "10": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": ["a", 1], "nav": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": "x", "10": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"nav": {"a": "b"}, "a.b": 0}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": "x", "10": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [0], "ok": {}, "post": true}
+{"fn": "facts", "args": [true], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": {"a": "b"}, "title": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": [], "😀": true, "10": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": "x", "a": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"nav": {"a": "b"}, "a.b": {"a": "b"}, "title": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"10": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"2": {"a": "b"}, "ünï": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": null, "nav": 0}], "ok": {}, "post": true}
+{"fn": "facts", "args": [["a", 1]], "ok": {}, "post": true}
+{"fn": "facts", "args": [null], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"home": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": ["a", 1], "2": null, "home": true}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"10": null, "a": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": null, "nav": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": {}, "home": true, "nav": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": ["a", 1], "2": "x", "title": true}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": 0, "2": 0}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": true, "10": "x", "a": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"home": {}, "b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": "b"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": {"a": {"b": "c"}}, "2": true}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": 0}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": 0, "😀": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": true, "😀": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": 0, "10": 0, "nav": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": true}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"10": "x", "ünï": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"home": true}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": {"a": {"b": "c"}}, "title": true}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": "x", "home": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"nav": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"10": true, "b": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": null, "a.b": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"2": {"a": {"b": "c"}}, "ünï": {"a": "b"}, "nav": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"2": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": [], "title": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": {"a": "b"}, "title": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": {"b": "c"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": 0, "title": ["a", 1], "2": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": 0, "ünï": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": {"a": {"b": "c"}}, "nav": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": {"a": "b"}, "title": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": 0, "nav": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": [], "😀": {}, "title": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"nav": {"a": {"b": "c"}}, "title": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": 0}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": 0, "nav": true}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"nav": null, "home": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"nav": "x", "2": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": true, "2": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": ["x"], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": ["a", 1], "2": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"10": ["a", 1], "nav": 0}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": 0, "😀": {}, "nav": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": {"a": {"b": "c"}}, "10": [], "home": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": {"a": {"b": "c"}}, "a": null, "title": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"nav": {}, "ünï": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": null, "a.b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": {"a": "b"}, "a.b": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": {}, "ünï": {"a": "b"}, "a.b": 0}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"10": 0, "ünï": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"home": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"10": true}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": null, "10": "x", "2": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": 0, "ünï": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"home": null, "b": {}, "title": 0}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": "x", "ünï": true}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"nav": true, "2": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": true, "a.b": {}, "2": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"nav": ["a", 1], "2": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"2": true, "😀": {"a": "b"}, "home": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": [], "2": true, "b": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"home": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": "x", "a.b": {}, "2": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": null, "nav": {"a": {"b": "c"}}, "10": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": ["a", 1], "a.b": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"2": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": [], "a": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"nav": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"10": {}, "😀": 0, "ünï": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"nav": true, "😀": true, "home": true}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": true}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"2": {"a": "b"}, "ünï": {"a": {"b": "c"}}, "10": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": [], "2": null, "10": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": {"a": {"b": "c"}}, "ünï": ["a", 1], "10": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"nav": 0, "10": {"a": "b"}, "title": 0}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": "x", "home": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": [], "home": "x", "a.b": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": true, "home": 0, "2": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": 0, "title": {"a": {"b": "c"}}, "ünï": true}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"home": [], "10": 0}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"10": {"a": {"b": "c"}}, "home": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"10": {}, "2": 0}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": ["a", 1], "10": {}, "nav": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": {"a": "b"}, "a.b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": null, "2": true}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": [], "a": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": {"a": {"b": "c"}}, "home": true, "ünï": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": {"a": {"b": "c"}}, "a.b": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": {"a": "b"}, "10": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"home": {"a": {"b": "c"}}, "😀": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": 0, "a.b": true}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"10": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": "x", "ünï": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": {}, "title": ["a", 1], "b": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": [], "b": ["a", 1], "ünï": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": "x", "ünï": 0, "nav": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"nav": 0, "a.b": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": true, "b": {"a": {"b": "c"}}, "ünï": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": {}, "a.b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"home": "x", "😀": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"home": ["a", 1], "😀": true, "title": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"home": [], "title": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": ["a", 1], "home": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": ["a", 1], "😀": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"2": ["a", 1], "a": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"home": 0, "2": ["a", 1], "title": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": 0, "home": true, "title": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": 0, "a": true}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": {"a": {"b": "c"}}, "😀": null, "b": true}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"home": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"2": {}, "😀": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": [], "home": true, "a": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"2": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"home": {"a": {"b": "c"}}, "ünï": 0, "a.b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": null, "a": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": "x", "home": {}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"home": {"a": "b"}, "a.b": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"nav": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"nav": true, "2": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": {}, "😀": true}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": ["a", 1], "nav": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": ["a", 1], "10": ["a", 1], "ünï": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"home": "x", "a.b": []}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": null, "home": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"10": {}, "title": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"10": 0}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a.b": {"a": {"b": "c"}}, "nav": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": null, "home": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": [], "😀": {"a": "b"}, "nav": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": {"a": "b"}, "home": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": {"a": {"b": "c"}}, "a": {"a": {"b": "c"}}, "2": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"2": ["a", 1], "b": [], "a": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"10": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": {"a": {"b": "c"}}, "ünï": [], "home": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"10": ["a", 1], "nav": true, "a.b": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": ["a", 1], "ünï": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": [], "😀": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"2": {}, "nav": [], "home": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"ünï": {"a": {"b": "c"}}, "😀": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"10": {"a": {"b": "c"}}, "a": 0, "nav": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"nav": [], "2": true, "ünï": {"a": {"b": "c"}}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"😀": {"a": "b"}, "a": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": {}, "ünï": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": ["a", 1], "a.b": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"home": {"a": "b"}, "a": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"title": {"a": "b"}, "2": ["a", 1], "home": {"a": "b"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": {"a": {"b": "c"}}, "10": ["a", 1], "b": "x"}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"b": {"a": "b"}, "ünï": null, "nav": ["a", 1]}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"nav": 0}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"a": {"a": "b"}, "ünï": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"extra": {"keep": "v1"}}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"extra": {"keep": "v1"}, "value": null}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"extra": {"keep": "v1"}, "value": false}], "ok": {}, "post": true}
+{"fn": "facts", "args": [{"extra": {"keep": "v1"}, "value": 0}], "ok": {}, "post": true}
+{"fn": "state", "args": [["a", 1]], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "state", "args": [[{"nav": "x", "home": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": {"a": {"b": "c"}}, "b": true, "😀": ["a", 1]}, {"b": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"nav": "x"}, {"2": null, "title": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[]], "ok": {}, "post": true}
+{"fn": "state", "args": [[{"a": 0}, {"title": null, "a.b": {}, "nav": ["a", 1]}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [true], "error": "TypeError: 'bool' object is not iterable", "post": true}
+{"fn": "state", "args": [[{}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"ünï": true, "a.b": {}, "b": 0}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"nav": {}}, {"a": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"nav": null, "title": {"a": {"b": "c"}}, "home": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": ["x"], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "state", "args": [[{"nav": {}, "home": ["a", 1]}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"ünï": ["a", 1], "a": true}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": {"a": {"b": "c"}}}, {"home": {"a": "b"}, "nav": [], "😀": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"title": ["a", 1], "2": {}}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [{}], "ok": {}, "post": true}
+{"fn": "state", "args": [[{"b": {"a": {"b": "c"}}, "ünï": 0}, {"10": {}, "a.b": ["a", 1]}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"ünï": true}, {"home": {"a": "b"}}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"title": ["a", 1], "nav": null, "home": true}, {"home": true, "2": [], "title": {}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"ünï": 0, "a": {"a": {"b": "c"}}, "a.b": []}, {"😀": true, "ünï": null}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"a": {"a": "b"}, "nav": {}, "😀": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"b": {"a": {"b": "c"}}, "a.b": 0}, {"ünï": 0}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": 0}, {"10": "x", "title": true}, {"nav": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [0], "error": "TypeError: 'int' object is not iterable", "post": true}
+{"fn": "state", "args": [[{"b": 0, "title": 0, "10": null}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"ünï": null, "home": null}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": ["a", 1]}, {"😀": []}, {"nav": {"a": {"b": "c"}}, "2": true}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": {}}, {"nav": 0, "title": "x", "😀": {}}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": null, "ünï": {"a": {"b": "c"}}, "a.b": true}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"ünï": ["a", 1]}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": ["a", 1], "nav": null, "title": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": null, "a": true}, {"b": {}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": 0}, {"home": true, "10": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": {"a": {"b": "c"}}, "b": true}, {"ünï": {}, "b": 0}, {"nav": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"b": ["a", 1], "2": null}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"😀": null}, {"😀": 0}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": "x", "2": {}}, {"😀": null, "a.b": {"a": {"b": "c"}}}, {"a": {"a": "b"}, "b": null}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [{"a": "b"}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "state", "args": [[{"b": "x", "title": {"a": {"b": "c"}}, "10": true}, {"home": []}, {"b": 0, "nav": null, "2": null}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {}, {"😀": "x", "a": {"a": "b"}, "a.b": null}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": {"a": "b"}, "a.b": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"ünï": null, "nav": ["a", 1], "2": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": [], "ünï": {"a": {"b": "c"}}}, {"a.b": {"a": "b"}, "a": {}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": {"a": "b"}, "ünï": {"a": "b"}}, {"nav": true, "2": ["a", 1]}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"title": {"a": "b"}}, {"title": {}, "2": 0}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [null], "error": "TypeError: 'NoneType' object is not iterable", "post": true}
+{"fn": "state", "args": [{"a": {"b": "c"}}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "state", "args": [[{"2": {}, "b": {}, "ünï": null}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"a.b": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"nav": {"a": "b"}, "a": {}}, {"b": 0}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"a.b": {"a": {"b": "c"}}, "nav": null}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": {"a": "b"}}, {}, {"home": 0, "b": ["a", 1]}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"b": null}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"ünï": 0, "a": null, "2": ["a", 1]}, {"home": []}, {"2": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"nav": []}, {"😀": null, "nav": true}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"😀": {}, "nav": true, "b": {}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"title": true, "2": {}}, {"ünï": [], "nav": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": []}, {"ünï": {}, "😀": []}, {"10": "x", "a.b": ["a", 1], "b": null}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"😀": "x", "nav": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": null, "10": true}, {"nav": {"a": "b"}}, {"10": [], "title": "x", "home": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": true}, {"home": {"a": "b"}, "title": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": true}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"title": {"a": "b"}, "a.b": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"😀": true, "2": [], "ünï": true}, {"home": true}, {"a": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": null, "2": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": "x", "title": ["a", 1], "b": 0}, {"ünï": 0, "10": true}, {"b": "x", "a": true, "ünï": true}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": 0, "home": []}, {"home": {}, "title": true, "b": {"a": "b"}}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"ünï": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"b": null}, {"ünï": 0, "a.b": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"a.b": {}, "home": {"a": {"b": "c"}}, "2": true}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": {"a": {"b": "c"}}}, {}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": 0}, {"😀": 0}, {"a.b": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": ["a", 1], "title": [], "home": true}, {}, {"10": {"a": {"b": "c"}}, "home": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": {"a": "b"}, "home": []}, {}, {"nav": {"a": {"b": "c"}}, "home": true}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"b": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": 0, "title": "x", "ünï": ["a", 1]}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": {}}, {}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"nav": "x"}, {"home": null, "😀": {}, "ünï": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"10": {}, "😀": []}, {"title": {"a": "b"}, "nav": {"a": {"b": "c"}}, "home": {"a": "b"}}, {"😀": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"😀": {"a": {"b": "c"}}}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"nav": {"a": {"b": "c"}}, "a.b": {"a": "b"}}, {"title": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": {"a": "b"}, "😀": ["a", 1]}, {}, {"😀": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"10": {"a": "b"}, "😀": {}}, {"ünï": "x", "b": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": {"a": "b"}, "title": "x"}, {"ünï": null, "2": [], "home": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": ["a", 1], "ünï": {}}, {}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": {"a": {"b": "c"}}, "home": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"b": true, "home": {}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"😀": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": 0, "ünï": "x", "2": {}}, {"home": [], "b": 0}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": {"a": "b"}, "nav": {"a": {"b": "c"}}}, {"a": {}, "title": ["a", 1]}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": "x", "home": null}, {"b": {"a": {"b": "c"}}, "10": null}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"b": 0, "a": 0}, {"2": []}, {"10": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"😀": true}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"nav": {"a": {"b": "c"}}, "title": 0, "😀": "x"}, {"2": {"a": "b"}}, {"nav": {}, "ünï": "x", "😀": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": []}, {"a": "x", "home": []}, {"2": {}, "a.b": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": 0}, {"2": {"a": {"b": "c"}}, "10": {}}, {"a.b": {"a": {"b": "c"}}, "title": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"nav": {"a": {"b": "c"}}, "title": 0}, {"a": null, "b": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"ünï": []}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": []}, {"nav": true}, {"a": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": {}}, {"2": true, "10": ["a", 1], "ünï": true}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"nav": {}, "b": {"a": "b"}}, {}, {"😀": ["a", 1], "a": {"a": "b"}, "2": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"nav": true}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": null, "ünï": {}}, {"home": null, "a": {"a": "b"}, "nav": null}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": {"a": "b"}}, {"nav": 0}, {"a.b": {}, "a": "x", "10": 0}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": null}, {"a.b": {"a": "b"}, "home": "x", "😀": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": null, "ünï": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"nav": {}, "😀": {"a": {"b": "c"}}}, {"nav": {"a": {"b": "c"}}}, {"2": ["a", 1], "10": 0}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"title": {"a": "b"}, "b": [], "home": []}, {"a": "x", "nav": 0, "2": true}, {"ünï": 0}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": null, "home": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"ünï": {}, "a": {"a": "b"}}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"b": null, "nav": {}}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": null, "a.b": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"10": null, "home": {"a": "b"}}, {"a": null, "2": ["a", 1], "a.b": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"b": {}, "a.b": ["a", 1]}, {"10": 0}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": ["a", 1], "a": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": {}, "home": true, "title": {}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": ["a", 1]}, {"2": {"a": {"b": "c"}}, "😀": true}, {"10": [], "2": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": null, "nav": {"a": {"b": "c"}}, "a.b": ["a", 1]}, {}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": 0, "ünï": "x", "10": "x"}, {"a": true}, {"10": true, "a.b": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"nav": null}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"b": ["a", 1], "2": true}, {"ünï": ["a", 1], "😀": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"nav": null, "2": true}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"title": {"a": {"b": "c"}}, "nav": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"title": {}, "ünï": null}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"b": {"a": "b"}, "2": [], "10": null}, {"a": 0}, {"2": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": 0, "2": {}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"title": []}, {}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"b": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"ünï": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"nav": ["a", 1], "home": []}, {"title": {"a": {"b": "c"}}, "2": {"a": "b"}, "😀": null}, {"ünï": true}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": {"a": {"b": "c"}}}, {}, {"home": {"a": "b"}, "2": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"😀": null, "2": {"a": {"b": "c"}}, "title": 0}, {"😀": null, "a.b": true}, {"b": null}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": [], "b": 0, "😀": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": 0, "ünï": ["a", 1], "a.b": true}, {"😀": {"a": {"b": "c"}}, "10": 0}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": [], "ünï": 0, "😀": {}}, {"a": {}}, {"10": null, "2": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": null}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {}, {"😀": true}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": true, "ünï": {}}, {"nav": 0}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"title": ["a", 1], "ünï": {"a": {"b": "c"}}, "a": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"nav": {"a": {"b": "c"}}, "10": {}, "title": true}, {"😀": true}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"10": {"a": "b"}, "a.b": 0}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"b": null}, {"title": ["a", 1], "a.b": ["a", 1], "2": {}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": []}, {"10": {"a": "b"}, "b": {}, "😀": {}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": true, "b": 0, "a": {}}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": ["a", 1], "10": ["a", 1], "😀": ["a", 1]}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"😀": null, "title": "x"}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {}, {"a": {}, "b": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": {}, "b": 0}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": {}}, {"10": null, "b": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": {"a": {"b": "c"}}, "a": true, "10": []}, {"home": 0, "a": true}, {"title": {"a": "b"}, "home": 0}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"😀": 0}, {"nav": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"10": ["a", 1], "2": true}, {"b": "x", "a": 0, "home": {}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"a": {}, "😀": {"a": {"b": "c"}}, "nav": true}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"10": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"ünï": ["a", 1], "a": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"title": {"a": {"b": "c"}}, "10": null, "a": []}, {"ünï": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"title": null, "ünï": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": [], "10": "x"}, {"a.b": [], "b": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": null}, {"a": ["a", 1]}, {"title": null, "a": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a": {"a": {"b": "c"}}, "ünï": 0}, {"nav": {}, "home": [], "a": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": null}, {"a.b": {"a": "b"}, "title": 0, "ünï": {"a": "b"}}, {"10": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"😀": true, "a.b": true}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": true, "10": {}}, {"10": {}, "a.b": [], "nav": []}, {"a.b": 0}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"😀": ["a", 1], "10": ["a", 1], "home": {}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"b": 0}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": true}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"title": "x", "a.b": true, "nav": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"10": 0, "😀": 0}, {"a": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"😀": {}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"ünï": [], "a.b": {"a": {"b": "c"}}}, {}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": {"a": {"b": "c"}}, "nav": ["a", 1], "a.b": ["a", 1]}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": null, "b": null}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"title": {"a": "b"}, "😀": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"ünï": {"a": {"b": "c"}}, "title": true, "home": 0}, {"10": "x", "nav": "x", "home": 0}, {"a": 0, "😀": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"title": []}, {"😀": true, "nav": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"nav": {"a": {"b": "c"}}, "home": {"a": "b"}}, {"title": {"a": "b"}, "2": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"😀": {"a": {"b": "c"}}, "a": {"a": "b"}}, {"a.b": true, "2": [], "10": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"10": {"a": {"b": "c"}}}, {}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"10": true, "nav": {"a": {"b": "c"}}}, {"title": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": "x"}, {"ünï": true, "😀": {"a": {"b": "c"}}, "2": "x"}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"ünï": {}, "😀": []}, {"2": ["a", 1], "😀": true, "b": ["a", 1]}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"nav": null}, {"a.b": [], "10": [], "title": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {"a.b": []}, {"a.b": true, "😀": ["a", 1], "home": {"a": "b"}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": "x"}, {"a.b": 0}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{}, {}, {"b": 0, "nav": ["a", 1], "2": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"b": ["a", 1], "title": {}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"10": {}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"home": true, "10": {"a": "b"}}, {}, {"home": {}, "a": null}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"a.b": {"a": {"b": "c"}}, "a": {"a": {"b": "c"}}, "2": true}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"nav": ["a", 1], "a": {}, "a.b": null}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"title": [], "a": {"a": {"b": "c"}}}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "state", "args": [[{"2": ["a", 1], "a.b": true}, {}, {"😀": {"a": {"b": "c"}}, "ünï": []}]], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a.b": 0, "ünï": {"a": {"b": "c"}}}], {"a": {"b": "c"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"title": {"a": "b"}}, {"10": "x", "ünï": {"a": "b"}}, {"b": true}], []], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}, {}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], ["a", 1]], "ok": [], "post": true}
+{"fn": "changes", "args": [[], true], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"title": {"a": {"b": "c"}}, "a": {"a": {"b": "c"}}}, {"2": {"a": {"b": "c"}}, "ünï": true}, {}], {"2": {"a": {"b": "c"}}, "ünï": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}, {"title": "x"}, {"nav": [], "a.b": null, "title": {"a": {"b": "c"}}}], {"b": true, "a": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"b": {"a": {"b": "c"}}, "home": {"a": "b"}, "nav": {"a": "b"}}], {"title": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], null], "ok": [], "post": true}
+{"fn": "changes", "args": [[{}], {"😀": {"a": {"b": "c"}}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"😀": "x", "home": {"a": {"b": "c"}}, "2": {}}, {"ünï": {}, "title": {"a": "b"}}], {"a": "b"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"b": true, "a": ["a", 1], "ünï": "x"}, {}], {"title": "x", "ünï": {"a": {"b": "c"}}, "home": 0}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a.b": null, "2": ["a", 1]}], {"😀": {"a": {"b": "c"}}, "a": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"nav": {}, "10": {"a": "b"}}], {"a.b": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a.b": {}, "ünï": {"a": "b"}}, {"ünï": true}, {"b": {"a": {"b": "c"}}, "a.b": {"a": "b"}, "😀": {}}], {"nav": {"a": {"b": "c"}}, "2": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"10": ["a", 1], "title": "x"}, {"b": {}, "home": "x"}, {"2": null}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [0, {"home": {}}], "error": "TypeError: 'int' object is not iterable", "post": true}
+{"fn": "changes", "args": [[{"b": 0, "nav": 0, "ünï": ["a", 1]}], ["a", 1]], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [true, {"😀": null}], "error": "TypeError: 'bool' object is not iterable", "post": true}
+{"fn": "changes", "args": [[], {"10": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "changes", "args": [0, null], "error": "TypeError: 'int' object is not iterable", "post": true}
+{"fn": "changes", "args": [[], {"10": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "changes", "args": [[], {"ünï": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"😀": {"a": "b"}}, {"ünï": 0, "nav": {"a": {"b": "c"}}, "10": ["a", 1]}, {"2": true, "a": {"a": {"b": "c"}}}], {"nav": true, "10": null, "ünï": 0}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}, {"a.b": null, "a": null}, {}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}], {"a.b": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"ünï": "x"}, {}], {"a": "b"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}, {"😀": ["a", 1], "a.b": null, "2": ["a", 1]}], {"😀": ["a", 1], "10": {"a": "b"}, "a.b": {"a": {"b": "c"}}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"ünï": null, "2": null, "a.b": true}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"10": {"a": {"b": "c"}}, "ünï": 0, "a": {"a": {"b": "c"}}}, {"10": true}, {"nav": true, "a.b": 0}], {"😀": [], "a.b": {"a": {"b": "c"}}, "a": null}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a": [], "10": ["a", 1]}, {"a": {"a": "b"}}], {"ünï": [], "title": {}, "2": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {"nav": {"a": {"b": "c"}}, "a": 0}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"a.b": []}, {"10": {"a": {"b": "c"}}, "a": {}}], {"a.b": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"b": {}, "home": {}, "2": {"a": "b"}}, {"2": {}, "a": {"a": {"b": "c"}}, "b": {"a": {"b": "c"}}}, {"10": ["a", 1], "home": true, "nav": {}}], {"😀": "x", "a.b": ["a", 1], "home": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}], {"a": null, "a.b": "x", "2": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"2": {}, "ünï": {}}], {"😀": null}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"ünï": true, "title": true}, {"nav": "x", "title": null}, {"a.b": true, "😀": ["a", 1], "10": {"a": {"b": "c"}}}], ["a", 1]], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a": "x", "b": true}], {"10": 0}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [0, {"ünï": "x"}], "error": "TypeError: 'int' object is not iterable", "post": true}
+{"fn": "changes", "args": [[{}, {"a": {}, "title": null}], true], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [0, {}], "error": "TypeError: 'int' object is not iterable", "post": true}
+{"fn": "changes", "args": [[{"😀": []}, {"nav": [], "a.b": "x"}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a": null, "😀": null, "10": {"a": {"b": "c"}}}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"title": {}}], {"a.b": true, "ünï": {"a": {"b": "c"}}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}], "x"], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}, {"nav": "x"}], {"a": "b"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"home": [], "😀": "x"}, {"2": {"a": "b"}, "b": {"a": "b"}}, {"😀": 0}], true], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"10": null}, {"a.b": ["a", 1], "2": {"a": "b"}}, {"b": {"a": {"b": "c"}}, "nav": 0}], {"home": true, "ünï": {}, "title": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a.b": {"a": "b"}}], {"nav": true, "a": {"a": {"b": "c"}}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a": {"a": "b"}, "home": null, "nav": {"a": {"b": "c"}}}], {"ünï": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [null, {"a": "b"}], "error": "TypeError: 'NoneType' object is not iterable", "post": true}
+{"fn": "changes", "args": [[], {"nav": {}, "2": []}], "ok": [], "post": true}
+{"fn": "changes", "args": [{"a": {"b": "c"}}, {}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "changes", "args": [[], {"😀": ["a", 1], "ünï": {}}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"2": null, "title": [], "ünï": []}], {"a.b": 0, "b": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {"ünï": null}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{}], {"home": [], "nav": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"b": true, "nav": []}], {"10": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [{}, {"2": {"a": "b"}, "title": []}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"😀": {"a": {"b": "c"}}}, {"ünï": ["a", 1], "a": {"a": "b"}}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], []], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"😀": 0, "home": ["a", 1]}, {"10": "x", "b": 0, "2": ["a", 1]}], {"10": [], "a.b": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {"home": "x"}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"title": "x", "home": 0, "2": true}, {"ünï": true}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}], {"a": true, "a.b": {"a": "b"}, "title": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {"a": []}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"b": true, "😀": null, "nav": ["a", 1]}], {"2": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": ["x", {"b": 0, "2": ["a", 1], "nav": "x"}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "changes", "args": [[{"😀": {"a": "b"}, "a": {"a": {"b": "c"}}}, {"10": ["a", 1]}], {"10": true, "a": 0, "2": null}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"b": {"a": "b"}, "10": {"a": "b"}, "ünï": {"a": {"b": "c"}}}], {"a.b": true, "😀": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"10": true, "ünï": {}}, {"ünï": ["a", 1], "nav": ["a", 1]}, {"ünï": {"a": {"b": "c"}}}], {"2": null, "ünï": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {"nav": true, "ünï": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"home": []}, {"a.b": {}, "b": []}, {}], {"ünï": "x", "b": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"10": {"a": {"b": "c"}}, "nav": {"a": "b"}, "title": 0}, {"10": 0}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": ["x", {"b": null, "title": null}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "changes", "args": [[{}], {"ünï": [], "nav": {}, "b": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"nav": {"a": {"b": "c"}}, "2": {}}, {"2": 0}, {"a.b": {"a": "b"}, "a": {}}], {"a.b": null, "10": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [{}, {"10": ["a", 1], "b": null}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"a": 0, "2": {"a": {"b": "c"}}, "10": {"a": {"b": "c"}}}, {"10": null, "title": {"a": "b"}}], {"ünï": 0, "title": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {"10": null, "2": {}}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"nav": []}, {}, {"a.b": {"a": {"b": "c"}}, "title": 0, "2": true}], {"a": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {"title": [], "nav": "x", "home": []}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{}, {"home": {"a": "b"}, "a": null}, {"😀": ["a", 1]}], {"title": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}, {}, {"a.b": ["a", 1], "😀": true, "nav": {"a": "b"}}], 0], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"2": null}], {"b": 0}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a.b": {"a": "b"}}], {"10": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"10": 0}, {"10": {"a": {"b": "c"}}}, {"nav": ["a", 1], "10": true}], {"ünï": {"a": {"b": "c"}}, "2": true, "title": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {"nav": 0, "2": 0, "10": []}], "ok": [], "post": true}
+{"fn": "changes", "args": [[], {"b": []}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"2": null}, {"nav": true, "a.b": "x"}, {"b": null, "2": {}}], {"10": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {"a": {"b": "c"}}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"title": null, "ünï": ["a", 1], "home": {}}, {"b": null}], {"2": ["a", 1], "nav": [], "ünï": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"😀": null, "10": 0}], {"title": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}], {"a.b": {}, "ünï": null}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"😀": 0}, {}], {"b": {"a": "b"}, "2": null, "home": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {"home": {"a": "b"}, "b": 0}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{}, {"a": []}], {"10": ["a", 1], "2": 0}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"nav": {"a": {"b": "c"}}, "home": []}, {}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"😀": "x", "10": {"a": "b"}}], {"home": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a.b": {}}], {"home": null}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a": {"a": "b"}, "ünï": 0, "10": {"a": {"b": "c"}}}], {"😀": null}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}, {"home": ["a", 1]}, {"😀": null, "a": {"a": {"b": "c"}}, "home": []}], {"title": {"a": {"b": "c"}}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a.b": 0}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"b": true}, {}, {"nav": {"a": {"b": "c"}}}], {"a": {"a": {"b": "c"}}, "nav": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [true, {"ünï": {"a": {"b": "c"}}}], "error": "TypeError: 'bool' object is not iterable", "post": true}
+{"fn": "changes", "args": [[{"ünï": null, "2": true}, {"a": true, "2": true, "title": null}, {"b": {"a": {"b": "c"}}}], {"10": {"a": {"b": "c"}}, "b": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"ünï": {"a": "b"}, "10": {"a": {"b": "c"}}, "b": {}}], {"a": "x", "home": {"a": "b"}, "a.b": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}, {"b": true}], 0], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}, {}], {"title": null, "home": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {"a": null, "😀": []}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"a.b": [], "nav": {"a": {"b": "c"}}, "2": "x"}, {"2": 0}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [0, {"title": ["a", 1]}], "error": "TypeError: 'int' object is not iterable", "post": true}
+{"fn": "changes", "args": [["a", 1], {"a.b": [], "ünï": null}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "changes", "args": [[{}, {}, {"😀": [], "title": {"a": "b"}}], {"ünï": {"a": "b"}, "10": ["a", 1], "b": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"home": ["a", 1], "title": []}], {"a": {"b": "c"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}, {}], {"b": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"2": ["a", 1], "nav": 0, "😀": "x"}, {"2": ["a", 1]}, {"a": 0, "nav": "x"}], {"title": "x", "a.b": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"title": {"a": {"b": "c"}}, "a": 0}, {"ünï": true, "b": 0, "2": true}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"😀": {}, "10": {"a": {"b": "c"}}}, {}], {"a": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"2": {}, "😀": "x"}], {"a": [], "b": {}, "home": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a": {"a": {"b": "c"}}, "ünï": 0}, {}], {"10": null, "2": "x", "b": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"2": 0}, {"😀": ["a", 1], "b": {"a": {"b": "c"}}}], []], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {"a.b": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "changes", "args": [[], {"a.b": "x", "a": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"ünï": 0}, {"a.b": ["a", 1], "2": null}, {"home": {"a": "b"}}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [true, {"a": {}, "a.b": {}}], "error": "TypeError: 'bool' object is not iterable", "post": true}
+{"fn": "changes", "args": [[{"2": null, "b": true}, {}, {"home": null}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {"ünï": null, "nav": 0, "a.b": 0}], "ok": [], "post": true}
+{"fn": "changes", "args": [[], {"b": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "changes", "args": [[], {"10": {"a": "b"}, "home": {}, "a": {}}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"home": ["a", 1], "a.b": 0}, {"a": {"a": "b"}}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}, {}, {"home": true, "nav": ["a", 1], "2": []}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {"b": {"a": {"b": "c"}}, "😀": 0}], "ok": [], "post": true}
+{"fn": "changes", "args": [[], {"home": 0}], "ok": [], "post": true}
+{"fn": "changes", "args": [0, {"a.b": {"a": "b"}, "10": null}], "error": "TypeError: 'int' object is not iterable", "post": true}
+{"fn": "changes", "args": [{"a": {"b": "c"}}, {"b": null, "home": ["a", 1]}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "changes", "args": [[], {"a.b": {"a": "b"}, "home": 0}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"nav": null, "ünï": {"a": "b"}}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"home": "x"}, {}], {"a": true, "nav": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [{"a": "b"}, {}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "changes", "args": [[{}], true], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a.b": null, "a": [], "ünï": []}], {"10": 0, "2": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {"a.b": null, "😀": ["a", 1]}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"home": {"a": {"b": "c"}}, "title": "x"}, {"😀": {"a": "b"}}, {"a": [], "ünï": "x"}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a": null, "title": ["a", 1], "nav": {"a": "b"}}], {"2": true, "😀": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"nav": true}, {"10": 0, "😀": "x"}, {"a": null, "b": {}, "nav": {"a": {"b": "c"}}}], {"title": {"a": {"b": "c"}}, "2": 0}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"nav": {}, "2": null}, {"2": true, "a.b": "x", "😀": null}, {}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}], {"2": 0, "😀": ["a", 1], "a.b": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"nav": 0}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a": null, "nav": true, "😀": 0}, {"2": null, "b": "x"}], {"10": 0}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {"a": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "changes", "args": [[], "x"], "ok": [], "post": true}
+{"fn": "changes", "args": [[{}, {"2": {"a": "b"}}, {}], {"ünï": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"title": {"a": {"b": "c"}}}, {"title": 0}], {"2": {"a": {"b": "c"}}, "ünï": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {"home": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "changes", "args": [[{"title": null, "a": null, "2": true}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"😀": "x"}], {"b": {"a": "b"}, "10": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [{"a": {"b": "c"}}, {"title": {"a": "b"}}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "changes", "args": [[{}, {"a.b": [], "title": {"a": {"b": "c"}}}, {}], {"😀": {"a": {"b": "c"}}, "a.b": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"10": null}, {"10": {"a": {"b": "c"}}, "nav": ["a", 1]}, {"title": ["a", 1]}], {"10": 0, "😀": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [["a", 1], {}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "changes", "args": [[{"a": ["a", 1]}, {"home": true, "title": {"a": {"b": "c"}}}, {"a": true, "b": {}}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a": {"a": {"b": "c"}}, "10": {}, "b": "x"}, {"home": {"a": {"b": "c"}}}, {}], null], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": ["x", {"nav": 0, "title": "x"}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "changes", "args": [[{"nav": true, "a.b": true, "title": {}}, {"b": ["a", 1], "ünï": true}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"nav": []}, {}, {}], {"title": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}, {}, {"😀": 0, "ünï": null, "a.b": true}], {"home": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [{"a": {"b": "c"}}, {"nav": true, "10": "x", "ünï": null}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "changes", "args": [[{"10": {"a": "b"}, "home": {}}], {"title": "x", "nav": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"nav": null, "b": {}, "ünï": {"a": "b"}}], {"10": 0, "home": {"a": {"b": "c"}}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a.b": "x"}], {"b": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [{"a": "b"}, {"😀": null, "home": {"a": {"b": "c"}}}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "changes", "args": [[{"b": [], "ünï": {"a": "b"}}, {"😀": "x", "2": {"a": "b"}}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}, {}, {}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"ünï": {"a": "b"}}, {"a.b": []}], {"a.b": ["a", 1], "😀": null}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"😀": 0, "b": true}, {"a": null}, {"a.b": true, "nav": {"a": "b"}, "home": "x"}], {"b": {"a": "b"}, "title": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"ünï": 0, "title": "x"}], {"2": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"2": [], "ünï": {"a": {"b": "c"}}, "nav": null}, {"10": {}}, {"10": [], "title": ["a", 1]}], {"title": null, "nav": true, "a.b": {"a": {"b": "c"}}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"10": {}, "a.b": {"a": "b"}}, {"home": {}, "ünï": true}, {"2": ["a", 1], "title": "x", "home": null}], {"😀": true, "title": 0, "ünï": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"title": {"a": {"b": "c"}}}, {}, {"home": null, "title": {}}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"😀": []}], {"ünï": true, "nav": null}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"b": {"a": {"b": "c"}}, "title": true, "a": true}], {"a": {"a": {"b": "c"}}, "nav": true, "2": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [{"a": {"b": "c"}}, {"nav": 0, "a.b": {}, "10": true}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "changes", "args": [[{"ünï": "x", "a": null}, {"title": {}, "b": ["a", 1], "a": {}}], ["a", 1]], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": ["x", {"2": {}, "home": true}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "changes", "args": [[{"nav": [], "2": {"a": "b"}}, {"a.b": {"a": {"b": "c"}}}], {"title": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a": [], "2": ["a", 1], "a.b": {}}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"nav": true, "2": true}, {"2": 0}, {"2": {"a": "b"}, "a": true}], {"ünï": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"2": {"a": {"b": "c"}}, "a": null}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a.b": true}], {"b": 0, "home": null}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a.b": [], "nav": null}, {"2": {"a": {"b": "c"}}}, {"a": []}], {"a.b": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a": true}, {"a": ["a", 1]}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a": [], "title": 0}], {"b": {"a": {"b": "c"}}, "2": "x", "title": null}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"ünï": null}, {"a.b": 0}, {"a": {"a": "b"}, "b": 0}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{}], {"a": "b"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"nav": []}], {"b": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[], {"a.b": ["a", 1]}], "ok": [], "post": true}
+{"fn": "changes", "args": [true, {"title": []}], "error": "TypeError: 'bool' object is not iterable", "post": true}
+{"fn": "changes", "args": [[{"a.b": 0, "ünï": {"a": {"b": "c"}}}], {"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a.b": 0, "ünï": {"a": {"b": "c"}}}], {"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a.b": 0, "ünï": {"a": {"b": "c"}}}], {"extra": {"keep": "v1"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a.b": 0, "ünï": {"a": {"b": "c"}}}], {"extra": {"keep": "v1"}, "value": null}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a.b": 0, "ünï": {"a": {"b": "c"}}}], {"extra": {"keep": "v1"}, "value": false}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a.b": 0, "ünï": {"a": {"b": "c"}}}], {"extra": {"keep": "v1"}, "value": 0}], "error": "KeyError: 'action'", "post": true}
+{"fn": "changes", "args": [[{"a.b": 0, "ünï": {"a": {"b": "c"}}}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"title": null}, {"2": 0}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"😀": null, "a": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{}, {}, {"home": {"a": "b"}}], {"ünï": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"ünï": ["a", 1], "a.b": 0, "home": null}, {}], {"home": ["a", 1], "a": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"😀": {"a": {"b": "c"}}}], null], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"b": {}, "😀": null}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [{"a": {"b": "c"}}, {"a": [], "title": 0}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "unrecorded", "args": [{"a": {"b": "c"}}, {"ünï": "x", "😀": {"a": "b"}}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "unrecorded", "args": [[], {"b": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"b": 0, "10": {}}], {"10": null, "2": "x", "home": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"b": {"a": "b"}, "a.b": "x"}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{}, {"b": true, "a": 0, "a.b": {"a": "b"}}], {"nav": {"a": "b"}, "😀": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"a": {}, "nav": 0}, {"home": {"a": {"b": "c"}}, "b": {}}, {"b": {"a": {"b": "c"}}, "2": {"a": {"b": "c"}}}], {"nav": ["a", 1], "2": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"b": true}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"a": true}, {"10": true, "title": null, "2": []}], {"a.b": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], "x"], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"a.b": "x"}, {}], {"a.b": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"10": {"a": "b"}}, {"10": true, "home": {"a": "b"}, "2": true}], ["a", 1]], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"title": null, "b": ["a", 1]}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"2": 0, "home": [], "a.b": true}], {"ünï": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [{"a": {"b": "c"}}, ["a", 1]], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "unrecorded", "args": [[{}], {"a": true, "😀": {"a": {"b": "c"}}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"a.b": {}, "a": []}, {"nav": ["a", 1], "b": 0}], {"b": [], "a.b": {"a": {"b": "c"}}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"nav": ["a", 1]}, {"home": {"a": "b"}, "10": ["a", 1]}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"a": "x"}, {}, {"10": null, "home": "x"}], {"home": {"a": {"b": "c"}}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"title": true}, {"ünï": 0, "home": null, "😀": 0}], {"😀": 0}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"title": ["a", 1], "b": ["a", 1]}], {"10": {}, "2": 0}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], null], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[], {"b": {}, "2": []}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [true, {"a": "x", "b": {}}], "error": "TypeError: 'bool' object is not iterable", "post": true}
+{"fn": "unrecorded", "args": [[{"ünï": {}, "😀": [], "home": {}}], {"title": {"a": {"b": "c"}}, "2": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"nav": 0, "😀": ["a", 1]}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"10": {"a": "b"}}, {"10": {}}], {"title": {}, "10": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"home": {}, "ünï": 0}], {"b": true, "2": {}, "nav": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"home": true}, {"a.b": {"a": "b"}, "😀": ["a", 1]}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [{"a": "b"}, {}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "unrecorded", "args": [[{"a.b": ["a", 1], "ünï": {"a": {"b": "c"}}}, {}, {"title": {}, "home": {}, "a": {"a": {"b": "c"}}}], {"a": {"a": {"b": "c"}}, "a.b": null}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"b": null, "😀": ["a", 1], "2": true}], {"😀": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"home": {"a": {"b": "c"}}, "a.b": []}], {"nav": {"a": {"b": "c"}}, "title": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"😀": "x", "b": []}, {"a": true}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"2": 0}, {}, {}], 0], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"title": true, "a.b": true}, {"a.b": {"a": "b"}, "nav": [], "ünï": {"a": "b"}}], {"a": "b"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"title": {}}], {"title": {}, "a": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"title": ["a", 1], "😀": {"a": "b"}}, {"😀": 0, "nav": []}, {}], {"ünï": {"a": "b"}, "title": "x", "home": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}], {"ünï": {"a": "b"}, "10": {"a": {"b": "c"}}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}], {"ünï": {"a": "b"}, "home": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [{}, {"nav": null, "2": {"a": "b"}, "10": ["a", 1]}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{}, {"home": []}], {"title": true, "a.b": ["a", 1], "a": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"2": {"a": {"b": "c"}}, "nav": ["a", 1], "home": []}], {"10": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"title": ["a", 1]}], {"title": true, "😀": 0, "a.b": 0}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"a": "x"}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"a": {"b": "c"}}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"a": {"a": {"b": "c"}}}, {"b": {"a": {"b": "c"}}, "ünï": 0}], []], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"😀": {"a": {"b": "c"}}, "10": null}, {"a.b": [], "nav": "x"}], {"a": {"b": "c"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{}], {"a": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"10": [], "nav": {}}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"a.b": 0, "😀": true}, {"10": 0}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"😀": {}, "a": ["a", 1], "nav": true}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{}, {"10": "x"}, {}], {"a": {"b": "c"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"home": [], "title": {"a": {"b": "c"}}}], {"10": {"a": "b"}, "a.b": 0, "title": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"10": [], "b": {"a": {"b": "c"}}, "a": ["a", 1]}], {"2": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"a": {"a": {"b": "c"}}, "b": 0, "a.b": {"a": "b"}}, {"a.b": [], "nav": {"a": "b"}}, {"10": "x"}], {"title": {"a": {"b": "c"}}, "ünï": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"title": "x"}, {"home": 0}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"a": true, "2": {}}], {"a.b": {"a": {"b": "c"}}, "nav": 0, "10": null}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"a": "b"}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"home": {}}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"2": null, "title": ["a", 1]}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[], {"😀": true}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[], {"10": {"a": {"b": "c"}}, "😀": []}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"title": true}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [{"a": "b"}, {"nav": ["a", 1]}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "unrecorded", "args": [{"a": {"b": "c"}}, {"a": "b"}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "unrecorded", "args": [[{"nav": 0, "home": ["a", 1]}, {}, {}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"😀": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{}], {"a": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"ünï": ["a", 1]}], {"a": {"b": "c"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"title": 0}, {}, {"ünï": {}, "a.b": 0}], {"10": true, "title": {"a": {"b": "c"}}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [true, {"10": 0, "b": []}], "error": "TypeError: 'bool' object is not iterable", "post": true}
+{"fn": "unrecorded", "args": [[], {"home": {"a": "b"}, "title": "x", "a.b": ["a", 1]}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"title": true}, {}, {"home": {"a": {"b": "c"}}, "nav": [], "ünï": "x"}], {"😀": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"a.b": {"a": "b"}}, {}, {"a.b": null, "home": {"a": "b"}}], {"home": null, "ünï": "x", "2": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"2": ["a", 1]}, {"b": {}}], {"😀": {"a": {"b": "c"}}, "a": null, "a.b": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"b": []}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"title": {"a": {"b": "c"}}}, {"b": true, "2": ["a", 1]}, {"title": "x", "home": 0, "10": {}}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"2": 0}, {"ünï": true, "title": ["a", 1], "10": true}, {"10": null}], {"a.b": {"a": "b"}, "home": null}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"a": "x", "ünï": ["a", 1]}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"nav": []}, {"title": "x", "a.b": true, "2": []}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"a.b": true, "a": true}, {}], {"2": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"home": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"2": {}}], {"ünï": ["a", 1], "home": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"b": [], "title": []}, {"😀": 0, "nav": {"a": {"b": "c"}}}, {}], {"a.b": {"a": "b"}, "nav": {"a": {"b": "c"}}, "ünï": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [null, "x"], "error": "TypeError: 'NoneType' object is not iterable", "post": true}
+{"fn": "unrecorded", "args": [[{"ünï": "x", "a": null, "nav": ["a", 1]}], ["a", 1]], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [["a", 1], {"home": {"a": "b"}}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"a.b": 0}], {"2": {"a": {"b": "c"}}, "😀": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"ünï": true}, {}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"ünï": {}}, {}], {"ünï": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"2": true}, {"a.b": true, "ünï": {"a": "b"}}, {"10": true, "nav": [], "😀": "x"}], {"10": true, "home": 0}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"10": ["a", 1]}], {"a": 0, "nav": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [0, {"2": {}, "10": null}], "error": "TypeError: 'int' object is not iterable", "post": true}
+{"fn": "unrecorded", "args": [[{}], {"10": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"a.b": ["a", 1], "title": 0}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[], {"😀": [], "home": {"a": "b"}, "b": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": ["x", {"nav": null}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "unrecorded", "args": [[{"nav": {}, "10": 0, "home": "x"}, {"a.b": true, "2": null}, {}], {"b": "x", "😀": ["a", 1], "title": 0}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"home": {"a": {"b": "c"}}, "2": true, "a": true}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"nav": "x", "b": null}, {"b": {"a": "b"}, "home": []}, {}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"b": null}, {"title": [], "home": {"a": "b"}}, {"title": ["a", 1], "10": null, "nav": []}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"ünï": true, "😀": {"a": "b"}, "a.b": {"a": {"b": "c"}}}, {"b": null, "nav": "x"}], []], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"10": "x", "2": true, "home": true}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [0, {"a.b": {"a": {"b": "c"}}, "😀": {"a": {"b": "c"}}, "2": []}], "error": "TypeError: 'int' object is not iterable", "post": true}
+{"fn": "unrecorded", "args": [[{"home": 0}, {"ünï": {"a": "b"}, "a.b": true, "b": {"a": {"b": "c"}}}], {"title": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"a": "x"}, {}, {}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"2": {"a": {"b": "c"}}, "b": {"a": {"b": "c"}}}, {"2": {}, "nav": true}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"nav": []}], {"10": [], "title": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"10": null, "nav": {}, "ünï": []}, {"nav": {"a": {"b": "c"}}, "home": 0}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [true, {"home": null, "😀": ["a", 1]}], "error": "TypeError: 'bool' object is not iterable", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"home": true, "10": []}], {"title": null, "😀": {"a": "b"}, "nav": {"a": {"b": "c"}}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"title": {"a": "b"}, "ünï": {"a": "b"}}, {"b": "x"}], {"10": true, "title": "x", "ünï": 0}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"ünï": null, "nav": true}, {}, {"a.b": ["a", 1]}], "x"], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"2": "x", "a.b": true}, {}], {"home": {"a": "b"}, "b": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"nav": true, "home": null}, {"title": []}], null], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"ünï": "x", "2": {"a": "b"}, "a.b": true}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [{"a": "b"}, []], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"10": {"a": "b"}}], {"😀": ["a", 1], "a.b": {"a": "b"}, "ünï": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"title": {"a": "b"}, "10": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"ünï": true}], ["a", 1]], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}], {"2": {"a": {"b": "c"}}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"2": {"a": {"b": "c"}}, "10": {}, "title": []}, {"home": {}, "2": null, "a": null}], {"b": {}, "nav": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"b": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[], {"home": 0, "a": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [{"a": {"b": "c"}}, {"😀": ["a", 1], "10": {}, "nav": "x"}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "unrecorded", "args": [[{"ünï": {}, "😀": ["a", 1]}, {"ünï": ["a", 1], "a": true}, {"a.b": [], "10": null, "title": ["a", 1]}], {"nav": null, "b": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"2": "x", "nav": "x"}, {}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"10": "x", "nav": null}, {"home": "x", "b": true, "a": {"a": "b"}}, {"😀": null}], {"home": {"a": "b"}, "a": {"a": {"b": "c"}}, "ünï": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"10": "x"}], {"title": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"a": 0, "b": 0, "a.b": "x"}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"a.b": null, "ünï": 0}, {"nav": {"a": "b"}, "a.b": []}, {"10": true, "a": {"a": "b"}, "😀": 0}], 0], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {}, {"😀": []}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"2": [], "home": null}, {"title": []}], {"a.b": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"a.b": true}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"ünï": 0, "title": ["a", 1]}], {"10": true, "nav": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"ünï": "x"}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{}, {"b": 0}, {"ünï": [], "title": ["a", 1]}], {"a": "b"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [{"a": {"b": "c"}}, {"b": {"a": {"b": "c"}}, "title": {"a": "b"}, "a.b": true}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "unrecorded", "args": [[{"ünï": true, "a.b": {"a": "b"}}], {"10": {"a": "b"}, "2": 0, "nav": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"title": {"a": "b"}}, {"😀": 0, "b": []}], {"10": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"a.b": "x", "10": null}, {"b": 0, "ünï": null, "2": true}], {"b": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"a": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"b": {}, "a.b": true, "home": true}, {"a": true, "title": "x", "b": []}, {"😀": [], "2": true}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"😀": true, "a": {"a": {"b": "c"}}}], {"10": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"b": {"a": "b"}, "a": null}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"b": true}, {"nav": {}}], 0], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"a.b": ["a", 1], "title": [], "home": ["a", 1]}], {"home": {"a": "b"}, "a.b": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"home": null, "b": {"a": {"b": "c"}}}, {"10": 0}], {"😀": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [true, {"title": true, "ünï": true, "nav": 0}], "error": "TypeError: 'bool' object is not iterable", "post": true}
+{"fn": "unrecorded", "args": [{"a": {"b": "c"}}, {"😀": true, "10": {"a": {"b": "c"}}}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "unrecorded", "args": [true, {"title": {"a": {"b": "c"}}, "nav": true}], "error": "TypeError: 'bool' object is not iterable", "post": true}
+{"fn": "unrecorded", "args": [[{"title": {}}, {"home": {"a": "b"}}], "x"], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"a": ["a", 1]}, {"10": null}, {"😀": ["a", 1], "10": ["a", 1], "nav": null}], {"10": true, "😀": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"nav": "x", "2": []}], {"a": "x", "home": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"😀": {}, "title": {}}], {"title": {"a": {"b": "c"}}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"nav": {"a": {"b": "c"}}, "a.b": {"a": {"b": "c"}}}, {"a": 0}], {"2": null, "home": null, "title": {"a": "b"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"a.b": ["a", 1], "10": {}}, {"😀": ["a", 1], "title": {"a": "b"}}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"home": true}], {"title": 0, "home": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"a": {}}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"ünï": {"a": "b"}}], {"10": {"a": {"b": "c"}}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [true, {}], "error": "TypeError: 'bool' object is not iterable", "post": true}
+{"fn": "unrecorded", "args": [[{"😀": {}, "b": []}, {"2": true, "b": 0}, {}], {"ünï": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"😀": 0, "nav": []}, {"title": 0, "a.b": ["a", 1]}], true], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": ["x", {}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "unrecorded", "args": [[{}], {"a": {"a": {"b": "c"}}, "b": "x", "home": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [{"a": {"b": "c"}}, {"a": {"a": "b"}}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"b": "x", "nav": [], "ünï": null}], {"b": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}], {"10": {"a": {"b": "c"}}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"title": {"a": {"b": "c"}}}, {"10": null, "ünï": []}], {"2": []}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}, {"ünï": true, "a.b": {"a": {"b": "c"}}, "title": 0}], {"a": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"b": {"a": "b"}, "2": null}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"title": {"a": "b"}, "a": "x"}, {"😀": 0, "a": {"a": {"b": "c"}}}], {"2": {}, "10": 0}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"😀": {"a": {"b": "c"}}}], {"a": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"a.b": {"a": "b"}}], {"b": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"home": true}, {"ünï": "x", "b": 0}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [{}, {"10": true}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{}, {}, {"2": true, "home": 0}], []], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], {"a": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{"b": 0, "a": true}], {"😀": {"a": "b"}, "nav": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[], []], "ok": [], "post": true}
+{"fn": "unrecorded", "args": [[{}, {}], {"😀": {}, "a.b": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"title": null, "😀": 0, "a.b": {"a": {"b": "c"}}}, {"😀": {"a": {"b": "c"}}, "title": "x"}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"a.b": []}, {"nav": "x", "ünï": []}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"a": null, "ünï": "x", "title": {"a": {"b": "c"}}}], {"10": {"a": {"b": "c"}}, "a": true, "nav": "x"}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"😀": true, "b": ["a", 1], "a.b": 0}, {}], {"😀": null, "title": ["a", 1]}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"a": [], "ünï": "x", "home": null}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}], {"b": 0, "a.b": {}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"title": "x"}], {}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{}], {"b": {}, "😀": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"😀": "x", "title": {}, "ünï": true}, {"10": true, "home": ["a", 1]}], {"a.b": true}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"title": null}, {"2": 0}], {"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"title": null}, {"2": 0}], {"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"title": null}, {"2": 0}], {"extra": {"keep": "v1"}}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"title": null}, {"2": 0}], {"extra": {"keep": "v1"}, "value": null}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"title": null}, {"2": 0}], {"extra": {"keep": "v1"}, "value": false}], "error": "KeyError: 'action'", "post": true}
+{"fn": "unrecorded", "args": [[{"title": null}, {"2": 0}], {"extra": {"keep": "v1"}, "value": 0}], "error": "KeyError: 'action'", "post": true}
+{"fn": "facts", "args": [{"system": {"name": "HireFlow", "version": "2.3.0"}, "stores": [{"id": "s3_cvs", "type": "object_store", "region": "eu-central-1", "ttl_days": null, "active": true, "provenance": {"source": "iac", "locator": "infra/s3.tf:12", "collector": "iac-parser", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}], "data_categories": [{"id": "cv_document", "stores": ["s3_cvs"], "evidence": [{"source": "code", "locator": "svc/cv.py:1", "collector": "semgrep", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}]}]}], "ok": {"data_categories/cv_document/evidence/0": {"value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}, "stores/s3_cvs/provenance": {"value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}}, "post": true,"from":{"source":"inputs","line":1,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "facts", "args": [{"stores": [{"id": "pg_main", "type": "postgres", "region": "eu-central-1", "ttl_days": 365, "note": "café", "provenance": {"source": "iac", "locator": "infra/rds.tf:4", "collector": "iac-parser", "confidence": "high"}, "confirmed": {"source": "answer", "locator": "answers/a.yaml", "collector": "answers", "confidence": "high", "confirmed_by": "Dana (2026-01-02)", "note": "hosting confirmed", "evidence_id": "e1", "weight": 1.5, "tags": ["eu", "db"]}}, {"id": "legacy", "type": "filesystem", "region": "eu-west-1", "provenance": {"source": "traffic", "locator": "har#2", "collector": "mitmproxy", "confidence": "high", "confirmed_by": "Sam"}}, {"id": 7, "type": "object_store", "region": "/leading-slash", "provenance": {"source": "code", "locator": "x.py:2", "collector": "semgrep", "confidence": "medium", "confirmed_by": "Lee (2026-02-03)\n"}}], "flows": [{"id": "f1", "from": "app", "to": "api", "provenance": {"source": "traffic", "locator": "har#1", "collector": "mitmproxy", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}, {"from": "x", "to": "y", "provenance": {"source": "traffic", "locator": "har#2", "collector": "mitmproxy", "confidence": "high"}}, {"id": "mixed", "items": [{"source": "a"}]}], "empty": [], "nested": {"deeper": {"list": [{"id": "n1", "provenance": {"source": "code", "locator": "n.py:1", "collector": "semgrep", "confidence": "low", "confirmed_by": "Kim (2026-04-05)"}}]}}, "evidence_list": [{"source": "code", "locator": "a.py:1", "collector": "semgrep", "confidence": "high"}, {"source": "code", "locator": "a.py:2", "collector": "semgrep", "confidence": "high", "confirmed_by": "Ana (2026-05-06)"}]}], "ok": {"evidence_list/1": {"value_sha256": "sha256:185f3fcd9f9911c2910305ee1da6853e377cd819a810c372921b5052f8968b93", "confirmed_by": "Ana", "confirmed_on": "2026-05-06"}, "flows/f1/provenance": {"value_sha256": "sha256:886d6dbcaa81a286d47c77f59a675603bb45b445a161897f3aad6dc9b3a4d259", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}, "nested/deeper/list/n1/provenance": {"value_sha256": "sha256:6c879987a2ba183b8899583dcfd3129ce9ea5754990a5e60fd82a674d403819e", "confirmed_by": "Kim", "confirmed_on": "2026-04-05"}, "stores/2/provenance": {"value_sha256": "sha256:8c803043df3f341b8c1cab7734c7778b376d91998e7675c12aaee27df9d003c1", "confirmed_by": "Lee", "confirmed_on": "2026-02-03"}, "stores/legacy/provenance": {"value_sha256": "sha256:06bb9f100113ac82d3a276e446cad61eabde369838e7d5d99c65b74f568fc135", "confirmed_by": "Sam", "confirmed_on": null}, "stores/pg_main/confirmed": {"value_sha256": "sha256:c3da72ae7cebc1b824e0845447cbcc0333deead35658fde4234055f502781cf8", "confirmed_by": "Dana", "confirmed_on": "2026-01-02"}}, "post": true,"from":{"source":"inputs","line":2,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "facts", "args": [{"stores": [{"id": "s1", "type": "postgres", "provenance": {"source": "iac", "locator": "db.tf:1", "collector": "iac-parser", "confidence": "high"}}], "weird": {"a": {"b": [1, 2, null, false, 3.25, "s"]}}}], "ok": {}, "post": true,"from":{"source":"inputs","line":3,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "facts", "args": [{}], "ok": {}, "post": true,"from":{"source":"inputs","line":4,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "facts", "args": [[]], "ok": {}, "post": true,"from":{"source":"inputs","line":5,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "facts", "args": [{"stores": [{"id": "empty-provenance", "provenance": {"source": "s", "locator": "l", "collector": "c"}}]}], "ok": {}, "post": true,"from":{"source":"inputs","line":6,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "facts", "args": [{"list": [{"id": "x1", "provenance": {"source": "s", "locator": "l", "collector": "c", "confirmed_by": "Zed (2026-06-07)"}}]}], "ok": {"list/x1/provenance": {"value_sha256": "sha256:f7d0fd69a6796a59db9c179c5c8e5c132d8d4f84c69e856325bf53be1ab40431", "confirmed_by": "Zed", "confirmed_on": "2026-06-07"}}, "post": true,"from":{"source":"inputs","line":7,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "facts", "args": [{"odd": {"confirmed": {"confirmed_by": "Tess (2026-07-08)"}, "provenance": {"source": "s", "locator": "l", "collector": "c", "confirmed_by": "Old (2026-01-01)"}, "also": {"source": "s2", "locator": "l2", "collector": "c2", "confirmed_by": "New (2026-02-02)"}}}], "ok": {"odd/also": {"value_sha256": "sha256:49dc242749a324ce99d35feb9fabae888a10d865e0bef42bb922f0a7cc383500", "confirmed_by": "New", "confirmed_on": "2026-02-02"}, "odd/confirmed": {"value_sha256": "sha256:49dc242749a324ce99d35feb9fabae888a10d865e0bef42bb922f0a7cc383500", "confirmed_by": "Tess", "confirmed_on": "2026-07-08"}}, "post": true,"from":{"source":"inputs","line":8,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "state", "args": [[{"seq": 1, "at": "2026-03-03T09:00:00Z", "action": "confirmed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": null, "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, {"seq": 2, "at": "2026-04-01T09:00:00Z", "action": "confirmed", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "hash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]], "ok": {"stores/s3_cvs/provenance": {"value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}, "data_categories/cv_document/evidence/0": {"value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}}, "post": true,"from":{"source":"inputs","line":9,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "state", "args": [[{"seq": 1, "at": "2026-03-03T09:00:00Z", "action": "changed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": null, "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, {"seq": 2, "at": "2026-04-01T09:00:00Z", "action": "confirmed", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "hash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]], "ok": {"stores/s3_cvs/provenance": {"value_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}, "data_categories/cv_document/evidence/0": {"value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}}, "post": true,"from":{"source":"inputs","line":10,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "state", "args": [[{"seq": 1, "at": "2026-03-03T09:00:00Z", "action": "confirmed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": null, "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, {"seq": 2, "at": "2026-04-01T09:00:00Z", "action": "withdrawn", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "hash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]], "ok": {"stores/s3_cvs/provenance": {"value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}}, "post": true,"from":{"source":"inputs","line":11,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "state", "args": [[{"action": "confirmed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}, {"action": "confirmed", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}]], "ok": {"stores/s3_cvs/provenance": {"value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}, "data_categories/cv_document/evidence/0": {"value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}}, "post": true,"from":{"source":"inputs","line":12,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "state", "args": [[{"action": "confirmed", "fact": "a", "value_sha256": "sha256:1", "confirmed_by": "A", "confirmed_on": "2026-01-01"}, {"action": "confirmed", "fact": "b", "value_sha256": "sha256:2", "confirmed_by": "B", "confirmed_on": "2026-01-02"}, {"action": "changed", "fact": "a", "value_sha256": "sha256:3", "confirmed_by": "A2", "confirmed_on": "2026-02-01"}, {"action": "withdrawn", "fact": "b", "value_sha256": null, "confirmed_by": null, "confirmed_on": null}, {"action": "confirmed", "fact": "b", "value_sha256": "sha256:4", "confirmed_by": "B2", "confirmed_on": "2026-03-01"}]], "ok": {"a": {"value_sha256": "sha256:3", "confirmed_by": "A2", "confirmed_on": "2026-02-01"}, "b": {"value_sha256": "sha256:4", "confirmed_by": "B2", "confirmed_on": "2026-03-01"}}, "post": true,"from":{"source":"inputs","line":13,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "state", "args": [[]], "ok": {}, "post": true,"from":{"source":"inputs","line":14,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "state", "args": [[{"action": "confirmed", "fact": "gone/fact", "value_sha256": "sha256:x", "confirmed_by": "X", "confirmed_on": null}, {"action": "confirmed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}, {"action": "confirmed", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}, {"action": "withdrawn", "fact": "no/such/fact", "value_sha256": "sha256:y", "confirmed_by": null, "confirmed_on": null}]], "ok": {"gone/fact": {"value_sha256": "sha256:x", "confirmed_by": "X", "confirmed_on": null}, "stores/s3_cvs/provenance": {"value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}, "data_categories/cv_document/evidence/0": {"value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}}, "post": true,"from":{"source":"inputs","line":15,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "state", "args": [[{"action": "confirmed", "fact": "z", "value_sha256": null, "confirmed_by": null, "confirmed_on": null}, {"action": "confirmed", "fact": "a", "value_sha256": "s", "confirmed_by": "p", "confirmed_on": "d"}]], "ok": {"z": {"value_sha256": null, "confirmed_by": null, "confirmed_on": null}, "a": {"value_sha256": "s", "confirmed_by": "p", "confirmed_on": "d"}}, "post": true,"from":{"source":"inputs","line":16,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "state", "args": [[{"action": "withdrawn", "fact": "missing"}]], "ok": {}, "post": true,"from":{"source":"inputs","line":17,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "state", "args": [[{"action": "confirmed"}]], "error": "KeyError: 'value_sha256'", "post": true,"from":{"source":"inputs","line":18,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "state", "args": [[{"fact": "no-action", "action": "confirmed", "value_sha256": "x", "confirmed_by": "y", "confirmed_on": "z"}]], "ok": {"no-action": {"value_sha256": "x", "confirmed_by": "y", "confirmed_on": "z"}}, "post": true,"from":{"source":"inputs","line":19,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "state", "args": [[{"action": "confirmed", "fact": ["unhashable"], "value_sha256": "x", "confirmed_by": "y", "confirmed_on": "z"}]], "error": "TypeError: cannot use 'list' as a dict key (unhashable type: 'list')", "post": true,"from":{"source":"inputs","line":20,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "state", "args": [[["not-a-dict"]]], "error": "TypeError: list indices must be integers or slices, not str", "post": true,"from":{"source":"inputs","line":21,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "changes", "args": [[{"seq": 1, "at": "2026-03-03T09:00:00Z", "action": "confirmed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": null, "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, {"seq": 2, "at": "2026-04-01T09:00:00Z", "action": "confirmed", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "hash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}], {"system": {"name": "HireFlow", "version": "2.3.0"}, "stores": [{"id": "s3_cvs", "type": "object_store", "region": "eu-central-1", "ttl_days": null, "active": true, "provenance": {"source": "iac", "locator": "infra/s3.tf:12", "collector": "iac-parser", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}], "data_categories": [{"id": "cv_document", "stores": ["s3_cvs"], "evidence": [{"source": "code", "locator": "svc/cv.py:1", "collector": "semgrep", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}]}]}], "ok": [], "post": true,"from":{"source":"inputs","line":22,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "changes", "args": [[{"action": "confirmed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}, {"action": "confirmed", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}], {"system": {"name": "HireFlow", "version": "2.3.0"}, "stores": [{"id": "s3_cvs", "type": "object_store", "region": "eu-central-1", "ttl_days": null, "active": true, "provenance": {"source": "iac", "locator": "infra/s3.tf:12", "collector": "iac-parser", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}], "data_categories": [{"id": "cv_document", "stores": ["s3_cvs"], "evidence": [{"source": "code", "locator": "svc/cv.py:1", "collector": "semgrep", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}]}]}], "ok": [], "post": true,"from":{"source":"inputs","line":23,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "changes", "args": [[{"seq": 1, "at": "2026-03-03T09:00:00Z", "action": "changed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": null, "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, {"seq": 2, "at": "2026-04-01T09:00:00Z", "action": "confirmed", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "hash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}], {"system": {"name": "HireFlow", "version": "2.3.0"}, "stores": [{"id": "s3_cvs", "type": "object_store", "region": "eu-central-1", "ttl_days": null, "active": true, "provenance": {"source": "iac", "locator": "infra/s3.tf:12", "collector": "iac-parser", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}], "data_categories": [{"id": "cv_document", "stores": ["s3_cvs"], "evidence": [{"source": "code", "locator": "svc/cv.py:1", "collector": "semgrep", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}]}]}], "ok": [{"$tuple": ["changed", "stores/s3_cvs/provenance", {"value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}]}], "post": true,"from":{"source":"inputs","line":24,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "changes", "args": [[{"seq": 1, "at": "2026-03-03T09:00:00Z", "action": "confirmed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": null, "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, {"seq": 2, "at": "2026-04-01T09:00:00Z", "action": "withdrawn", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "hash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}], {"system": {"name": "HireFlow", "version": "2.3.0"}, "stores": [{"id": "s3_cvs", "type": "object_store", "region": "eu-central-1", "ttl_days": null, "active": true, "provenance": {"source": "iac", "locator": "infra/s3.tf:12", "collector": "iac-parser", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}], "data_categories": [{"id": "cv_document", "stores": ["s3_cvs"], "evidence": [{"source": "code", "locator": "svc/cv.py:1", "collector": "semgrep", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}]}]}], "ok": [{"$tuple": ["confirmed", "data_categories/cv_document/evidence/0", {"value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}]}], "post": true,"from":{"source":"inputs","line":25,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "changes", "args": [[{"action": "confirmed", "fact": "gone/fact", "value_sha256": "sha256:x", "confirmed_by": "X", "confirmed_on": null}, {"action": "confirmed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}, {"action": "confirmed", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}, {"action": "withdrawn", "fact": "no/such/fact", "value_sha256": "sha256:y", "confirmed_by": null, "confirmed_on": null}], {"system": {"name": "HireFlow", "version": "2.3.0"}, "stores": [{"id": "s3_cvs", "type": "object_store", "region": "eu-central-1", "ttl_days": null, "active": true, "provenance": {"source": "iac", "locator": "infra/s3.tf:12", "collector": "iac-parser", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}], "data_categories": [{"id": "cv_document", "stores": ["s3_cvs"], "evidence": [{"source": "code", "locator": "svc/cv.py:1", "collector": "semgrep", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}]}]}], "ok": [{"$tuple": ["withdrawn", "gone/fact", null]}], "post": true,"from":{"source":"inputs","line":26,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "changes", "args": [[], {"system": {"name": "HireFlow", "version": "2.3.0"}, "stores": [{"id": "s3_cvs", "type": "object_store", "region": "eu-central-1", "ttl_days": null, "active": true, "provenance": {"source": "iac", "locator": "infra/s3.tf:12", "collector": "iac-parser", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}], "data_categories": [{"id": "cv_document", "stores": ["s3_cvs"], "evidence": [{"source": "code", "locator": "svc/cv.py:1", "collector": "semgrep", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}]}]}], "ok": [{"$tuple": ["confirmed", "data_categories/cv_document/evidence/0", {"value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}]}, {"$tuple": ["confirmed", "stores/s3_cvs/provenance", {"value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}]}], "post": true,"from":{"source":"inputs","line":27,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "changes", "args": [[{"seq": 1, "at": "2026-03-03T09:00:00Z", "action": "confirmed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": null, "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, {"seq": 2, "at": "2026-04-01T09:00:00Z", "action": "confirmed", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "hash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}], {"stores": [{"id": "s1", "type": "postgres", "provenance": {"source": "iac", "locator": "db.tf:1", "collector": "iac-parser", "confidence": "high"}}], "weird": {"a": {"b": [1, 2, null, false, 3.25, "s"]}}}], "ok": [{"$tuple": ["withdrawn", "stores/s3_cvs/provenance", null]}, {"$tuple": ["withdrawn", "data_categories/cv_document/evidence/0", null]}], "post": true,"from":{"source":"inputs","line":28,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "changes", "args": [[], {"stores": [{"id": "s1", "type": "postgres", "provenance": {"source": "iac", "locator": "db.tf:1", "collector": "iac-parser", "confidence": "high"}}], "weird": {"a": {"b": [1, 2, null, false, 3.25, "s"]}}}], "ok": [], "post": true,"from":{"source":"inputs","line":29,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "changes", "args": [[{"action": "confirmed", "fact": "a", "value_sha256": "sha256:1", "confirmed_by": "A", "confirmed_on": "2026-01-01"}, {"action": "confirmed", "fact": "b", "value_sha256": "sha256:2", "confirmed_by": "B", "confirmed_on": "2026-01-02"}, {"action": "changed", "fact": "a", "value_sha256": "sha256:3", "confirmed_by": "A2", "confirmed_on": "2026-02-01"}, {"action": "withdrawn", "fact": "b", "value_sha256": null, "confirmed_by": null, "confirmed_on": null}, {"action": "confirmed", "fact": "b", "value_sha256": "sha256:4", "confirmed_by": "B2", "confirmed_on": "2026-03-01"}], {"system": {"name": "HireFlow", "version": "2.3.0"}, "stores": [{"id": "s3_cvs", "type": "object_store", "region": "eu-central-1", "ttl_days": null, "active": true, "provenance": {"source": "iac", "locator": "infra/s3.tf:12", "collector": "iac-parser", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}], "data_categories": [{"id": "cv_document", "stores": ["s3_cvs"], "evidence": [{"source": "code", "locator": "svc/cv.py:1", "collector": "semgrep", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}]}]}], "ok": [{"$tuple": ["confirmed", "data_categories/cv_document/evidence/0", {"value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}]}, {"$tuple": ["confirmed", "stores/s3_cvs/provenance", {"value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}]}, {"$tuple": ["withdrawn", "a", null]}, {"$tuple": ["withdrawn", "b", null]}], "post": true,"from":{"source":"inputs","line":30,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "changes", "args": [[{"seq": 1, "at": "2026-03-03T09:00:00Z", "action": "confirmed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": null, "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, {"seq": 2, "at": "2026-04-01T09:00:00Z", "action": "confirmed", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "hash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}], {"stores": [{"id": "pg_main", "type": "postgres", "region": "eu-central-1", "ttl_days": 365, "note": "café", "provenance": {"source": "iac", "locator": "infra/rds.tf:4", "collector": "iac-parser", "confidence": "high"}, "confirmed": {"source": "answer", "locator": "answers/a.yaml", "collector": "answers", "confidence": "high", "confirmed_by": "Dana (2026-01-02)", "note": "hosting confirmed", "evidence_id": "e1", "weight": 1.5, "tags": ["eu", "db"]}}, {"id": "legacy", "type": "filesystem", "region": "eu-west-1", "provenance": {"source": "traffic", "locator": "har#2", "collector": "mitmproxy", "confidence": "high", "confirmed_by": "Sam"}}, {"id": 7, "type": "object_store", "region": "/leading-slash", "provenance": {"source": "code", "locator": "x.py:2", "collector": "semgrep", "confidence": "medium", "confirmed_by": "Lee (2026-02-03)\n"}}], "flows": [{"id": "f1", "from": "app", "to": "api", "provenance": {"source": "traffic", "locator": "har#1", "collector": "mitmproxy", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}, {"from": "x", "to": "y", "provenance": {"source": "traffic", "locator": "har#2", "collector": "mitmproxy", "confidence": "high"}}, {"id": "mixed", "items": [{"source": "a"}]}], "empty": [], "nested": {"deeper": {"list": [{"id": "n1", "provenance": {"source": "code", "locator": "n.py:1", "collector": "semgrep", "confidence": "low", "confirmed_by": "Kim (2026-04-05)"}}]}}, "evidence_list": [{"source": "code", "locator": "a.py:1", "collector": "semgrep", "confidence": "high"}, {"source": "code", "locator": "a.py:2", "collector": "semgrep", "confidence": "high", "confirmed_by": "Ana (2026-05-06)"}]}], "ok": [{"$tuple": ["confirmed", "evidence_list/1", {"value_sha256": "sha256:185f3fcd9f9911c2910305ee1da6853e377cd819a810c372921b5052f8968b93", "confirmed_by": "Ana", "confirmed_on": "2026-05-06"}]}, {"$tuple": ["confirmed", "flows/f1/provenance", {"value_sha256": "sha256:886d6dbcaa81a286d47c77f59a675603bb45b445a161897f3aad6dc9b3a4d259", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}]}, {"$tuple": ["confirmed", "nested/deeper/list/n1/provenance", {"value_sha256": "sha256:6c879987a2ba183b8899583dcfd3129ce9ea5754990a5e60fd82a674d403819e", "confirmed_by": "Kim", "confirmed_on": "2026-04-05"}]}, {"$tuple": ["confirmed", "stores/2/provenance", {"value_sha256": "sha256:8c803043df3f341b8c1cab7734c7778b376d91998e7675c12aaee27df9d003c1", "confirmed_by": "Lee", "confirmed_on": "2026-02-03"}]}, {"$tuple": ["confirmed", "stores/legacy/provenance", {"value_sha256": "sha256:06bb9f100113ac82d3a276e446cad61eabde369838e7d5d99c65b74f568fc135", "confirmed_by": "Sam", "confirmed_on": null}]}, {"$tuple": ["confirmed", "stores/pg_main/confirmed", {"value_sha256": "sha256:c3da72ae7cebc1b824e0845447cbcc0333deead35658fde4234055f502781cf8", "confirmed_by": "Dana", "confirmed_on": "2026-01-02"}]}, {"$tuple": ["withdrawn", "stores/s3_cvs/provenance", null]}, {"$tuple": ["withdrawn", "data_categories/cv_document/evidence/0", null]}], "post": true,"from":{"source":"inputs","line":31,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "changes", "args": [[{"action": "withdrawn", "fact": "stores/s3_cvs/provenance"}], {"system": {"name": "HireFlow", "version": "2.3.0"}, "stores": [{"id": "s3_cvs", "type": "object_store", "region": "eu-central-1", "ttl_days": null, "active": true, "provenance": {"source": "iac", "locator": "infra/s3.tf:12", "collector": "iac-parser", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}], "data_categories": [{"id": "cv_document", "stores": ["s3_cvs"], "evidence": [{"source": "code", "locator": "svc/cv.py:1", "collector": "semgrep", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}]}]}], "ok": [{"$tuple": ["confirmed", "data_categories/cv_document/evidence/0", {"value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}]}, {"$tuple": ["confirmed", "stores/s3_cvs/provenance", {"value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}]}], "post": true,"from":{"source":"inputs","line":32,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "unrecorded", "args": [[{"seq": 1, "at": "2026-03-03T09:00:00Z", "action": "confirmed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": null, "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, {"seq": 2, "at": "2026-04-01T09:00:00Z", "action": "confirmed", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "hash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}], {"system": {"name": "HireFlow", "version": "2.3.0"}, "stores": [{"id": "s3_cvs", "type": "object_store", "region": "eu-central-1", "ttl_days": null, "active": true, "provenance": {"source": "iac", "locator": "infra/s3.tf:12", "collector": "iac-parser", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}], "data_categories": [{"id": "cv_document", "stores": ["s3_cvs"], "evidence": [{"source": "code", "locator": "svc/cv.py:1", "collector": "semgrep", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}]}]}], "ok": [], "post": true,"from":{"source":"inputs","line":33,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "unrecorded", "args": [[{"action": "confirmed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}, {"action": "confirmed", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}], {"system": {"name": "HireFlow", "version": "2.3.0"}, "stores": [{"id": "s3_cvs", "type": "object_store", "region": "eu-central-1", "ttl_days": null, "active": true, "provenance": {"source": "iac", "locator": "infra/s3.tf:12", "collector": "iac-parser", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}], "data_categories": [{"id": "cv_document", "stores": ["s3_cvs"], "evidence": [{"source": "code", "locator": "svc/cv.py:1", "collector": "semgrep", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}]}]}], "ok": [], "post": true,"from":{"source":"inputs","line":34,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "unrecorded", "args": [[{"seq": 1, "at": "2026-03-03T09:00:00Z", "action": "changed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": null, "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, {"seq": 2, "at": "2026-04-01T09:00:00Z", "action": "confirmed", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "hash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}], {"system": {"name": "HireFlow", "version": "2.3.0"}, "stores": [{"id": "s3_cvs", "type": "object_store", "region": "eu-central-1", "ttl_days": null, "active": true, "provenance": {"source": "iac", "locator": "infra/s3.tf:12", "collector": "iac-parser", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}], "data_categories": [{"id": "cv_document", "stores": ["s3_cvs"], "evidence": [{"source": "code", "locator": "svc/cv.py:1", "collector": "semgrep", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}]}]}], "ok": ["stores/s3_cvs/provenance differs from the last confirmation in the history"], "post": true,"from":{"source":"inputs","line":35,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "unrecorded", "args": [[{"seq": 1, "at": "2026-03-03T09:00:00Z", "action": "confirmed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": null, "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, {"seq": 2, "at": "2026-04-01T09:00:00Z", "action": "withdrawn", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "hash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}], {"system": {"name": "HireFlow", "version": "2.3.0"}, "stores": [{"id": "s3_cvs", "type": "object_store", "region": "eu-central-1", "ttl_days": null, "active": true, "provenance": {"source": "iac", "locator": "infra/s3.tf:12", "collector": "iac-parser", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}], "data_categories": [{"id": "cv_document", "stores": ["s3_cvs"], "evidence": [{"source": "code", "locator": "svc/cv.py:1", "collector": "semgrep", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}]}]}], "ok": ["data_categories/cv_document/evidence/0 is confirmed in the inventory but not in the history"], "post": true,"from":{"source":"inputs","line":36,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "unrecorded", "args": [[{"action": "confirmed", "fact": "gone/fact", "value_sha256": "sha256:x", "confirmed_by": "X", "confirmed_on": null}, {"action": "confirmed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}, {"action": "confirmed", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03"}, {"action": "withdrawn", "fact": "no/such/fact", "value_sha256": "sha256:y", "confirmed_by": null, "confirmed_on": null}], {"system": {"name": "HireFlow", "version": "2.3.0"}, "stores": [{"id": "s3_cvs", "type": "object_store", "region": "eu-central-1", "ttl_days": null, "active": true, "provenance": {"source": "iac", "locator": "infra/s3.tf:12", "collector": "iac-parser", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}], "data_categories": [{"id": "cv_document", "stores": ["s3_cvs"], "evidence": [{"source": "code", "locator": "svc/cv.py:1", "collector": "semgrep", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}]}]}], "ok": ["gone/fact is confirmed in the history but not in the inventory"], "post": true,"from":{"source":"inputs","line":37,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "unrecorded", "args": [[], {"system": {"name": "HireFlow", "version": "2.3.0"}, "stores": [{"id": "s3_cvs", "type": "object_store", "region": "eu-central-1", "ttl_days": null, "active": true, "provenance": {"source": "iac", "locator": "infra/s3.tf:12", "collector": "iac-parser", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}], "data_categories": [{"id": "cv_document", "stores": ["s3_cvs"], "evidence": [{"source": "code", "locator": "svc/cv.py:1", "collector": "semgrep", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}]}]}], "ok": ["data_categories/cv_document/evidence/0 is confirmed in the inventory but not in the history", "stores/s3_cvs/provenance is confirmed in the inventory but not in the history"], "post": true,"from":{"source":"inputs","line":38,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "unrecorded", "args": [[{"seq": 1, "at": "2026-03-03T09:00:00Z", "action": "confirmed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": null, "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, {"seq": 2, "at": "2026-04-01T09:00:00Z", "action": "confirmed", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "hash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}], {"stores": [{"id": "s1", "type": "postgres", "provenance": {"source": "iac", "locator": "db.tf:1", "collector": "iac-parser", "confidence": "high"}}], "weird": {"a": {"b": [1, 2, null, false, 3.25, "s"]}}}], "ok": ["stores/s3_cvs/provenance is confirmed in the history but not in the inventory", "data_categories/cv_document/evidence/0 is confirmed in the history but not in the inventory"], "post": true,"from":{"source":"inputs","line":39,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "unrecorded", "args": [[], {"stores": [{"id": "s1", "type": "postgres", "provenance": {"source": "iac", "locator": "db.tf:1", "collector": "iac-parser", "confidence": "high"}}], "weird": {"a": {"b": [1, 2, null, false, 3.25, "s"]}}}], "ok": [], "post": true,"from":{"source":"inputs","line":40,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "unrecorded", "args": [[{"action": "confirmed", "fact": "a", "value_sha256": "sha256:1", "confirmed_by": "A", "confirmed_on": "2026-01-01"}, {"action": "confirmed", "fact": "b", "value_sha256": "sha256:2", "confirmed_by": "B", "confirmed_on": "2026-01-02"}, {"action": "changed", "fact": "a", "value_sha256": "sha256:3", "confirmed_by": "A2", "confirmed_on": "2026-02-01"}, {"action": "withdrawn", "fact": "b", "value_sha256": null, "confirmed_by": null, "confirmed_on": null}, {"action": "confirmed", "fact": "b", "value_sha256": "sha256:4", "confirmed_by": "B2", "confirmed_on": "2026-03-01"}], {"system": {"name": "HireFlow", "version": "2.3.0"}, "stores": [{"id": "s3_cvs", "type": "object_store", "region": "eu-central-1", "ttl_days": null, "active": true, "provenance": {"source": "iac", "locator": "infra/s3.tf:12", "collector": "iac-parser", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}], "data_categories": [{"id": "cv_document", "stores": ["s3_cvs"], "evidence": [{"source": "code", "locator": "svc/cv.py:1", "collector": "semgrep", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}]}]}], "ok": ["data_categories/cv_document/evidence/0 is confirmed in the inventory but not in the history", "stores/s3_cvs/provenance is confirmed in the inventory but not in the history", "a is confirmed in the history but not in the inventory", "b is confirmed in the history but not in the inventory"], "post": true,"from":{"source":"inputs","line":41,"file":"rust/history-rs/test-inputs.jsonl"}}
+{"fn": "unrecorded", "args": [[{"seq": 1, "at": "2026-03-03T09:00:00Z", "action": "confirmed", "fact": "stores/s3_cvs/provenance", "value_sha256": "sha256:7b57a6fd4afb869aa004f0b3640f76b7f734a392e64b9b1da3e988a66f2728e0", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": null, "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, {"seq": 2, "at": "2026-04-01T09:00:00Z", "action": "confirmed", "fact": "data_categories/cv_document/evidence/0", "value_sha256": "sha256:72de8dd095f1a73efeeea520b6e5cdc45ecc7c0e17d5f6a9bae918d919a2db34", "confirmed_by": "Dara", "confirmed_on": "2026-03-03", "recorded_by": "Sam", "prev": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "hash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}], {"stores": [{"id": "pg_main", "type": "postgres", "region": "eu-central-1", "ttl_days": 365, "note": "café", "provenance": {"source": "iac", "locator": "infra/rds.tf:4", "collector": "iac-parser", "confidence": "high"}, "confirmed": {"source": "answer", "locator": "answers/a.yaml", "collector": "answers", "confidence": "high", "confirmed_by": "Dana (2026-01-02)", "note": "hosting confirmed", "evidence_id": "e1", "weight": 1.5, "tags": ["eu", "db"]}}, {"id": "legacy", "type": "filesystem", "region": "eu-west-1", "provenance": {"source": "traffic", "locator": "har#2", "collector": "mitmproxy", "confidence": "high", "confirmed_by": "Sam"}}, {"id": 7, "type": "object_store", "region": "/leading-slash", "provenance": {"source": "code", "locator": "x.py:2", "collector": "semgrep", "confidence": "medium", "confirmed_by": "Lee (2026-02-03)\n"}}], "flows": [{"id": "f1", "from": "app", "to": "api", "provenance": {"source": "traffic", "locator": "har#1", "collector": "mitmproxy", "confidence": "high", "confirmed_by": "Dara (2026-03-03)"}}, {"from": "x", "to": "y", "provenance": {"source": "traffic", "locator": "har#2", "collector": "mitmproxy", "confidence": "high"}}, {"id": "mixed", "items": [{"source": "a"}]}], "empty": [], "nested": {"deeper": {"list": [{"id": "n1", "provenance": {"source": "code", "locator": "n.py:1", "collector": "semgrep", "confidence": "low", "confirmed_by": "Kim (2026-04-05)"}}]}}, "evidence_list": [{"source": "code", "locator": "a.py:1", "collector": "semgrep", "confidence": "high"}, {"source": "code", "locator": "a.py:2", "collector": "semgrep", "confidence": "high", "confirmed_by": "Ana (2026-05-06)"}]}], "ok": ["evidence_list/1 is confirmed in the inventory but not in the history", "flows/f1/provenance is confirmed in the inventory but not in the history", "nested/deeper/list/n1/provenance is confirmed in the inventory but not in the history", "stores/2/provenance is confirmed in the inventory but not in the history", "stores/legacy/provenance is confirmed in the inventory but not in the history", "stores/pg_main/confirmed is confirmed in the inventory but not in the history", "stores/s3_cvs/provenance is confirmed in the history but not in the inventory", "data_categories/cv_document/evidence/0 is confirmed in the history but not in the inventory"], "post": true,"from":{"source":"inputs","line":42,"file":"rust/history-rs/test-inputs.jsonl"}}

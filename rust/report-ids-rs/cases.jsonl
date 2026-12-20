@@ -1,0 +1,974 @@
+{"fn": "finding_id", "args": [{"😀": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [0], "error": "TypeError: 'int' object is not subscriptable", "post": true}
+{"fn": "finding_id", "args": [{"a": "x", "nav": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": true, "nav": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"ünï": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [null], "error": "TypeError: 'NoneType' object is not subscriptable", "post": true}
+{"fn": "finding_id", "args": [{"ünï": {"a": {"b": "c"}}, "title": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"10": {"a": {"b": "c"}}, "😀": {"a": "b"}, "home": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": ["a", 1], "home": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": 0, "ünï": null, "10": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"b": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": {"a": {"b": "c"}}, "2": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": ["x"], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "finding_id", "args": [{"home": {}, "2": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"2": null, "a.b": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"home": null, "ünï": "x", "title": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [["a", 1]], "error": "TypeError: list indices must be integers or slices, not str", "post": true}
+{"fn": "finding_id", "args": [{"home": {}, "2": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"nav": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"10": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"2": [], "a": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": null, "a": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": true, "ünï": {}, "nav": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"home": "x", "a.b": 0, "title": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"nav": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [true], "error": "TypeError: 'bool' object is not subscriptable", "post": true}
+{"fn": "finding_id", "args": [{"title": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"nav": true, "a": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"b": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"2": true, "title": 0, "10": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": true, "title": true, "ünï": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": "x", "nav": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"nav": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"b": null, "10": null, "home": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"b": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"2": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"ünï": "x", "a": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"nav": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"2": null, "title": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"nav": 0, "b": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"2": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"2": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"home": 0, "😀": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"home": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": {"b": "c"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"b": 0, "ünï": [], "a.b": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": 0, "nav": true, "😀": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": {}, "nav": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"2": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": {}, "ünï": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": true, "b": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": true, "a.b": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": {}, "a": "x", "home": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"home": true, "2": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"home": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"b": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"2": null, "title": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": "b"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"b": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": true, "ünï": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"ünï": {"a": "b"}, "a.b": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": [], "nav": [], "10": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"2": {"a": "b"}, "nav": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": {}, "a": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": 0, "nav": {"a": {"b": "c"}}, "2": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [[]], "error": "TypeError: list indices must be integers or slices, not str", "post": true}
+{"fn": "finding_id", "args": [{"10": {"a": {"b": "c"}}, "2": {}, "home": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": 0, "10": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": {"a": "b"}, "b": [], "title": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"10": {"a": "b"}, "a.b": "x", "b": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"2": ["a", 1], "nav": {"a": {"b": "c"}}, "10": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": [], "home": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": 0, "10": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"10": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"ünï": ["a", 1], "a.b": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": "x", "2": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"ünï": true, "home": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"10": {}, "title": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": ["a", 1], "b": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"b": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": 0, "2": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": 0, "nav": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"b": true, "title": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"10": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"ünï": {}, "a.b": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": [], "b": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"2": ["a", 1], "nav": null, "b": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": {}, "2": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": "x", "a.b": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"home": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"10": true, "a": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": 0, "home": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": {"a": {"b": "c"}}, "nav": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"home": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"ünï": ["a", 1], "10": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": "x", "2": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"10": true, "title": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": null, "b": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"10": 0, "title": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": [], "a.b": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"ünï": [], "10": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"2": "x", "10": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": 0, "2": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"nav": {"a": {"b": "c"}}, "home": ["a", 1], "😀": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": {}, "😀": 0, "a": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": {}, "ünï": ["a", 1], "b": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"ünï": null, "b": "x", "10": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"ünï": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": null, "a.b": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": true, "a.b": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": 0, "nav": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": [], "nav": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"10": 0, "2": {"a": "b"}, "title": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"nav": {"a": {"b": "c"}}, "b": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"nav": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": true, "10": {"a": "b"}, "ünï": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": {}, "a": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"home": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": null, "ünï": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": [], "title": null, "ünï": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": "x", "nav": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": "x", "b": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": ["a", 1], "😀": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"ünï": 0, "a.b": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": [], "a": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"b": "x", "a.b": {"a": {"b": "c"}}, "home": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"ünï": [], "nav": {"a": {"b": "c"}}, "😀": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"home": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"nav": {"a": "b"}, "home": [], "2": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": {"a": "b"}, "a.b": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"home": true, "2": true, "10": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"ünï": null, "2": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"nav": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"nav": "x", "title": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"home": [], "😀": {"a": "b"}, "ünï": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"10": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": {"a": {"b": "c"}}, "title": {"a": {"b": "c"}}, "home": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"nav": null, "b": "x", "title": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"ünï": {"a": "b"}, "2": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": true, "ünï": {}, "2": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"ünï": [], "title": "x", "nav": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": [], "a": "x", "2": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"ünï": null, "😀": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": {"a": "b"}, "ünï": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": ["a", 1], "😀": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"nav": [], "title": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": {"a": {"b": "c"}}, "nav": {}, "ünï": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": {"a": {"b": "c"}}, "10": 0, "nav": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"home": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": null, "ünï": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": [], "a.b": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": true, "a": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"2": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"b": ["a", 1], "10": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"10": {"a": "b"}, "home": {}, "nav": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"10": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": null, "ünï": {}, "a": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"b": "x", "a.b": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a.b": {"a": "b"}, "10": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": [], "a.b": "x", "10": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"b": {"a": {"b": "c"}}, "a.b": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"10": null, "2": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": {}, "a": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": 0, "a.b": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"2": true, "a.b": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": {"a": {"b": "c"}}, "ünï": null, "nav": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"10": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"😀": {"a": "b"}, "home": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"2": {}, "a": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"nav": {"a": "b"}, "title": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": "x", "10": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"b": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"home": ["a", 1], "ünï": ["a", 1], "2": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"10": null, "😀": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"2": {}, "nav": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"title": "x", "😀": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"nav": null, "b": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"2": {}, "home": null, "😀": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"a": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"b": 0, "title": {}, "😀": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"extra": {"keep": "v1"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"extra": {"keep": "v1"}, "value": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"extra": {"keep": "v1"}, "value": false}], "error": "KeyError: 'law'", "post": true}
+{"fn": "finding_id", "args": [{"extra": {"keep": "v1"}, "value": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": ["a", 1], "2": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": 0, "b": {}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": null, "title": 0, "10": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": true, "😀": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [["a", 1]], "error": "TypeError: list indices must be integers or slices, not str", "post": true}
+{"fn": "facts_fingerprint", "args": [{"home": null, "title": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": "x", "a": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"home": true, "b": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a": [], "2": true, "home": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": 0, "10": {}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"title": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": null, "10": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": {}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": {}, "😀": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"ünï": []}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": 0, "title": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"2": ["a", 1], "😀": null, "home": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"title": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [true], "error": "TypeError: 'bool' object is not subscriptable", "post": true}
+{"fn": "facts_fingerprint", "args": [{"ünï": 0, "a.b": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": {"a": {"b": "c"}}, "home": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": {"a": "b"}, "a.b": []}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"2": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": true, "2": {"a": {"b": "c"}}, "ünï": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [[]], "error": "TypeError: list indices must be integers or slices, not str", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a": {"b": "c"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": {}, "😀": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": "x", "a": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": true, "a": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a": []}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"ünï": 0, "a": [], "b": {}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": []}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": {"a": "b"}, "b": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"2": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"2": [], "a.b": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"ünï": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [0], "error": "TypeError: 'int' object is not subscriptable", "post": true}
+{"fn": "facts_fingerprint", "args": [{"2": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": {}, "a": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": {"a": "b"}, "2": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": {}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a": ["a", 1], "nav": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"ünï": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"title": {"a": {"b": "c"}}, "home": null, "a": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a": "b"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": {}, "😀": "x", "a": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": [], "a": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": ["a", 1], "title": true, "b": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": 0, "b": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": [], "home": ["a", 1], "ünï": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"home": null, "b": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": null, "😀": {}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": {"a": "b"}, "2": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": "x", "😀": []}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a": null, "😀": {}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"2": {}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": ["x"], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": null, "2": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": 0, "10": {}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": {"a": {"b": "c"}}, "title": {"a": "b"}, "b": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a": [], "a.b": {"a": "b"}, "title": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"title": {"a": "b"}, "10": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": {"a": {"b": "c"}}, "2": []}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": ["a", 1], "2": {"a": "b"}, "😀": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": {}, "home": true, "title": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"home": [], "a": "x", "ünï": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"home": true, "title": {}, "😀": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": ["a", 1], "a.b": [], "10": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"title": [], "ünï": {}, "a": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"home": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": ["a", 1], "ünï": {"a": {"b": "c"}}, "title": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": null, "nav": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": {"a": "b"}, "a.b": [], "ünï": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"ünï": "x", "10": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"home": {"a": "b"}, "nav": []}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": {"a": "b"}, "home": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": 0, "home": {}, "b": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": {}, "2": {}, "10": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a": {"a": "b"}, "2": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": ["a", 1], "10": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": ["a", 1], "ünï": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": true, "ünï": null, "home": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"home": {"a": "b"}, "2": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": ["a", 1], "nav": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": {}, "a.b": [], "2": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"title": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": [], "a.b": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"2": [], "😀": 0, "10": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": null, "a.b": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"2": {"a": {"b": "c"}}, "10": {}, "home": []}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": ["a", 1], "10": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": "x", "b": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"title": null, "10": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"title": {}, "a": []}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"2": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"title": null, "nav": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": {"a": "b"}, "10": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": null, "title": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"title": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"title": {}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": "x", "a.b": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": true, "nav": {"a": {"b": "c"}}, "10": []}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": [], "a": [], "a.b": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": [], "ünï": 0, "b": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": {}, "ünï": "x", "title": {}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"2": [], "title": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"ünï": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": 0, "home": true, "a.b": {}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"title": [], "nav": null, "a.b": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a": "x", "a.b": {"a": {"b": "c"}}, "10": []}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": {"a": {"b": "c"}}, "a": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": {"a": {"b": "c"}}, "😀": {"a": "b"}, "title": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": null, "😀": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": 0, "a": true, "title": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": {"a": "b"}, "10": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": "x", "2": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": [], "home": 0, "b": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"title": true, "nav": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": {"a": {"b": "c"}}, "b": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": {}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"home": [], "2": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"ünï": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"ünï": {}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": [], "b": []}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": 0, "10": {}, "ünï": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"2": {"a": "b"}, "ünï": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": "x", "a.b": true, "title": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": {"a": "b"}, "a.b": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"ünï": ["a", 1], "home": ["a", 1], "title": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": {"a": {"b": "c"}}, "b": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a": [], "b": ["a", 1], "nav": []}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [null], "error": "TypeError: 'NoneType' object is not subscriptable", "post": true}
+{"fn": "facts_fingerprint", "args": [{"ünï": 0, "title": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"title": [], "nav": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": {}, "10": "x", "2": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": {"a": "b"}, "10": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"ünï": true, "title": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"2": ["a", 1], "ünï": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"title": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": ["a", 1], "2": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": ["a", 1], "home": {}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"home": true, "b": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": "x", "a": []}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": 0, "home": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"home": []}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"home": {}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"title": {"a": {"b": "c"}}, "a": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": true, "home": {}, "a.b": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a": [], "2": {}, "a.b": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": {}, "a": "x", "10": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": true, "10": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": true, "nav": 0, "10": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"b": {}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": [], "b": [], "2": []}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"title": {"a": "b"}, "home": {"a": {"b": "c"}}, "a.b": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": {"a": "b"}, "10": [], "home": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"title": []}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": [], "title": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"ünï": {"a": {"b": "c"}}, "b": [], "a.b": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"ünï": null, "a": 0, "10": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"home": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": "x", "nav": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a": "x", "home": [], "a.b": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"home": {"a": {"b": "c"}}, "nav": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"2": 0, "a.b": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"home": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"2": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"nav": {}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"2": ["a", 1], "nav": true, "home": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a": {"a": "b"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"home": {"a": {"b": "c"}}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a": {}, "2": ["a", 1]}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"😀": "x", "ünï": {"a": "b"}, "10": []}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"a.b": [], "nav": ["a", 1], "2": "x"}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"10": true, "😀": {}, "a.b": true}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"extra": {"keep": "v1"}}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"extra": {"keep": "v1"}, "value": null}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"extra": {"keep": "v1"}, "value": false}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "facts_fingerprint", "args": [{"extra": {"keep": "v1"}, "value": 0}], "error": "KeyError: 'rule_id'", "post": true}
+{"fn": "add_ids", "args": [{"a": null, "b": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": {"b": "c"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": true, "b": null, "😀": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"😀": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [[]], "error": "TypeError: list indices must be integers or slices, not str", "post": true}
+{"fn": "add_ids", "args": [0], "error": "TypeError: 'int' object is not subscriptable", "post": true}
+{"fn": "add_ids", "args": [{"ünï": 0, "b": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"10": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"ünï": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": null, "ünï": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"😀": 0, "b": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": null, "😀": null, "title": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"10": "x", "title": true, "ünï": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [["a", 1]], "error": "TypeError: list indices must be integers or slices, not str", "post": true}
+{"fn": "add_ids", "args": [{"title": true, "a": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"home": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"10": {"a": "b"}, "😀": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"nav": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"ünï": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"😀": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": {"a": {"b": "c"}}, "title": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": {"a": {"b": "c"}}, "2": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"10": {"a": {"b": "c"}}, "b": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": ["a", 1], "😀": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"nav": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [true], "error": "TypeError: 'bool' object is not subscriptable", "post": true}
+{"fn": "add_ids", "args": [{"a.b": ["a", 1], "nav": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": [], "a.b": "x", "2": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": {"a": {"b": "c"}}, "a.b": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": "x", "10": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": {"a": "b"}, "nav": "x", "a": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"home": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": true, "nav": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": {}, "😀": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"ünï": "x", "b": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": ["x"], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "add_ids", "args": [{"😀": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"10": true, "home": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"😀": {"a": {"b": "c"}}, "home": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": null, "nav": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": 0, "b": [], "2": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"ünï": null, "2": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"home": 0, "😀": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": 0, "10": {"a": "b"}, "nav": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"😀": {}, "a": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": {}, "10": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": "x", "nav": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"nav": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": 0, "10": 0, "a": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"nav": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": {"a": {"b": "c"}}, "home": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": {"a": "b"}, "a.b": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [null], "error": "TypeError: 'NoneType' object is not subscriptable", "post": true}
+{"fn": "add_ids", "args": [{"2": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": {"a": {"b": "c"}}, "a.b": {}, "nav": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"ünï": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": {"a": "b"}, "home": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": ["a", 1], "a": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"ünï": {}, "home": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"10": [], "home": null, "ünï": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": {}, "ünï": "x", "home": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": 0, "home": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": null, "a": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": "b"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": "x", "ünï": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"😀": {"a": "b"}, "10": true, "a.b": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"home": {}, "😀": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": [], "ünï": true, "title": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": 0, "title": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"home": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"😀": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"😀": 0, "home": {"a": {"b": "c"}}, "2": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"home": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"nav": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": [], "title": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": ["a", 1], "home": true, "a.b": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"10": null, "a.b": null, "title": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"10": {}, "😀": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"home": {"a": {"b": "c"}}, "😀": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": "x", "home": [], "10": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": [], "nav": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"home": "x", "ünï": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": 0, "10": {"a": "b"}, "b": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"nav": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"home": {"a": {"b": "c"}}, "2": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": "x", "a": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"home": 0, "b": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"nav": ["a", 1], "title": ["a", 1], "😀": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"10": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"home": 0, "nav": null, "😀": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"ünï": [], "home": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": true, "ünï": null, "nav": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"10": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": {"a": "b"}, "2": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"10": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": {}, "10": true, "a": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": null, "10": {"a": {"b": "c"}}, "😀": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"10": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": {}, "ünï": true, "a": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": true, "10": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": "x", "😀": {"a": "b"}, "2": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": {"a": {"b": "c"}}, "2": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": [], "nav": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": 0, "😀": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": {"a": "b"}, "ünï": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": {}, "😀": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"😀": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": 0, "nav": 0, "b": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": null, "😀": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"ünï": "x", "2": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"😀": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": ["a", 1], "b": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"10": {"a": "b"}, "nav": null, "2": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": {"a": "b"}, "ünï": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": "x", "ünï": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"home": true, "b": ["a", 1], "a": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"home": {"a": {"b": "c"}}, "a": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"10": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": {}, "10": "x", "a": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"home": {}, "2": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"10": {}, "b": 0, "a": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": [], "title": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": 0, "a": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"ünï": null, "2": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": {}, "home": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": true, "😀": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"😀": {}, "10": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": {"a": {"b": "c"}}, "home": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": "x", "a.b": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"home": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"home": "x", "nav": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": "x", "home": 0, "title": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": {"a": "b"}, "b": {"a": "b"}, "home": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": 0, "ünï": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": ["a", 1], "a": null, "2": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": {}, "ünï": ["a", 1], "home": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"10": 0, "title": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"nav": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": 0, "😀": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"nav": 0, "a.b": 0, "😀": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"home": null, "a.b": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"10": true, "title": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": null, "a": "x", "a.b": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": {"a": {"b": "c"}}, "😀": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": {}, "😀": ["a", 1], "10": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"😀": 0, "2": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": "x", "10": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": null, "title": ["a", 1], "10": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": "x", "title": {}, "10": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": {"a": {"b": "c"}}, "a.b": true, "a": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"10": "x", "home": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": {"a": {"b": "c"}}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"nav": ["a", 1], "10": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"2": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"ünï": "x", "😀": true, "b": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"nav": "x", "home": ["a", 1], "a": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"nav": [], "a.b": [], "a": ["a", 1]}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": null, "😀": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": {"a": "b"}, "a.b": null, "home": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": {"a": {"b": "c"}}, "b": {"a": {"b": "c"}}, "title": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": null, "a.b": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"b": {}, "nav": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a": ["a", 1], "😀": {"a": {"b": "c"}}, "home": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"nav": ["a", 1], "a.b": "x"}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"ünï": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"nav": "x", "😀": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"home": "x", "😀": {}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"title": 0, "b": {"a": "b"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"a.b": null, "title": {}, "10": true}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"nav": ["a", 1], "😀": [], "title": []}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"extra": {"keep": "v1"}}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"extra": {"keep": "v1"}, "value": null}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"extra": {"keep": "v1"}, "value": false}], "error": "KeyError: 'law'", "post": true}
+{"fn": "add_ids", "args": [{"extra": {"keep": "v1"}, "value": 0}], "error": "KeyError: 'law'", "post": true}
+{"fn": "with_ids", "args": [{}], "ok": {}, "post": true}
+{"fn": "with_ids", "args": [{"b": {"a": {"b": "c"}}, "ünï": ["a", 1]}], "ok": {"b": {"a": {"b": "c"}}, "ünï": ["a", 1]}, "post": true}
+{"fn": "with_ids", "args": [{"title": 0}], "ok": {"title": 0}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": {"a": "b"}}], "ok": {"ünï": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"2": {}}], "ok": {"2": {}}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": "x"}], "ok": {"ünï": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": []}], "ok": {"ünï": []}, "post": true}
+{"fn": "with_ids", "args": [{"2": null}], "ok": {"2": null}, "post": true}
+{"fn": "with_ids", "args": [{"😀": []}], "ok": {"😀": []}, "post": true}
+{"fn": "with_ids", "args": [{"a": {"a": {"b": "c"}}}], "ok": {"a": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "with_ids", "args": [{"a.b": 0, "ünï": true}], "ok": {"a.b": 0, "ünï": true}, "post": true}
+{"fn": "with_ids", "args": [{"home": {"a": "b"}, "2": true}], "ok": {"home": {"a": "b"}, "2": true}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": ["a", 1], "10": {}}], "ok": {"a.b": ["a", 1], "10": {}}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": ["a", 1], "b": null}], "ok": {"a.b": ["a", 1], "b": null}, "post": true}
+{"fn": "with_ids", "args": [{"2": ["a", 1], "title": 0}], "ok": {"2": ["a", 1], "title": 0}, "post": true}
+{"fn": "with_ids", "args": [{"a": [], "10": {"a": "b"}}], "ok": {"a": [], "10": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"a": {"a": "b"}, "title": 0}], "ok": {"a": {"a": "b"}, "title": 0}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": {}, "ünï": null}], "ok": {"a.b": {}, "ünï": null}, "post": true}
+{"fn": "with_ids", "args": [{"home": []}], "ok": {"home": []}, "post": true}
+{"fn": "with_ids", "args": [{"10": []}], "ok": {"10": []}, "post": true}
+{"fn": "with_ids", "args": [{"2": true, "😀": {"a": "b"}}], "ok": {"2": true, "😀": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"a": 0, "10": {"a": "b"}, "home": "x"}], "ok": {"a": 0, "10": {"a": "b"}, "home": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": ["a", 1]}], "ok": {"a.b": ["a", 1]}, "post": true}
+{"fn": "with_ids", "args": [{"nav": ["a", 1]}], "ok": {"nav": ["a", 1]}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": 0, "a": {}, "ünï": ["a", 1]}], "ok": {"a.b": 0, "a": {}, "ünï": ["a", 1]}, "post": true}
+{"fn": "with_ids", "args": [{"a": null}], "ok": {"a": null}, "post": true}
+{"fn": "with_ids", "args": [{"a": {"b": "c"}}], "ok": {"a": {"b": "c"}}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": true, "a.b": {"a": {"b": "c"}}}], "ok": {"ünï": true, "a.b": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": {"a": {"b": "c"}}, "10": [], "nav": "x"}], "ok": {"a.b": {"a": {"b": "c"}}, "10": [], "nav": "x"}, "post": true}
+{"fn": "with_ids", "args": [0], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "with_ids", "args": [{"2": {"a": {"b": "c"}}, "nav": 0}], "ok": {"2": {"a": {"b": "c"}}, "nav": 0}, "post": true}
+{"fn": "with_ids", "args": [{"nav": {}, "😀": null, "a.b": {}}], "ok": {"nav": {}, "😀": null, "a.b": {}}, "post": true}
+{"fn": "with_ids", "args": [{"nav": true, "home": {}, "2": []}], "ok": {"nav": true, "home": {}, "2": []}, "post": true}
+{"fn": "with_ids", "args": [{"title": null, "10": 0}], "ok": {"title": null, "10": 0}, "post": true}
+{"fn": "with_ids", "args": [{"home": [], "a": {"a": {"b": "c"}}, "ünï": ["a", 1]}], "ok": {"home": [], "a": {"a": {"b": "c"}}, "ünï": ["a", 1]}, "post": true}
+{"fn": "with_ids", "args": [{"a": "b"}], "ok": {"a": "b"}, "post": true}
+{"fn": "with_ids", "args": [{"nav": {}, "a.b": {"a": {"b": "c"}}}], "ok": {"nav": {}, "a.b": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"title": [], "a": {}}], "ok": {"title": [], "a": {}}, "post": true}
+{"fn": "with_ids", "args": [{"10": null, "home": {"a": "b"}}], "ok": {"10": null, "home": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"title": [], "a": true}], "ok": {"title": [], "a": true}, "post": true}
+{"fn": "with_ids", "args": [{"a": [], "title": {"a": {"b": "c"}}}], "ok": {"a": [], "title": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [[]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "with_ids", "args": [{"a": 0}], "ok": {"a": 0}, "post": true}
+{"fn": "with_ids", "args": [{"a": {"a": "b"}, "b": {"a": "b"}}], "ok": {"a": {"a": "b"}, "b": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"title": 0, "home": []}], "ok": {"title": 0, "home": []}, "post": true}
+{"fn": "with_ids", "args": [{"10": null}], "ok": {"10": null}, "post": true}
+{"fn": "with_ids", "args": [{"😀": ["a", 1]}], "ok": {"😀": ["a", 1]}, "post": true}
+{"fn": "with_ids", "args": [{"b": ["a", 1]}], "ok": {"b": ["a", 1]}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": "x"}], "ok": {"a.b": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"home": ["a", 1], "b": true}], "ok": {"home": ["a", 1], "b": true}, "post": true}
+{"fn": "with_ids", "args": [{"a": "x"}], "ok": {"a": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": {"a": "b"}, "b": "x", "ünï": true}], "ok": {"a.b": {"a": "b"}, "b": "x", "ünï": true}, "post": true}
+{"fn": "with_ids", "args": [{"title": true, "home": true}], "ok": {"title": true, "home": true}, "post": true}
+{"fn": "with_ids", "args": [{"😀": null}], "ok": {"😀": null}, "post": true}
+{"fn": "with_ids", "args": [{"home": {}}], "ok": {"home": {}}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": 0, "a": null, "a.b": null}], "ok": {"ünï": 0, "a": null, "a.b": null}, "post": true}
+{"fn": "with_ids", "args": [{"b": null, "title": true}], "ok": {"b": null, "title": true}, "post": true}
+{"fn": "with_ids", "args": [{"2": {"a": {"b": "c"}}, "ünï": [], "10": 0}], "ok": {"2": {"a": {"b": "c"}}, "ünï": [], "10": 0}, "post": true}
+{"fn": "with_ids", "args": [{"b": 0}], "ok": {"b": 0}, "post": true}
+{"fn": "with_ids", "args": [{"home": true, "a": {"a": {"b": "c"}}}], "ok": {"home": true, "a": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"10": "x", "nav": 0, "😀": []}], "ok": {"10": "x", "nav": 0, "😀": []}, "post": true}
+{"fn": "with_ids", "args": [{"a": true, "😀": ["a", 1], "home": true}], "ok": {"a": true, "😀": ["a", 1], "home": true}, "post": true}
+{"fn": "with_ids", "args": [{"10": [], "nav": "x", "ünï": ["a", 1]}], "ok": {"10": [], "nav": "x", "ünï": ["a", 1]}, "post": true}
+{"fn": "with_ids", "args": [["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "with_ids", "args": [{"b": true}], "ok": {"b": true}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": {}}], "ok": {"a.b": {}}, "post": true}
+{"fn": "with_ids", "args": [{"10": 0}], "ok": {"10": 0}, "post": true}
+{"fn": "with_ids", "args": [{"2": 0, "b": {"a": {"b": "c"}}, "nav": ["a", 1]}], "ok": {"2": 0, "b": {"a": {"b": "c"}}, "nav": ["a", 1]}, "post": true}
+{"fn": "with_ids", "args": [{"😀": {"a": "b"}, "title": {"a": "b"}}], "ok": {"😀": {"a": "b"}, "title": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"title": 0, "home": ["a", 1], "10": []}], "ok": {"title": 0, "home": ["a", 1], "10": []}, "post": true}
+{"fn": "with_ids", "args": [{"b": null}], "ok": {"b": null}, "post": true}
+{"fn": "with_ids", "args": [{"home": "x"}], "ok": {"home": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": []}], "ok": {"a.b": []}, "post": true}
+{"fn": "with_ids", "args": [{"a": {}, "a.b": {"a": {"b": "c"}}, "title": {"a": "b"}}], "ok": {"a": {}, "a.b": {"a": {"b": "c"}}, "title": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"title": 0, "home": 0}], "ok": {"title": 0, "home": 0}, "post": true}
+{"fn": "with_ids", "args": [{"home": {"a": "b"}}], "ok": {"home": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"title": "x"}], "ok": {"title": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"😀": {}, "10": 0, "a.b": {"a": "b"}}], "ok": {"😀": {}, "10": 0, "a.b": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"2": ["a", 1], "title": null, "ünï": {}}], "ok": {"2": ["a", 1], "title": null, "ünï": {}}, "post": true}
+{"fn": "with_ids", "args": [{"a": [], "nav": "x"}], "ok": {"a": [], "nav": "x"}, "post": true}
+{"fn": "with_ids", "args": ["x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "with_ids", "args": [{"b": []}], "ok": {"b": []}, "post": true}
+{"fn": "with_ids", "args": [{"title": 0, "😀": "x"}], "ok": {"title": 0, "😀": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"😀": 0, "b": 0}], "ok": {"😀": 0, "b": 0}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": [], "ünï": true, "2": true}], "ok": {"a.b": [], "ünï": true, "2": true}, "post": true}
+{"fn": "with_ids", "args": [{"home": 0, "b": [], "title": {"a": {"b": "c"}}}], "ok": {"home": 0, "b": [], "title": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"title": {"a": {"b": "c"}}, "ünï": {}}], "ok": {"title": {"a": {"b": "c"}}, "ünï": {}}, "post": true}
+{"fn": "with_ids", "args": [{"2": "x"}], "ok": {"2": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": true, "title": ["a", 1]}], "ok": {"a.b": true, "title": ["a", 1]}, "post": true}
+{"fn": "with_ids", "args": [{"title": [], "home": {"a": {"b": "c"}}}], "ok": {"title": [], "home": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"a": "x", "2": true, "10": 0}], "ok": {"a": "x", "2": true, "10": 0}, "post": true}
+{"fn": "with_ids", "args": [{"😀": ["a", 1], "2": {"a": {"b": "c"}}}], "ok": {"😀": ["a", 1], "2": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"home": ["a", 1], "nav": {"a": {"b": "c"}}}], "ok": {"home": ["a", 1], "nav": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"2": {"a": {"b": "c"}}}], "ok": {"2": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"a": {"a": "b"}, "ünï": {"a": "b"}, "10": {"a": {"b": "c"}}}], "ok": {"a": {"a": "b"}, "ünï": {"a": "b"}, "10": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"10": true, "a": {}}], "ok": {"10": true, "a": {}}, "post": true}
+{"fn": "with_ids", "args": [{"10": {}, "😀": null, "nav": []}], "ok": {"10": {}, "😀": null, "nav": []}, "post": true}
+{"fn": "with_ids", "args": [{"title": true}], "ok": {"title": true}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": 0}], "ok": {"ünï": 0}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": "x", "10": true}], "ok": {"a.b": "x", "10": true}, "post": true}
+{"fn": "with_ids", "args": [{"10": null, "a.b": ["a", 1]}], "ok": {"10": null, "a.b": ["a", 1]}, "post": true}
+{"fn": "with_ids", "args": [{"b": 0, "a.b": {"a": "b"}, "2": {"a": {"b": "c"}}}], "ok": {"b": 0, "a.b": {"a": "b"}, "2": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"nav": "x"}], "ok": {"nav": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"2": {"a": {"b": "c"}}, "title": {}}], "ok": {"2": {"a": {"b": "c"}}, "title": {}}, "post": true}
+{"fn": "with_ids", "args": [{"title": "x", "a.b": {"a": "b"}, "nav": {"a": {"b": "c"}}}], "ok": {"title": "x", "a.b": {"a": "b"}, "nav": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"b": 0, "ünï": {}}], "ok": {"b": 0, "ünï": {}}, "post": true}
+{"fn": "with_ids", "args": [{"a": 0, "home": 0}], "ok": {"a": 0, "home": 0}, "post": true}
+{"fn": "with_ids", "args": [{"a": true}], "ok": {"a": true}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": ["a", 1], "a.b": {}}], "ok": {"ünï": ["a", 1], "a.b": {}}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": true, "title": "x", "home": {"a": {"b": "c"}}}], "ok": {"ünï": true, "title": "x", "home": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"10": {"a": "b"}}], "ok": {"10": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": [], "b": {"a": {"b": "c"}}}], "ok": {"a.b": [], "b": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"10": true, "a.b": []}], "ok": {"10": true, "a.b": []}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": 0, "10": true, "home": true}], "ok": {"ünï": 0, "10": true, "home": true}, "post": true}
+{"fn": "with_ids", "args": [{"10": "x", "2": [], "b": {}}], "ok": {"10": "x", "2": [], "b": {}}, "post": true}
+{"fn": "with_ids", "args": [{"b": {}}], "ok": {"b": {}}, "post": true}
+{"fn": "with_ids", "args": [{"b": [], "10": {"a": "b"}, "ünï": 0}], "ok": {"b": [], "10": {"a": "b"}, "ünï": 0}, "post": true}
+{"fn": "with_ids", "args": [{"😀": "x"}], "ok": {"😀": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"b": null, "ünï": {"a": {"b": "c"}}, "2": 0}], "ok": {"b": null, "ünï": {"a": {"b": "c"}}, "2": 0}, "post": true}
+{"fn": "with_ids", "args": [{"a": "x", "home": 0}], "ok": {"a": "x", "home": 0}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": {}}], "ok": {"ünï": {}}, "post": true}
+{"fn": "with_ids", "args": [{"a": {}, "home": "x"}], "ok": {"a": {}, "home": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": ["a", 1], "b": {"a": "b"}}], "ok": {"ünï": ["a", 1], "b": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": true}], "ok": {"ünï": true}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": true}], "ok": {"a.b": true}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": 0, "10": 0, "a": {"a": {"b": "c"}}}], "ok": {"ünï": 0, "10": 0, "a": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"title": "x", "a.b": 0}], "ok": {"title": "x", "a.b": 0}, "post": true}
+{"fn": "with_ids", "args": [{"😀": true}], "ok": {"😀": true}, "post": true}
+{"fn": "with_ids", "args": [{"a": "x", "nav": {"a": "b"}}], "ok": {"a": "x", "nav": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": "x", "2": true}], "ok": {"ünï": "x", "2": true}, "post": true}
+{"fn": "with_ids", "args": [{"nav": ["a", 1], "home": {}}], "ok": {"nav": ["a", 1], "home": {}}, "post": true}
+{"fn": "with_ids", "args": [{"2": {"a": {"b": "c"}}, "title": null}], "ok": {"2": {"a": {"b": "c"}}, "title": null}, "post": true}
+{"fn": "with_ids", "args": [{"nav": {"a": {"b": "c"}}}], "ok": {"nav": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"10": null, "nav": []}], "ok": {"10": null, "nav": []}, "post": true}
+{"fn": "with_ids", "args": [null], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "with_ids", "args": [{"a.b": null, "2": {"a": {"b": "c"}}, "b": 0}], "ok": {"a.b": null, "2": {"a": {"b": "c"}}, "b": 0}, "post": true}
+{"fn": "with_ids", "args": [{"b": true, "a": {"a": {"b": "c"}}}], "ok": {"b": true, "a": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"b": {"a": "b"}}], "ok": {"b": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": {"a": "b"}, "2": {"a": {"b": "c"}}}], "ok": {"ünï": {"a": "b"}, "2": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"2": {"a": "b"}, "10": {"a": "b"}, "nav": 0}], "ok": {"2": {"a": "b"}, "10": {"a": "b"}, "nav": 0}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": {}, "title": 0}], "ok": {"a.b": {}, "title": 0}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": null, "a": []}], "ok": {"a.b": null, "a": []}, "post": true}
+{"fn": "with_ids", "args": [{"title": {"a": {"b": "c"}}, "nav": {}}], "ok": {"title": {"a": {"b": "c"}}, "nav": {}}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": "x", "home": {"a": "b"}, "ünï": []}], "ok": {"a.b": "x", "home": {"a": "b"}, "ünï": []}, "post": true}
+{"fn": "with_ids", "args": [{"a": [], "😀": 0}], "ok": {"a": [], "😀": 0}, "post": true}
+{"fn": "with_ids", "args": [{"2": "x", "b": "x"}], "ok": {"2": "x", "b": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"😀": {"a": "b"}}], "ok": {"😀": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"a": [], "2": "x"}], "ok": {"a": [], "2": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"title": [], "10": "x"}], "ok": {"title": [], "10": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": 0, "home": {"a": "b"}}], "ok": {"ünï": 0, "home": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"title": null, "2": "x"}], "ok": {"title": null, "2": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"nav": true, "2": null}], "ok": {"nav": true, "2": null}, "post": true}
+{"fn": "with_ids", "args": [{"title": {"a": "b"}, "a": "x", "10": "x"}], "ok": {"title": {"a": "b"}, "a": "x", "10": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"home": null, "title": 0}], "ok": {"home": null, "title": 0}, "post": true}
+{"fn": "with_ids", "args": [{"home": true}], "ok": {"home": true}, "post": true}
+{"fn": "with_ids", "args": [{"nav": null}], "ok": {"nav": null}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": {"a": "b"}, "b": null}], "ok": {"a.b": {"a": "b"}, "b": null}, "post": true}
+{"fn": "with_ids", "args": [{"2": "x", "title": {"a": {"b": "c"}}, "nav": {"a": "b"}}], "ok": {"2": "x", "title": {"a": {"b": "c"}}, "nav": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"nav": ["a", 1], "home": "x"}], "ok": {"nav": ["a", 1], "home": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": ["a", 1]}], "ok": {"ünï": ["a", 1]}, "post": true}
+{"fn": "with_ids", "args": [{"title": {"a": "b"}, "10": "x", "2": null}], "ok": {"title": {"a": "b"}, "10": "x", "2": null}, "post": true}
+{"fn": "with_ids", "args": [{"b": {}, "nav": []}], "ok": {"b": {}, "nav": []}, "post": true}
+{"fn": "with_ids", "args": [{"b": 0, "ünï": ["a", 1], "😀": true}], "ok": {"b": 0, "ünï": ["a", 1], "😀": true}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": ["a", 1], "😀": []}], "ok": {"ünï": ["a", 1], "😀": []}, "post": true}
+{"fn": "with_ids", "args": [{"a": true, "title": {"a": "b"}, "😀": {}}], "ok": {"a": true, "title": {"a": "b"}, "😀": {}}, "post": true}
+{"fn": "with_ids", "args": [{"a": {"a": {"b": "c"}}, "title": null, "b": {}}], "ok": {"a": {"a": {"b": "c"}}, "title": null, "b": {}}, "post": true}
+{"fn": "with_ids", "args": [{"10": {}, "2": {}, "😀": []}], "ok": {"10": {}, "2": {}, "😀": []}, "post": true}
+{"fn": "with_ids", "args": [{"nav": {"a": "b"}}], "ok": {"nav": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"home": null}], "ok": {"home": null}, "post": true}
+{"fn": "with_ids", "args": [{"nav": [], "home": "x"}], "ok": {"nav": [], "home": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"10": {}, "a": {}, "😀": {"a": {"b": "c"}}}], "ok": {"10": {}, "a": {}, "😀": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"a": "x", "2": {"a": {"b": "c"}}, "10": "x"}], "ok": {"a": "x", "2": {"a": {"b": "c"}}, "10": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"2": {"a": "b"}, "nav": null, "title": ["a", 1]}], "ok": {"2": {"a": "b"}, "nav": null, "title": ["a", 1]}, "post": true}
+{"fn": "with_ids", "args": [{"10": ["a", 1]}], "ok": {"10": ["a", 1]}, "post": true}
+{"fn": "with_ids", "args": [{"2": {"a": "b"}, "10": []}], "ok": {"2": {"a": "b"}, "10": []}, "post": true}
+{"fn": "with_ids", "args": [{"nav": null, "😀": ["a", 1]}], "ok": {"nav": null, "😀": ["a", 1]}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": 0, "nav": 0}], "ok": {"a.b": 0, "nav": 0}, "post": true}
+{"fn": "with_ids", "args": [{"b": ["a", 1], "a": {"a": {"b": "c"}}}], "ok": {"b": ["a", 1], "a": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"home": {"a": "b"}, "10": {}, "2": 0}], "ok": {"home": {"a": "b"}, "10": {}, "2": 0}, "post": true}
+{"fn": "with_ids", "args": [{"a": true, "😀": 0, "ünï": "x"}], "ok": {"a": true, "😀": 0, "ünï": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": [], "b": null}], "ok": {"ünï": [], "b": null}, "post": true}
+{"fn": "with_ids", "args": [{"b": [], "ünï": true, "home": ["a", 1]}], "ok": {"b": [], "ünï": true, "home": ["a", 1]}, "post": true}
+{"fn": "with_ids", "args": [{"2": {"a": "b"}, "a": {"a": {"b": "c"}}}], "ok": {"2": {"a": "b"}, "a": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"home": {"a": "b"}, "a.b": []}], "ok": {"home": {"a": "b"}, "a.b": []}, "post": true}
+{"fn": "with_ids", "args": [{"a": {"a": {"b": "c"}}, "2": {"a": {"b": "c"}}}], "ok": {"a": {"a": {"b": "c"}}, "2": {"a": {"b": "c"}}}, "post": true}
+{"fn": "with_ids", "args": [{"2": {}, "😀": ["a", 1]}], "ok": {"2": {}, "😀": ["a", 1]}, "post": true}
+{"fn": "with_ids", "args": [{"😀": 0, "title": null, "a": "x"}], "ok": {"😀": 0, "title": null, "a": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"a.b": 0, "😀": {"a": "b"}}], "ok": {"a.b": 0, "😀": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"home": 0, "nav": true, "a": []}], "ok": {"home": 0, "nav": true, "a": []}, "post": true}
+{"fn": "with_ids", "args": [{"a": []}], "ok": {"a": []}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": null}], "ok": {"ünï": null}, "post": true}
+{"fn": "with_ids", "args": [{"nav": ["a", 1], "b": true}], "ok": {"nav": ["a", 1], "b": true}, "post": true}
+{"fn": "with_ids", "args": [{"10": {"a": {"b": "c"}}, "home": [], "title": "x"}], "ok": {"10": {"a": {"b": "c"}}, "home": [], "title": "x"}, "post": true}
+{"fn": "with_ids", "args": [{"nav": {"a": "b"}, "2": []}], "ok": {"nav": {"a": "b"}, "2": []}, "post": true}
+{"fn": "with_ids", "args": [{"ünï": {"a": {"b": "c"}}, "title": {"a": "b"}}], "ok": {"ünï": {"a": {"b": "c"}}, "title": {"a": "b"}}, "post": true}
+{"fn": "with_ids", "args": [{"a": {}, "😀": []}], "ok": {"a": {}, "😀": []}, "post": true}
+{"fn": "with_ids", "args": [{"nav": {"a": "b"}, "a": 0}], "ok": {"nav": {"a": "b"}, "a": 0}, "post": true}
+{"fn": "with_ids", "args": [{"home": {"a": {"b": "c"}}, "ünï": null}], "ok": {"home": {"a": {"b": "c"}}, "ünï": null}, "post": true}
+{"fn": "with_ids", "args": [{"b": ["a", 1], "😀": 0}], "ok": {"b": ["a", 1], "😀": 0}, "post": true}
+{"fn": "with_ids", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "ok": {"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}, "post": true}
+{"fn": "with_ids", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "ok": {"n": {"$int": "9007199254740993"}, "f": {"$float": "1e+21"}, "t": 0.1, "neg": -7}, "post": true}
+{"fn": "with_ids", "args": [{"extra": {"keep": "v1"}}], "ok": {"extra": {"keep": "v1"}}, "post": true}
+{"fn": "with_ids", "args": [{"extra": {"keep": "v1"}, "value": null}], "ok": {"extra": {"keep": "v1"}, "value": null}, "post": true}
+{"fn": "with_ids", "args": [{"extra": {"keep": "v1"}, "value": false}], "ok": {"extra": {"keep": "v1"}, "value": false}, "post": true}
+{"fn": "with_ids", "args": [{"extra": {"keep": "v1"}, "value": 0}], "ok": {"extra": {"keep": "v1"}, "value": 0}, "post": true}
+{"fn": "finding_id", "args": [{"law": "eu-gdpr", "rule_id": "eu-gdpr/A22"}], "ok": "f-7640cf64468388da", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":1}}
+{"fn": "finding_id", "args": [{"law": "eu-gdpr", "rule_id": "eu-gdpr/A13"}], "ok": "f-aa15b457033ca6b1", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":2}}
+{"fn": "finding_id", "args": [{"law": "", "rule_id": ""}], "ok": "f-84efae5a99196aa5", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":3}}
+{"fn": "finding_id", "args": [{"law": "ទិន្នន័យ", "rule_id": "ច្បាប់/មាត្រា"}], "ok": "f-56fd67f8905351c0", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":4}}
+{"fn": "finding_id", "args": [{"law": "Việt Nam", "rule_id": "luật/điều-1"}], "ok": "f-22c087ee40bb059a", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":5}}
+{"fn": "finding_id", "args": [{"law": "law with spaces", "rule_id": "rule/with/slashes"}], "ok": "f-4f71f61fa2e7e71f", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":6}}
+{"fn": "finding_id", "args": [{"law": 123, "rule_id": 456}], "ok": "f-b47125d995f41b2a", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":7}}
+{"fn": "finding_id", "args": [{"law": -1, "rule_id": 0}], "ok": "f-a658e3b9b8243f13", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":8}}
+{"fn": "finding_id", "args": [{"law": null, "rule_id": null}], "ok": "f-71a591596f5a4d01", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":9}}
+{"fn": "finding_id", "args": [{"law": true, "rule_id": false}], "ok": "f-5a76191dd920325e", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":10}}
+{"fn": "finding_id", "args": [{"law": 1.0, "rule_id": 1.5}], "ok": "f-06f527346b8de903", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":11}}
+{"fn": "finding_id", "args": [{"law": 1e+20, "rule_id": -0.0}], "ok": "f-c96c8e4d3c7f47f5", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":12}}
+{"fn": "finding_id", "args": [{"law": ["b", "a"], "rule_id": {"z": 1, "a": 2}}], "ok": "f-6e060c07234875e2", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":13}}
+{"fn": "finding_id", "args": [{"law": {"$int": "123456789012345678901234567890"}, "rule_id": {"$int": "123456789012345678901234567891"}}], "ok": "f-064ec0ca3fb390e5", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":14}}
+{"fn": "finding_id", "args": [{"law": {"$tuple": [1, 2]}, "rule_id": {"$set": []}}], "ok": "f-23a16f37122c2f0f", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":15}}
+{"fn": "finding_id", "args": [{"law": "eu-gdpr"}], "error": "KeyError: 'rule_id'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":16}}
+{"fn": "finding_id", "args": [{"rule_id": "eu-gdpr/A22"}], "error": "KeyError: 'law'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":17}}
+{"fn": "finding_id", "args": [{}], "error": "KeyError: 'law'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":18}}
+{"fn": "finding_id", "args": [5], "error": "TypeError: 'int' object is not subscriptable", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":19}}
+{"fn": "finding_id", "args": ["abc"], "error": "TypeError: string indices must be integers, not 'str'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":20}}
+{"fn": "finding_id", "args": [null], "error": "TypeError: 'NoneType' object is not subscriptable", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":21}}
+{"fn": "finding_id", "args": [[1, 2]], "error": "TypeError: list indices must be integers or slices, not str", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":22}}
+{"fn": "finding_id", "args": [true], "error": "TypeError: 'bool' object is not subscriptable", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":23}}
+{"fn": "finding_id", "args": [{"law": "eu-gdpr", "rule_id": "eu-gdpr/A22", "unused": [1, 2]}], "ok": "f-7640cf64468388da", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":24}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "22", "core_obligation": "automated_decision_making", "result": "failed", "gap": "No human review.", "evidence": [{"fact_id": "flows/screening", "locator": "svc/screening.py:142", "confirmed_by": "DPO"}, {"fact_id": "stores/candidates", "locator": "answers.yaml#retention"}], "checks": [{"id": "adm.human_review", "outcome": "missing"}, {"id": "adm.notice", "outcome": "found"}], "citation_status": "text_extraction", "pack_signed_off": false}], "ok": "sha256:b70e79284fef769f9dad79b31d76ab4772814e1b9ce7fb55d2557f0b283c6258", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":25}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "result": "failed", "gap": "Reworded.", "evidence": [{"fact_id": "flows/screening", "locator": "svc/screening.py:142", "excerpt": "other"}, {"fact_id": "stores/candidates", "locator": "answers.yaml#retention", "excerpt": "other"}], "checks": [{"id": "adm.notice", "outcome": "found"}, {"id": "adm.human_review", "outcome": "missing"}]}], "ok": "sha256:b70e79284fef769f9dad79b31d76ab4772814e1b9ce7fb55d2557f0b283c6258", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":26}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "checks": []}], "ok": "sha256:23937cc90bbc7ee13d02482258ffeab04267d512dd5b6baff6720620918718d5", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":27}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [], "checks": []}], "ok": "sha256:23937cc90bbc7ee13d02482258ffeab04267d512dd5b6baff6720620918718d5", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":28}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed"}], "ok": "sha256:23937cc90bbc7ee13d02482258ffeab04267d512dd5b6baff6720620918718d5", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":29}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": null, "checks": null}], "ok": "sha256:23937cc90bbc7ee13d02482258ffeab04267d512dd5b6baff6720620918718d5", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":30}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "needs_review", "evidence": [{"locator": "svc/screening.py:142"}, {"locator": "svc/screening.py:150"}, {"locator": "svc/screening.py:142"}]}], "ok": "sha256:a79867de974a029ead26b11bcc668e26f11130618edd0d730e96de02e41ee8ad", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":31}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"locator": "x.py:12 "}]}], "ok": "sha256:a283ddf802781062ad13be3eff5d1c82991cefc2a88ec5af6a901aea0c08257e", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":32}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"locator": "x.py:12 (users.email)"}]}], "ok": "sha256:886a8ede47da4092530d89f58dab84cd01ba9c8f4e909b8cff4a07f0fc1b07ae", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":33}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"locator": "x.py:12\tusers"}]}], "ok": "sha256:51490375f44bc696b55d3d61e6e46eec2d391aeecd502a8d4e490d217fd2b0c2", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":34}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"locator": "x.py:12abc"}]}], "ok": "sha256:487ad95ada5702f95180be645bf69d43caca0c2522ab806522f9f800f59bb72a", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":35}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"locator": "x.py:12:34"}]}], "ok": "sha256:c70d2278b756e313931f5b6524242bdec8be700845efa7fc22c697ce5fc1ded7", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":36}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"locator": "x.py:١٢"}]}], "ok": "sha256:182a391a7441224dc64995b50f16e6055c5ea1b41ccc291f6ad9e4a8f7bb4b2d", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":37}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"locator": "x.py:１２"}]}], "ok": "sha256:182a391a7441224dc64995b50f16e6055c5ea1b41ccc291f6ad9e4a8f7bb4b2d", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":38}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"locator": "x.py:²"}]}], "ok": "sha256:937f1243577927bcaefa92b7248fd1255abf868508bfc15811dfe5509d539a1f", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":39}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"locator": "x.py:0"}]}], "ok": "sha256:182a391a7441224dc64995b50f16e6055c5ea1b41ccc291f6ad9e4a8f7bb4b2d", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":40}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"locator": ":12"}]}], "ok": "sha256:156ef4f20309eed65a2277c273d1c831ce74b6b8892db89bec592b9924cc8104", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":41}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"locator": "x.py:"}]}], "ok": "sha256:f5aa4ee0e4d4b3d0cbc6ba6f3d35f45a9014a101fac8dbf00e64c593c5b8b016", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":42}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"locator": "x.py:12\n"}]}], "ok": "sha256:b30cd0658fe6471a220b18e01c8b43328099999df2a7683b87b5c532ab4d7550", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":43}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"locator": ""}]}], "ok": "sha256:156ef4f20309eed65a2277c273d1c831ce74b6b8892db89bec592b9924cc8104", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":44}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"locator": "a:/b:2 c:3"}]}], "ok": "sha256:aa3d3154df80ce3c348952ca3f84b2b063e84a6e7f2a11214c0f7df28b1efaa2", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":45}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"fact_id": "f1", "locator": "x.py:4"}]}], "ok": "sha256:91ad517850178e9c34591e4ee61bdb022fea6a1ec0e01bb657e5a8f2b8faa4b7", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":46}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"fact_id": 1, "locator": "x.py:4"}]}], "ok": "sha256:226f6b382ffa6f70608fa5501547161f0cfffbe04b3bc229499d2b6c14b736c9", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":47}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"fact_id": true, "locator": "x.py:4"}]}], "ok": "sha256:20acfad940fc6c22b79f1dec51b50cf31ab475e1c242b2bb5e9f569a32cd2847", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":48}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"fact_id": [1, 2], "locator": "x.py:4"}]}], "ok": "sha256:b5bc7eb54acc7f2e1a656d9f3fd16595417a01acbbe9b658bb99cf99052cc539", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":49}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"fact_id": {"a": 1}, "locator": "x.py:4"}]}], "ok": "sha256:9351b7a4282b9afd163424439251e439dafd69320d70478beedfb5facbdfe2f2", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":50}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"fact_id": "ទិន្នន័យ", "locator": "x.py:4"}]}], "ok": "sha256:7d03364bcb39f15266c12b9e35ac182fd6c7702e54d33b35be88154bcd7fa6e8", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":51}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"fact_id": "", "locator": "x.py:4"}]}], "ok": "sha256:182a391a7441224dc64995b50f16e6055c5ea1b41ccc291f6ad9e4a8f7bb4b2d", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":52}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"fact_id": 0, "locator": "x.py:4"}]}], "ok": "sha256:182a391a7441224dc64995b50f16e6055c5ea1b41ccc291f6ad9e4a8f7bb4b2d", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":53}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"fact_id": false, "locator": "x.py:4"}]}], "ok": "sha256:182a391a7441224dc64995b50f16e6055c5ea1b41ccc291f6ad9e4a8f7bb4b2d", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":54}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"fact_id": null, "locator": "x.py:4"}]}], "ok": "sha256:182a391a7441224dc64995b50f16e6055c5ea1b41ccc291f6ad9e4a8f7bb4b2d", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":55}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"fact_id": [], "locator": "x.py:4"}]}], "ok": "sha256:182a391a7441224dc64995b50f16e6055c5ea1b41ccc291f6ad9e4a8f7bb4b2d", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":56}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"fact_id": {}, "locator": "x.py:4"}]}], "ok": "sha256:182a391a7441224dc64995b50f16e6055c5ea1b41ccc291f6ad9e4a8f7bb4b2d", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":57}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"fact_id": "", "locator": "x.py:4"}, {"fact_id": "f1", "locator": "x.py:5"}, {"fact_id": "f1", "locator": "x.py:6"}]}], "ok": "sha256:2cda6df2352a15f2120e7d0fe513ac869cbb86a165f98b3357952b7cffa0403a", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":58}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{}]}], "ok": "sha256:156ef4f20309eed65a2277c273d1c831ce74b6b8892db89bec592b9924cc8104", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":59}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"fact_id": "f", "locator": null}]}], "ok": "sha256:99236e05bf05b85734a546d635e919c0170c00678a716aeceb780e5f269dd3e4", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":60}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"fact_id": "f", "locator": 12}]}], "ok": "sha256:99236e05bf05b85734a546d635e919c0170c00678a716aeceb780e5f269dd3e4", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":61}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"fact_id": "f", "locator": ["a"]}]}], "ok": "sha256:99236e05bf05b85734a546d635e919c0170c00678a716aeceb780e5f269dd3e4", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":62}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [5]}], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":63}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": ["abc"]}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":64}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": {"a": 1}}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":65}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": 5}], "error": "TypeError: 'int' object is not iterable", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":66}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "evidence": [{"fact_id": "b"}, {"fact_id": "a"}, {"fact_id": "ä"}, {"fact_id": "Z"}]}], "ok": "sha256:7493adae806f921df458cd3e14c7fb58c13448d4686e85774b884aef62c67d4c", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":67}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "checks": [{"id": "b", "outcome": "found"}, {"id": "a", "outcome": "missing"}, {"id": "a", "outcome": "found"}, {"id": "a", "outcome": "found"}]}], "ok": "sha256:f49c51137a83fc57b36ab5bb17eead61652cbff36233ee0bd486dd671c65fb7f", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":68}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "checks": [{"id": 2, "outcome": "b"}, {"id": 10, "outcome": "a"}]}], "ok": "sha256:4c7b0d7bd8a5030bee932a757c82b2d71859da8f4091094f9abcc457d0527e12", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":69}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "checks": [{"id": 1, "outcome": "b"}, {"id": 1.5, "outcome": "a"}]}], "ok": "sha256:cb5b6585bf0c8315f3ef35f07c045b5009c9b15411d3baa7492b149029a0b58b", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":70}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "checks": [{"id": "a", "outcome": 1}, {"id": "a", "outcome": 10}]}], "ok": "sha256:66ec81008c7f851f37dcd7efd1c48b934d03ead734044ea0a541a320a90c3ffb", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":71}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "checks": [{"id": "a", "outcome": "x"}, {"id": 2, "outcome": "y"}]}], "error": "TypeError: '<' not supported between instances of 'int' and 'str'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":72}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "checks": [{"id": null, "outcome": "b"}, {"id": null, "outcome": "a"}]}], "ok": "sha256:8936ec63407613a1eaa611ce3ad1e6c009daedecad93fa1d66b4654b1296b095", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":73}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "checks": [{"id": [1], "outcome": "b"}, {"id": [2], "outcome": "a"}]}], "ok": "sha256:ad7b9ea6bc9aa6be4b6748c5a6e5c959b5ce4ecbc0e064a9a4f490e48499f565", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":74}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "checks": [{"outcome": "x"}]}], "error": "KeyError: 'id'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":75}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "checks": [{"id": "x"}]}], "error": "KeyError: 'outcome'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":76}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "checks": [5]}], "error": "TypeError: 'int' object is not subscriptable", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":77}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "checks": "ab"}], "error": "TypeError: string indices must be integers, not 'str'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":78}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "checks": {"a": 1}}], "error": "TypeError: string indices must be integers, not 'str'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":79}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": "passed", "checks": 5}], "error": "TypeError: 'int' object is not iterable", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":80}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": 1, "evidence": [{"locator": "x:1"}]}], "ok": "sha256:5ac4aac7271b3d79da5fadc9ad4c0ac9715473d27d02a0dc04ab783b265f0162", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":81}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": null, "evidence": [{"locator": "x:1"}]}], "ok": "sha256:150695bebe370e6cf1899e2d23afde5c4e57a8e4664e2c6fb48e28f1ed3c6e26", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":82}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": true, "evidence": [{"locator": "x:1"}]}], "ok": "sha256:03071a2f7803a33af13a05a56337a0f165e1146e7a5a2acb2c4964762eaccb32", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":83}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": 1.0, "evidence": [{"locator": "x:1"}]}], "ok": "sha256:1959fd1c28874f7b59e5dac99d1df0b255a4d132866ea17b8246f083b7c9e86d", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":84}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": ["x"], "evidence": [{"locator": "x:1"}]}], "ok": "sha256:994660770bda6fe215097cb347250c48eddfef4b2c4d1756e16266be6e5c35c1", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":85}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r", "result": {"k": "v"}, "evidence": [{"locator": "x:1"}]}], "ok": "sha256:5b7180e34827adc11bca0ebaa2014c5ef5ac947ad0e9aee14b79f0255f8a9fd9", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":86}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": 1, "result": "passed"}], "ok": "sha256:e7bdaa1bba9b2d1485971d5ea2ad2662a937673b52e6a2924171480c0c98002f", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":87}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": null, "result": "passed"}], "ok": "sha256:52ff0a6b1eaac928496f86a7139d18481a211f2f7b9b692b84e9a6961ef84789", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":88}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": true, "result": "passed"}], "ok": "sha256:97fb389022890974088da9946e14365e7a448a5c50d0108f00887156c1bf8e75", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":89}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": 1.0, "result": "passed"}], "ok": "sha256:151cec076783c0587fbd92218909dceb4316b7265c5b4af9c9fa514ba268c70f", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":90}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": ["x"], "result": "passed"}], "ok": "sha256:ab2cd696543add3bc6e6b8b022d53aad796b2b23074054044720c55602948554", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":91}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": {"k": "v"}, "result": "passed"}], "ok": "sha256:ee34394faab65d34a95269c8f74dfc6395f3db01adccecbbd4bd785dc11792ee", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":92}}
+{"fn": "facts_fingerprint", "args": [{"result": "passed"}], "error": "KeyError: 'rule_id'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":93}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "r"}], "error": "KeyError: 'result'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":94}}
+{"fn": "facts_fingerprint", "args": [5], "error": "TypeError: 'int' object is not subscriptable", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":95}}
+{"fn": "facts_fingerprint", "args": ["abc"], "error": "TypeError: string indices must be integers, not 'str'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":96}}
+{"fn": "facts_fingerprint", "args": [null], "error": "TypeError: 'NoneType' object is not subscriptable", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":97}}
+{"fn": "facts_fingerprint", "args": [[1, 2]], "error": "TypeError: list indices must be integers or slices, not str", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":98}}
+{"fn": "add_ids", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "22", "core_obligation": "automated_decision_making", "result": "failed", "gap": "No human review.", "evidence": [{"fact_id": "flows/screening", "locator": "svc/screening.py:142"}, {"fact_id": "stores/candidates", "locator": "answers.yaml#retention"}], "checks": [{"id": "adm.human_review", "outcome": "missing"}, {"id": "adm.notice", "outcome": "found"}], "citation_status": "text_extraction", "pack_signed_off": false}], "ok": {"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "22", "core_obligation": "automated_decision_making", "result": "failed", "gap": "No human review.", "evidence": [{"fact_id": "flows/screening", "locator": "svc/screening.py:142"}, {"fact_id": "stores/candidates", "locator": "answers.yaml#retention"}], "checks": [{"id": "adm.human_review", "outcome": "missing"}, {"id": "adm.notice", "outcome": "found"}], "citation_status": "text_extraction", "pack_signed_off": false, "finding_id": "f-7640cf64468388da", "facts_fingerprint": "sha256:b70e79284fef769f9dad79b31d76ab4772814e1b9ce7fb55d2557f0b283c6258"}, "post": true, "args_after": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "22", "core_obligation": "automated_decision_making", "result": "failed", "gap": "No human review.", "evidence": [{"fact_id": "flows/screening", "locator": "svc/screening.py:142"}, {"fact_id": "stores/candidates", "locator": "answers.yaml#retention"}], "checks": [{"id": "adm.human_review", "outcome": "missing"}, {"id": "adm.notice", "outcome": "found"}], "citation_status": "text_extraction", "pack_signed_off": false, "finding_id": "f-7640cf64468388da", "facts_fingerprint": "sha256:b70e79284fef769f9dad79b31d76ab4772814e1b9ce7fb55d2557f0b283c6258"}],"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":99}}
+{"fn": "add_ids", "args": [{"law": "eu-gdpr", "rule_id": "eu-gdpr/A22", "result": "passed", "finding_id": "f-existing", "facts_fingerprint": "old"}], "ok": {"law": "eu-gdpr", "rule_id": "eu-gdpr/A22", "result": "passed", "finding_id": "f-7640cf64468388da", "facts_fingerprint": "sha256:21c332be2cf3b136b7c3c6fd0bb4754b1621d90a7004648c9a0a2c4280cb9ccb"}, "post": true, "args_after": [{"law": "eu-gdpr", "rule_id": "eu-gdpr/A22", "result": "passed", "finding_id": "f-7640cf64468388da", "facts_fingerprint": "sha256:21c332be2cf3b136b7c3c6fd0bb4754b1621d90a7004648c9a0a2c4280cb9ccb"}],"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":100}}
+{"fn": "add_ids", "args": [{"law": "eu-gdpr", "rule_id": "eu-gdpr/A22", "result": "passed", "finding_id": "", "facts_fingerprint": "old"}], "ok": {"law": "eu-gdpr", "rule_id": "eu-gdpr/A22", "result": "passed", "finding_id": "f-7640cf64468388da", "facts_fingerprint": "sha256:21c332be2cf3b136b7c3c6fd0bb4754b1621d90a7004648c9a0a2c4280cb9ccb"}, "post": true, "args_after": [{"law": "eu-gdpr", "rule_id": "eu-gdpr/A22", "result": "passed", "finding_id": "f-7640cf64468388da", "facts_fingerprint": "sha256:21c332be2cf3b136b7c3c6fd0bb4754b1621d90a7004648c9a0a2c4280cb9ccb"}],"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":101}}
+{"fn": "add_ids", "args": [{"law": "eu-gdpr", "rule_id": "eu-gdpr/A22", "result": "passed", "finding_id": "f-old", "facts_fingerprint": ""}], "ok": {"law": "eu-gdpr", "rule_id": "eu-gdpr/A22", "result": "passed", "finding_id": "f-7640cf64468388da", "facts_fingerprint": "sha256:21c332be2cf3b136b7c3c6fd0bb4754b1621d90a7004648c9a0a2c4280cb9ccb"}, "post": true, "args_after": [{"law": "eu-gdpr", "rule_id": "eu-gdpr/A22", "result": "passed", "finding_id": "f-7640cf64468388da", "facts_fingerprint": "sha256:21c332be2cf3b136b7c3c6fd0bb4754b1621d90a7004648c9a0a2c4280cb9ccb"}],"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":102}}
+{"fn": "add_ids", "args": [{"law": "eu-gdpr", "rule_id": "eu-gdpr/A22", "result": "passed", "finding_id": 0, "facts_fingerprint": null}], "ok": {"law": "eu-gdpr", "rule_id": "eu-gdpr/A22", "result": "passed", "finding_id": "f-7640cf64468388da", "facts_fingerprint": "sha256:21c332be2cf3b136b7c3c6fd0bb4754b1621d90a7004648c9a0a2c4280cb9ccb"}, "post": true, "args_after": [{"law": "eu-gdpr", "rule_id": "eu-gdpr/A22", "result": "passed", "finding_id": "f-7640cf64468388da", "facts_fingerprint": "sha256:21c332be2cf3b136b7c3c6fd0bb4754b1621d90a7004648c9a0a2c4280cb9ccb"}],"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":103}}
+{"fn": "add_ids", "args": [{"law": "x", "rule_id": "y", "result": "passed", "$tuple": [1, 2]}], "ok": {"law": "x", "rule_id": "y", "result": "passed", "$tuple": [1, 2], "finding_id": "f-9814b09350b83072", "facts_fingerprint": "sha256:365d4eeb9c6dbe489c8550c408dd1c76db92406186b310233513911c25030b23"}, "post": true, "args_after": [{"law": "x", "rule_id": "y", "result": "passed", "$tuple": [1, 2], "finding_id": "f-9814b09350b83072", "facts_fingerprint": "sha256:365d4eeb9c6dbe489c8550c408dd1c76db92406186b310233513911c25030b23"}],"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":104}}
+{"fn": "add_ids", "args": [{"law": "x", "rule_id": "y", "result": "passed", "finding_id": "old"}], "ok": {"law": "x", "rule_id": "y", "result": "passed", "finding_id": "f-9814b09350b83072", "facts_fingerprint": "sha256:365d4eeb9c6dbe489c8550c408dd1c76db92406186b310233513911c25030b23"}, "post": true, "args_after": [{"law": "x", "rule_id": "y", "result": "passed", "finding_id": "f-9814b09350b83072", "facts_fingerprint": "sha256:365d4eeb9c6dbe489c8550c408dd1c76db92406186b310233513911c25030b23"}],"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":105}}
+{"fn": "add_ids", "args": [{"law": "x", "rule_id": "y", "result": "passed", "evidence": 5}], "error": "TypeError: 'int' object is not iterable", "post": true, "args_after": [{"law": "x", "rule_id": "y", "result": "passed", "evidence": 5, "finding_id": "f-9814b09350b83072"}],"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":106}}
+{"fn": "add_ids", "args": [{"law": "x"}], "error": "KeyError: 'rule_id'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":107}}
+{"fn": "add_ids", "args": [{"rule_id": "y"}], "error": "KeyError: 'law'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":108}}
+{"fn": "add_ids", "args": [{}], "error": "KeyError: 'law'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":109}}
+{"fn": "add_ids", "args": [5], "error": "TypeError: 'int' object is not subscriptable", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":110}}
+{"fn": "add_ids", "args": ["abc"], "error": "TypeError: string indices must be integers, not 'str'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":111}}
+{"fn": "add_ids", "args": [null], "error": "TypeError: 'NoneType' object is not subscriptable", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":112}}
+{"fn": "add_ids", "args": [[1, 2]], "error": "TypeError: list indices must be integers or slices, not str", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":113}}
+{"fn": "with_ids", "args": [{"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}]}, {"rule_id": "r2", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}]}], "other": 1}], "ok": {"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "f-eb41fc29cff3bfd3", "facts_fingerprint": "sha256:98e2b0b15dd0d19de15409d963c311c0dede7b6339db89f2ee93577eee74bf95"}, {"rule_id": "r2", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "f-111e559bd8c90e02", "facts_fingerprint": "sha256:210fb70d8a57ae4c523e336d1b11315d44da298cb35b67bdf2e0f4ee01a7672c"}], "other": 1}, "post": true, "args_after": [{"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "f-eb41fc29cff3bfd3", "facts_fingerprint": "sha256:98e2b0b15dd0d19de15409d963c311c0dede7b6339db89f2ee93577eee74bf95"}, {"rule_id": "r2", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "f-111e559bd8c90e02", "facts_fingerprint": "sha256:210fb70d8a57ae4c523e336d1b11315d44da298cb35b67bdf2e0f4ee01a7672c"}], "other": 1}],"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":114}}
+{"fn": "with_ids", "args": [{"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "keep", "facts_fingerprint": "keepfp"}, {"rule_id": "r2", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}]}]}], "ok": {"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "keep", "facts_fingerprint": "keepfp"}, {"rule_id": "r2", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "f-111e559bd8c90e02", "facts_fingerprint": "sha256:210fb70d8a57ae4c523e336d1b11315d44da298cb35b67bdf2e0f4ee01a7672c"}]}, "post": true, "args_after": [{"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "keep", "facts_fingerprint": "keepfp"}, {"rule_id": "r2", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "f-111e559bd8c90e02", "facts_fingerprint": "sha256:210fb70d8a57ae4c523e336d1b11315d44da298cb35b67bdf2e0f4ee01a7672c"}]}],"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":115}}
+{"fn": "with_ids", "args": [{"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "", "facts_fingerprint": "old"}]}], "ok": {"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "f-eb41fc29cff3bfd3", "facts_fingerprint": "old"}]}, "post": true, "args_after": [{"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "f-eb41fc29cff3bfd3", "facts_fingerprint": "old"}]}],"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":116}}
+{"fn": "with_ids", "args": [{"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "", "facts_fingerprint": ""}]}], "ok": {"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "f-eb41fc29cff3bfd3", "facts_fingerprint": "sha256:98e2b0b15dd0d19de15409d963c311c0dede7b6339db89f2ee93577eee74bf95"}]}, "post": true, "args_after": [{"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "f-eb41fc29cff3bfd3", "facts_fingerprint": "sha256:98e2b0b15dd0d19de15409d963c311c0dede7b6339db89f2ee93577eee74bf95"}]}],"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":117}}
+{"fn": "with_ids", "args": [{}], "ok": {}, "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":118}}
+{"fn": "with_ids", "args": [{"findings": null}], "ok": {"findings": null}, "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":119}}
+{"fn": "with_ids", "args": [{"findings": []}], "ok": {"findings": []}, "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":120}}
+{"fn": "with_ids", "args": [{"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}]}], "run": {"date": "2026-12-18"}}], "ok": {"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "f-eb41fc29cff3bfd3", "facts_fingerprint": "sha256:98e2b0b15dd0d19de15409d963c311c0dede7b6339db89f2ee93577eee74bf95"}], "run": {"date": "2026-12-18"}}, "post": true, "args_after": [{"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "f-eb41fc29cff3bfd3", "facts_fingerprint": "sha256:98e2b0b15dd0d19de15409d963c311c0dede7b6339db89f2ee93577eee74bf95"}], "run": {"date": "2026-12-18"}}],"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":121}}
+{"fn": "with_ids", "args": [{"findings": {"$tuple": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}]}, {"rule_id": "r2", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}]}]}}], "ok": {"findings": {"$tuple": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "f-eb41fc29cff3bfd3", "facts_fingerprint": "sha256:98e2b0b15dd0d19de15409d963c311c0dede7b6339db89f2ee93577eee74bf95"}, {"rule_id": "r2", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "f-111e559bd8c90e02", "facts_fingerprint": "sha256:210fb70d8a57ae4c523e336d1b11315d44da298cb35b67bdf2e0f4ee01a7672c"}]}}, "post": true, "args_after": [{"findings": {"$tuple": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "f-eb41fc29cff3bfd3", "facts_fingerprint": "sha256:98e2b0b15dd0d19de15409d963c311c0dede7b6339db89f2ee93577eee74bf95"}, {"rule_id": "r2", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "f-111e559bd8c90e02", "facts_fingerprint": "sha256:210fb70d8a57ae4c523e336d1b11315d44da298cb35b67bdf2e0f4ee01a7672c"}]}}],"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":122}}
+{"fn": "with_ids", "args": [{"findings": [5]}], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":123}}
+{"fn": "with_ids", "args": [{"findings": [5, {"rule_id": "r2", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}]}]}], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":124}}
+{"fn": "with_ids", "args": [{"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}]}, 5]}], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true, "args_after": [{"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "finding_id": "f-eb41fc29cff3bfd3", "facts_fingerprint": "sha256:98e2b0b15dd0d19de15409d963c311c0dede7b6339db89f2ee93577eee74bf95"}, 5]}],"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":125}}
+{"fn": "with_ids", "args": [{"findings": "ab"}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":126}}
+{"fn": "with_ids", "args": [{"findings": 5}], "error": "TypeError: 'int' object is not iterable", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":127}}
+{"fn": "with_ids", "args": [{"findings": {"a": 1}}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":128}}
+{"fn": "with_ids", "args": [{"findings": [{"law": "x"}]}], "error": "KeyError: 'rule_id'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":129}}
+{"fn": "with_ids", "args": [{"findings": [{"law": "x", "rule_id": "y", "result": "passed", "$set": []}]}], "ok": {"findings": [{"law": "x", "rule_id": "y", "result": "passed", "$set": [], "finding_id": "f-9814b09350b83072", "facts_fingerprint": "sha256:365d4eeb9c6dbe489c8550c408dd1c76db92406186b310233513911c25030b23"}]}, "post": true, "args_after": [{"findings": [{"law": "x", "rule_id": "y", "result": "passed", "$set": [], "finding_id": "f-9814b09350b83072", "facts_fingerprint": "sha256:365d4eeb9c6dbe489c8550c408dd1c76db92406186b310233513911c25030b23"}]}],"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":130}}
+{"fn": "with_ids", "args": [{"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "checks": [{"id": "c", "outcome": "found"}]}]}], "ok": {"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "checks": [{"id": "c", "outcome": "found"}], "finding_id": "f-eb41fc29cff3bfd3", "facts_fingerprint": "sha256:547a01da47fb96ab7bf859bb50d9ac6d8e39e3217040642251941065d12d75ad"}]}, "post": true, "args_after": [{"findings": [{"rule_id": "r1", "law": "eu-gdpr", "result": "passed", "evidence": [{"locator": "x.py:1"}], "checks": [{"id": "c", "outcome": "found"}], "finding_id": "f-eb41fc29cff3bfd3", "facts_fingerprint": "sha256:547a01da47fb96ab7bf859bb50d9ac6d8e39e3217040642251941065d12d75ad"}]}],"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":131}}
+{"fn": "with_ids", "args": [5], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":132}}
+{"fn": "with_ids", "args": ["abc"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":133}}
+{"fn": "with_ids", "args": [null], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":134}}
+{"fn": "with_ids", "args": [[1, 2]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true,"from":{"source":"inputs","file":"rust/report-ids-rs/test-inputs.jsonl","line":135}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"fact_id": "automated_decisions/auto_reject", "locator": "svc/screening.py:142", "excerpt": "status set to rejected when score < 0.4"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only."}], "ok": "sha256:15b930bbdadead11a1856fd9dd0cfd62806945ef6797efd4195d62eeba273b89", "post": true,"from":{"source":"tests","test":"tests/test_ids.py::test_fingerprint_ignores_wording_and_line_numbers","file":"tests/test_ids.py","line":56}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"fact_id": "automated_decisions/auto_reject", "locator": "svc/screening.py:142", "excerpt": "other words"}], "gap": "Reworded.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only."}], "ok": "sha256:15b930bbdadead11a1856fd9dd0cfd62806945ef6797efd4195d62eeba273b89", "post": true,"from":{"source":"tests","test":"tests/test_ids.py::test_fingerprint_ignores_wording_and_line_numbers","file":"tests/test_ids.py","line":56}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"locator": "svc/screening.py:142"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only."}], "ok": "sha256:0063fc9cb8f5178260c55ae75cd247a1d80963ecfb6f1e654439abce93135ca4", "post": true,"from":{"source":"tests","test":"tests/test_ids.py::test_fingerprint_ignores_wording_and_line_numbers","file":"tests/test_ids.py","line":59}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"locator": "svc/screening.py:150"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only."}], "ok": "sha256:0063fc9cb8f5178260c55ae75cd247a1d80963ecfb6f1e654439abce93135ca4", "post": true,"from":{"source":"tests","test":"tests/test_ids.py::test_fingerprint_ignores_wording_and_line_numbers","file":"tests/test_ids.py","line":59}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "needs_review", "evidence": [{"fact_id": "automated_decisions/auto_reject", "locator": "svc/screening.py:142", "excerpt": "status set to rejected when score < 0.4"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only."}], "ok": "sha256:ddf7b4bc224772366780a08165db5b30166122288348a4c15b4f6b026bf96bc8", "post": true,"from":{"source":"tests","test":"tests/test_ids.py::test_fingerprint_changes_when_facts_or_result_change","file":"tests/test_ids.py","line":65}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"fact_id": "automated_decisions/auto_reject", "locator": "svc/screening.py:142", "excerpt": "status set to rejected when score < 0.4"}, {"fact_id": "stores/new", "locator": "x.py:1"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only."}], "ok": "sha256:a11d9098392c540a276df5bdfda1c603f981d628c24c952c56f7099aaabe262b", "post": true,"from":{"source":"tests","test":"tests/test_ids.py::test_fingerprint_changes_when_facts_or_result_change","file":"tests/test_ids.py","line":68}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"fact_id": "automated_decisions/auto_reject", "locator": "svc/screening.py:142", "excerpt": "status set to rejected when score < 0.4"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only.", "checks": [{"id": "adm.human_review", "outcome": "missing"}]}], "ok": "sha256:4e818b7b143e29a7d0475fc006ad7a9fc7bf3561c90e9205d3a0ebb3474c61d1", "post": true,"from":{"source":"tests","test":"tests/test_ids.py::test_fingerprint_changes_when_facts_or_result_change","file":"tests/test_ids.py","line":70}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"fact_id": "automated_decisions/auto_reject", "locator": "svc/screening.py:142", "excerpt": "status set to rejected when score < 0.4"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only.", "finding_id": "f-7640cf64468388da"}], "ok": "sha256:15b930bbdadead11a1856fd9dd0cfd62806945ef6797efd4195d62eeba273b89", "post": true,"from":{"source":"tests","test":"tests/test_ids.py::test_old_reports_get_ids_and_still_validate","file":"tests/test_ids.py","line":74}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A5-1-e", "law": "eu-gdpr", "article": "Art. 5(1)(e)", "core_obligation": "retention", "result": "needs_review", "evidence": [{"fact_id": "stores/pg_main", "locator": "infra/rds.tf:4"}], "gap": "No deletion job was found.", "review_question": "What period is necessary for rejected candidates' CVs, and why?", "citation_status": "official_text", "pack_signed_off": false, "finding_id": "f-0d51b1cf56ebc8e2"}], "ok": "sha256:70dd45c760c0883d0ff960ec36f1a4e9183e90c05fa3be83967bee0d738fb56e", "post": true,"from":{"source":"tests","test":"tests/test_ids.py::test_old_reports_get_ids_and_still_validate","file":"tests/test_ids.py","line":74}}
+{"fn": "facts_fingerprint", "args": [{"rule_id": "eu-gdpr/A13", "law": "eu-gdpr", "article": "13", "core_obligation": "notice_at_collection", "result": "passed", "evidence": [{"locator": "answers.yaml#notice", "fact_id": "notice", "confirmed_by": "DPO (2026-12-14)"}], "citation_status": "text_extraction", "pack_signed_off": false, "finding_id": "f-aa15b457033ca6b1"}], "ok": "sha256:fce5675fec25fb6778eb5832533bc8513d0d26f847122897afc11756c906e2bc", "post": true,"from":{"source":"tests","test":"tests/test_ids.py::test_old_reports_get_ids_and_still_validate","file":"tests/test_ids.py","line":74}}
+{"fn": "finding_id", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"fact_id": "automated_decisions/auto_reject", "locator": "svc/screening.py:142", "excerpt": "status set to rejected when score < 0.4"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only."}], "ok": "f-7640cf64468388da", "post": true,"from":{"source":"tests","test":"tests/test_ids.py::test_finding_id_depends_only_on_law_and_rule","file":"tests/test_ids.py","line":46}}
+{"fn": "finding_id", "args": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "needs_review", "evidence": [], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": "?", "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only."}], "ok": "f-7640cf64468388da", "post": true,"from":{"source":"tests","test":"tests/test_ids.py::test_finding_id_depends_only_on_law_and_rule","file":"tests/test_ids.py","line":46}}
+{"fn": "finding_id", "args": [{"rule_id": "eu-gdpr/A13", "law": "eu-gdpr", "article": "13", "core_obligation": "notice_at_collection", "result": "passed", "evidence": [{"locator": "answers.yaml#notice", "fact_id": "notice", "confirmed_by": "DPO (2026-12-14)"}], "citation_status": "text_extraction", "pack_signed_off": false}], "ok": "f-aa15b457033ca6b1", "post": true,"from":{"source":"tests","test":"tests/test_ids.py::test_finding_id_depends_only_on_law_and_rule","file":"tests/test_ids.py","line":48}}
+{"fn": "finding_id", "args": [{"rule_id": "eu-gdpr/A5-1-e", "law": "eu-gdpr", "article": "Art. 5(1)(e)", "core_obligation": "retention", "result": "needs_review", "evidence": [{"fact_id": "stores/pg_main", "locator": "infra/rds.tf:4"}], "gap": "No deletion job was found.", "review_question": "What period is necessary for rejected candidates' CVs, and why?", "citation_status": "official_text", "pack_signed_off": false}], "ok": "f-0d51b1cf56ebc8e2", "post": true,"from":{"source":"tests","test":"tests/test_ids.py::test_old_reports_get_ids_and_still_validate","file":"tests/test_ids.py","line":74}}
+{"fn": "with_ids", "args": [{"reading_rules": ["This report is evidence for a person to review. It is not legal advice.", "Passed means the tool found evidence that the control is in place. It does not prove that the system complies with the law.", "Needs review is a question for a lawyer or privacy officer to answer. It is not a softer kind of failure.", "If a rule pack has not been checked by a lawyer, or a quote from the law has not been checked against the official text, the row says so."], "run": {"tool_version": "fixture", "packs": [{"id": "eu-gdpr", "version_of_text": "OJ L 119, 4.5.2016", "sign_off_status": "not_signed_off"}], "inventory_hash": "sha256:fixture", "date": "2026-12-18"}, "scope_decisions": [{"pack": "eu-gdpr", "applies": "needs_review", "reason": "No EU establishment; job ads target Germany.", "citation": "Art 3(2)(a)", "review_question": "Does advertising jobs to candidates in Germany amount to offering services to data subjects in the Union?"}], "findings": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"fact_id": "automated_decisions/auto_reject", "locator": "svc/screening.py:142", "excerpt": "status set to rejected when score < 0.4"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only."}, {"rule_id": "eu-gdpr/A5-1-e", "law": "eu-gdpr", "article": "Art. 5(1)(e)", "core_obligation": "retention", "result": "needs_review", "evidence": [{"fact_id": "stores/pg_main", "locator": "infra/rds.tf:4"}], "gap": "No deletion job was found.", "review_question": "What period is necessary for rejected candidates' CVs, and why?", "citation_status": "official_text", "pack_signed_off": false}, {"rule_id": "eu-gdpr/A13", "law": "eu-gdpr", "article": "13", "core_obligation": "notice_at_collection", "result": "passed", "evidence": [{"locator": "answers.yaml#notice", "fact_id": "notice", "confirmed_by": "DPO (2026-12-14)"}], "citation_status": "text_extraction", "pack_signed_off": false}], "coverage": {"not_seen": ["batch jobs outside scanned repos", "vendor-side processing"], "blind_spots": [{"reader": "sql-ddl", "name": "SQL schema reader", "cannot_see": ["the values stored in the columns (it reads table plans, not data)"]}]}, "summary_by_law": {"eu-gdpr": {"passed": 1, "failed": 1, "needs_review": 1, "not_applicable": 0}}, "system": {"name": "HireFlow", "version": "1.0"}}], "ok": {"reading_rules": ["This report is evidence for a person to review. It is not legal advice.", "Passed means the tool found evidence that the control is in place. It does not prove that the system complies with the law.", "Needs review is a question for a lawyer or privacy officer to answer. It is not a softer kind of failure.", "If a rule pack has not been checked by a lawyer, or a quote from the law has not been checked against the official text, the row says so."], "run": {"tool_version": "fixture", "packs": [{"id": "eu-gdpr", "version_of_text": "OJ L 119, 4.5.2016", "sign_off_status": "not_signed_off"}], "inventory_hash": "sha256:fixture", "date": "2026-12-18"}, "scope_decisions": [{"pack": "eu-gdpr", "applies": "needs_review", "reason": "No EU establishment; job ads target Germany.", "citation": "Art 3(2)(a)", "review_question": "Does advertising jobs to candidates in Germany amount to offering services to data subjects in the Union?"}], "findings": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"fact_id": "automated_decisions/auto_reject", "locator": "svc/screening.py:142", "excerpt": "status set to rejected when score < 0.4"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only.", "finding_id": "f-7640cf64468388da", "facts_fingerprint": "sha256:15b930bbdadead11a1856fd9dd0cfd62806945ef6797efd4195d62eeba273b89"}, {"rule_id": "eu-gdpr/A5-1-e", "law": "eu-gdpr", "article": "Art. 5(1)(e)", "core_obligation": "retention", "result": "needs_review", "evidence": [{"fact_id": "stores/pg_main", "locator": "infra/rds.tf:4"}], "gap": "No deletion job was found.", "review_question": "What period is necessary for rejected candidates' CVs, and why?", "citation_status": "official_text", "pack_signed_off": false, "finding_id": "f-0d51b1cf56ebc8e2", "facts_fingerprint": "sha256:70dd45c760c0883d0ff960ec36f1a4e9183e90c05fa3be83967bee0d738fb56e"}, {"rule_id": "eu-gdpr/A13", "law": "eu-gdpr", "article": "13", "core_obligation": "notice_at_collection", "result": "passed", "evidence": [{"locator": "answers.yaml#notice", "fact_id": "notice", "confirmed_by": "DPO (2026-12-14)"}], "citation_status": "text_extraction", "pack_signed_off": false, "finding_id": "f-aa15b457033ca6b1", "facts_fingerprint": "sha256:fce5675fec25fb6778eb5832533bc8513d0d26f847122897afc11756c906e2bc"}], "coverage": {"not_seen": ["batch jobs outside scanned repos", "vendor-side processing"], "blind_spots": [{"reader": "sql-ddl", "name": "SQL schema reader", "cannot_see": ["the values stored in the columns (it reads table plans, not data)"]}]}, "summary_by_law": {"eu-gdpr": {"passed": 1, "failed": 1, "needs_review": 1, "not_applicable": 0}}, "system": {"name": "HireFlow", "version": "1.0"}}, "post": true, "args_after": [{"reading_rules": ["This report is evidence for a person to review. It is not legal advice.", "Passed means the tool found evidence that the control is in place. It does not prove that the system complies with the law.", "Needs review is a question for a lawyer or privacy officer to answer. It is not a softer kind of failure.", "If a rule pack has not been checked by a lawyer, or a quote from the law has not been checked against the official text, the row says so."], "run": {"tool_version": "fixture", "packs": [{"id": "eu-gdpr", "version_of_text": "OJ L 119, 4.5.2016", "sign_off_status": "not_signed_off"}], "inventory_hash": "sha256:fixture", "date": "2026-12-18"}, "scope_decisions": [{"pack": "eu-gdpr", "applies": "needs_review", "reason": "No EU establishment; job ads target Germany.", "citation": "Art 3(2)(a)", "review_question": "Does advertising jobs to candidates in Germany amount to offering services to data subjects in the Union?"}], "findings": [{"rule_id": "eu-gdpr/A22", "law": "eu-gdpr", "article": "Art. 22(1) and (3)", "core_obligation": "automated_decision_making", "result": "failed", "evidence": [{"fact_id": "automated_decisions/auto_reject", "locator": "svc/screening.py:142", "excerpt": "status set to rejected when score < 0.4"}], "gap": "Candidates are rejected on a model score with no human step, no way to contest and no recorded exception.", "review_question": null, "citation_status": "official_text", "pack_signed_off": false, "coverage_note": "Semgrep OSS traces data within one function only.", "finding_id": "f-7640cf64468388da", "facts_fingerprint": "sha256:15b930bbdadead11a1856fd9dd0cfd62806945ef6797efd4195d62eeba273b89"}, {"rule_id": "eu-gdpr/A5-1-e", "law": "eu-gdpr", "article": "Art. 5(1)(e)", "core_obligation": "retention", "result": "needs_review", "evidence": [{"fact_id": "stores/pg_main", "locator": "infra/rds.tf:4"}], "gap": "No deletion job was found.", "review_question": "What period is necessary for rejected candidates' CVs, and why?", "citation_status": "official_text", "pack_signed_off": false, "finding_id": "f-0d51b1cf56ebc8e2", "facts_fingerprint": "sha256:70dd45c760c0883d0ff960ec36f1a4e9183e90c05fa3be83967bee0d738fb56e"}, {"rule_id": "eu-gdpr/A13", "law": "eu-gdpr", "article": "13", "core_obligation": "notice_at_collection", "result": "passed", "evidence": [{"locator": "answers.yaml#notice", "fact_id": "notice", "confirmed_by": "DPO (2026-12-14)"}], "citation_status": "text_extraction", "pack_signed_off": false, "finding_id": "f-aa15b457033ca6b1", "facts_fingerprint": "sha256:fce5675fec25fb6778eb5832533bc8513d0d26f847122897afc11756c906e2bc"}], "coverage": {"not_seen": ["batch jobs outside scanned repos", "vendor-side processing"], "blind_spots": [{"reader": "sql-ddl", "name": "SQL schema reader", "cannot_see": ["the values stored in the columns (it reads table plans, not data)"]}]}, "summary_by_law": {"eu-gdpr": {"passed": 1, "failed": 1, "needs_review": 1, "not_applicable": 0}}, "system": {"name": "HireFlow", "version": "1.0"}}],"from":{"source":"tests","test":"tests/test_ids.py::test_old_reports_get_ids_and_still_validate","file":"tests/test_ids.py","line":74}}

@@ -1,0 +1,68 @@
+{
+  "unit": "src/evidex/discover/readers/__init__.py",
+  "files": 1,
+  "fingerprint": "67d96f649e86becb",
+  "file_sha256": {
+    "src/evidex/discover/readers/__init__.py": "a0328994129b40a686758030b6a48d49063a838e31a99c3442f18c5957976b39"
+  },
+  "closure": 2,
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Asia/Shanghai"
+  },
+  "locale": {
+    "LC_ALL": null,
+    "LC_CTYPE": null,
+    "LC_MESSAGES": null,
+    "LANG": "en_US.UTF-8"
+  },
+  "cases": 269,
+  "cases_hash": "12d771c129181134",
+  "coverage": {
+    "lines": 126,
+    "reached": 85,
+    "files": [
+      {
+        "file": "src/evidex/discover/readers/__init__.py",
+        "lines": 126,
+        "reached": 85,
+        "missed": "43-52, 54-57, 59-60, 64, 69-71, 80, 162, 175-176, 207-217, 221-226"
+      }
+    ]
+  },
+  "generated": 269,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.14.9"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/discover-readers-init-rs",
+      "--inputs",
+      "rust/discover-readers-init-rs/test-inputs.jsonl",
+      "--from-tests",
+      "--",
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_readers.py",
+      "tests/test_read_failures.py::test_python_reader_records_a_file_it_cannot_read",
+      "tests/test_read_failures.py::test_python_reader_records_a_file_it_cannot_parse",
+      "tests/test_read_failures.py::test_a_folder_that_cannot_be_listed_is_recorded",
+      "tests/test_read_failures.py::test_a_missing_folder_is_a_failure_not_an_empty_scan"
+    ],
+    "cwd": "../.."
+  }
+}

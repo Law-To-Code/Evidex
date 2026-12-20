@@ -1,0 +1,148 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/crosswalk.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "crosswalk-rs",
+  "exports": [
+    {
+      "name": "article_base",
+      "file": "src/evidex/crosswalk.py",
+      "line": 96,
+      "params": [
+        {
+          "name": "ref",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "reverse",
+      "file": "src/evidex/crosswalk.py",
+      "line": 170,
+      "params": [
+        {
+          "name": "cw",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "counterparts",
+      "file": "src/evidex/crosswalk.py",
+      "line": 182,
+      "params": [
+        {
+          "name": "cw",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "article",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "summary",
+      "file": "src/evidex/crosswalk.py",
+      "line": 203,
+      "params": [
+        {
+          "name": "cw",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, int>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "line",
+      "file": "src/evidex/crosswalk.py",
+      "line": 213,
+      "params": [
+        {
+          "name": "cw",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "link",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "apply_crosswalk",
+      "file": "src/evidex/crosswalk.py",
+      "line": 232,
+      "params": [
+        {
+          "name": "report",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "cw",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "mutates": [
+        "report"
+      ]
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "load_crosswalk",
+      "file": "src/evidex/crosswalk.py",
+      "line": 115,
+      "reason": "calls _records.read_record_file; PyYAML decision pending"
+    }
+  ]
+}

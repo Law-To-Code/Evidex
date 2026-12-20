@@ -1,0 +1,115 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/history.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "history-rs",
+  "exports": [
+    {
+      "name": "facts",
+      "file": "src/evidex/history.py",
+      "line": 113,
+      "params": [
+        {
+          "name": "inv",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, Record<string, unknown>>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "state",
+      "file": "src/evidex/history.py",
+      "line": 153,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "Record<string, unknown>[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, Record<string, unknown>>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "changes",
+      "file": "src/evidex/history.py",
+      "line": 164,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "Record<string, unknown>[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "inv",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "tuple[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "unrecorded",
+      "file": "src/evidex/history.py",
+      "line": 220,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "Record<string, unknown>[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "inv",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "HistoryError",
+      "file": "src/evidex/history.py",
+      "line": 53,
+      "reason": "class: inherits from ValueError"
+    },
+    {
+      "name": "read_history",
+      "file": "src/evidex/history.py",
+      "line": 120,
+      "reason": "reads the history JSON Lines file from disk (pathlib.Path) and raises HistoryError on I/O; filesystem reads stay in Python"
+    },
+    {
+      "name": "record",
+      "file": "src/evidex/history.py",
+      "line": 179,
+      "reason": "writes the history JSON Lines file on disk and takes a datetime 'at' argument that the generated PyO3 binding rejects (pyconv::from_py has no datetime branch); filesystem I/O and datetime handling stay in Python"
+    }
+  ]
+}

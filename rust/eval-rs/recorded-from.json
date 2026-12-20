@@ -1,0 +1,64 @@
+{
+  "unit": "src/evidex/eval/__init__.py",
+  "files": 1,
+  "fingerprint": "68cc452a014be328",
+  "file_sha256": {
+    "src/evidex/eval/__init__.py": "f909c698063a89b9007267ee47bcc9babf83a5301beb3f0dfb0ace2b741e6dd3"
+  },
+  "closure": 2,
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Asia/Shanghai"
+  },
+  "locale": {
+    "LC_ALL": null,
+    "LC_CTYPE": null,
+    "LC_MESSAGES": null,
+    "LANG": "en_US.UTF-8"
+  },
+  "cases": 699,
+  "cases_hash": "a63a256c4e948eb9",
+  "coverage": {
+    "lines": 311,
+    "reached": 56,
+    "files": [
+      {
+        "file": "src/evidex/eval/__init__.py",
+        "lines": 311,
+        "reached": 56,
+        "missed": "67-74, 79, 81-88, 102-103, 105-113, 117-118, 122-129, 131-137, 154-156, 161-165, 172-183, 185-195, 197-202, 204-209, 213-219, 231-252, 271-284, 286-290, 292-294, 298-304, 310-314, 321-328, 331-336, 339-350, 352, 354-357, 360-367, 370-375, 377-383, 400-414, 416-427, 429, 431, 433-434, 436-445, 447, 449-458"
+      }
+    ]
+  },
+  "generated": 699,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.14.9"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/eval-rs",
+      "--inputs",
+      "rust/eval-rs/test-inputs.jsonl",
+      "--from-tests",
+      "--",
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_eval.py"
+    ],
+    "cwd": "../.."
+  }
+}

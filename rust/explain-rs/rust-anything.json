@@ -1,0 +1,151 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/explain.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "explain-rs",
+  "exports": [
+    {
+      "name": "normalise",
+      "file": "src/evidex/explain.py",
+      "line": 73,
+      "params": [
+        {
+          "name": "s",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sentence_count",
+      "file": "src/evidex/explain.py",
+      "line": 78,
+      "params": [
+        {
+          "name": "s",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "int",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "whole_words",
+      "file": "src/evidex/explain.py",
+      "line": 121,
+      "params": [
+        {
+          "name": "quote",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "source",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "source_quotes",
+      "file": "src/evidex/explain.py",
+      "line": 134,
+      "params": [
+        {
+          "name": "rule",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, string>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "problems",
+      "file": "src/evidex/explain.py",
+      "line": 176,
+      "params": [
+        {
+          "name": "doc",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "pack",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "apply_explanations",
+      "file": "src/evidex/explain.py",
+      "line": 240,
+      "params": [
+        {
+          "name": "report",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "checked",
+          "ts_type": "Record<string, unknown>[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "read_explanation",
+      "file": "src/evidex/explain.py",
+      "line": 149,
+      "reason": "calls _records.read_record_file; PyYAML decision pending"
+    },
+    {
+      "name": "check_file",
+      "file": "src/evidex/explain.py",
+      "line": 220,
+      "reason": "calls _records.read_record_file; PyYAML decision pending"
+    }
+  ]
+}

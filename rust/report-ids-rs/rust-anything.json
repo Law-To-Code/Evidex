@@ -1,0 +1,87 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/report/ids.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "report-ids-rs",
+  "exports": [
+    {
+      "name": "finding_id",
+      "file": "src/evidex/report/ids.py",
+      "line": 23,
+      "params": [
+        {
+          "name": "finding",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "facts_fingerprint",
+      "file": "src/evidex/report/ids.py",
+      "line": 35,
+      "params": [
+        {
+          "name": "finding",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "add_ids",
+      "file": "src/evidex/report/ids.py",
+      "line": 46,
+      "params": [
+        {
+          "name": "finding",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "mutates": [
+        "finding"
+      ]
+    },
+    {
+      "name": "with_ids",
+      "file": "src/evidex/report/ids.py",
+      "line": 53,
+      "params": [
+        {
+          "name": "report",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": []
+}

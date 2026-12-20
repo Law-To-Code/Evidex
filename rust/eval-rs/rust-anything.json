@@ -1,0 +1,127 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/eval/__init__.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "eval-rs",
+  "exports": [
+    {
+      "name": "package_name",
+      "file": "src/evidex/eval/__init__.py",
+      "line": 140,
+      "params": [
+        {
+          "name": "pack_id",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "inventory_hash",
+      "file": "src/evidex/eval/__init__.py",
+      "line": 144,
+      "params": [
+        {
+          "name": "inv",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "inventory_hash_matches",
+      "file": "src/evidex/eval/__init__.py",
+      "line": 148,
+      "params": [
+        {
+          "name": "inv",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "recorded",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "EvaluationError",
+      "file": "src/evidex/eval/__init__.py",
+      "line": 53,
+      "reason": "class: inherits from RuntimeError"
+    },
+    {
+      "name": "OpaMissing",
+      "file": "src/evidex/eval/__init__.py",
+      "line": 57,
+      "reason": "class: inherits from EvaluationError"
+    },
+    {
+      "name": "find_opa",
+      "file": "src/evidex/eval/__init__.py",
+      "line": 77,
+      "reason": "reads the environment (`os.environ`): the recording would hold this machine's value"
+    },
+    {
+      "name": "run_rego",
+      "file": "src/evidex/eval/__init__.py",
+      "line": 121,
+      "reason": "runs the OPA binary through subprocess and writes a temporary capabilities file"
+    },
+    {
+      "name": "display_names",
+      "file": "src/evidex/eval/__init__.py",
+      "line": 159,
+      "reason": "calls core.country_label/country_names/notice_items (YAML-backed core loaders)"
+    },
+    {
+      "name": "evaluate_pack",
+      "file": "src/evidex/eval/__init__.py",
+      "line": 168,
+      "reason": "calls eval.facts.build_facts/run_checks (still Python) and run_rego (subprocess/filesystem)"
+    },
+    {
+      "name": "combine",
+      "file": "src/evidex/eval/__init__.py",
+      "line": 255,
+      "reason": "calls core.check_question/describe_check (YAML-backed core loaders) and eval.facts outcome constants"
+    },
+    {
+      "name": "shaky_checks",
+      "file": "src/evidex/eval/__init__.py",
+      "line": 308,
+      "reason": "calls core.checks_a_failure_touches (YAML-backed blind_spots loader)"
+    },
+    {
+      "name": "evaluate",
+      "file": "src/evidex/eval/__init__.py",
+      "line": 387,
+      "reason": "takes a datetime.date argument (generated pyconv rejects real date/datetime args) and calls find_opa/evaluate_pack/pack_currency/law_status/validate_report"
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/bundle.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "bundle-rs",
+  "exports": [
+    {
+      "name": "canonical",
+      "file": "src/evidex/bundle.py",
+      "line": 90,
+      "params": [
+        {
+          "name": "manifest",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "pybytes",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "confirmations",
+      "file": "src/evidex/bundle.py",
+      "line": 126,
+      "params": [
+        {
+          "name": "inv",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "answers",
+          "ts_type": "Record<string, Record<string, unknown>>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "tuple",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "facts",
+      "file": "src/evidex/history.py",
+      "line": 113,
+      "params": [
+        {
+          "name": "inv",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, Record<string, unknown>>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "state",
+      "file": "src/evidex/history.py",
+      "line": 153,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "Record<string, unknown>[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, Record<string, unknown>>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "changes",
+      "file": "src/evidex/history.py",
+      "line": 164,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "Record<string, unknown>[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "inv",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "tuple[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "unrecorded",
+      "file": "src/evidex/history.py",
+      "line": 220,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "Record<string, unknown>[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "inv",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "Verification",
+      "file": "src/evidex/bundle.py",
+      "line": 342,
+      "reason": "class: decorated with `@dataclass`, public attribute `ok` set by `fail`, public class attribute `notes`, public class attribute `ok`, public class attribute `problems`, public class attribute `signature_checked`, public class attribute `signed`"
+    },
+    {
+      "name": "HistoryError",
+      "file": "src/evidex/history.py",
+      "line": 53,
+      "reason": "class: inherits from ValueError"
+    },
+    {
+      "name": "make_bundle",
+      "file": "src/evidex/bundle.py",
+      "line": 169,
+      "reason": "copies files, loads YAML and report/pack documents and signs with a key"
+    },
+    {
+      "name": "verify_bundle",
+      "file": "src/evidex/bundle.py",
+      "line": 372,
+      "reason": "returns an instance of `Verification`, which would cross as plain data, not as the class"
+    },
+    {
+      "name": "read_history",
+      "file": "src/evidex/history.py",
+      "line": 120,
+      "reason": "reads and parses a file on disk"
+    },
+    {
+      "name": "record",
+      "file": "src/evidex/history.py",
+      "line": 179,
+      "reason": "reads and writes files and uses the wall clock"
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/acceptances.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "acceptances-rs",
+  "exports": [
+    {
+      "name": "record_id",
+      "file": "src/evidex/acceptances.py",
+      "line": 47,
+      "params": [
+        {
+          "name": "entry",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "check_entry",
+      "file": "src/evidex/acceptances.py",
+      "line": 54,
+      "params": [
+        {
+          "name": "entry",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "where",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "apply_acceptances",
+      "file": "src/evidex/acceptances.py",
+      "line": 106,
+      "params": [
+        {
+          "name": "report",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "acceptances",
+          "ts_type": "Record<string, unknown>[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "mutates": [
+        "report"
+      ]
+    },
+    {
+      "name": "acceptance_warnings",
+      "file": "src/evidex/acceptances.py",
+      "line": 193,
+      "params": [
+        {
+          "name": "report",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "soon_days",
+          "ts_type": "int",
+          "optional": true,
+          "rest": false,
+          "default": "SOON_DAYS"
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "is_accepted",
+      "file": "src/evidex/acceptances.py",
+      "line": 212,
+      "params": [
+        {
+          "name": "finding",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "load_acceptances",
+      "file": "src/evidex/acceptances.py",
+      "line": 86,
+      "reason": "calls _records.read_record_file (PyYAML) and reads files from disk"
+    },
+    {
+      "name": "new_acceptance",
+      "file": "src/evidex/acceptances.py",
+      "line": 216,
+      "reason": "takes Python date arguments (review_by, accepted_on) that the generated pyconv binding rejects with TypeError: unsupported argument type date"
+    },
+    {
+      "name": "add_to_file",
+      "file": "src/evidex/acceptances.py",
+      "line": 250,
+      "reason": "calls _records.read_record_file and _records.write_yaml (PyYAML), reads and writes the filesystem, and returns None"
+    }
+  ]
+}

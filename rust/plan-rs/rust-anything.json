@@ -1,0 +1,146 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/plan.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "plan-rs",
+  "exports": [
+    {
+      "name": "new_plan",
+      "file": "src/evidex/plan.py",
+      "line": 69,
+      "params": [
+        {
+          "name": "system",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "same_person",
+      "file": "src/evidex/plan.py",
+      "line": 73,
+      "params": [
+        {
+          "name": "a",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "b",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "check_plan",
+      "file": "src/evidex/plan.py",
+      "line": 77,
+      "params": [
+        {
+          "name": "doc",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "where",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false,
+          "default": "\"fix plan\""
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "is_open",
+      "file": "src/evidex/plan.py",
+      "line": 242,
+      "params": [
+        {
+          "name": "item",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "load_plan",
+      "file": "src/evidex/plan.py",
+      "line": 105,
+      "reason": "calls _records.read_record_file (filesystem + YAML); the PyYAML decision is pending"
+    },
+    {
+      "name": "update_plan",
+      "file": "src/evidex/plan.py",
+      "line": 148,
+      "reason": "calls _title, which loads obligation_types.yaml through evidex.core.obligation_types and evidex._files.load_yaml; the PyYAML/data decision is pending"
+    },
+    {
+      "name": "overdue",
+      "file": "src/evidex/plan.py",
+      "line": 246,
+      "reason": "takes dt.date; pyconv::from_py rejects date objects (TypeError: unsupported argument type date)"
+    },
+    {
+      "name": "summary",
+      "file": "src/evidex/plan.py",
+      "line": 250,
+      "reason": "takes dt.date; pyconv::from_py rejects date objects (TypeError: unsupported argument type date)"
+    },
+    {
+      "name": "save_plan",
+      "file": "src/evidex/plan.py",
+      "line": 262,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "set_fields",
+      "file": "src/evidex/plan.py",
+      "line": 273,
+      "reason": "takes `**kwargs`"
+    },
+    {
+      "name": "to_csv",
+      "file": "src/evidex/plan.py",
+      "line": 316,
+      "reason": "takes dt.date; pyconv::from_py rejects date objects (TypeError: unsupported argument type date)"
+    },
+    {
+      "name": "issue_payloads",
+      "file": "src/evidex/plan.py",
+      "line": 331,
+      "reason": "takes dt.date; pyconv::from_py rejects date objects (TypeError: unsupported argument type date)"
+    }
+  ]
+}

@@ -1,0 +1,287 @@
+{"fn": "is_signed_off", "args": [{"2": true, "😀": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [[]], "error": "TypeError: list indices must be integers or slices, not str", "post": true}
+{"fn": "is_signed_off", "args": [{"home": "x", "2": true, "a": true}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a": "x"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [["a", 1]], "error": "TypeError: list indices must be integers or slices, not str", "post": true}
+{"fn": "is_signed_off", "args": [{}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"nav": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a": "b"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"title": [], "b": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"home": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"10": {"a": {"b": "c"}}, "home": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [0], "error": "TypeError: 'int' object is not subscriptable", "post": true}
+{"fn": "is_signed_off", "args": [{"a": ["a", 1]}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [true], "error": "TypeError: 'bool' object is not subscriptable", "post": true}
+{"fn": "is_signed_off", "args": ["x"], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "is_signed_off", "args": [{"a": true, "ünï": {}, "b": ["a", 1]}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"2": null, "nav": 0, "a.b": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"title": ["a", 1], "2": 0, "home": ["a", 1]}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"2": true, "😀": ["a", 1], "a.b": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [null], "error": "TypeError: 'NoneType' object is not subscriptable", "post": true}
+{"fn": "is_signed_off", "args": [{"ünï": true, "😀": "x", "home": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"10": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"ünï": true}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a.b": 0, "home": {}, "a": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"2": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"ünï": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"10": "x", "2": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"home": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a.b": {"a": {"b": "c"}}, "nav": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"😀": {"a": {"b": "c"}}, "a.b": true}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"😀": 0, "home": "x"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"home": true, "a": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"10": ["a", 1], "2": {"a": {"b": "c"}}, "a.b": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a.b": {"a": "b"}, "nav": "x", "a": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"ünï": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"home": {"a": {"b": "c"}}, "b": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"ünï": {}, "a.b": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"home": true, "b": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"home": "x", "title": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"😀": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"b": {"a": "b"}, "nav": "x"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a.b": true}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"home": {}, "nav": ["a", 1], "😀": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"b": ["a", 1]}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"ünï": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a": {"b": "c"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"nav": null, "10": true, "2": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"ünï": "x"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"title": {"a": "b"}, "b": [], "a": "x"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"nav": [], "2": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"home": 0, "title": "x", "a.b": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"home": null, "ünï": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"10": null, "title": ["a", 1], "ünï": true}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"😀": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a.b": 0, "😀": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"nav": "x", "b": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"home": "x", "a.b": null, "b": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"ünï": {"a": "b"}, "b": 0, "home": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"b": null, "2": ["a", 1]}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a": {}, "b": true, "a.b": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"b": ["a", 1], "ünï": "x", "nav": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"b": {}, "home": [], "a.b": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"nav": [], "title": 0, "😀": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"nav": ["a", 1], "2": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"10": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"b": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a.b": true, "10": {}, "b": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"😀": {"a": {"b": "c"}}, "title": true, "a": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"home": {}, "nav": "x"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"nav": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"2": [], "😀": {}, "a": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"10": "x", "ünï": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a.b": null, "b": {"a": {"b": "c"}}, "home": "x"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a": {}, "😀": ["a", 1]}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"b": ["a", 1], "home": ["a", 1], "title": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"😀": null, "home": "x"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a.b": {"a": {"b": "c"}}, "nav": null, "10": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"title": {"a": "b"}, "😀": true}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"😀": [], "ünï": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"😀": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"nav": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"ünï": true, "10": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"2": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"title": {}, "nav": ["a", 1]}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"ünï": true, "nav": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a": ["a", 1], "😀": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"b": {"a": "b"}, "😀": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"b": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a": 0, "nav": ["a", 1]}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a.b": 0, "10": ["a", 1]}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a": [], "a.b": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"😀": {}, "a": "x", "ünï": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a.b": "x", "nav": {}, "2": ["a", 1]}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"b": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"b": ["a", 1], "a": "x"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"10": ["a", 1], "ünï": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"a.b": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"10": [], "title": ["a", 1]}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"2": 0, "a.b": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"b": true, "home": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"extra": {"keep": "v1"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"extra": {"keep": "v1"}, "value": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"extra": {"keep": "v1"}, "value": false}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"extra": {"keep": "v1"}, "value": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"10": ["a", 1]}, {"$path": "/"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a": ["a", 1], "2": {}}, {"$path": "notes.txt"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, {"$path": "src/main.py"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a.b": null, "b": [], "😀": ["a", 1]}, {"$path": "/"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, {"$path": "my docs/ünïcödé 文件.md"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"😀": true, "b": true}, {"a": "b"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, "trailing."], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"title": []}, {"$path": "/tmp/report.tar.gz"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, true], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"10": null, "😀": null, "2": {"a": "b"}}, "trailing.hello"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, 0], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a": {"a": "b"}}, "trailing.a.b.c"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"ünï": "x"}, {"$path": "a/../b/./c.txt"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a": {"b": "c"}}, {}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"2": ["a", 1]}, {"$path": ""}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"home": ["a", 1]}, "abc"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"2": null, "b": {"a": {"b": "c"}}}, true], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, "İstanbul"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a": {"a": "b"}}, {"$path": "dir/"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, "src/a/b.ts"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a": {"b": "c"}}, {"$path": "a/../b/./c.txt"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"2": {"a": "b"}}, {"$path": "/"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"nav": 0}, {"$path": "my docs/ünïcödé 文件.md"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"title": ["a", 1], "10": {"a": {"b": "c"}}, "2": ["a", 1]}, {"$path": "src/main.py"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a": null}, "日本語のテキスト{name} has {count} items"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"ünï": [], "home": ["a", 1]}, "ünïcödé"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"home": ["a", 1], "a.b": {"a": {"b": "c"}}, "10": ["a", 1]}, {"$path": "/"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"10": 0, "home": {"a": {"b": "c"}}}, {"$path": "my docs/ünïcödé 文件.md"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a": 0}, "éline1\nline2"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"title": {"a": {"b": "c"}}, "2": 0, "ünï": true}, "src/a/b.ts"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"title": []}, {}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a": {"a": "b"}}, {"$path": "."}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, "./x/**/*.json"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a": null, "home": {"a": "b"}}, ["a", 1]], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, "a.b.c"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, {"$path": "/"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, ".leadingns:key.path"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"home": {"a": {"b": "c"}}, "b": {"a": "b"}}, "é"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, "a:b:csrc/a/b.ts"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"b": {"a": {"b": "c"}}, "ünï": {"a": {"b": "c"}}, "nav": null}, {"a": {"b": "c"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"b": [], "home": {"a": {"b": "c"}}, "2": 0}, true], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a": {"a": "b"}}, "hello"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"nav": {"a": "b"}}, {"$path": ""}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, "emoji 👍🏽 mix"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"b": "x", "home": {"a": {"b": "c"}}, "a": null}, "ΣΊΣΥΦΟΣ"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [["a", 1], ["a", 1]], "error": "TypeError: list indices must be integers or slices, not str", "post": true}
+{"fn": "rego_path", "args": [{}, "😀"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"nav": null}, {"$path": ""}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, {"$path": "notes.txt"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"nav": {}, "home": null, "10": null}, "a.b.c"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"ünï": "x"}, "﻿bom"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, []], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"10": [], "nav": true, "a.b": {"a": {"b": "c"}}}, "hello world"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a.b": null, "ünï": 0}, {}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"title": [], "a.b": {"a": {"b": "c"}}, "home": 0}, {"$path": "/"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a": "b"}, "straße"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, {"$path": "."}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"ünï": {}, "home": {"a": "b"}}, "x"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, ["a", 1]], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"10": null}, {"$path": "/tmp/report.tar.gz"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"title": "x", "10": {}, "a": 0}, "ünïcödé"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"10": []}, {"$path": "/"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"10": {"a": {"b": "c"}}, "2": {"a": "b"}}, {"a": {"b": "c"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"2": 0}, {"$path": "a/../b/./c.txt"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"b": {"a": {"b": "c"}}, "nav": {"a": "b"}}, {"$path": "a/../b/./c.txt"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"home": {"a": {"b": "c"}}}, "HELLOab"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"nav": {"a": {"b": "c"}}, "a.b": {}}, {"$path": "my docs/ünïcödé 文件.md"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"title": 0, "nav": true, "ünï": ["a", 1]}, {"$path": "notes.txt"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a": true, "home": {"a": {"b": "c"}}}, "hello worldtab\tseparated"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [true, null], "error": "TypeError: 'bool' object is not subscriptable", "post": true}
+{"fn": "rego_path", "args": [{"b": 0, "😀": null}, {"$path": "dir/"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, ".leading"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"2": {"a": "b"}, "😀": true}, "./x/**/*.json"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"2": {"a": "b"}, "title": ["a", 1]}, "straße"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"10": [], "ünï": [], "home": {}}, {"$path": "/"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, "tab\tseparated"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, "{name} has {count} items"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"b": [], "nav": [], "a": {"a": {"b": "c"}}}, "a..ba:b:c"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"title": null}, "a:b:c"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"home": {"a": {"b": "c"}}, "2": {"a": {"b": "c"}}}, {"$path": "."}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"home": null, "2": {"a": "b"}, "b": "x"}, true], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, "hello"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, {"$path": "/tmp/report.tar.gz"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"home": {}}, true], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a": "b"}, "tab\tseparated./x/**/*.json"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a.b": {"a": {"b": "c"}}}, {"$path": "my docs/ünïcödé 文件.md"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{}, "ΣΊΣΥΦΟΣab"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a": true, "10": null}, {"$path": ".hidden"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"home": {"a": {"b": "c"}}, "title": {"a": {"b": "c"}}}, "straße"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"home": true}, ["a", 1]], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a": true, "b": {"a": {"b": "c"}}, "😀": {"a": {"b": "c"}}}, {"$path": "/tmp/report.tar.gz"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [["a", 1], "emoji 👍🏽 mix"], "error": "TypeError: list indices must be integers or slices, not str", "post": true}
+{"fn": "rego_path", "args": [{"2": {}, "home": []}, "hello"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"a": {"a": "b"}, "10": {"a": {"b": "c"}}, "2": []}, "a"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"home": {}, "😀": {"a": {"b": "c"}}, "a.b": {}}, {"$path": "my docs/ünïcödé 文件.md"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [null, "a.b.c"], "error": "TypeError: 'NoneType' object is not subscriptable", "post": true}
+{"fn": "rego_path", "args": [{}, "abc"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"nav": [], "ünï": true, "title": null}, {"$path": ""}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"10": null, "nav": 0, "😀": ["a", 1]}, "abcstraße"], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"title": ["a", 1], "a.b": true}, []], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}, {"$path": "/"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}, {"$path": "/"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"extra": {"keep": "v1"}}, {"$path": "/"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"extra": {"keep": "v1"}, "value": null}, {"$path": "/"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"extra": {"keep": "v1"}, "value": false}, {"$path": "/"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "rego_path", "args": [{"extra": {"keep": "v1"}, "value": 0}, {"$path": "/"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_signed_off", "args": [{"pack": {"sign_off": null}}], "ok": false, "post": true,"from":{"source":"inputs","line":1,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [{"pack": {}}], "ok": false, "post": true,"from":{"source":"inputs","line":2,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [{"pack": {"sign_off": {"approved_by": "A", "approved_on": "2026-12-20"}}}], "ok": true, "post": true,"from":{"source":"inputs","line":3,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [{"pack": {"sign_off": {"approved_by": "A"}}, "rules": []}], "ok": true, "post": true,"from":{"source":"inputs","line":4,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [{"pack": {"sign_off": false}}], "ok": true, "post": true,"from":{"source":"inputs","line":5,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [{"pack": {"sign_off": 0}}], "ok": true, "post": true,"from":{"source":"inputs","line":6,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [{"pack": {"sign_off": ""}}], "ok": true, "post": true,"from":{"source":"inputs","line":7,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [{"pack": {"sign_off": []}}], "ok": true, "post": true,"from":{"source":"inputs","line":8,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [{"pack": {"sign_off": {}}}], "ok": true, "post": true,"from":{"source":"inputs","line":9,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [{"pack": {"sign_off": true}}], "ok": true, "post": true,"from":{"source":"inputs","line":10,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [{"pack": {"sign_off": "signed"}}], "ok": true, "post": true,"from":{"source":"inputs","line":11,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [{"pack": {"id": "xx-example", "sign_off": null}, "rules": [{"id": "xx-example/s4"}]}], "ok": false, "post": true,"from":{"source":"inputs","line":12,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [{"pack": 5}], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true,"from":{"source":"inputs","line":13,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [{"pack": null}], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true,"from":{"source":"inputs","line":14,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [{"pack": []}], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true,"from":{"source":"inputs","line":15,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [{"pack": "text"}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true,"from":{"source":"inputs","line":16,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [{}], "error": "KeyError: 'pack'", "post": true,"from":{"source":"inputs","line":17,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [42], "error": "TypeError: 'int' object is not subscriptable", "post": true,"from":{"source":"inputs","line":18,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [null], "error": "TypeError: 'NoneType' object is not subscriptable", "post": true,"from":{"source":"inputs","line":19,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [[]], "error": "TypeError: list indices must be integers or slices, not str", "post": true,"from":{"source":"inputs","line":20,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": ["text"], "error": "TypeError: string indices must be integers, not 'str'", "post": true,"from":{"source":"inputs","line":21,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "is_signed_off", "args": [true], "error": "TypeError: 'bool' object is not subscriptable", "post": true,"from":{"source":"inputs","line":22,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "packs/eu-gdpr.yaml"], "ok": {"$path": "packs/x.rego"}, "post": true,"from":{"source":"inputs","line":23,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, {"$path": "packs/eu-gdpr.yaml"}], "ok": {"$path": "packs/x.rego"}, "post": true,"from":{"source":"inputs","line":24,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "eu-gdpr.rego"}}, {"$path": "/home/ubuntu/example/packs/eu-gdpr.yaml"}], "ok": {"$path": "/home/ubuntu/example/packs/eu-gdpr.rego"}, "post": true,"from":{"source":"inputs","line":25,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "p.yaml"], "ok": {"$path": "x.rego"}, "post": true,"from":{"source":"inputs","line":26,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, ""], "ok": {"$path": "x.rego"}, "post": true,"from":{"source":"inputs","line":27,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "."], "ok": {"$path": "x.rego"}, "post": true,"from":{"source":"inputs","line":28,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "/"], "ok": {"$path": "/x.rego"}, "post": true,"from":{"source":"inputs","line":29,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "//"], "ok": {"$path": "//x.rego"}, "post": true,"from":{"source":"inputs","line":30,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "/a/p.yaml"], "ok": {"$path": "/a/x.rego"}, "post": true,"from":{"source":"inputs","line":31,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "a/b/p.yaml"], "ok": {"$path": "a/b/x.rego"}, "post": true,"from":{"source":"inputs","line":32,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "a/./b/p.yaml"], "ok": {"$path": "a/b/x.rego"}, "post": true,"from":{"source":"inputs","line":33,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "a//b/p.yaml"], "ok": {"$path": "a/b/x.rego"}, "post": true,"from":{"source":"inputs","line":34,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "./a/b.yaml"], "ok": {"$path": "a/x.rego"}, "post": true,"from":{"source":"inputs","line":35,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "a/b/../c.yaml"], "ok": {"$path": "a/b/../x.rego"}, "post": true,"from":{"source":"inputs","line":36,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "//a/p.yaml"], "ok": {"$path": "//a/x.rego"}, "post": true,"from":{"source":"inputs","line":37,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "///a/p.yaml"], "ok": {"$path": "/a/x.rego"}, "post": true,"from":{"source":"inputs","line":38,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, {"$path": "a/b/p.yaml"}], "ok": {"$path": "a/b/x.rego"}, "post": true,"from":{"source":"inputs","line":39,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, {"$path": "/a/b/p.yaml"}], "ok": {"$path": "/a/b/x.rego"}, "post": true,"from":{"source":"inputs","line":40,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, {"$path": "."}], "ok": {"$path": "x.rego"}, "post": true,"from":{"source":"inputs","line":41,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, {"$path": ""}], "ok": {"$path": "x.rego"}, "post": true,"from":{"source":"inputs","line":42,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {}}, "p.yaml"], "ok": null, "post": true,"from":{"source":"inputs","line":43,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": null}}, "p.yaml"], "ok": null, "post": true,"from":{"source":"inputs","line":44,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": ""}}, "p.yaml"], "ok": null, "post": true,"from":{"source":"inputs","line":45,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": 0}}, "p.yaml"], "ok": null, "post": true,"from":{"source":"inputs","line":46,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": false}}, "p.yaml"], "ok": null, "post": true,"from":{"source":"inputs","line":47,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": []}}, "p.yaml"], "ok": null, "post": true,"from":{"source":"inputs","line":48,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": {}}}, "p.yaml"], "ok": null, "post": true,"from":{"source":"inputs","line":49,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "."}}, "p.yaml"], "error": "ValueError: pack.rego must be a file name in the pack's folder, got '.'", "post": true,"from":{"source":"inputs","line":50,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": ".."}}, "p.yaml"], "error": "ValueError: pack.rego must be a file name in the pack's folder, got '..'", "post": true,"from":{"source":"inputs","line":51,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "./x.rego"}}, "p.yaml"], "error": "ValueError: pack.rego must be a file name in the pack's folder, got './x.rego'", "post": true,"from":{"source":"inputs","line":52,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "a/x.rego"}}, "p.yaml"], "error": "ValueError: pack.rego must be a file name in the pack's folder, got 'a/x.rego'", "post": true,"from":{"source":"inputs","line":53,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "a//x.rego"}}, "p.yaml"], "error": "ValueError: pack.rego must be a file name in the pack's folder, got 'a//x.rego'", "post": true,"from":{"source":"inputs","line":54,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "/x.rego"}}, "p.yaml"], "error": "ValueError: pack.rego must be a file name in the pack's folder, got '/x.rego'", "post": true,"from":{"source":"inputs","line":55,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x/"}}, "p.yaml"], "error": "ValueError: pack.rego must be a file name in the pack's folder, got 'x/'", "post": true,"from":{"source":"inputs","line":56,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "a/."}}, "p.yaml"], "error": "ValueError: pack.rego must be a file name in the pack's folder, got 'a/.'", "post": true,"from":{"source":"inputs","line":57,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "../x.rego"}}, "p.yaml"], "error": "ValueError: pack.rego must be a file name in the pack's folder, got '../x.rego'", "post": true,"from":{"source":"inputs","line":58,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "..."}}, "p.yaml"], "ok": {"$path": "..."}, "post": true,"from":{"source":"inputs","line":59,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "a\\b.rego"}}, "p.yaml"], "ok": {"$path": "a\\b.rego"}, "post": true,"from":{"source":"inputs","line":60,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": " x.rego "}}, "p.yaml"], "ok": {"$path": " x.rego "}, "post": true,"from":{"source":"inputs","line":61,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "é.rego"}}, "p.yaml"], "ok": {"$path": "é.rego"}, "post": true,"from":{"source":"inputs","line":62,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": 7}}, "p.yaml"], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'int'", "post": true,"from":{"source":"inputs","line":63,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": true}}, "p.yaml"], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'bool'", "post": true,"from":{"source":"inputs","line":64,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": ["x.rego"]}}, "p.yaml"], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'list'", "post": true,"from":{"source":"inputs","line":65,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": {"a": 1}}}, "p.yaml"], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'dict'", "post": true,"from":{"source":"inputs","line":66,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, 7], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'int'", "post": true,"from":{"source":"inputs","line":67,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, true], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'bool'", "post": true,"from":{"source":"inputs","line":68,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, null], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'NoneType'", "post": true,"from":{"source":"inputs","line":69,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, ["p.yaml"]], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'list'", "post": true,"from":{"source":"inputs","line":70,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{}, "p.yaml"], "error": "KeyError: 'pack'", "post": true,"from":{"source":"inputs","line":71,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": 5}, "p.yaml"], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true,"from":{"source":"inputs","line":72,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": []}, "p.yaml"], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true,"from":{"source":"inputs","line":73,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": null}, "p.yaml"], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true,"from":{"source":"inputs","line":74,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": "text"}, "p.yaml"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true,"from":{"source":"inputs","line":75,"file":"rust/packs-rs/test-inputs.jsonl"}}

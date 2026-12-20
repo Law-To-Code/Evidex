@@ -1,0 +1,37 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/eval/facts.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "eval-facts-rs",
+  "exports": [
+    {
+      "name": "build_facts",
+      "file": "src/evidex/eval/facts.py",
+      "line": 58,
+      "params": [
+        {
+          "name": "inv",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "run_checks",
+      "file": "src/evidex/eval/facts.py",
+      "line": 190,
+      "reason": "calls checks() in evidex.core, which loads checks.yaml through the evidex.core YAML loader"
+    }
+  ]
+}
