@@ -17,6 +17,8 @@
 
 A new reader needs its list of what it cannot see in `src/evidex/core/blind_spots.yaml`, in the same change. A test fails without it.
 
+Keep every Python file at most 25,000 bytes (`tests/test_file_sizes.py` fails otherwise). GitHub file reads cut a file off near 30 KB and a write replaces the whole file, so a larger file cannot be read and changed safely through those tools.
+
 ```
 pip install -e ".[dev]"
 ruff check . && ruff format --check .
