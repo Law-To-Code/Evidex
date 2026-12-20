@@ -11,8 +11,7 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
-import yaml
-
+from evidex._files import dump_yaml
 from evidex.setup import SetupError, default_pack, hireflow_dir
 
 DEMO_CASE = "as-read"
@@ -75,7 +74,7 @@ def run_demo(out: str | Path, opa: str | None = None, say: Callable[[str], None]
     answers.write_text(
         "# Made-up answers for the HireFlow demo. On your own system, a person at your company\n"
         "# answers the questions in questions.yaml in a file like this one.\n"
-        + yaml.safe_dump(case_answers(bench, case), sort_keys=False, allow_unicode=True),
+        + dump_yaml(case_answers(bench, case), sort_keys=False, allow_unicode=True),
         encoding="utf-8",
     )
     inv, left = discover(name, answers=[str(answers)], **sources)
@@ -101,4 +100,4 @@ def run_demo(out: str | Path, opa: str | None = None, say: Callable[[str], None]
 
 
 def _write_yaml(path: Path, doc: object) -> None:
-    path.write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=100), encoding="utf-8")
+    path.write_text(dump_yaml(doc, sort_keys=False, allow_unicode=True, width=100), encoding="utf-8")

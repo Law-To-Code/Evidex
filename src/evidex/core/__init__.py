@@ -9,9 +9,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 from functools import lru_cache
-from importlib import resources
 
 from evidex._files import load_yaml
+
+
+def _resource_text(package: str, name: str) -> str:
+    """Read one of the YAML/JSON files bundled with the package."""
+    from importlib import resources
+
+    return resources.files(package).joinpath(name).read_text(encoding="utf-8")
 
 
 class Result(str, Enum):
@@ -53,7 +59,7 @@ class ObligationType:
 @lru_cache(maxsize=1)
 def obligation_types() -> dict[str, ObligationType]:
     """Load the core obligation types bundled with the package."""
-    raw = resources.files("evidex.core").joinpath("obligation_types.yaml").read_text(encoding="utf-8")
+    raw = _resource_text("evidex.core", "obligation_types.yaml")
     data = load_yaml(raw)
     types: dict[str, ObligationType] = {}
     for item in data["obligation_types"]:
@@ -83,7 +89,7 @@ class Check:
 @lru_cache(maxsize=1)
 def checks() -> dict[str, Check]:
     """Load the check catalogue bundled with the package."""
-    raw = resources.files("evidex.core").joinpath("checks.yaml").read_text(encoding="utf-8")
+    raw = _resource_text("evidex.core", "checks.yaml")
     data = load_yaml(raw)
     known = obligation_types()
     out: dict[str, Check] = {}
@@ -131,7 +137,7 @@ class DataCategory:
 @lru_cache(maxsize=1)
 def data_categories() -> dict[str, DataCategory]:
     """Load the data category catalogue bundled with the package."""
-    raw = resources.files("evidex.core").joinpath("data_categories.yaml").read_text(encoding="utf-8")
+    raw = _resource_text("evidex.core", "data_categories.yaml")
     data = load_yaml(raw)
     out: dict[str, DataCategory] = {}
     for item in data["categories"]:
@@ -155,7 +161,7 @@ class NoticeItem:
 @lru_cache(maxsize=1)
 def notice_items() -> dict[str, NoticeItem]:
     """Law-neutral items a notice can contain; a pack's required_items must use these ids."""
-    raw = resources.files("evidex.core").joinpath("notice_items.yaml").read_text(encoding="utf-8")
+    raw = _resource_text("evidex.core", "notice_items.yaml")
     data = load_yaml(raw)
     return {i["id"]: NoticeItem(i["id"], i["text"]) for i in data["notice_items"]}
 
@@ -163,7 +169,7 @@ def notice_items() -> dict[str, NoticeItem]:
 @lru_cache(maxsize=1)
 def regions() -> dict[str, dict[str, str]]:
     """Cloud region to country, per provider (aws, gcp, azure). Missing regions are asked about."""
-    raw = resources.files("evidex.core").joinpath("regions.yaml").read_text(encoding="utf-8")
+    raw = _resource_text("evidex.core", "regions.yaml")
     data = load_yaml(raw)
     return {p: {str(k): str(v) for k, v in data[p].items()} for p in ("aws", "gcp", "azure")}
 
@@ -171,7 +177,7 @@ def regions() -> dict[str, dict[str, str]]:
 @lru_cache(maxsize=1)
 def country_names() -> dict[str, str]:
     """English names for the country codes the tool shows; codes with no entry show as the code."""
-    raw = resources.files("evidex.core").joinpath("countries.yaml").read_text(encoding="utf-8")
+    raw = _resource_text("evidex.core", "countries.yaml")
     return dict(load_yaml(raw)["countries"])
 
 
@@ -208,7 +214,7 @@ NO_READER = {
 @lru_cache(maxsize=1)
 def reader_blind_spots() -> dict[str, ReaderBlindSpots]:
     """Load the per-reader blind-spot lists bundled with the package."""
-    raw = resources.files("evidex.core").joinpath("blind_spots.yaml").read_text(encoding="utf-8")
+    raw = _resource_text("evidex.core", "blind_spots.yaml")
     data = load_yaml(raw)
     out: dict[str, ReaderBlindSpots] = {}
     for item in data["readers"]:
@@ -260,7 +266,7 @@ def checks_a_failure_touches(reader: str) -> set[str]:
 @lru_cache(maxsize=1)
 def not_assessed_items() -> dict[str, str]:
     """The fixed list of questions of law a rule may leave open, id -> plain question."""
-    raw = resources.files("evidex.core").joinpath("not_assessed.yaml").read_text(encoding="utf-8")
+    raw = _resource_text("evidex.core", "not_assessed.yaml")
     out: dict[str, str] = {}
     for item in load_yaml(raw)["not_assessed"]:
         if item["id"] in out:

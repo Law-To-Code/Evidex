@@ -34,6 +34,7 @@ def build_inventory(
     cats: dict[str, dict[str, Any]] = {}
     unclassified_cols: list[str] = []
     sampled_any = False
+    classified: list[list[Any]] = []
 
     for found in collected:
         store = stores.setdefault(
@@ -56,7 +57,9 @@ def build_inventory(
         if store["type"] == "relational_database" and found.store_type != "relational_database":
             store["type"] = found.store_type
         sampled_any = sampled_any or bool(found.sampled)
-        for m in classify(found):
+        matches = classify(found)
+        classified.append(matches)
+        for m in matches:
             cat = cats.setdefault(m.category, {"id": m.category, "stores": [], "evidence": []})
             if store["id"] not in cat["stores"]:
                 cat["stores"].append(store["id"])
@@ -75,7 +78,7 @@ def build_inventory(
                     "confirmed_by": None,
                 }
             )
-        unclassified_cols += [f"{c.table}.{c.name}" for c in unclassified(found, classify(found))]
+        unclassified_cols += [f"{c.table}.{c.name}" for c in unclassified(found, matches)]
 
     system: dict[str, Any] = {"name": system_name, "scanned_at": scanned_on or date.today().isoformat()}
     if version:
@@ -93,7 +96,7 @@ def build_inventory(
         )
     failures: list[dict[str, str]] = []
     scans: list[dict[str, Any]] = []
-    for found in collected:
+    for found, matches in zip(collected, classified, strict=True):
         failures += found.failures
         failures += [
             {
@@ -106,7 +109,7 @@ def build_inventory(
         not_seen += found.not_seen
         not_seen += [f"a file a reader could not read: {f['target']}" for f in found.failures]
         tables = sorted({c.table for c in found.columns})
-        held = {m.column.table for m in classify(found)}
+        held = {m.column.table for m in matches}
         scans.append(
             scan_entry(found.collector, "tables", tables, held, len(found.unreadable) + len(found.failures))
         )
