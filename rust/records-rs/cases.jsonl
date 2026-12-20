@@ -1,0 +1,1006 @@
+{"fn": "text", "args": [{}, "😀", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"😀": {"a": {"b": "c"}}, "2": 0}, "straße", "HELLOa:b:c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: HELLOa:b:c: straße: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "straße", "İstanbul"], "kwargs": {}, "error": "evidex._records.RecordError: İstanbul: straße: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"10": {"a": {"b": "c"}}}, "a:b:c", "ΣΊΣΥΦΟΣ"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"nav": "x", "a.b": null, "ünï": "x"}, "key_name-1", "ns:key.path"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"home": "x"}, "hello", "el"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "é", "e"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"a": {"a": {"b": "c"}}}, "tab\tseparated", "ar"], "kwargs": {}, "error": "evidex._records.RecordError: ar: tab\tseparated: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"home": {"a": "b"}, "title": {"a": {"b": "c"}}, "a.b": ["a", 1]}, "a..b", "😀"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: 😀: a..b: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, ":", "  padded  "], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"home": {"a": {"b": "c"}}}, "é", "e"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: e: é: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "  padded  ﻿bom", "HELLO"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"2": true, "😀": ["a", 1]}, "./x/**/*.json", "a:b:c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a:b:c: ./x/**/*.json: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"ünï": {"a": {"b": "c"}}, "a.b": 0, "nav": 0}, "straße", "key_name-1src/a/b.ts"], "kwargs": {}, "error": "evidex._records.RecordError: key_name-1src/a/b.ts: straße: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"10": {}}, "emoji 👍🏽 mix", "🏽 m"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: 🏽 m: emoji 👍🏽 mix: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"2": {"a": "b"}}, "src/a/b.ts", "a/b"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"a.b": null, "title": ["a", 1]}, "trailing.", "HELLO"], "kwargs": {}, "error": "evidex._records.RecordError: HELLO: trailing.: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"b": true, "😀": "x", "title": 0}, "{name} has {count} items", ""], "kwargs": {"required": true}, "error": "evidex._records.RecordError: : {name} has {count} items: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"title": 0, "b": {}}, ":", ".leading"], "kwargs": {}, "error": "evidex._records.RecordError: .leading: :: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"b": true, "a.b": ["a", 1]}, "é", "a.b.c"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, ":", ":"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [0, "  padded  ", "Hello World"], "kwargs": {"required": false}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [{"nav": {"a": "b"}}, "İstanbulabc", "src/a/b.ts"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: src/a/b.ts: İstanbulabc: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a": {"b": "c"}}, "ab", "src/a/b.ts"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: src/a/b.ts: ab: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "hello", "hello"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: hello: hello: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"😀": {}}, "a.b.c", "src/a/b.ts"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"nav": "x", "10": null}, "{name} has {count} itemsemoji 👍🏽 mix", "straße.leading"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: straße.leading: {name} has {count} itemsemoji 👍🏽 mix: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"😀": true, "a.b": null}, "  padded  ", "key_name-1"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"2": {"a": "b"}, "ünï": null}, "日本語のテキスト", "日本語のテキス"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: 日本語のテキス: 日本語のテキスト: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"2": "x", "10": true, "ünï": "x"}, "trailing.", "abc"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: abc: trailing.: missing; give it as text", "post": true}
+{"fn": "text", "args": ["x", "x", "emoji 👍🏽 mix"], "kwargs": {"required": false}, "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [{}, "a..b", "{name} has {count} items"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: {name} has {count} items: a..b: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "😀", "😀"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"😀": {"a": {"b": "c"}}, "home": {"a": "b"}}, "emoji 👍🏽 mix", "ab"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "{name} has {count} items", "ΣΊΣΥΦΟΣ"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"a": "b"}, "ello W", "Hello World"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: Hello World: ello W: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"b": []}, ".", "trailing."], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"ünï": 0, "10": {"a": "b"}}, "  padded  ", "tab\tseparated"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"home": [], "title": 0, "nav": true}, "😀", "日本語のテキスト"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: 日本語のテキスト: 😀: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"😀": ["a", 1], "b": true}, "{name} has {count} itemstrailing.", "😀"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"nav": true, "10": 0}, "Hello World", "tab\tseparated﻿bom"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: tab\tseparated﻿bom: Hello World: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"😀": "x", "title": 0, "10": "x"}, "a:b:c", "a:b:c:"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a:b:c:: a:b:c: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"b": {"a": "b"}, "nav": {"a": {"b": "c"}}, "2": {}}, "a..b", "src/a/b.ts"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"title": {"a": "b"}, "home": ["a", 1], "10": []}, "a:b:c", "ab﻿bom"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ab﻿bom: a:b:c: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"nav": {"a": {"b": "c"}}, "ünï": {"a": {"b": "c"}}}, "HELLO", "étab\tseparated"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"ünï": {"a": "b"}, "10": ["a", 1]}, "ath", "ns:key.path"], "kwargs": {}, "error": "evidex._records.RecordError: ns:key.path: ath: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"2": {"a": "b"}}, "key_name-1", "ns:key.path"], "kwargs": {}, "error": "evidex._records.RecordError: ns:key.path: key_name-1: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"10": "x", "ünï": [], "title": "x"}, "a😀b😀c", "é"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [["a", 1], ".leading", "hello world"], "kwargs": {"required": true}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [null, "a", "İstanbul"], "kwargs": {}, "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [{}, "😀", "hello"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: hello: 😀: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"10": true, "title": null, "nav": ["a", 1]}, "key_name-1", "straße"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: straße: key_name-1: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"home": {}}, "key_name-1", "日本語のテキスト"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: 日本語のテキスト: key_name-1: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a": {"a": {"b": "c"}}, "b": "x", "2": {"a": {"b": "c"}}}, "src/a/b.ts", "hello"], "kwargs": {}, "error": "evidex._records.RecordError: hello: src/a/b.ts: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"2": ["a", 1], "home": "x"}, ".leading", "n"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: n: .leading: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, ":", "a😀b😀c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a😀b😀c: :: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "hello world", ":"], "kwargs": {}, "error": "evidex._records.RecordError: :: hello world: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "D", "ünïcödé"], "kwargs": {}, "error": "evidex._records.RecordError: ünïcödé: D: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a.b": 0, "home": 0}, "Hello World", "a😀b😀c"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"😀": [], "a": null}, "hello world", "ΣΊΣΥΦΟΣé"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"😀": true}, "tab\tseparate", "tab\tseparated"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"😀": ["a", 1], "10": true, "home": []}, "  padded  ", "key_name-1a"], "kwargs": {}, "error": "evidex._records.RecordError: key_name-1a:   padded  : missing; give it as text", "post": true}
+{"fn": "text", "args": ["x", "tab\tseparated", ":ünïcödé"], "kwargs": {}, "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [{"home": 0, "nav": {"a": "b"}}, "a😀b😀c", "key_name-1"], "kwargs": {}, "error": "evidex._records.RecordError: key_name-1: a😀b😀c: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"nav": null, "ünï": {}, "home": ["a", 1]}, "  padded  ", ":a..b"], "kwargs": {}, "error": "evidex._records.RecordError: :a..b:   padded  : missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a": {"a": "b"}}, "straße﻿bom", "trailing."], "kwargs": {}, "error": "evidex._records.RecordError: trailing.: straße﻿bom: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"home": null, "b": null}, "straße", "trailing."], "kwargs": {"required": true}, "error": "evidex._records.RecordError: trailing.: straße: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "hello", "İstanbul日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: İstanbul日本語のテキスト: hello: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a": true, "title": 0, "ünï": "x"}, "é", "😀"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "﻿bom", "﻿bom"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"a.b": ["a", 1]}, "{name} has {count} items", "日本語のテキスト"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"title": 0, "b": null, "ünï": {}}, "ns:key.path", "ey.pa"], "kwargs": {}, "error": "evidex._records.RecordError: ey.pa: ns:key.path: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a.b": null}, "a..b日本語のテキスト", ":"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"a": "b"}, "a..b", "😀abc"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "Hello World", "key_name-1"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"a.b": [], "home": {"a": "b"}, "ünï": {}}, "", "HELLO"], "kwargs": {}, "error": "evidex._records.RecordError: HELLO: : missing; give it as text", "post": true}
+{"fn": "text", "args": [true, "hello", "key_name-1line1\nline2"], "kwargs": {"required": false}, "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [{"a": []}, "tab\tseparated", ":"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"a": 0, "b": true, "10": {"a": {"b": "c"}}}, "ΣΊΣΥΦΟΣ", "emoji 👍🏽 mix"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: emoji 👍🏽 mix: ΣΊΣΥΦΟΣ: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "a😀b😀c", "😀b"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: 😀b: a😀b😀c: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "a:b:c", "a"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a: a:b:c: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a.b": {"a": "b"}}, "日本語のテキスト", "😀"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: 😀: 日本語のテキスト: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "straße", "line1\nline2"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2: straße: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a.b": {"a": "b"}}, "a", ":"], "kwargs": {}, "error": "evidex._records.RecordError: :: a: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a": {"a": "b"}, "😀": {"a": {"b": "c"}}}, "hello", "﻿bom"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"title": {"a": {"b": "c"}}}, ":", "a:"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "ΣΊΣΥΦΟΣ", "hello world"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: hello world: ΣΊΣΥΦΟΣ: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"10": true, "😀": {}}, "A😀B😀C", "a😀b😀c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a😀b😀c: A😀B😀C: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"home": [], "ünï": {"a": {"b": "c"}}}, "abc", "key_name-1﻿bom"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: key_name-1﻿bom: abc: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"10": ["a", 1], "a": {}}, "./x/**/*.json", ""], "kwargs": {"required": true}, "error": "evidex._records.RecordError: : ./x/**/*.json: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"ünï": {"a": {"b": "c"}}}, "src/a/b.ts", "a😀b😀c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a😀b😀c: src/a/b.ts: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"nav": ["a", 1]}, "emoji 👍🏽 mix", "👍🏽"], "kwargs": {}, "error": "evidex._records.RecordError: 👍🏽: emoji 👍🏽 mix: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"home": null, "nav": {}, "a.b": 0}, "hello world", "ab"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"ünï": null}, "a.b.ca..b", "a😀b😀c"], "kwargs": {}, "error": "evidex._records.RecordError: a😀b😀c: a.b.ca..b: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a": [], "10": null}, "HELLO", "H"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [true, "a:b:c", "a.b.c"], "kwargs": {}, "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [{"home": null}, ".leading", "﻿bom"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [0, ":", "a..b  padded  "], "kwargs": {"required": false}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [{"10": ["a", 1], "a": 0}, "ΣΊΣΥΦΟΣ", "a"], "kwargs": {}, "error": "evidex._records.RecordError: a: ΣΊΣΥΦΟΣ: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "tab\tseparated", "a.b.c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a.b.c: tab\tseparated: missing; give it as text", "post": true}
+{"fn": "text", "args": [0, "HELLO", "O"], "kwargs": {"required": true}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [{"nav": [], "b": 0}, "d", "  padded  "], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"b": {"a": {"b": "c"}}, "😀": {}}, "a", "a.b.c"], "kwargs": {}, "error": "evidex._records.RecordError: a.b.c: a: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"title": "x"}, "tab\tseparated", "a:b:c"], "kwargs": {}, "error": "evidex._records.RecordError: a:b:c: tab\tseparated: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"b": 0, "title": "x"}, ":", "Hello World"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", "😀"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: 😀: 😀: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "{name} has {count} items", "trailing."], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"a": {"a": "b"}}, "key_name-1", "ey_name-"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"😀": ["a", 1]}, "a.b.c", ".b."], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"10": true}, "{name} has {count} itemstab\tseparated", "./x/**/*.jsonns:key.path"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"b": {"a": {"b": "c"}}}, "ünïcödé😀", "hello"], "kwargs": {}, "error": "evidex._records.RecordError: hello: ünïcödé😀: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "straße", "emoji 👍🏽 mix"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"a": null}, "﻿bom", "日本語のテキスト"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": ["x", "emoji 👍🏽 mix", "a:b:c"], "kwargs": {"required": true}, "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [{}, "1\nline", "a😀b😀cline1\nline2"], "kwargs": {}, "error": "evidex._records.RecordError: a😀b😀cline1\nline2: 1\nline: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"nav": {"a": {"b": "c"}}, "home": {"a": "b"}, "a": 0}, "﻿bomé", "İstanbul"], "kwargs": {}, "error": "evidex._records.RecordError: İstanbul: ﻿bomé: missing; give it as text", "post": true}
+{"fn": "text", "args": ["x", "line1\nline2", "e"], "kwargs": {"required": false}, "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [{}, "a", "﻿bom"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"😀": {}, "2": {"a": "b"}, "10": {"a": {"b": "c"}}}, "HELLO", "a日本語のテキスト"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a日本語のテキスト: HELLO: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a": {"a": "b"}}, "ns:key.path", ""], "kwargs": {"required": true}, "error": "evidex._records.RecordError: : ns:key.path: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"10": 0}, "./x/**/*.json", "emoji 👍🏽 mix"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"ünï": true}, "a.", "a..b"], "kwargs": {}, "error": "evidex._records.RecordError: a..b: a.: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"home": [], "a": {"a": "b"}}, "İstanbulkey_name-1", ""], "kwargs": {}, "error": "evidex._records.RecordError: : İstanbulkey_name-1: missing; give it as text", "post": true}
+{"fn": "text", "args": [[], "ΣΊΣΥΦΟΣ", "é"], "kwargs": {"required": false}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [{"home": null, "2": []}, "ΣΊΣΥΦΟΣ", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"2": null, "a": {"a": {"b": "c"}}, "nav": {"a": "b"}}, ":", "a.b.c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a.b.c: :: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"title": []}, "emoji 👍🏽 mix", "absrc/a/b.ts"], "kwargs": {}, "error": "evidex._records.RecordError: absrc/a/b.ts: emoji 👍🏽 mix: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "ns:key.path", "é"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: é: ns:key.path: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"😀": "x", "b": []}, "line1\nline2", "{name} has {count} items"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"😀": true}, "d", "Hello World"], "kwargs": {}, "error": "evidex._records.RecordError: Hello World: d: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, ".leadingΣΊΣΥΦΟΣ", ":"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"nav": []}, "straße", "ΣΊΣΥΦΟΣ"], "kwargs": {}, "error": "evidex._records.RecordError: ΣΊΣΥΦΟΣ: straße: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a": "b"}, "a..b", "ns:key.path"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"ünï": null, "nav": {"a": "b"}}, "😀", ":abc"], "kwargs": {}, "error": "evidex._records.RecordError: :abc: 😀: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a": "b"}, "key_name-1", "a:b:c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a:b:c: key_name-1: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "a{name} has {count} items", "  padded  "], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"nav": null}, "emoji 👍🏽 mixsrc/a/b.ts", "HELLO"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "trailing.", "a:b:c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a:b:c: trailing.: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a": "b"}, "straße", "emoji 👍🏽 mix"], "kwargs": {}, "error": "evidex._records.RecordError: emoji 👍🏽 mix: straße: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"😀": {}, "title": {"a": {"b": "c"}}}, "日本語のテキスト", "Hello World"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: Hello World: 日本語のテキスト: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"2": {}}, "hello", "ll"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ll: hello: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a.b": {}, "home": true, "2": {}}, "  padded  hello", "./x/**/*.json"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ./x/**/*.json:   padded  hello: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"b": {"a": {"b": "c"}}, "😀": true, "nav": ["a", 1]}, "tab\tseparated", "  padded  "], "kwargs": {"required": true}, "error": "evidex._records.RecordError:   padded  : tab\tseparated: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "src/a/b.tsa..b", "😀"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "hello", ""], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": ["x", "😀", "emoji 👍🏽 mix"], "kwargs": {"required": true}, "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [{"b": true, "😀": {"a": {"b": "c"}}}, "HELLO", "hello"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: hello: HELLO: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"home": true}, "ne", "line1\nline2"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2: ne: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "a:b:c", ":c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: :c: a:b:c: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"ünï": {}}, " ite", "a{name} has {count} items"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"a.b": null}, ":ΣΊΣΥΦΟΣ", "ΣΥΦ"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"2": {"a": {"b": "c"}}}, " 👍🏽 mi", "emoji 👍🏽 mix😀"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"nav": [], "a.b": true}, "日本語のテキスト", "日本語のテ"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [null, "a", "line1\nline2"], "kwargs": {"required": true}, "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [{}, "src/a/b.ts", "😀"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"10": null, "a": "x"}, "ab", "a..babc"], "kwargs": {}, "error": "evidex._records.RecordError: a..babc: ab: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"b": {}, "home": {}, "a.b": {}}, "a..b", "straße"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: straße: a..b: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"nav": [], "title": {}}, "a..ba:b:c", "straßehello world"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: straßehello world: a..ba:b:c: missing; give it as text", "post": true}
+{"fn": "text", "args": [null, "aHello World", "ΣΊΣΥΦΟΣns:key.path"], "kwargs": {}, "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [{"home": 0}, "﻿bom", ".leading"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"ünï": {"a": "b"}}, "  padded  İstanbul", ".leadingé"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"😀": {}}, "trailing.", "a.b.c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a.b.c: trailing.: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"title": true}, "a.b.c", "ésrc/a/b.ts"], "kwargs": {}, "error": "evidex._records.RecordError: ésrc/a/b.ts: a.b.c: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"b": [], "a.b": 0, "title": null}, "straße", "key_name-1tab\tseparated"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: key_name-1tab\tseparated: straße: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"title": ["a", 1], "b": [], "😀": 0}, "/x/**/*.js", "./x/**/*.json"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ./x/**/*.json: /x/**/*.js: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"title": 0}, "emoji 👍🏽 mix", ""], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [null, ":b", "a:b:c"], "kwargs": {"required": true}, "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [{"ünï": {"a": {"b": "c"}}}, "tab\tseparated", "a.b.c"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"a.b": true}, "./x/**/*.json", "a..b"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a..b: ./x/**/*.json: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"b": [], "nav": [], "title": true}, "a", "a"], "kwargs": {}, "error": "evidex._records.RecordError: a: a: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "hello world", "a😀b😀c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a😀b😀c: hello world: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"nav": {"a": "b"}}, ":", ":"], "kwargs": {}, "error": "evidex._records.RecordError: :: :: missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "abc", "tab\tseparated"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"nav": {"a": {"b": "c"}}}, "trailing.", "a.b.cΣΊΣΥΦΟΣ"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"ünï": [], "title": ["a", 1], "a.b": {"a": {"b": "c"}}}, "{name} has {count} items", "Hello World"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [["a", 1], "a:", "a:"], "kwargs": {"required": false}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [{}, "abc", "emoji 👍🏽 mix"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"a": [], "😀": ["a", 1], "nav": true}, "ΣΊΣΥΦΟΣabc", "ΥΦ"], "kwargs": {}, "error": "evidex._records.RecordError: ΥΦ: ΣΊΣΥΦΟΣabc: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a": {"a": {"b": "c"}}, "a.b": []}, "İstanbul", "src/a/b.tsé"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"home": "x"}, "tab\tseparated", "{name} has {count} items"], "kwargs": {}, "error": "evidex._records.RecordError: {name} has {count} items: tab\tseparated: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"title": ["a", 1]}, "src/a/b.ts", "é"], "kwargs": {}, "error": "evidex._records.RecordError: é: src/a/b.ts: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a": "b"}, "src/a/b.ts", "a.b.c"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "", ":"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: :: : missing; give it as text", "post": true}
+{"fn": "text", "args": [{}, "a:b:chello", "ns:key.path"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ns:key.path: a:b:chello: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a.b": {"a": "b"}}, "./x/**/*.json", "😀"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: 😀: ./x/**/*.json: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"😀": {"a": {"b": "c"}}, "a": ["a", 1]}, "  padded  ", "ΣΊΣΥΦΟΣ"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"10": ["a", 1], "nav": {}, "a": ["a", 1]}, "ns:key.path", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"ünï": {"a": "b"}}, "😀", "😀"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "日本語のテキスト", "emoji 👍🏽 mix"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: emoji 👍🏽 mix: 日本語のテキスト: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"10": {"a": {"b": "c"}}}, "emoji 👍🏽 mix", " 👍🏽"], "kwargs": {"required": true}, "error": "evidex._records.RecordError:  👍🏽: emoji 👍🏽 mix: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"a": null, "b": {"a": "b"}}, "emoji 👍🏽 mix", "İstanbul"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"title": ["a", 1]}, "HELLO", "LO"], "kwargs": {}, "error": "evidex._records.RecordError: LO: HELLO: missing; give it as text", "post": true}
+{"fn": "text", "args": ["x", "abc", "x"], "kwargs": {}, "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [{"ünï": {"a": "b"}}, "src/a/b.ts", "emoji 👍🏽 mix"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: emoji 👍🏽 mix: src/a/b.ts: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"b": {}, "title": "x"}, "{name} has {count} items", "tem"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"home": 0, "2": "x"}, "./x/**/*.json", "JSON"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, ":", ":"], "kwargs": {}, "error": "evidex._records.RecordError: :: :: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"😀": {"a": {"b": "c"}}, "home": null}, ":", "HELLO"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: HELLO: :: missing; give it as text", "post": true}
+{"fn": "text", "args": [{"😀": true}, "tab\tseparated", "  padded  "], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"a": {"a": "b"}, "home": {}}, "{name} has {count} items", "日本語のテキストhello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}, "😀", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}, "😀", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"extra": {"keep": "v1"}}, "😀", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"extra": {"keep": "v1"}, "value": null}, "😀", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"extra": {"keep": "v1"}, "value": false}, "😀", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{"extra": {"keep": "v1"}, "value": 0}, "😀", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "héllo wörld", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "👍🏽 thumbs", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "日本語", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "é", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "İstanbul", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "straße", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "ılık ırmak", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "👨‍👩‍👧 family", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "a b", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "ΣΊΣΥΦΟΣ", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "a😀b", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "﻿bom", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "a²b x½ y①", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "aⅠb Ⅻ", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "a𐐀b 𝐀bc", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "कि ٣٤", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", "héllo wörld"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", "👍🏽 thumbs"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", "日本語"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", ""], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", "é"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", "İstanbul"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", "straße"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", "ılık ırmak"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", "👨‍👩‍👧 family"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", "a b"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", "ΣΊΣΥΦΟΣ"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", "a😀b"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", "﻿bom"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", "a²b x½ y①"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", "aⅠb Ⅻ"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", "a𐐀b 𝐀bc"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", "कि ٣٤"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "text", "args": [{}, "😀", "hello"], "kwargs": {}, "error": "evidex._records.RecordError: hello: 😀: missing; give it as text", "post": true}
+{"fn": "date", "args": [{}, ".leading", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a": true}, "emoji 👍🏽 mix", "a..b"], "kwargs": {}, "error": "evidex._records.RecordError: a..b: emoji 👍🏽 mix: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a.b": {}, "b": {"a": "b"}}, "emoji 👍🏽 mix", "İstanbulns:key.path"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"😀": true}, "MOJI 👍🏽 MIXNS:KEY.", "emoji 👍🏽 mixns:key.path"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: emoji 👍🏽 mixns:key.path: MOJI 👍🏽 MIXNS:KEY.: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [[], "a😀b😀c", "a😀b😀c"], "kwargs": {}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [0, "{name} has {count} items", "e} has {count} ite"], "kwargs": {}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{"a": {"a": {"b": "c"}}}, "tab\tseparated", "hello world"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"ünï": [], "b": []}, "src/a/b.ts", "é:"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [true, ":", "a"], "kwargs": {"required": true}, "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{"ünï": {}, "b": "x"}, "a..b", "a:b:c"], "kwargs": {}, "error": "evidex._records.RecordError: a:b:c: a..b: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"title": null}, "a.leading", "Hello World"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: Hello World: a.leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a": 0, "home": ["a", 1]}, "hello", "l"], "kwargs": {}, "error": "evidex._records.RecordError: l: hello: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"10": {"a": {"b": "c"}}, "2": {}, "ünï": {}}, "src/a/b.tsab", "a.b.c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a.b.c: src/a/b.tsab: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "tab\tseparated", "./x/**/*.json"], "kwargs": {}, "error": "evidex._records.RecordError: ./x/**/*.json: tab\tseparated: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a": "x"}, "ΣΊΣΥΦΟΣ", "ΟΣ"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"a.b": null, "ünï": true}, "straße", "straße"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"a.b": true, "😀": true, "a": {}}, "a.b.cHELLO", ".b.cH"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"title": {"a": {"b": "c"}}}, "line1\nline2", "a"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a: line1\nline2: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a": {"a": "b"}}, "a😀b😀c", "Hello World"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: Hello World: a😀b😀c: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"ünï": 0}, "ünïcödé", "key_name-1"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: key_name-1: ünïcödé: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"ünï": {}}, "﻿bom", "a"], "kwargs": {}, "error": "evidex._records.RecordError: a: ﻿bom: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a.b": null, "home": true, "ünï": {"a": "b"}}, "src/a/b.ts😀", "hello"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: hello: src/a/b.ts😀: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "ns:key.path", "a..b"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a..b: ns:key.path: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "a..b", "trailing."], "kwargs": {"required": true}, "error": "evidex._records.RecordError: trailing.: a..b: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"nav": {}}, "日本語のテキスト", "﻿bom"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ﻿bom: 日本語のテキスト: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a": {"b": "c"}}, "./x/**/*.jsonsrc/a/b.ts", "ns:key.path"], "kwargs": {}, "error": "evidex._records.RecordError: ns:key.path: ./x/**/*.jsonsrc/a/b.ts: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "HELLO", "HELLO"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{}, "ORL", "hello world"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"2": true, "a.b": [], "a": 0}, "line1\nline2", ".leading"], "kwargs": {}, "error": "evidex._records.RecordError: .leading: line1\nline2: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"2": ["a", 1]}, "straße", "abc"], "kwargs": {}, "error": "evidex._records.RecordError: abc: straße: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"nav": 0, "title": null, "😀": 0}, "abc", "{name} has {count} itemsline1\nline2"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: {name} has {count} itemsline1\nline2: abc: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"10": {"a": {"b": "c"}}}, "日本語のテキスト", "ns:key.path"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"title": {}}, "a:b:c", "line1\nline2"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [["a", 1], "a😀", "abc"], "kwargs": {}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{"😀": {"a": "b"}}, "tab\tseparated", "abc"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"ünï": {}, "a.b": 0, "nav": 0}, "日本語のテキスト", "line1\nline2"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [0, "", "﻿bom"], "kwargs": {"required": false}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{"2": [], "ünï": null, "b": 0}, "", ""], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{}, "😀", "ahello"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ahello: 😀: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"title": {"a": {"b": "c"}}}, "key_name-1😀", "﻿bom"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ﻿bom: key_name-1😀: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"title": {"a": {"b": "c"}}, "2": true, "home": true}, "日本語のテキスト", "{name} has {count} items"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: {name} has {count} items: 日本語のテキスト: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [[], "HELLO", "ΣΊΣΥΦΟΣ"], "kwargs": {"required": false}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{"b": 0, "a.b": true, "10": 0}, ".leadinghello world", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"😀": []}, "😀", "😀"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: 😀: 😀: [] is not a date; use YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [0, "a", "a😀b😀c"], "kwargs": {"required": true}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{}, "日本語のテキスト", "HELLO"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: HELLO: 日本語のテキスト: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"home": ["a", 1], "ünï": {}, "a": ["a", 1]}, "h", "hello"], "kwargs": {}, "error": "evidex._records.RecordError: hello: h: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"title": {"a": "b"}}, "src/a/b.ts", "src/a/b.ts"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"2": ["a", 1], "title": null}, "a", "a"], "kwargs": {}, "error": "evidex._records.RecordError: a: a: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"2": 0, "a": ["a", 1]}, "./x/**/*.json", "a:b:c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a:b:c: ./x/**/*.json: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"2": {}}, "tab\tseparated", "line1\nline2"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2: tab\tseparated: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"😀": {"a": {"b": "c"}}, "a.b": null, "ünï": "x"}, "a..b", "emoji 👍🏽 mix"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"2": [], "ünï": {}}, "日本語のテキスト", "ΣΊΣΥΦΟΣ"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"title": 0, "nav": 0, "home": "x"}, "Hello World", "d"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"nav": {}, "a.b": null}, "{name} has {count} items  padded  ", "a..b"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a..b: {name} has {count} items  padded  : missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a.b": null}, "ns:key.patha", "a"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a: ns:key.patha: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"2": 0}, "key_name-1", "ΣΊΣΥΦΟΣ"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"10": {"a": {"b": "c"}}}, "hello", "Hello World"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: Hello World: hello: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"title": 0, "a": {"a": {"b": "c"}}}, "ünïcödé", "cöd"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: cöd: ünïcödé: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"title": {}, "home": {"a": "b"}, "ünï": "x"}, "﻿bom", "src/a/b.ts"], "kwargs": {}, "error": "evidex._records.RecordError: src/a/b.ts: ﻿bom: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a": ["a", 1], "home": 0, "2": ["a", 1]}, "line1\nline2", "lin"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"a": {"a": "b"}, "home": {"a": {"b": "c"}}}, "日本語のテキスト", "a.b.c"], "kwargs": {}, "error": "evidex._records.RecordError: a.b.c: 日本語のテキスト: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a.b": null}, "HELLOa:b:c", "é"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"home": true}, "a:b:c", "hello world"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: hello world: a:b:c: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a": {}}, "a..b:", "line1\nline2"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2: a..b:: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "**/*.json", "./x/**/*.json"], "kwargs": {}, "error": "evidex._records.RecordError: ./x/**/*.json: **/*.json: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a.b": {"a": "b"}, "ünï": 0, "2": 0}, "a.b.c", "hello worldHELLO"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: hello worldHELLO: a.b.c: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"title": 0, "😀": ["a", 1]}, "ns:key.path😀", "abcab"], "kwargs": {}, "error": "evidex._records.RecordError: abcab: ns:key.path😀: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"nav": []}, "😀", "a..b.leading"], "kwargs": {}, "error": "evidex._records.RecordError: a..b.leading: 😀: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "İstanbul", "an"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: an: İstanbul: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "./x/**/*.json", "key_name-1"], "kwargs": {}, "error": "evidex._records.RecordError: key_name-1: ./x/**/*.json: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"nav": {"a": "b"}, "10": true}, "hello world", "ab"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [[], "HELLO", "src/a/b.ts"], "kwargs": {}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{"ünï": ["a", 1], "10": {}, "home": 0}, "İstanbul  padded  ", "d"], "kwargs": {}, "error": "evidex._records.RecordError: d: İstanbul  padded  : missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "HELLOünïcödé", "hello world"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: hello world: HELLOünïcödé: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"😀": true, "2": {"a": "b"}, "b": true}, "é", "emoji 👍🏽 mix"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: emoji 👍🏽 mix: é: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "a.b.c", ""], "kwargs": {"required": true}, "error": "evidex._records.RecordError: : a.b.c: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"nav": [], "a": "x", "ünï": {}}, "./x/**/*.jsonİstanbul", "hello{name} has {count} items"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: hello{name} has {count} items: ./x/**/*.jsonİstanbul: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"home": {"a": {"b": "c"}}}, "ab", "a"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a: ab: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"title": ["a", 1], "2": 0}, "abc", ".leading"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [[], "😀", "straße"], "kwargs": {"required": true}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{"title": null}, "İstanbul", "日本語のテキスト"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: 日本語のテキスト: İstanbul: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"home": "x", "😀": true}, "key_name-1a😀b😀c", "a😀b😀c"], "kwargs": {}, "error": "evidex._records.RecordError: a😀b😀c: key_name-1a😀b😀c: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "straße", "aße"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: aße: straße: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "ns:key.path", "aünïcödé"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: aünïcödé: ns:key.path: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"ünï": ["a", 1]}, "a😀b😀cé", "straßea:b:c"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"a": 0, "title": "x"}, "İstanbulemoji 👍🏽 mix", "abc"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: abc: İstanbulemoji 👍🏽 mix: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "  padded  ", "d "], "kwargs": {"required": true}, "error": "evidex._records.RecordError: d :   padded  : missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"nav": 0}, "hello world", "abc"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"a": 0}, "straße", "line1\nline2"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2: straße: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "{name} has {count} items", "İstanbul"], "kwargs": {}, "error": "evidex._records.RecordError: İstanbul: {name} has {count} items: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "HELLO", "O"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"nav": {"a": {"b": "c"}}}, "", "İstanbul"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: İstanbul: : missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"home": {}}, "D", "ab  padded  "], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"home": ["a", 1], "10": ["a", 1], "ünï": null}, "line1\nline2", "abctab\tseparated"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: abctab\tseparated: line1\nline2: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "A", "a"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a: A: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "ΣΊΣΥΦΟΣemoji 👍🏽 mix", "Σemoji "], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{}, "Hello World", "a..b"], "kwargs": {}, "error": "evidex._records.RecordError: a..b: Hello World: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a.b": {}, "10": {"a": "b"}, "a": "x"}, "a", "line1\nline2"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2: a: 'x' is not a date; use YYYY-MM-DD", "post": true}
+{"fn": "date", "args": ["x", "emoji 👍🏽 mix", "a"], "kwargs": {"required": true}, "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{"ünï": true, "nav": ["a", 1]}, "A", "a"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a: A: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"😀": null, "a": {"a": {"b": "c"}}}, "😀", "trailing."], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"home": true, "b": {"a": {"b": "c"}}}, "abc", "Hello World"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: Hello World: abc: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "ll", "hello"], "kwargs": {}, "error": "evidex._records.RecordError: hello: ll: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a.b": "x"}, "スト", "日本語のテキスト"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: 日本語のテキスト: スト: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a.b": {"a": "b"}}, "trailing.", "trailing."], "kwargs": {"required": true}, "error": "evidex._records.RecordError: trailing.: trailing.: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"nav": [], "a": {"a": "b"}, "😀": "x"}, "a..b", ".leadingİstanbul"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: .leadingİstanbul: a..b: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"2": true, "ünï": {"a": {"b": "c"}}, "a.b": {"a": "b"}}, "ab", ".leadingline1\nline2"], "kwargs": {}, "error": "evidex._records.RecordError: .leadingline1\nline2: ab: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"😀": 0, "title": true, "ünï": {"a": "b"}}, "m", "﻿bom"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ﻿bom: m: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"nav": null, "2": null, "home": null}, "ab", "abc"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"title": []}, "ΣΊΣΥΦΟΣHello World", "ns:key.path"], "kwargs": {}, "error": "evidex._records.RecordError: ns:key.path: ΣΊΣΥΦΟΣHello World: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": ["x", "abHELLO", "ab"], "kwargs": {}, "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{"😀": ["a", 1]}, "a..b", "hello worldHello World"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{}, "hello", "a:b:c"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"10": ["a", 1], "a": [], "😀": null}, "é", "emoji 👍🏽 mix"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{}, "rl", ".leadinghello world"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: .leadinghello world: rl: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [["a", 1], "ns:key.path", "hello"], "kwargs": {}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{"title": ["a", 1]}, "ΣΊΣΥΦ", "ΣΊΣΥΦΟΣ"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ΣΊΣΥΦΟΣ: ΣΊΣΥΦ: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"home": []}, "tab\tseparatedİstanbul", "straße"], "kwargs": {}, "error": "evidex._records.RecordError: straße: tab\tseparatedİstanbul: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a": {"a": "b"}}, ".leadingé", "ab"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"10": {"a": "b"}, "nav": {"a": "b"}, "home": 0}, "{name} has {count} items", "nt}"], "kwargs": {}, "error": "evidex._records.RecordError: nt}: {name} has {count} items: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [0, "HELLO", "hello"], "kwargs": {"required": false}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{"10": ["a", 1]}, "tab\tseparated", "line1\nline2"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"2": "x", "😀": {}}, "{name} has {count} items", "  padded  "], "kwargs": {"required": true}, "error": "evidex._records.RecordError:   padded  : {name} has {count} items: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"home": ["a", 1], "10": {"a": {"b": "c"}}, "2": {"a": "b"}}, ":tab\tseparated", "trailing."], "kwargs": {}, "error": "evidex._records.RecordError: trailing.: :tab\tseparated: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"😀": []}, "src/a/b.ts", "abc"], "kwargs": {}, "error": "evidex._records.RecordError: abc: src/a/b.ts: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "n", ".leading"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: .leading: n: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"2": null, "b": [], "10": {}}, "a:b:cab", "ns:key.path"], "kwargs": {}, "error": "evidex._records.RecordError: ns:key.path: a:b:cab: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "  padded  ", "a:b:c"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"b": {"a": "b"}, "home": {"a": "b"}, "😀": {"a": {"b": "c"}}}, "trailing.", "a.b.c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a.b.c: trailing.: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"title": {"a": "b"}}, "e", "straße"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"😀": ["a", 1], "title": 0}, ":", ":"], "kwargs": {}, "error": "evidex._records.RecordError: :: :: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a": true, "2": 0}, "﻿bom", "tab\tseparatedemoji 👍🏽 mix"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: tab\tseparatedemoji 👍🏽 mix: ﻿bom: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "﻿bom", "trailing."], "kwargs": {"required": true}, "error": "evidex._records.RecordError: trailing.: ﻿bom: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a.b": null, "home": []}, "a..btab\tseparated", "a"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a: a..btab\tseparated: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"title": {"a": {"b": "c"}}, "a.b": {"a": "b"}}, "dé", "ünïcödé"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"nav": 0, "home": {}}, "", "Hello World"], "kwargs": {}, "error": "evidex._records.RecordError: Hello World: : missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"title": ["a", 1]}, "  padded  HELLO", "ns:key.pathns:key.path"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ns:key.pathns:key.path:   padded  HELLO: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"ünï": true, "2": {}, "nav": {}}, "a.b.c", "c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: c: a.b.c: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a": {"a": "b"}, "a.b": true, "nav": {"a": "b"}}, "abc", "HELLO"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{}, "ns", "ns:key.path日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: ns:key.path日本語のテキスト: ns: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"b": 0, "a.b": ["a", 1], "nav": []}, "日本語のテキスト", "key_name-1"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"home": {"a": {"b": "c"}}, "title": ["a", 1]}, "", "a..b"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"10": ["a", 1], "2": {"a": "b"}}, "😀", "a..b"], "kwargs": {}, "error": "evidex._records.RecordError: a..b: 😀: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"nav": {}}, "./x/**/*.json", "ünïcödéa.b.c"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{}, "in", ".leading"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"a.b": true}, "ΣΊΣΥΦΟΣ", "src/a/b.ts"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: src/a/b.ts: ΣΊΣΥΦΟΣ: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"home": {"a": "b"}, "ünï": {"a": {"b": "c"}}}, "ab", "b"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [true, "aünïcödé", "key_name-1"], "kwargs": {}, "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{}, "a😀b😀c", "a:b:c"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"b": 0, "nav": 0}, "trailing.", "ΣΊΣΥΦΟΣa..b"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"a": {"a": "b"}, "😀": "x"}, "{name} has {count} items", "line1\nline2İstanbul"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: line1\nline2İstanbul: {name} has {count} items: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a": {}}, "😀", "Hello World"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{}, "trailing.", "日本語のテキスト"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [0, "ΣΊΣΥΦΟΣ", "./x/**/*.json"], "kwargs": {"required": false}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{"b": [], "ünï": {"a": "b"}}, "éa..b", "a..b"], "kwargs": {}, "error": "evidex._records.RecordError: a..b: éa..b: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"ünï": [], "home": "x", "b": ["a", 1]}, "ünïcödé", "a..b😀"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{}, "line1\nline2", "hello world"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: hello world: line1\nline2: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "hello", "llo"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"10": 0}, "key_name-1", "日本語のテキスト"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [0, "abc", "a.b.c"], "kwargs": {}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{"10": "x", "a": true}, "😀", "  padded  "], "kwargs": {"required": true}, "error": "evidex._records.RecordError:   padded  : 😀: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a.b": null, "a": {"a": "b"}, "ünï": null}, "a:b:c", "a.b.c"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"home": "x", "10": {"a": "b"}}, "straße", "Hello Worldemoji 👍🏽 mix"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: Hello Worldemoji 👍🏽 mix: straße: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "HELLO", "tab\tseparated"], "kwargs": {}, "error": "evidex._records.RecordError: tab\tseparated: HELLO: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"ünï": null, "😀": []}, "hello", "a.b.c"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"ünï": 0, "a": ["a", 1], "nav": {"a": {"b": "c"}}}, "emoji 👍🏽 mix", "a😀b😀c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a😀b😀c: emoji 👍🏽 mix: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"ünï": true}, "abc", ":"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: :: abc: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a": {"a": {"b": "c"}}, "😀": [], "a.b": {"a": "b"}}, "﻿bom", "😀"], "kwargs": {}, "error": "evidex._records.RecordError: 😀: ﻿bom: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"title": true}, "ns:key.path", "EY."], "kwargs": {}, "error": "evidex._records.RecordError: EY.: ns:key.path: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"10": {"a": "b"}}, "﻿bom", "Hello World"], "kwargs": {}, "error": "evidex._records.RecordError: Hello World: ﻿bom: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"ünï": [], "title": {}}, "a:b:c", "ab"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ab: a:b:c: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"title": {"a": {"b": "c"}}, "ünï": null}, "ELL", "hello"], "kwargs": {}, "error": "evidex._records.RecordError: hello: ELL: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "  padded  HELLO", "hello world"], "kwargs": {}, "error": "evidex._records.RecordError: hello world:   padded  HELLO: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [null, "tab\tseparated日本語のテキスト", "line1\nline2"], "kwargs": {"required": true}, "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{"2": ["a", 1], "ünï": ["a", 1]}, "a", "😀"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"10": ["a", 1], "😀": []}, "a😀b😀c", "😀C"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"a": []}, "abc", "  padded  "], "kwargs": {"required": true}, "error": "evidex._records.RecordError:   padded  : abc: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"😀": ["a", 1]}, "trailing.", "hello world"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: hello world: trailing.: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a.b": {"a": {"b": "c"}}, "ünï": ["a", 1]}, "😀", "key_name-1"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: key_name-1: 😀: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [0, "abc", "BC"], "kwargs": {"required": true}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{}, "trailing.", "é"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: é: trailing.: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "{name} has {count} items", "emoji 👍🏽 mix"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: emoji 👍🏽 mix: {name} has {count} items: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"10": {"a": "b"}, "a": {}}, "a:b:cünïcödé", "ns:key.path"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{}, "́", "é"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: é: ́: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"2": null}, "日本語のテキスト", "a:b:c"], "kwargs": {}, "error": "evidex._records.RecordError: a:b:c: 日本語のテキスト: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"a.b": ["a", 1], "nav": ["a", 1]}, "😀a", "emoji 👍🏽 mix"], "kwargs": {}, "error": "evidex._records.RecordError: emoji 👍🏽 mix: 😀a: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "src/a/b.ts", "abemoji 👍🏽 mix"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: abemoji 👍🏽 mix: src/a/b.ts: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"2": null, "nav": []}, "Hello World", "aİstanbul"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: aİstanbul: Hello World: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"😀": {}}, "ΣΊΣΥΦΟΣ", "ab"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"b": ["a", 1], "a.b": 0}, "./x/**/*.json", ".leading"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: .leading: ./x/**/*.json: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": ["ne1\nline2", "ns:key.path", "line1\nline2a"], "kwargs": {"required": false}, "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{"a": []}, "L", "HELLO"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: HELLO: L: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"10": ["a", 1]}, "straßea:b:c", "ΣΊΣΥΦΟΣ"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ΣΊΣΥΦΟΣ: straßea:b:c: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [null, "ΣΊΣΥΦΟΣ", "ns:key.path"], "kwargs": {"required": true}, "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{}, " wo", "hello world"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: hello world:  wo: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"nav": true}, "straße", "straße"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: straße: straße: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"10": {}, "a": ["a", 1], "title": {}}, "a.b.cİstanbul", "ns:key.path"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [true, "İstanbulΣΊΣΥΦΟΣ", "abc"], "kwargs": {}, "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "date", "args": [{"title": ["a", 1], "2": null}, "./x/**/*.json", "﻿bom"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "date", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}, ".leading", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}, ".leading", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"extra": {"keep": "v1"}}, ".leading", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"extra": {"keep": "v1"}, "value": null}, ".leading", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"extra": {"keep": "v1"}, "value": false}, ".leading", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{"extra": {"keep": "v1"}, "value": 0}, ".leading", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "héllo wörld", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: héllo wörld: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "👍🏽 thumbs", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: 👍🏽 thumbs: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "日本語", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: 日本語: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: : missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "é", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: é: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "İstanbul", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: İstanbul: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "straße", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: straße: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "ılık ırmak", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: ılık ırmak: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "👨‍👩‍👧 family", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: 👨‍👩‍👧 family: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "a b", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: a b: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "ΣΊΣΥΦΟΣ", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: ΣΊΣΥΦΟΣ: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "a😀b", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: a😀b: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "﻿bom", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: ﻿bom: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "a²b x½ y①", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: a²b x½ y①: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "aⅠb Ⅻ", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: aⅠb Ⅻ: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "a𐐀b 𝐀bc", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: a𐐀b 𝐀bc: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, "कि ٣٤", "line1\nline2日本語のテキスト"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2日本語のテキスト: कि ٣٤: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, ".leading", "héllo wörld"], "kwargs": {}, "error": "evidex._records.RecordError: héllo wörld: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, ".leading", "👍🏽 thumbs"], "kwargs": {}, "error": "evidex._records.RecordError: 👍🏽 thumbs: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, ".leading", "日本語"], "kwargs": {}, "error": "evidex._records.RecordError: 日本語: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, ".leading", ""], "kwargs": {}, "error": "evidex._records.RecordError: : .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, ".leading", "é"], "kwargs": {}, "error": "evidex._records.RecordError: é: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, ".leading", "İstanbul"], "kwargs": {}, "error": "evidex._records.RecordError: İstanbul: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, ".leading", "straße"], "kwargs": {}, "error": "evidex._records.RecordError: straße: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, ".leading", "ılık ırmak"], "kwargs": {}, "error": "evidex._records.RecordError: ılık ırmak: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, ".leading", "👨‍👩‍👧 family"], "kwargs": {}, "error": "evidex._records.RecordError: 👨‍👩‍👧 family: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, ".leading", "a b"], "kwargs": {}, "error": "evidex._records.RecordError: a b: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, ".leading", "ΣΊΣΥΦΟΣ"], "kwargs": {}, "error": "evidex._records.RecordError: ΣΊΣΥΦΟΣ: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, ".leading", "a😀b"], "kwargs": {}, "error": "evidex._records.RecordError: a😀b: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, ".leading", "﻿bom"], "kwargs": {}, "error": "evidex._records.RecordError: ﻿bom: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, ".leading", "a²b x½ y①"], "kwargs": {}, "error": "evidex._records.RecordError: a²b x½ y①: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, ".leading", "aⅠb Ⅻ"], "kwargs": {}, "error": "evidex._records.RecordError: aⅠb Ⅻ: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, ".leading", "a𐐀b 𝐀bc"], "kwargs": {}, "error": "evidex._records.RecordError: a𐐀b 𝐀bc: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "date", "args": [{}, ".leading", "कि ٣٤"], "kwargs": {}, "error": "evidex._records.RecordError: कि ٣٤: .leading: missing; give a date as YYYY-MM-DD", "post": true}
+{"fn": "moment", "args": [{"10": "x", "home": {"a": "b"}}, "trailing.straße", "{name} has {count} items"], "kwargs": {}, "error": "evidex._records.RecordError: {name} has {count} items: trailing.straße: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "a:b:c", "straße"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [null, "line1\nline2a:b:c", "emoji 👍🏽 mix"], "kwargs": {"required": true}, "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"b": 0}, "a.b.c", "emoji 👍🏽 mix"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{}, "a..b", "a:b:c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a:b:c: a..b: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "Hello World", "trailing."], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"a.b": "x"}, "key_name-1", "emoji 👍🏽 mix"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: emoji 👍🏽 mix: key_name-1: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "a", "a:b:c"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"title": {}}, "hello", ".leading"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: .leading: hello: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"title": null, "home": null}, "a😀b😀c", "日本語のテキスト"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: 日本語のテキスト: a😀b😀c: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"10": null, "2": 0, "a": {"a": {"b": "c"}}}, " WO", "hello world"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: hello world:  WO: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": ["x", "Hello World", "ns:key.pathΣΊΣΥΦΟΣ"], "kwargs": {"required": true}, "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"2": {"a": {"b": "c"}}, "😀": 0, "a": 0}, "HELLO", "a./x/**/*.json"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a./x/**/*.json: HELLO: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [true, "é", "abc"], "kwargs": {"required": true}, "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"nav": 0}, ":", ":"], "kwargs": {}, "error": "evidex._records.RecordError: :: :: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"title": {"a": {"b": "c"}}, "a.b": 0}, "hello", "hello"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: hello: hello: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"2": null}, ":KEY.P", "ns:key.path"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [0, "straße", "line1\nline2😀"], "kwargs": {}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{}, "﻿bom", "  padded  "], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"ünï": {"a": {"b": "c"}}, "nav": ["a", 1], "home": {}}, ".leadingHELLO", "﻿bom"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ﻿bom: .leadingHELLO: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, ":", ""], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"a.b": 0, "home": {"a": "b"}}, "İstanbul", "é"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: é: İstanbul: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"2": null}, "src/a/b.ts.leading", ""], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"b": null, "2": "x", "😀": true}, "é", "😀"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [[], "a..b", "B"], "kwargs": {}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"ünï": 0}, ".leading", "﻿bom"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ﻿bom: .leading: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"2": 0, "title": true}, "key_name-1", "ab"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ab: key_name-1: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"b": {"a": "b"}, "2": true}, "é", "a😀b😀cab"], "kwargs": {}, "error": "evidex._records.RecordError: a😀b😀cab: é: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [[], "c", "abc"], "kwargs": {}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"title": {"a": "b"}, "10": true}, "line1\nline2hello world", "ns:key.path"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{}, "é", "a:b:c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a:b:c: é: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "a.", "a..b"], "kwargs": {}, "error": "evidex._records.RecordError: a..b: a.: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"ünï": 0, "😀": {"a": {"b": "c"}}}, "straße", "İstanbul"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"2": ["a", 1], "b": {"a": {"b": "c"}}}, "g", "trailing."], "kwargs": {"required": true}, "error": "evidex._records.RecordError: trailing.: g: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "a:b:c", "﻿bom"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"nav": "x", "b": {"a": {"b": "c"}}}, "{name} has {count} items", "ünïcödé"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"a": 0, "nav": "x"}, "HELLO", "tab\tseparated"], "kwargs": {}, "error": "evidex._records.RecordError: tab\tseparated: HELLO: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"nav": {"a": {"b": "c"}}, "ünï": {"a": "b"}, "2": null}, "é", "ab"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ab: é: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"home": null, "😀": 0}, "é", "src/a/b.ts"], "kwargs": {}, "error": "evidex._records.RecordError: src/a/b.ts: é: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "R", "hello world"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"a.b": "x", "😀": null}, "ÏCÖDÉ", "ünïcödé"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ünïcödé: ÏCÖDÉ: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"10": ["a", 1], "ünï": null}, ":", "ünïcödé"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [[], "a😀b😀c", "日本語のテキスト"], "kwargs": {}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"a": {"a": "b"}}, "abc", ":hello"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: :hello: abc: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"ünï": true, "b": true, "2": 0}, "a.b.c", "{name} has {count} items"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"home": {}}, "helloΣΊΣΥΦΟΣ", "line1\nline2"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: line1\nline2: helloΣΊΣΥΦΟΣ: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": ["d  ", ".leading", "  padded  "], "kwargs": {}, "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{}, "  padded  ", "İstanbul"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: İstanbul:   padded  : missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "a", "é"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"2": {"a": {"b": "c"}}, "nav": true, "10": {"a": {"b": "c"}}}, "a:b:c", "trailing."], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"2": "x"}, "日本語のテキスト", "line1\nline2😀"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2😀: 日本語のテキスト: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"title": {"a": "b"}}, "😀", "a..bİstanbul"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [null, "straße", "a..b"], "kwargs": {"required": true}, "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"a.b": [], "nav": 0, "a": {}}, "ΊΣ", "ΣΊΣΥΦΟΣ"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [0, "HELLO", "ELLO"], "kwargs": {"required": true}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{}, "key_name-1", "trailing."], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{}, "hello", "﻿bom"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"a.b": ["a", 1], "a": null, "10": []}, "ns:key.pathé", "key_name-1é"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: key_name-1é: ns:key.pathé: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"a.b": [], "a": true, "😀": {"a": {"b": "c"}}}, "tab\tseparated", "abc"], "kwargs": {}, "error": "evidex._records.RecordError: abc: tab\tseparated: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "abc", "a😀b😀cHELLO"], "kwargs": {}, "error": "evidex._records.RecordError: a😀b😀cHELLO: abc: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"10": {"a": {"b": "c"}}}, "{name} has {count} itemsHello World", "l"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"ünï": 0}, "a:b:c", "ünïcödé"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ünïcödé: a:b:c: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"😀": {"a": {"b": "c"}}}, "", "HELLO"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"home": ["a", 1]}, "straße", "traß"], "kwargs": {}, "error": "evidex._records.RecordError: traß: straße: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"ünï": {}, "a.b": {}}, "Worl", "Hello World"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"title": []}, "{name} has {count} items", "line1\nline2"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"😀": null, "nav": {"a": "b"}}, ":", "emoji 👍🏽 mix"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"10": {"a": "b"}, "b": ["a", 1]}, "Hello World", "ΣΊΣΥΦΟΣns:key.path"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"b": [], "title": null}, "  padded  ", "  padded  "], "kwargs": {"required": true}, "error": "evidex._records.RecordError:   padded  :   padded  : missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, ".leading", "é"], "kwargs": {}, "error": "evidex._records.RecordError: é: .leading: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"😀": {"a": {"b": "c"}}, "home": {}, "ünï": true}, "./x/**/*.json", "trailing."], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"😀": {}, "nav": ["a", 1], "home": {"a": {"b": "c"}}}, "a:b:c", "trailing."], "kwargs": {"required": true}, "error": "evidex._records.RecordError: trailing.: a:b:c: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"b": {}, "2": [], "title": ["a", 1]}, "src/a/b.ts", "a😀b😀c"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [true, "ünïcödétrailing.", "  padded  HELLO"], "kwargs": {"required": false}, "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"10": "x", "😀": null}, "{name} has {count} items", "日本語のテキストns:key.path"], "kwargs": {}, "error": "evidex._records.RecordError: 日本語のテキストns:key.path: {name} has {count} items: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"ünï": ["a", 1]}, "key_name-1", ".leading"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"home": {"a": "b"}, "😀": []}, "key_name-1", "src/a/b.ts"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"title": "x", "10": {"a": "b"}}, "日本語のテキスト", "İstanbul"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: İstanbul: 日本語のテキスト: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"2": ["a", 1]}, "a..bΣΊΣΥΦΟΣ", ":"], "kwargs": {}, "error": "evidex._records.RecordError: :: a..bΣΊΣΥΦΟΣ: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"a": {}, "a.b": "x"}, "  padded  ", "straße"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"b": ["a", 1]}, "O", "HELLO"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: HELLO: O: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"nav": ["a", 1], "title": [], "home": {"a": "b"}}, "日本語のテキスト", "hello world"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: hello world: 日本語のテキスト: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"home": {"a": {"b": "c"}}, "ünï": 0, "title": 0}, "emoji 👍🏽 mix", "a"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"10": "x", "a": 0, "😀": ["a", 1]}, "emoji 👍🏽 mix", ":"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: :: emoji 👍🏽 mix: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"title": 0, "b": "x", "home": "x"}, "./x/**/*.json日本語のテキスト", ".j"], "kwargs": {}, "error": "evidex._records.RecordError: .j: ./x/**/*.json日本語のテキスト: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, ".leading", "{name} has {count} items"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{}, "HELLO", "İstanbul"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: İstanbul: HELLO: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"home": 0}, "ünïcödé", "ΣΊΣΥΦΟΣ  padded  "], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ΣΊΣΥΦΟΣ  padded  : ünïcödé: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "😀b", "a😀b😀c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a😀b😀c: 😀b: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "key_name-1", "日本語のテキストsrc/a/b.ts"], "kwargs": {}, "error": "evidex._records.RecordError: 日本語のテキストsrc/a/b.ts: key_name-1: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"nav": {"a": {"b": "c"}}, "b": 0}, "{name} has {count} items", ".leading"], "kwargs": {}, "error": "evidex._records.RecordError: .leading: {name} has {count} items: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"a.b": {}, "title": ["a", 1]}, ".leading", "./x/**/*.json"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"nav": [], "a.b": {}, "2": true}, "Hello World", ".leadinghello world"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: .leadinghello world: Hello World: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "abc", ":"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: :: abc: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"a": {}}, "hello world", "line1\nline2"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: line1\nline2: hello world: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"title": 0, "b": []}, "ns:key.path", "{name} has {count} itemsns:key.path"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"😀": {"a": "b"}, "2": {"a": {"b": "c"}}}, ":", "ab"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"a.b": true, "ünï": {"a": "b"}, "10": {"a": {"b": "c"}}}, "tab\tseparated", ""], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"title": {}, "2": null}, "  padded  ", "line1\nline2"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"b": [], "home": 0}, "hello world", "  padded  "], "kwargs": {"required": true}, "error": "evidex._records.RecordError:   padded  : hello world: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"a.b": {"a": {"b": "c"}}}, "a", "hello"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: hello: a: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"title": {}, "😀": ["a", 1]}, "Hello World", "a.b.ca😀b😀c"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{}, "B", "ab"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ab: B: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "hello﻿bom", ":"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: :: hello﻿bom: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"ünï": null}, "a😀b😀c", "ns:key.path"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ns:key.path: a😀b😀c: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"2": true, "title": {"a": {"b": "c"}}}, " padded", "  padded  "], "kwargs": {"required": true}, "error": "evidex._records.RecordError:   padded  :  padded: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"title": {}}, "hello world", "a..b"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"a": {}, "a.b": null, "home": true}, "2", "line1\nline2"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: line1\nline2: 2: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"2": ["a", 1], "😀": "x"}, "﻿bom", "o"], "kwargs": {}, "error": "evidex._records.RecordError: o: ﻿bom: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"😀": "x"}, "Hello World", "o"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: o: Hello World: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"10": true, "title": {"a": {"b": "c"}}}, "﻿bom", "BOM"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: BOM: ﻿bom: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "ünïcödé", "nïcö"], "kwargs": {}, "error": "evidex._records.RecordError: nïcö: ünïcödé: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"nav": true, "home": true, "title": null}, "b", "a..b"], "kwargs": {}, "error": "evidex._records.RecordError: a..b: b: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"😀": {}, "10": 0, "title": {}}, "İstanbul", "hello worlda:b:c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: hello worlda:b:c: İstanbul: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"a.b": true}, "a..bline1\nline2", "  padded  "], "kwargs": {"required": true}, "error": "evidex._records.RecordError:   padded  : a..bline1\nline2: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"10": {}, "2": []}, "ünïcödé{name} has {count} items", "./x/**/*.json"], "kwargs": {}, "error": "evidex._records.RecordError: ./x/**/*.json: ünïcödé{name} has {count} items: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"ünï": {"a": {"b": "c"}}, "b": 0}, "a😀b😀c", "日本語のテキスト"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"b": true, "2": true}, "😀", "a.b.c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a.b.c: 😀: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "a.b.c", "straße"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"😀": null, "a": ["a", 1], "home": []}, "😀", "😀"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: 😀: 😀: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "é", "́"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"a.b": null}, "./x/**/*.json", "*/*.jso"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{}, "straße", "straßea..b"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"b": {"a": {"b": "c"}}, "😀": 0}, "hello world", "straßea:b:c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: straßea:b:c: hello world: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"a.b": {}, "title": ["a", 1], "home": true}, "abckey_name-1", "ünïcödé"], "kwargs": {}, "error": "evidex._records.RecordError: ünïcödé: abckey_name-1: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"a.b": "x"}, "﻿bom", "a.b.c"], "kwargs": {}, "error": "evidex._records.RecordError: a.b.c: ﻿bom: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"10": [], "ünï": null}, "nïcöd", "ünïcödé😀"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"2": "x", "😀": {"a": {"b": "c"}}}, "a:b:c", ".leading"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: .leading: a:b:c: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"😀": "x", "10": 0}, "key_name-1", "K"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [null, "ΣΊΣΥΦΟΣé", "tab\tseparated"], "kwargs": {}, "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"😀": {"a": "b"}, "10": 0, "b": 0}, "a.b.ca", "a😀b😀c:"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a😀b😀c:: a.b.ca: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "ey_", "key_name-1"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: key_name-1: ey_: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "Hello Worldsrc/a/b.ts", "Hello World"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: Hello World: Hello Worldsrc/a/b.ts: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"2": null}, "src/a/b.ts", ".leading"], "kwargs": {}, "error": "evidex._records.RecordError: .leading: src/a/b.ts: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"a.b": {"a": "b"}, "ünï": []}, "{name} has {count} items", "a😀b😀c"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"10": null}, "straße", ""], "kwargs": {}, "error": "evidex._records.RecordError: : straße: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [true, "テキス", "日本語のテキスト"], "kwargs": {"required": true}, "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"nav": [], "a": true}, "hello world", "😀a:b:c"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"10": true, "nav": [], "title": {"a": "b"}}, "hello", "lo"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: lo: hello: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"title": {"a": "b"}, "2": ["a", 1]}, "😀", "key_name-1"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: key_name-1: 😀: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [["a", 1], "é", "😀"], "kwargs": {"required": true}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"a": {"b": "c"}}, "src/a/b.ts", "HELLOa.b.c"], "kwargs": {}, "error": "evidex._records.RecordError: HELLOa.b.c: src/a/b.ts: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, ".leading", "src/a/b.ts"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: src/a/b.ts: .leading: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "key_name-1", "abctab\tseparated"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{}, "ΣΊΣΥΦΟΣ", "é"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"title": [], "nav": "x"}, "a:b:cabc", "src/a/b.ts"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: src/a/b.ts: a:b:cabc: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "key_name-1", "a.b.c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a.b.c: key_name-1: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"home": {}, "a.b": 0, "2": []}, "Hello World", "trailing."], "kwargs": {"required": true}, "error": "evidex._records.RecordError: trailing.: Hello World: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"😀": ["a", 1]}, "İstanbul", "l"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{}, "trailing.abc", "./x/**/*.json"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"10": {"a": {"b": "c"}}, "a.b": null}, "emoji 👍🏽 mix", "日本語のテキストünïcödé"], "kwargs": {}, "error": "evidex._records.RecordError: 日本語のテキストünïcödé: emoji 👍🏽 mix: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"a.b": null}, "straße", "tab\tseparatedline1\nline2"], "kwargs": {}, "error": "evidex._records.RecordError: tab\tseparatedline1\nline2: straße: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [0, "  padded  ", "a😀b😀c{name} has {count} items"], "kwargs": {"required": false}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"home": 0, "a.b": {}}, "line1\nline2", "İstanbul"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: İstanbul: line1\nline2: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "hello", "Hello World.leading"], "kwargs": {}, "error": "evidex._records.RecordError: Hello World.leading: hello: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"nav": true, "2": "x"}, "src/a/b.ts", "a/b."], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a/b.: src/a/b.ts: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"😀": "x", "10": ["a", 1]}, "a..b", "ab"], "kwargs": {}, "error": "evidex._records.RecordError: ab: a..b: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"nav": true}, "😀hello", "ünïcödé"], "kwargs": {}, "error": "evidex._records.RecordError: ünïcödé: 😀hello: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"10": "x", "title": {}, "nav": null}, "abc", "a:b:c"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [null, "ünïcödé", "abc"], "kwargs": {}, "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"😀": ["a", 1], "home": "x"}, "./x/**/*.jsonab", "jso"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: jso: ./x/**/*.jsonab: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [0, "ünïcödé", "straße"], "kwargs": {}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [["a", 1], "é", "abc"], "kwargs": {"required": true}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{}, "tab\tseparated😀", "line1\nline2"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: line1\nline2: tab\tseparated😀: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"😀": null, "ünï": "x"}, "straße", "hello"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"home": [], "a.b": ["a", 1]}, "./x/**/*.json", "a..b"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [["a", 1], "😀", "emoji 👍🏽 mixa.b.c"], "kwargs": {"required": true}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"home": []}, "a", "aabc"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: aabc: a: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"a.b": ["a", 1], "10": {"a": {"b": "c"}}}, "Hello World", "日本語のテキストHello World"], "kwargs": {}, "error": "evidex._records.RecordError: 日本語のテキストHello World: Hello World: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"nav": {}}, "key_name-1ab", "abc"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"nav": [], "😀": {"a": {"b": "c"}}}, "straßeHELLO", "TRASS"], "kwargs": {}, "error": "evidex._records.RecordError: TRASS: straßeHELLO: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"home": 0, "10": {"a": {"b": "c"}}, "2": 0}, "b", "ab"], "kwargs": {}, "error": "evidex._records.RecordError: ab: b: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": ["😀", "日本語のテキスト", "😀"], "kwargs": {"required": true}, "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{}, "line1\nline2", "a:b:c"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: a:b:c: line1\nline2: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [null, "a:b:c:", "a:b:chello"], "kwargs": {"required": false}, "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"title": {"a": "b"}}, "のテキス", "日本語のテキスト"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: 日本語のテキスト: のテキス: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [true, "ünïcödé", "NÏCÖD"], "kwargs": {"required": false}, "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"😀": null}, "", "line1\nline2src/a/b.ts"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2src/a/b.ts: : missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"nav": 0, "ünï": {"a": "b"}}, "a", "é"], "kwargs": {}, "error": "evidex._records.RecordError: é: a: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"ünï": true, "😀": {"a": {"b": "c"}}}, "a.b.c", "日本語のテキスト"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"10": {"a": "b"}, "title": 0}, "key_name-1", ""], "kwargs": {"required": true}, "error": "evidex._records.RecordError: : key_name-1: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [0, ":", "abline1\nline2"], "kwargs": {}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"😀": {"a": "b"}}, "tab\tseparated日本語のテキスト", "trailing."], "kwargs": {}, "error": "evidex._records.RecordError: trailing.: tab\tseparated日本語のテキスト: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"a": "b"}, ":k", "ns:key.path"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{}, "  padded  ", "D  "], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"😀": ["a", 1], "nav": {"a": {"b": "c"}}, "10": {"a": "b"}}, "  padded  ", "a😀b😀c"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [true, "trailing.", ".leading"], "kwargs": {"required": true}, "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [["a", 1], "b", "ab"], "kwargs": {"required": false}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"ünï": "x", "home": true}, "2", "line1\nline2"], "kwargs": {}, "error": "evidex._records.RecordError: line1\nline2: 2: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "Hello World", "line1\nline2"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"2": ["a", 1], "10": 0, "a": []}, "😀", "Hello World"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: Hello World: 😀: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"2": ["a", 1], "a": {}, "title": {}}, "trailing.", "ünïcödéa"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: ünïcödéa: trailing.: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"😀": {}}, ".t", "日本語のテキストsrc/a/b.ts"], "kwargs": {}, "error": "evidex._records.RecordError: 日本語のテキストsrc/a/b.ts: .t: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [[], "src/a/b.ts", "c/"], "kwargs": {}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{"home": 0, "nav": "x", "title": 0}, "line1\nline2", "e1\n"], "kwargs": {}, "error": "evidex._records.RecordError: e1\n: line1\nline2: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{"2": {"a": "b"}}, "{name} has {count} items", "  padded  "], "kwargs": {}, "error": "evidex._records.RecordError:   padded  : {name} has {count} items: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [{}, "ate", "tab\tseparated"], "kwargs": {}, "error": "evidex._records.RecordError: tab\tseparated: ate: missing; give a date and time with its zone", "post": true}
+{"fn": "moment", "args": [[], "ab", "ΣΊΣΥΦΟΣ"], "kwargs": {"required": false}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "moment", "args": [{}, "hello world", "ns:key.path"], "kwargs": {"required": false}, "ok": null, "post": true}
+{"fn": "moment", "args": [{"a.b": 0}, "a.b.c", "é"], "kwargs": {"required": true}, "error": "evidex._records.RecordError: é: a.b.c: missing; give a date and time with its zone", "post": true}
+{"fn": "items", "args": [true, ".leading", ""], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{"😀": "x", "2": 0}, "lead", ".leading"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a.b": "x"}, "src/a/b.ts", ":tab\tseparated"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a.b": null}, "", "tab\tseparated"], "ok": [], "post": true}
+{"fn": "items", "args": [{"b": true}, "hello", "o"], "ok": [], "post": true}
+{"fn": "items", "args": [{"ünï": {"a": "b"}, "2": 0, "home": []}, "trailing.", "a:b:c"], "ok": [], "post": true}
+{"fn": "items", "args": [{"😀": 0, "a": {"a": "b"}}, "Hello World", "src/a/b.ts"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a": {"a": {"b": "c"}}}, "hello world", "é"], "ok": [], "post": true}
+{"fn": "items", "args": [{"home": true, "a": "x", "😀": {}}, "hello", "hello"], "ok": [], "post": true}
+{"fn": "items", "args": [{"😀": true}, "İstanbul", "ab"], "ok": [], "post": true}
+{"fn": "items", "args": [0, "a😀b😀c", "./x/**/*.json"], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{"title": true, "ünï": {}, "nav": true}, "straße", "trailing."], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "İstanbul", "trailing.ab"], "ok": [], "post": true}
+{"fn": "items", "args": [{"ünï": {"a": "b"}, "b": {"a": "b"}}, "key_name-1", "line1\nline2emoji 👍🏽 mix"], "ok": [], "post": true}
+{"fn": "items", "args": [{"2": {"a": "b"}, "a": {"a": "b"}}, "a", "hello world"], "error": "evidex._records.RecordError: hello world: a: give a list of entries", "post": true}
+{"fn": "items", "args": [{"b": null}, "a.b.c", "abc"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "abc", "HELLOHELLO"], "ok": [], "post": true}
+{"fn": "items", "args": [{"title": true}, "trailing.", "a.b.cHello World"], "ok": [], "post": true}
+{"fn": "items", "args": [{"b": {"a": "b"}}, "Hello World", "tab\tseparated﻿bom"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "straße", "a"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a": "x", "home": ["a", 1]}, "emoji 👍🏽 mix", ".leading"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a.b": 0, "nav": true}, "İstanbul", "anbul"], "ok": [], "post": true}
+{"fn": "items", "args": [0, "本語のテキスト", "日本語のテキスト"], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{"home": [], "😀": true}, "ünïcödé", "ünïcödé"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "line1\nline2", ":tab\tseparated"], "ok": [], "post": true}
+{"fn": "items", "args": [{"title": ["a", 1]}, "a:b:c", "a.b.cünïcödé"], "ok": [], "post": true}
+{"fn": "items", "args": [{"10": null}, "HELLO", "Hello Worldkey_name-1"], "ok": [], "post": true}
+{"fn": "items", "args": [{"home": null}, "E", "ékey_name-1"], "ok": [], "post": true}
+{"fn": "items", "args": [true, "trailing.line1\nline2", "hello world"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{"title": {}, "b": {"a": "b"}, "a.b": {"a": {"b": "c"}}}, "a.b.ca", "İstanbul"], "ok": [], "post": true}
+{"fn": "items", "args": [{"10": ["a", 1], "b": {"a": {"b": "c"}}}, "abc", "./x/**/*.json"], "ok": [], "post": true}
+{"fn": "items", "args": [{"10": {}}, "aa:b:c", "./x/**/*.json"], "ok": [], "post": true}
+{"fn": "items", "args": [{"b": []}, "hello", "hell"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a.b": ["a", 1], "b": true}, "HELLO", "ΣΊΣΥΦΟΣa:b:c"], "ok": [], "post": true}
+{"fn": "items", "args": [{"😀": {}, "2": {}}, "abc", ""], "ok": [], "post": true}
+{"fn": "items", "args": [{"home": {"a": "b"}, "10": ["a", 1]}, "tab\tseparated", "日本語のテキスト"], "ok": [], "post": true}
+{"fn": "items", "args": [{"10": ["a", 1], "a": []}, "a.b.c", ".b.c"], "ok": [], "post": true}
+{"fn": "items", "args": [{"b": null}, "src/a/b.ts", "key_name-1"], "ok": [], "post": true}
+{"fn": "items", "args": [{"ünï": [], "😀": {"a": "b"}, "nav": 0}, "line1\nline2", "ne1\n"], "ok": [], "post": true}
+{"fn": "items", "args": [0, "﻿bom😀", "aemoji 👍🏽 mix"], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{"home": [], "b": {"a": {"b": "c"}}}, "a", "helloa😀b😀c"], "ok": [], "post": true}
+{"fn": "items", "args": [0, "İstanbul", ":"], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{"2": {"a": "b"}}, "İstanbul", "tanbu"], "ok": [], "post": true}
+{"fn": "items", "args": [{"title": {}, "10": true, "b": null}, "a", "ab"], "ok": [], "post": true}
+{"fn": "items", "args": [{"title": {"a": {"b": "c"}}}, ".leading", "straße"], "ok": [], "post": true}
+{"fn": "items", "args": [{"10": ["a", 1], "😀": {"a": {"b": "c"}}}, "ünïcödé", "😀"], "ok": [], "post": true}
+{"fn": "items", "args": [{"title": {"a": {"b": "c"}}}, "tab\tseparated", "日本語のテキスト"], "ok": [], "post": true}
+{"fn": "items", "args": [{"b": true}, "ünïcödé", "straße"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "tab\tseparated", "B\tSEPARATED"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "hello world", "﻿bom"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "HELLO", "straße{name} has {count} items"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "trailing.", "NG"], "ok": [], "post": true}
+{"fn": "items", "args": [{"10": {"a": {"b": "c"}}, "ünï": null}, "key_name-1{name} has {count} items", "{COUN"], "ok": [], "post": true}
+{"fn": "items", "args": [{"title": null, "home": null, "😀": true}, "😀", "a.b.c"], "error": "evidex._records.RecordError: a.b.c: 😀: give a list of entries", "post": true}
+{"fn": "items", "args": [{}, ".leading", "abc"], "ok": [], "post": true}
+{"fn": "items", "args": [["a", 1], "Hello World", "./x/**/*.json"], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [0, "./x/**/*.json", "abc{name} has {count} items"], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{}, "hello world", "d"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "﻿bom", "a..ba.b.c"], "ok": [], "post": true}
+{"fn": "items", "args": [{"10": 0, "home": true}, "hello", "a"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "{name} has {count} items", "a.b.c"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a.b": []}, "İstanbul", "a😀b😀c"], "ok": [], "post": true}
+{"fn": "items", "args": [{"ünï": 0, "a": {"a": {"b": "c"}}, "a.b": []}, "emoji 👍🏽 mix", "a:b:c"], "ok": [], "post": true}
+{"fn": "items", "args": [{"ünï": {"a": "b"}, "title": true, "nav": {"a": {"b": "c"}}}, "line1\nline2", "HELLO"], "ok": [], "post": true}
+{"fn": "items", "args": [{"10": {"a": {"b": "c"}}, "2": ["a", 1], "a.b": {"a": {"b": "c"}}}, "hello", "😀"], "ok": [], "post": true}
+{"fn": "items", "args": [{"😀": 0, "title": null}, "{name} has {count} items", "AME} HAS {COUNT} I"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "İstanbul", "ab"], "ok": [], "post": true}
+{"fn": "items", "args": [{"b": {}}, "hello world", "ld"], "ok": [], "post": true}
+{"fn": "items", "args": [{"ünï": {"a": "b"}, "a.b": {}}, "HELLO", "a..b"], "ok": [], "post": true}
+{"fn": "items", "args": [{"title": 0, "home": {}}, "trailing.", "abc"], "ok": [], "post": true}
+{"fn": "items", "args": [{"10": [], "2": {"a": {"b": "c"}}, "a": {"a": "b"}}, "key_name-1", "hello world"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "a😀b😀c{name} has {count} items", "😀"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a.b": {"a": "b"}}, "Hello World", "tab\tseparatedkey_name-1"], "ok": [], "post": true}
+{"fn": "items", "args": [{"nav": {}, "2": {"a": {"b": "c"}}, "b": ["a", 1]}, "{name} has {count} items", "Hello Worldstraße"], "ok": [], "post": true}
+{"fn": "items", "args": [{"b": {}, "😀": null, "a.b": null}, "日本語のテキスト", "trailing."], "ok": [], "post": true}
+{"fn": "items", "args": [true, "trailing.", "trailing."], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{}, "é", "ns:key.path"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "a", "a:b:c"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "./x/**/*.json", "js"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a.b": null}, "a", ".leading"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a": {}}, "hello world", "{name} has {count} items"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a": 0, "title": true}, "", "﻿bom./x/**/*.json"], "ok": [], "post": true}
+{"fn": "items", "args": [{"2": true}, "key_name-1", "HELLO"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a": "b"}, "HELLO", ""], "ok": [], "post": true}
+{"fn": "items", "args": [{"a": {"a": "b"}, "2": ["a", 1]}, "", "Hello World"], "ok": [], "post": true}
+{"fn": "items", "args": [{"title": {"a": "b"}}, "./x/**/*.json", "line1\nline2"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a": {"b": "c"}}, "ab", "hello world"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, ".leading", "ns:key.path"], "ok": [], "post": true}
+{"fn": "items", "args": ["x", "a", "ab"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{"a": {"a": {"b": "c"}}}, "x", "emoji 👍🏽 mix"], "ok": [], "post": true}
+{"fn": "items", "args": [{"home": {}}, "trailing.", "hello﻿bom"], "ok": [], "post": true}
+{"fn": "items", "args": [{"nav": 0, "a.b": true}, "ünïcödé", ":"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "ab", "hello😀"], "ok": [], "post": true}
+{"fn": "items", "args": [{"home": 0}, "tab\tseparated", "ab"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "abc", "ns:key.pathsrc/a/b.ts"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "HELLO", "é"], "ok": [], "post": true}
+{"fn": "items", "args": [{"b": {"a": "b"}, "😀": [], "home": true}, "  padded  ", "HELLO"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a": null, "ünï": {}, "b": null}, "key_name-1", "a😀b😀c"], "ok": [], "post": true}
+{"fn": "items", "args": [{"2": ["a", 1]}, "hello", "HEL"], "ok": [], "post": true}
+{"fn": "items", "args": [[], "a😀b😀c", "A😀B😀"], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{"2": "x", "a": "x"}, "  padded  ", ".leading"], "ok": [], "post": true}
+{"fn": "items", "args": [{"2": null}, "line1\nline2", "HELLO"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "straßehello", "abc"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "hello", "key_name-1"], "ok": [], "post": true}
+{"fn": "items", "args": [{"10": "x", "title": {}}, "  padded  ", "a😀b😀c"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a": ["a", 1], "a.b": ["a", 1], "home": "x"}, "key_name-1", "ΣΊΣΥΦΟΣ"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "a", "a  padded  "], "ok": [], "post": true}
+{"fn": "items", "args": [{"title": true, "😀": 0, "nav": ["a", 1]}, "a..b", "a"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a": []}, "emoji 👍🏽 mix  padded  ", "ab"], "ok": [], "post": true}
+{"fn": "items", "args": [{"title": 0, "😀": ["a", 1], "2": []}, "{name} has {count} items", ":"], "ok": [], "post": true}
+{"fn": "items", "args": [{"title": {}, "b": {"a": "b"}}, "line1\nline2", "ine1\nline2"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "İstanbul", "abc"], "ok": [], "post": true}
+{"fn": "items", "args": [{"home": ["a", 1]}, "line1\nline2", "hello world"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "😀hello", "abİstanbul"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "😀", ".leadingkey_name-1"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a.b": [], "ünï": "x"}, "﻿bomHello World", "tab\tseparated"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "tab\tseparated", ""], "ok": [], "post": true}
+{"fn": "items", "args": [{"10": true, "b": true}, "a:b:cHELLO", "a.b.c"], "ok": [], "post": true}
+{"fn": "items", "args": [{"home": 0, "title": ["a", 1], "a.b": {}}, "Hello World", "L"], "ok": [], "post": true}
+{"fn": "items", "args": [{"10": {"a": {"b": "c"}}, "nav": 0, "2": ["a", 1]}, "ns:key.path", "a😀b😀c"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a": {}, "nav": true}, "ns:key.pathline1\nline2", "{name} has {count} items"], "ok": [], "post": true}
+{"fn": "items", "args": [true, "", "key_name-1"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{"a": true}, "HELLO", "{name} has {count} itemshello"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a": 0, "b": "x", "nav": {"a": {"b": "c"}}}, "src/a/b.ts", "😀"], "ok": [], "post": true}
+{"fn": "items", "args": [{"😀": null}, "emoji 👍🏽 mix", "a😀b😀c"], "ok": [], "post": true}
+{"fn": "items", "args": [{"b": "x", "a.b": {"a": {"b": "c"}}}, ":", "Hello World"], "ok": [], "post": true}
+{"fn": "items", "args": [{"b": 0}, "😀", "😀"], "ok": [], "post": true}
+{"fn": "items", "args": [[], "a", "abtab\tseparated"], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{}, ".c", "a.b.c"], "ok": [], "post": true}
+{"fn": "items", "args": [{"10": {}}, "", "hello"], "ok": [], "post": true}
+{"fn": "items", "args": [{"ünï": {}, "a": {"a": "b"}}, "Hello World", "E"], "ok": [], "post": true}
+{"fn": "items", "args": [null, "ΣΊΣΥΦΟΣ", "ab"], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{"😀": {"a": {"b": "c"}}, "title": null}, "hello world  padded  ", "  padded  "], "ok": [], "post": true}
+{"fn": "items", "args": [{"a.b": {}, "10": {}}, "  padded  ünïcödé", "n"], "ok": [], "post": true}
+{"fn": "items", "args": [{"2": {}}, "ns:key.path", "﻿bom"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a.b": [], "a": {"a": {"b": "c"}}}, "emoji 👍🏽 mix", "﻿bom"], "ok": [], "post": true}
+{"fn": "items", "args": [{"title": true, "home": {"a": {"b": "c"}}}, "a😀b😀c", "./x/**/*.json"], "ok": [], "post": true}
+{"fn": "items", "args": [{"10": 0}, "helloa😀b😀c", "😀ΣΊΣΥΦΟΣ"], "ok": [], "post": true}
+{"fn": "items", "args": [{"home": []}, ".leading", "abline1\nline2"], "ok": [], "post": true}
+{"fn": "items", "args": [{"ünï": true, "😀": "x"}, "ΣΊΣ", "ΣΊΣΥΦΟΣ"], "ok": [], "post": true}
+{"fn": "items", "args": [["a", 1], "ab", "ns:key.path"], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{}, "hello world", "abckey_name-1"], "ok": [], "post": true}
+{"fn": "items", "args": [{"b": 0, "a.b": {"a": "b"}}, "HELLO", ""], "ok": [], "post": true}
+{"fn": "items", "args": [{"a": {"b": "c"}}, "line1\nline2", "ΣΊΣΥΦΟΣ"], "ok": [], "post": true}
+{"fn": "items", "args": [{"10": true, "a": 0}, "ns:key.path", "ΣΊΣΥΦΟΣ"], "ok": [], "post": true}
+{"fn": "items", "args": [{"nav": null}, "ab", "İstanbul"], "ok": [], "post": true}
+{"fn": "items", "args": [{"nav": ["a", 1], "10": {"a": {"b": "c"}}, "ünï": "x"}, "Hello World", "r"], "ok": [], "post": true}
+{"fn": "items", "args": [{"home": [], "title": {"a": {"b": "c"}}, "nav": ["a", 1]}, "日本語のテキストstraße", "hello"], "ok": [], "post": true}
+{"fn": "items", "args": [{"b": ["a", 1], "title": 0, "😀": {"a": "b"}}, "HELLO", ""], "ok": [], "post": true}
+{"fn": "items", "args": [{"title": {}, "nav": {"a": "b"}}, "straße", "é"], "ok": [], "post": true}
+{"fn": "items", "args": [{"2": true}, "abc", "a..b"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, ":", "tab\tseparated"], "ok": [], "post": true}
+{"fn": "items", "args": [{"b": {"a": {"b": "c"}}, "a.b": ["a", 1]}, "Hello World", "llo Worl"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a.b": []}, "abc", "abc"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a": {"a": "b"}}, "tab\tseparated", "a:b:c"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a.b": []}, "hello world", "key_name-1  padded  "], "ok": [], "post": true}
+{"fn": "items", "args": [null, "emoji 👍🏽 mix", "./x/**/*.json"], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{"10": null, "title": {"a": "b"}}, ":", ":"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a.b": [], "title": null, "nav": ["a", 1]}, "😀", ".leading"], "ok": [], "post": true}
+{"fn": "items", "args": [null, "😀", "😀"], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{"😀": []}, "ABC", "abc"], "ok": [], "post": true}
+{"fn": "items", "args": [{"😀": true, "title": {"a": {"b": "c"}}}, "./x/**/*.json", "src/a/b.ts"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a.b": "x", "a": {"a": {"b": "c"}}, "home": []}, "a:b:cİstanbul", "ta"], "ok": [], "post": true}
+{"fn": "items", "args": [0, "abc", "straßekey_name-1"], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{"ünï": {}, "10": true}, "ab", "trailing."], "ok": [], "post": true}
+{"fn": "items", "args": [{"😀": {}}, "a.b.c", "{name} has {count} itemsΣΊΣΥΦΟΣ"], "ok": [], "post": true}
+{"fn": "items", "args": [{"10": {"a": "b"}, "2": "x", "a.b": "x"}, "ts", "src/a/b.ts"], "ok": [], "post": true}
+{"fn": "items", "args": [{"b": {"a": "b"}}, "line1\nline2", "😀"], "ok": [], "post": true}
+{"fn": "items", "args": [{"title": true, "😀": "x"}, "src/a/b.tsstraße", ":"], "ok": [], "post": true}
+{"fn": "items", "args": [{"title": ["a", 1], "a": true, "ünï": true}, "./x/**/*.json", "hello"], "ok": [], "post": true}
+{"fn": "items", "args": [{"😀": {"a": {"b": "c"}}, "2": {}, "b": ["a", 1]}, "﻿bom", ":"], "ok": [], "post": true}
+{"fn": "items", "args": [{"title": {"a": {"b": "c"}}, "a.b": "x"}, "./x/**/*.json", "tab\tseparatedtrailing."], "ok": [], "post": true}
+{"fn": "items", "args": [{"a": {"a": "b"}, "ünï": "x"}, "🏽 m", "emoji 👍🏽 mix"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "İstanbul", "hello world"], "ok": [], "post": true}
+{"fn": "items", "args": [{"2": ["a", 1], "nav": null}, "ΣΊΣΥΦΟΣ", "é"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "straße", "hello worldHELLO"], "ok": [], "post": true}
+{"fn": "items", "args": [true, "ünïcödé", "d"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{"2": {}, "ünï": {}, "title": {}}, "ünïcödé", "a:b:ca:b:c"], "ok": [], "post": true}
+{"fn": "items", "args": [{"2": true, "10": ["a", 1]}, "straße", "a.b.c"], "ok": [], "post": true}
+{"fn": "items", "args": [{"ünï": true, "b": []}, "é", ""], "ok": [], "post": true}
+{"fn": "items", "args": [{"😀": true}, "a.b.c", "."], "ok": [], "post": true}
+{"fn": "items", "args": [{"ünï": {"a": "b"}, "2": null, "10": {}}, "Hello World", "src/a/b.ts"], "ok": [], "post": true}
+{"fn": "items", "args": [{"b": {"a": {"b": "c"}}, "ünï": 0}, ".leadinga..b", "HELLO"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "ab", "ΣΊΣΥΦΟΣ"], "ok": [], "post": true}
+{"fn": "items", "args": [{"title": ["a", 1]}, "ΣΊΣΥΦΟΣ", "straße./x/**/*.json"], "ok": [], "post": true}
+{"fn": "items", "args": [{"😀": [], "10": 0, "2": 0}, "./x/**/*.json", ".leading"], "ok": [], "post": true}
+{"fn": "items", "args": [{"2": "x", "10": {"a": {"b": "c"}}}, "HELLO", ".leading"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, ".leading", "{name} has {count} items"], "ok": [], "post": true}
+{"fn": "items", "args": [{"a": []}, "Hello World", "﻿bom"], "ok": [], "post": true}
+{"fn": "items", "args": [{"😀": "x", "nav": "x"}, ".leading", "a..b"], "ok": [], "post": true}
+{"fn": "items", "args": [{"😀": {}}, ":", "abc"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "emoji 👍🏽 mix", "ab"], "ok": [], "post": true}
+{"fn": "items", "args": [[], "é", "HELLO"], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [{"10": true, "home": "x"}, "İstanbul", ":"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "a😀b😀c  padded  ", "line1\nline2line1\nline2"], "ok": [], "post": true}
+{"fn": "items", "args": [{"2": null}, "./x/**/*.json", "trailing."], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "src/a/b.tsİstanbul", "line1\nline2"], "ok": [], "post": true}
+{"fn": "items", "args": [{"title": ["a", 1], "nav": {"a": "b"}}, "hello world😀", "LD"], "ok": [], "post": true}
+{"fn": "items", "args": [{"10": ["a", 1], "😀": []}, "line1\nline2", "a:b:c"], "ok": [], "post": true}
+{"fn": "items", "args": [{}, "./x/**/*.json", ":"], "ok": [], "post": true}
+{"fn": "items", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}, ".leading", ""], "ok": [], "post": true}
+{"fn": "items", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}, ".leading", ""], "ok": [], "post": true}
+{"fn": "items", "args": [{"extra": {"keep": "v1"}}, ".leading", ""], "ok": [], "post": true}
+{"fn": "items", "args": [{"extra": {"keep": "v1"}, "value": null}, ".leading", ""], "ok": [], "post": true}
+{"fn": "items", "args": [{"extra": {"keep": "v1"}, "value": false}, ".leading", ""], "ok": [], "post": true}
+{"fn": "items", "args": [{"extra": {"keep": "v1"}, "value": 0}, ".leading", ""], "ok": [], "post": true}
+{"fn": "items", "args": [{}, ".leading", ""], "ok": [], "post": true}
+{"fn": "items", "args": [true, "héllo wörld", ""], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, "👍🏽 thumbs", ""], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, "日本語", ""], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, "", ""], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, "é", ""], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, "İstanbul", ""], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, "straße", ""], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, "ılık ırmak", ""], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, "👨‍👩‍👧 family", ""], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, "a b", ""], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, "ΣΊΣΥΦΟΣ", ""], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, "a😀b", ""], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, "﻿bom", ""], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, "a²b x½ y①", ""], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, "aⅠb Ⅻ", ""], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, "a𐐀b 𝐀bc", ""], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, "कि ٣٤", ""], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, ".leading", "héllo wörld"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, ".leading", "👍🏽 thumbs"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, ".leading", "日本語"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, ".leading", "é"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, ".leading", "İstanbul"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, ".leading", "straße"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, ".leading", "ılık ırmak"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, ".leading", "👨‍👩‍👧 family"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, ".leading", "a b"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, ".leading", "ΣΊΣΥΦΟΣ"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, ".leading", "a😀b"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, ".leading", "﻿bom"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, ".leading", "a²b x½ y①"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, ".leading", "aⅠb Ⅻ"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, ".leading", "a𐐀b 𝐀bc"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "items", "args": [true, ".leading", "कि ٣٤"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "text", "args": [{}, "title", "doc"], "error": "evidex._records.RecordError: doc: title: missing; give it as text", "post": true,"from":{"source":"inputs","line":1,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": [{"title": "  Hello  "}, "title", "doc"], "ok": "Hello", "post": true,"from":{"source":"inputs","line":2,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": [{"title": "   "}, "title", "doc"], "error": "evidex._records.RecordError: doc: title: missing; give it as text", "post": true,"from":{"source":"inputs","line":3,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": [{"title": "\t\n "}, "title", "doc"], "kwargs": {"required": false}, "ok": null, "post": true,"from":{"source":"inputs","line":4,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": [{"title": ""}, "title", "doc"], "kwargs": {"required": false}, "ok": null, "post": true,"from":{"source":"inputs","line":5,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": [{"title": null}, "title", "doc"], "kwargs": {"required": false}, "ok": null, "post": true,"from":{"source":"inputs","line":6,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": [{"title": null}, "title", "doc"], "error": "evidex._records.RecordError: doc: title: missing; give it as text", "post": true,"from":{"source":"inputs","line":7,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": [{"title": 42}, "title", "doc"], "ok": "42", "post": true,"from":{"source":"inputs","line":8,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": [{"title": -7}, "title", "doc"], "ok": "-7", "post": true,"from":{"source":"inputs","line":9,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": [{"title": 3.5}, "title", "doc"], "ok": "3.5", "post": true,"from":{"source":"inputs","line":10,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": [{"title": 1.0}, "title", "doc"], "ok": "1.0", "post": true,"from":{"source":"inputs","line":11,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": [{"title": 123456789012345678}, "title", "doc"], "ok": "123456789012345678", "post": true,"from":{"source":"inputs","line":12,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": [{"title": true}, "title", "doc"], "error": "evidex._records.RecordError: doc: title: give it as text", "post": true,"from":{"source":"inputs","line":13,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": [{"title": false}, "title", "doc"], "kwargs": {"required": false}, "error": "evidex._records.RecordError: doc: title: give it as text", "post": true,"from":{"source":"inputs","line":14,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": [{"title": [1, 2]}, "title", "doc"], "error": "evidex._records.RecordError: doc: title: give it as text", "post": true,"from":{"source":"inputs","line":15,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": [{"title": {"a": 1}}, "title", "doc"], "error": "evidex._records.RecordError: doc: title: give it as text", "post": true,"from":{"source":"inputs","line":16,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": [{"title": "  padded value\n"}, "title", "doc"], "ok": "padded value", "post": true,"from":{"source":"inputs","line":17,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": [{"title": " hello　"}, "title", "doc"], "ok": "hello", "post": true,"from":{"source":"inputs","line":18,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": [{"title": "x", "other": 1}, "missing", "doc"], "error": "evidex._records.RecordError: doc: missing: missing; give it as text", "post": true,"from":{"source":"inputs","line":19,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "text", "args": ["not a dict", "title", "doc"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true,"from":{"source":"inputs","line":20,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": "2026-12-18"}, "on", "doc"], "ok": {"$date": "2026-12-18"}, "post": true,"from":{"source":"inputs","line":21,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": "20261218"}, "on", "doc"], "ok": {"$date": "2026-12-18"}, "post": true,"from":{"source":"inputs","line":22,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": "2026-W51-5"}, "on", "doc"], "ok": {"$date": "2026-12-18"}, "post": true,"from":{"source":"inputs","line":23,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": "2026-W51"}, "on", "doc"], "ok": {"$date": "2026-12-14"}, "post": true,"from":{"source":"inputs","line":24,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": "2024-02-29"}, "on", "doc"], "ok": {"$date": "2024-02-29"}, "post": true,"from":{"source":"inputs","line":25,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": "2026-02-29"}, "on", "doc"], "error": "evidex._records.RecordError: doc: on: '2026-02-29' is not a date; use YYYY-MM-DD", "post": true,"from":{"source":"inputs","line":26,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": "2026-13-01"}, "on", "doc"], "error": "evidex._records.RecordError: doc: on: '2026-13-01' is not a date; use YYYY-MM-DD", "post": true,"from":{"source":"inputs","line":27,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": "0000-01-01"}, "on", "doc"], "error": "evidex._records.RecordError: doc: on: '0000-01-01' is not a date; use YYYY-MM-DD", "post": true,"from":{"source":"inputs","line":28,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": "not-a-date"}, "on", "doc"], "error": "evidex._records.RecordError: doc: on: 'not-a-date' is not a date; use YYYY-MM-DD", "post": true,"from":{"source":"inputs","line":29,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": " 2026-12-18 "}, "on", "doc"], "error": "evidex._records.RecordError: doc: on: ' 2026-12-18 ' is not a date; use YYYY-MM-DD", "post": true,"from":{"source":"inputs","line":30,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": "2026-12-18T09:30:00+07:00"}, "on", "doc"], "error": "evidex._records.RecordError: doc: on: '2026-12-18T09:30:00+07:00' is not a date; use YYYY-MM-DD", "post": true,"from":{"source":"inputs","line":31,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{}, "on", "doc"], "error": "evidex._records.RecordError: doc: on: missing; give a date as YYYY-MM-DD", "post": true,"from":{"source":"inputs","line":32,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{}, "on", "doc"], "kwargs": {"required": false}, "ok": null, "post": true,"from":{"source":"inputs","line":33,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": null}, "on", "doc"], "kwargs": {"required": false}, "ok": null, "post": true,"from":{"source":"inputs","line":34,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": ""}, "on", "doc"], "kwargs": {"required": false}, "ok": null, "post": true,"from":{"source":"inputs","line":35,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": ""}, "on", "doc"], "error": "evidex._records.RecordError: doc: on: missing; give a date as YYYY-MM-DD", "post": true,"from":{"source":"inputs","line":36,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": 20261218}, "on", "doc"], "ok": {"$date": "2026-12-18"}, "post": true,"from":{"source":"inputs","line":37,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": 2026}, "on", "doc"], "error": "evidex._records.RecordError: doc: on: 2026 is not a date; use YYYY-MM-DD", "post": true,"from":{"source":"inputs","line":38,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": true}, "on", "doc"], "error": "evidex._records.RecordError: doc: on: True is not a date; use YYYY-MM-DD", "post": true,"from":{"source":"inputs","line":39,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": [2026, 12, 18]}, "on", "doc"], "error": "evidex._records.RecordError: doc: on: [2026, 12, 18] is not a date; use YYYY-MM-DD", "post": true,"from":{"source":"inputs","line":40,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": [{"on": 20261218.0}, "on", "doc"], "ok": {"$date": "2026-12-18"}, "post": true,"from":{"source":"inputs","line":41,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "date", "args": ["not a dict", "on", "doc"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true,"from":{"source":"inputs","line":42,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00Z"}, "at", "doc"], "ok": {"$datetime": "2026-12-18T09:30:00+00:00"}, "post": true,"from":{"source":"inputs","line":43,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00+07:00"}, "at", "doc"], "ok": {"$datetime": "2026-12-18T09:30:00+07:00"}, "post": true,"from":{"source":"inputs","line":44,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "2026-12-18 09:30:00+07:00"}, "at", "doc"], "ok": {"$datetime": "2026-12-18T09:30:00+07:00"}, "post": true,"from":{"source":"inputs","line":45,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00+0700"}, "at", "doc"], "ok": {"$datetime": "2026-12-18T09:30:00+07:00"}, "post": true,"from":{"source":"inputs","line":46,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00.123456+07:00"}, "at", "doc"], "ok": {"$datetime": "2026-12-18T09:30:00.123456+07:00"}, "post": true,"from":{"source":"inputs","line":47,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00.5+07:00"}, "at", "doc"], "ok": {"$datetime": "2026-12-18T09:30:00.500000+07:00"}, "post": true,"from":{"source":"inputs","line":48,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00,5+07:00"}, "at", "doc"], "ok": {"$datetime": "2026-12-18T09:30:00.500000+07:00"}, "post": true,"from":{"source":"inputs","line":49,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30+07:00"}, "at", "doc"], "ok": {"$datetime": "2026-12-18T09:30:00+07:00"}, "post": true,"from":{"source":"inputs","line":50,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "2026-W51-5T09:30:00+07:00"}, "at", "doc"], "ok": {"$datetime": "2026-12-18T09:30:00+07:00"}, "post": true,"from":{"source":"inputs","line":51,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "20261218T093000+0700"}, "at", "doc"], "ok": {"$datetime": "2026-12-18T09:30:00+07:00"}, "post": true,"from":{"source":"inputs","line":52,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "2026-12-18T24:00:00+07:00"}, "at", "doc"], "ok": {"$datetime": "2026-12-19T00:00:00+07:00"}, "post": true,"from":{"source":"inputs","line":53,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00-00:00:30.5"}, "at", "doc"], "ok": {"$datetime": "2026-12-18T09:30:00-00:00:30.500000"}, "post": true,"from":{"source":"inputs","line":54,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00+00:00:00.5"}, "at", "doc"], "ok": {"$datetime": "2026-12-18T09:30:00+00:00:00.500000"}, "post": true,"from":{"source":"inputs","line":55,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "2026-12-18"}, "at", "doc"], "error": "evidex._records.RecordError: doc: at: '2026-12-18' has no time zone, so the hours cannot be counted; add one, e.g. +07:00 or Z", "post": true,"from":{"source":"inputs","line":56,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00"}, "at", "doc"], "error": "evidex._records.RecordError: doc: at: '2026-12-18T09:30:00' has no time zone, so the hours cannot be counted; add one, e.g. +07:00 or Z", "post": true,"from":{"source":"inputs","line":57,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "tomorrow"}, "at", "doc"], "error": "evidex._records.RecordError: doc: at: 'tomorrow' is not a date and time; use e.g. 2026-12-18T09:30:00+07:00", "post": true,"from":{"source":"inputs","line":58,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "2026-12-18T25:00:00+07:00"}, "at", "doc"], "error": "evidex._records.RecordError: doc: at: '2026-12-18T25:00:00+07:00' is not a date and time; use e.g. 2026-12-18T09:30:00+07:00", "post": true,"from":{"source":"inputs","line":59,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00+24:00"}, "at", "doc"], "error": "evidex._records.RecordError: doc: at: '2026-12-18T09:30:00+24:00' is not a date and time; use e.g. 2026-12-18T09:30:00+07:00", "post": true,"from":{"source":"inputs","line":60,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "2026-12-18t09:30:00z"}, "at", "doc"], "error": "evidex._records.RecordError: doc: at: '2026-12-18t09:30:00z' is not a date and time; use e.g. 2026-12-18T09:30:00+07:00", "post": true,"from":{"source":"inputs","line":61,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00ZZ"}, "at", "doc"], "error": "evidex._records.RecordError: doc: at: '2026-12-18T09:30:00ZZ' is not a date and time; use e.g. 2026-12-18T09:30:00+07:00", "post": true,"from":{"source":"inputs","line":62,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{}, "at", "doc"], "error": "evidex._records.RecordError: doc: at: missing; give a date and time with its zone", "post": true,"from":{"source":"inputs","line":63,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{}, "at", "doc"], "kwargs": {"required": false}, "ok": null, "post": true,"from":{"source":"inputs","line":64,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": ""}, "at", "doc"], "kwargs": {"required": false}, "ok": null, "post": true,"from":{"source":"inputs","line":65,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": ""}, "at", "doc"], "error": "evidex._records.RecordError: doc: at: missing; give a date and time with its zone", "post": true,"from":{"source":"inputs","line":66,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": 20261218}, "at", "doc"], "error": "evidex._records.RecordError: doc: at: 20261218 has no time zone, so the hours cannot be counted; add one, e.g. +07:00 or Z", "post": true,"from":{"source":"inputs","line":67,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": true}, "at", "doc"], "error": "evidex._records.RecordError: doc: at: True is not a date and time; use e.g. 2026-12-18T09:30:00+07:00", "post": true,"from":{"source":"inputs","line":68,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": [{"at": ["2026-12-18T09:30:00+07:00"]}, "at", "doc"], "error": "evidex._records.RecordError: doc: at: ['2026-12-18T09:30:00+07:00'] is not a date and time; use e.g. 2026-12-18T09:30:00+07:00", "post": true,"from":{"source":"inputs","line":69,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "moment", "args": ["not a dict", "at", "doc"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true,"from":{"source":"inputs","line":70,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "items", "args": [{}, "rows", "doc"], "ok": [], "post": true,"from":{"source":"inputs","line":71,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "items", "args": [{"rows": []}, "rows", "doc"], "ok": [], "post": true,"from":{"source":"inputs","line":72,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "items", "args": [{"rows": [{"id": "a"}, {"id": "b", "n": 1}]}, "rows", "doc"], "ok": [{"id": "a"}, {"id": "b", "n": 1}], "post": true,"from":{"source":"inputs","line":73,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "items", "args": [{"rows": [{}]}, "rows", "doc"], "ok": [{}], "post": true,"from":{"source":"inputs","line":74,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "items", "args": [{"rows": [{"id": "a"}, "x"]}, "rows", "doc"], "error": "evidex._records.RecordError: doc: rows: give a list of entries", "post": true,"from":{"source":"inputs","line":75,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "items", "args": [{"rows": [1, 2]}, "rows", "doc"], "error": "evidex._records.RecordError: doc: rows: give a list of entries", "post": true,"from":{"source":"inputs","line":76,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "items", "args": [{"rows": ["x"]}, "rows", "doc"], "error": "evidex._records.RecordError: doc: rows: give a list of entries", "post": true,"from":{"source":"inputs","line":77,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "items", "args": [{"rows": {"a": 1}}, "rows", "doc"], "error": "evidex._records.RecordError: doc: rows: give a list of entries", "post": true,"from":{"source":"inputs","line":78,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "items", "args": [{"rows": {}}, "rows", "doc"], "ok": [], "post": true,"from":{"source":"inputs","line":79,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "items", "args": [{"rows": 0}, "rows", "doc"], "ok": [], "post": true,"from":{"source":"inputs","line":80,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "items", "args": [{"rows": ""}, "rows", "doc"], "ok": [], "post": true,"from":{"source":"inputs","line":81,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "items", "args": [{"rows": false}, "rows", "doc"], "ok": [], "post": true,"from":{"source":"inputs","line":82,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "items", "args": [{"rows": null}, "rows", "doc"], "ok": [], "post": true,"from":{"source":"inputs","line":83,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "items", "args": [{"rows": [[1]]}, "rows", "doc"], "error": "evidex._records.RecordError: doc: rows: give a list of entries", "post": true,"from":{"source":"inputs","line":84,"file":"rust/records-rs/test-inputs.jsonl"}}
+{"fn": "items", "args": ["not a dict", "rows", "doc"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true,"from":{"source":"inputs","line":85,"file":"rust/records-rs/test-inputs.jsonl"}}

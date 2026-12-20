@@ -77,7 +77,7 @@ jobs:
       - name: Check, lint and test the Rust crates
         # The unit crates are PyO3 abi3 extensions; pycompat is the shared helper crate.
         run: |
-          for crate in pycompat canon-rs renames-rs github-issues-rs files-rs app; do
+          for crate in pycompat canon-rs renames-rs github-issues-rs records-rs inventory-rs files-rs app; do
             cargo fmt --manifest-path "rust/$crate/Cargo.toml" --check
             cargo clippy --manifest-path "rust/$crate/Cargo.toml" --all-targets -- -D warnings
             cargo test --manifest-path "rust/$crate/Cargo.toml"

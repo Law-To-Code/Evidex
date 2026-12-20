@@ -1,0 +1,181 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/_records.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "records-rs",
+  "exports": [
+    {
+      "name": "text",
+      "file": "src/evidex/_records.py",
+      "line": 41,
+      "params": [
+        {
+          "name": "doc",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "key",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "where",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "required",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "True",
+          "keyword_only": true
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "date",
+      "file": "src/evidex/_records.py",
+      "line": 52,
+      "params": [
+        {
+          "name": "doc",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "key",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "where",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "required",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "True",
+          "keyword_only": true
+        }
+      ],
+      "returns": "dt.date | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "moment",
+      "file": "src/evidex/_records.py",
+      "line": 64,
+      "params": [
+        {
+          "name": "doc",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "key",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "where",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "required",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "True",
+          "keyword_only": true
+        }
+      ],
+      "returns": "dt.datetime | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "items",
+      "file": "src/evidex/_records.py",
+      "line": 85,
+      "params": [
+        {
+          "name": "doc",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "key",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "where",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "RecordError",
+      "file": "src/evidex/_records.py",
+      "line": 15,
+      "reason": "class: inherits from ValueError"
+    },
+    {
+      "name": "read_record_file",
+      "file": "src/evidex/_records.py",
+      "line": 19,
+      "reason": "calls _files.load_document; the PyYAML decision is pending"
+    },
+    {
+      "name": "known",
+      "file": "src/evidex/_records.py",
+      "line": 35,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "write_yaml",
+      "file": "src/evidex/_records.py",
+      "line": 92,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    }
+  ]
+}

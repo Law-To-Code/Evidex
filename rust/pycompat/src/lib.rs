@@ -487,6 +487,14 @@ pub fn py_eq(a: &Value, b: &Value) -> bool {
     match (ka, kb) {
         (Kind::None, Kind::None) => true,
         (Kind::Bool, Kind::Bool) => a == b,
+        (Kind::Bool, Kind::Int | Kind::Float) => {
+            let number = Value::from(u64::from(matches!(a, Value::Bool(true))));
+            py_eq(&number, b)
+        }
+        (Kind::Int | Kind::Float, Kind::Bool) => {
+            let number = Value::from(u64::from(matches!(b, Value::Bool(true))));
+            py_eq(a, &number)
+        }
         (Kind::Int, Kind::Int) => match (int_text(a), int_text(b)) {
             (Some(x), Some(y)) => x == y,
             _ => false,
@@ -922,5 +930,13 @@ mod tests {
         assert_eq!(int_float_cmp("-2", -2.0), Ordering::Equal);
         assert_eq!(int_float_cmp("3", 2.9999999999999996), Ordering::Greater);
         assert_eq!(int_float_cmp("0", -0.0), Ordering::Equal);
+    }
+
+    #[test]
+    fn bools_are_integers_for_equality() {
+        assert!(py_eq(&json!(true), &json!(1)));
+        assert!(py_eq(&json!(1.0), &json!(true)));
+        assert!(py_eq(&json!(false), &json!(0)));
+        assert!(!py_eq(&json!(true), &json!(2)));
     }
 }

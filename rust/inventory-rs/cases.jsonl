@@ -1,0 +1,236 @@
+{"fn": "reference_errors", "args": [true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "reference_errors", "args": [{"a.b": {}, "ünï": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"ünï": ["a", 1], "nav": [], "a.b": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": {}, "home": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"b": 0, "2": [], "10": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"nav": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "reference_errors", "args": [{}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"ünï": 0, "home": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"b": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [[]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "reference_errors", "args": [{"😀": true, "title": null, "10": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": {"a": "b"}, "ünï": [], "nav": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": ["a", 1], "title": {"a": {"b": "c"}}, "b": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"b": {}, "10": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a": "b"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a": {"b": "c"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": {"a": {"b": "c"}}, "a.b": 0, "2": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"😀": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [null], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "reference_errors", "args": [{"home": ["a", 1], "a.b": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"😀": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": [], "😀": null, "nav": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": true, "a.b": ["a", 1], "ünï": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"b": true, "a": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": {}, "b": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"nav": ["a", 1], "ünï": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"😀": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"b": "x", "2": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"b": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"2": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": {"a": "b"}, "a.b": 0, "2": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": {"a": "b"}, "a.b": {"a": {"b": "c"}}, "home": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"ünï": 0, "a.b": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"2": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"😀": {"a": "b"}, "a.b": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"b": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [0], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "reference_errors", "args": [{"ünï": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": ["x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "reference_errors", "args": [{"home": {}, "ünï": {"a": {"b": "c"}}, "a.b": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"nav": "x", "a": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"nav": ["a", 1], "home": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"2": true, "a.b": {"a": {"b": "c"}}, "10": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": null, "a": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"ünï": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"nav": {"a": {"b": "c"}}, "a.b": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a": 0, "2": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"ünï": {"a": {"b": "c"}}, "a": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"nav": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": [], "a.b": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"2": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"nav": {"a": {"b": "c"}}, "a": [], "b": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"b": 0, "ünï": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"😀": null, "a": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": {"a": "b"}, "title": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"😀": {"a": "b"}, "b": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": {}, "home": {"a": {"b": "c"}}, "nav": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"2": 0, "a": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"2": true, "😀": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": null, "title": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": true, "😀": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"2": 0, "a.b": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"ünï": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"😀": "x", "b": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"😀": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"nav": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": {"a": "b"}, "b": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": ["a", 1], "ünï": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": {"a": "b"}, "10": [], "title": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a": {"a": "b"}, "title": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"2": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": 0, "😀": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": null, "😀": [], "home": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"ünï": 0, "😀": ["a", 1], "title": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": [], "a.b": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"2": {"a": "b"}, "home": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"😀": {"a": {"b": "c"}}, "nav": null, "10": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": "x", "😀": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"2": {"a": {"b": "c"}}, "a.b": {}, "b": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"b": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": {}, "b": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"ünï": 0, "😀": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": "x", "a.b": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": "x", "2": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"ünï": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": {"a": "b"}, "😀": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"b": null, "nav": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": [], "a.b": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"ünï": null, "a.b": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": true, "home": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"nav": {"a": {"b": "c"}}, "home": {"a": {"b": "c"}}, "😀": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a": true, "ünï": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": true, "a": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"ünï": {"a": "b"}, "title": {"a": "b"}, "2": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"2": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": ["a", 1], "2": 0, "nav": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": true, "home": 0, "a.b": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"ünï": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"ünï": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": null, "😀": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": ["a", 1], "ünï": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"nav": 0, "a": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": 0, "2": {"a": {"b": "c"}}, "ünï": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": "x", "b": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"nav": true, "title": "x", "a": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"b": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": ["a", 1], "ünï": true, "2": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"😀": [], "a.b": "x", "10": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a": {"a": "b"}, "nav": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": true, "10": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"2": null, "b": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": true, "home": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": 0, "ünï": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"2": {"a": "b"}, "title": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"ünï": true, "nav": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"b": ["a", 1], "10": 0, "nav": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"nav": {"a": "b"}, "title": {"a": {"b": "c"}}, "😀": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": 0, "10": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a": {}, "b": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": [], "a": {"a": {"b": "c"}}, "home": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": ["a", 1], "home": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a": ["a", 1], "a.b": [], "b": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"ünï": null, "home": "x", "2": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"😀": {}, "2": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"b": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"b": 0, "10": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": {}, "😀": ["a", 1], "10": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": true, "title": ["a", 1], "10": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": {"a": "b"}, "10": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": [], "home": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"b": [], "10": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": {}, "home": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": ["a", 1], "ünï": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"ünï": 0, "a.b": 0, "title": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"nav": null, "a": {}, "title": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"😀": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": true, "a.b": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": {}, "a": [], "2": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"2": {}, "b": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a": [], "😀": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"😀": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": [], "a": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": "x", "10": {"a": "b"}, "😀": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": "x", "home": 0, "b": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"😀": null, "home": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"nav": ["a", 1], "a.b": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": [], "a": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"b": {"a": {"b": "c"}}, "nav": [], "title": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": ["a", 1], "ünï": 0, "home": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"b": 0, "nav": {"a": "b"}, "a.b": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"😀": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": true, "2": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": null, "b": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"ünï": [], "nav": true}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": {"a": "b"}, "b": ["a", 1]}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": {}, "title": "x", "2": "x"}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"home": "x", "2": null, "nav": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"😀": true, "b": true, "title": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"ünï": null, "title": true, "a": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": "x", "😀": ["a", 1], "2": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": "x", "nav": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"2": {}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"a.b": "x", "nav": {"a": "b"}, "a": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"b": "x", "a.b": []}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"10": "x", "a": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"2": ["a", 1], "home": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"title": "x", "home": {}, "10": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"extra": {"keep": "v1"}}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"extra": {"keep": "v1"}, "value": null}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"extra": {"keep": "v1"}, "value": false}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"extra": {"keep": "v1"}, "value": 0}], "ok": [], "post": true}
+{"fn": "reference_errors", "args": [{"system": {"name": "HireFlow"}, "data_subjects": [{"id": "candidate", "countries": ["DE", "FR"]}], "data_categories": [{"id": "cv_document", "stores": ["s3_cvs"]}, {"id": "contact_details", "stores": ["pg_main"]}], "stores": [{"id": "s3_cvs", "type": "object_store"}, {"id": "pg_main", "type": "postgres"}], "flows": [{"id": "f1", "data_categories": ["cv_document"]}, {"id": "f2", "data_categories": ["contact_details", "cv_document"]}], "purposes": [{"id": "recruitment", "data_categories": ["contact_details"]}], "automated_decisions": [{"id": "auto_reject"}]}], "ok": [], "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":1}}
+{"fn": "reference_errors", "args": [{"data_subjects": [{"id": "u"}, {"id": "u"}], "data_categories": [{"id": "c", "stores": []}, {"id": "c", "stores": []}], "stores": [{"id": "s"}, {"id": "s"}], "flows": [{"id": "f", "data_categories": []}, {"id": "f", "data_categories": []}], "purposes": [{"id": "p", "data_categories": []}, {"id": "p", "data_categories": []}], "automated_decisions": [{"id": "a"}, {"id": "a"}]}], "ok": ["data_subjects: duplicate id 'u'", "data_categories: duplicate id 'c'", "stores: duplicate id 's'", "flows: duplicate id 'f'", "purposes: duplicate id 'p'", "automated_decisions: duplicate id 'a'"], "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":2}}
+{"fn": "reference_errors", "args": [{"data_subjects": [{"id": "x"}, {"id": "x"}, {"id": "x"}, {"id": "y"}]}], "ok": ["data_subjects: duplicate id 'x'", "data_subjects: duplicate id 'x'"], "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":3}}
+{"fn": "reference_errors", "args": [{"data_subjects": [{"id": "u"}], "stores": [{"type": "postgres"}]}], "error": "KeyError: 'id'", "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":4}}
+{"fn": "reference_errors", "args": [{"stores": [{}, {}]}], "error": "KeyError: 'id'", "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":5}}
+{"fn": "reference_errors", "args": [{"data_categories": [{"id": "cv", "stores": ["s3", "missing"]}, {"id": "contact", "stores": ["missing2", "s3", "missing2"]}], "stores": [{"id": "s3"}]}], "ok": ["data_categories/cv: unknown store 'missing'", "data_categories/contact: unknown store 'missing2'", "data_categories/contact: unknown store 'missing2'"], "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":6}}
+{"fn": "reference_errors", "args": [{"data_categories": [{"id": "cv", "stores": ["s3"]}]}], "ok": ["data_categories/cv: unknown store 's3'"], "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":7}}
+{"fn": "reference_errors", "args": [{"data_categories": [{"id": "cv", "stores": []}], "flows": [{"id": "f1", "data_categories": ["cv", "missing"]}, {"id": "f2", "data_categories": ["missing2"]}], "purposes": [{"id": "p1", "data_categories": ["cv", "nope"]}, {"id": "p2", "data_categories": ["nope2", "nope2"]}]}], "ok": ["flows/f1: unknown data category 'missing'", "flows/f2: unknown data category 'missing2'", "purposes/p1: unknown data category 'nope'", "purposes/p2: unknown data category 'nope2'", "purposes/p2: unknown data category 'nope2'"], "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":8}}
+{"fn": "reference_errors", "args": [{"name": "extra", "system": {"x": 1}, "unknown_section": [{"id": "z"}, {"id": "z"}], "data_subjects": [{"id": "u", "note": "hi", "nested": {"a": [1]}}], "data_categories": [{"id": "c", "stores": ["s"], "extra": true}], "stores": [{"id": "s", "provenance": {"source": "iac"}}], "flows": [{"id": "f", "data_categories": ["c"], "vendor": "v"}], "purposes": [], "automated_decisions": []}], "ok": [], "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":9}}
+{"fn": "reference_errors", "args": [{}], "ok": [], "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":10}}
+{"fn": "reference_errors", "args": [{"data_subjects": null, "data_categories": false, "stores": 0, "flows": "", "purposes": {}, "automated_decisions": 0.0}], "ok": [], "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":11}}
+{"fn": "reference_errors", "args": [{"data_subjects": [], "data_categories": [], "stores": [], "flows": [], "purposes": [], "automated_decisions": []}], "ok": [], "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":12}}
+{"fn": "reference_errors", "args": [{"data_subjects": 5}], "error": "TypeError: 'int' object is not iterable", "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":13}}
+{"fn": "reference_errors", "args": [{"flows": true}], "error": "TypeError: 'bool' object is not iterable", "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":14}}
+{"fn": "reference_errors", "args": [{"data_subjects": ["abc"]}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":15}}
+{"fn": "reference_errors", "args": [{"data_subjects": {"a": 1}}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":16}}
+{"fn": "reference_errors", "args": [{"data_subjects": "ab"}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":17}}
+{"fn": "reference_errors", "args": [{"data_categories": [{"stores": ["s"]}], "stores": [{"id": "s"}]}], "error": "KeyError: 'id'", "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":18}}
+{"fn": "reference_errors", "args": [{"data_categories": [{"id": "c", "stores": []}], "flows": [{"data_categories": ["c"]}]}], "ok": [], "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":19}}
+{"fn": "reference_errors", "args": [{"data_categories": [{"id": "c", "stores": []}], "flows": [{"data_categories": ["missing"]}]}], "error": "KeyError: 'id'", "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":20}}
+{"fn": "reference_errors", "args": [{"data_categories": [{"id": 5, "stores": ["missing"]}, {"id": null, "stores": ["missing"]}, {"id": true, "stores": ["missing"]}], "stores": []}], "ok": ["data_categories/5: unknown store 'missing'", "data_categories/None: unknown store 'missing'", "data_categories/True: unknown store 'missing'"], "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":21}}
+{"fn": "reference_errors", "args": [{"data_subjects": [{"id": "it's"}, {"id": "it's"}, {"id": "say \"hi\""}, {"id": "say \"hi\""}, {"id": "back\\slash\nline"}, {"id": "back\\slash\nline"}, {"id": "tab\there"}, {"id": "tab\there"}, {"id": "café"}, {"id": "café"}], "stores": [{"id": 1}, {"id": 1.0}, {"id": null}, {"id": null}, {"id": true}, {"id": true}]}], "ok": ["data_subjects: duplicate id \"it's\"", "data_subjects: duplicate id 'say \"hi\"'", "data_subjects: duplicate id 'back\\\\slash\\nline'", "data_subjects: duplicate id 'tab\\there'", "data_subjects: duplicate id 'café'", "stores: duplicate id 1.0", "stores: duplicate id None", "stores: duplicate id True", "stores: duplicate id True"], "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":22}}
+{"fn": "reference_errors", "args": [{"data_categories": [{"id": "c", "stores": [1, 1.5, false, null, "s'q", "line\n"]}]}], "ok": ["data_categories/c: unknown store 1", "data_categories/c: unknown store 1.5", "data_categories/c: unknown store False", "data_categories/c: unknown store None", "data_categories/c: unknown store \"s'q\"", "data_categories/c: unknown store 'line\\n'"], "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":23}}
+{"fn": "reference_errors", "args": [{"stores": [{"id": 1}], "data_categories": [{"id": "c", "stores": [1.0]}]}], "ok": [], "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":24}}
+{"fn": "reference_errors", "args": [{"stores": [{"id": "s"}], "data_categories": [{"id": "c", "stores": "sx"}]}], "ok": ["data_categories/c: unknown store 'x'"], "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":25}}
+{"fn": "reference_errors", "args": [{"data_categories": [{"id": "c", "stores": []}], "flows": [{"id": "f", "data_categories": {"c": true, "missing": true}}]}], "ok": ["flows/f: unknown data category 'missing'"], "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":26}}
+{"fn": "reference_errors", "args": [{"purposes": [{"data_categories": ["nope"]}]}], "error": "KeyError: 'id'", "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":27}}
+{"fn": "reference_errors", "args": [{"data_categories": 7}], "error": "TypeError: 'int' object is not iterable", "post": true,"from":{"source":"inputs","file":"rust/inventory-rs/test-inputs.jsonl","line":28}}
+{"fn": "reference_errors", "args": [{"system": {"name": "HireFlow", "version": "2.3.0", "scanned_at": "2026-12-14"}, "organisation": {"establishments": [{"country": "DE", "role": "head_office"}], "offers_to": ["DE", "FR"]}, "data_subjects": [{"id": "candidate", "countries": ["DE", "FR"]}], "data_categories": [{"id": "cv_document", "stores": ["s3_cvs"]}, {"id": "contact_details", "stores": ["pg_main"]}, {"id": "interview_notes", "stores": ["pg_main"]}, {"id": "assessment_score", "stores": ["pg_main"]}, {"id": "id_document_scan", "stores": ["s3_cvs"]}, {"id": "health_declaration", "stores": ["pg_main"]}, {"id": "background_check_result", "stores": ["pg_main"]}], "stores": [{"id": "s3_cvs", "type": "object_store", "region": "eu-central-1", "ttl_days": null, "provenance": {"source": "iac", "locator": "infra/s3.tf:12", "collector": "iac-parser", "confidence": "high"}}, {"id": "pg_main", "type": "postgres", "region": "eu-central-1", "ttl_days": null, "provenance": {"source": "iac", "locator": "infra/rds.tf:4", "collector": "iac-parser", "confidence": "high"}}], "flows": [{"id": "f1", "from": "app", "to": "screening_api", "data_categories": ["cv_document"], "destination_country": "US", "vendor": "CV-parsing SaaS", "provenance": {"source": "traffic", "locator": "har#entry-41", "collector": "mitmproxy", "confidence": "high"}}, {"id": "f2", "from": "app", "to": "bg_check_vendor", "data_categories": ["id_document_scan", "background_check_result"], "destination_country": "SG", "provenance": {"source": "code", "locator": "svc/bgcheck.py:88", "collector": "semgrep", "confidence": "medium"}}], "consents": [{"purpose": "recruitment", "capture_point": "apply form checkbox", "record_table": null, "provenance": {"source": "ui", "locator": "screens/apply.png", "collector": "playwright", "confidence": "high"}}], "automated_decisions": [{"id": "auto_reject", "component": "svc/screening.py:142 reject_if_score_below(0.4)", "human_review_step": false, "provenance": {"source": "code", "locator": "svc/screening.py:142", "collector": "semgrep", "confidence": "high"}}], "documents": [{"kind": "notice", "path_or_url": "/privacy", "version": "2024-03"}]}], "ok": [], "post": true,"from":{"source":"tests","test":"tests/test_inventory.py::test_hireflow_example_is_valid","file":"tests/test_inventory.py","line":8}}
+{"fn": "reference_errors", "args": [{"system": {"name": "Broken"}, "data_categories": [{"id": "cv_document", "stores": ["missing_store"]}], "stores": [{"id": "s1", "type": "postgres", "provenance": {"source": "iac", "locator": "infra/db.tf:1", "collector": "iac-parser", "confidence": "high"}}]}], "ok": ["data_categories/cv_document: unknown store 'missing_store'"], "post": true,"from":{"source":"tests","test":"tests/test_inventory.py::test_dangling_store_reference_is_caught","file":"tests/test_inventory.py","line":14}}

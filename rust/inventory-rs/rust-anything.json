@@ -1,0 +1,43 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/inventory/__init__.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "inventory-rs",
+  "exports": [
+    {
+      "name": "reference_errors",
+      "file": "src/evidex/inventory/__init__.py",
+      "line": 14,
+      "params": [
+        {
+          "name": "inv",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "validate_inventory",
+      "file": "src/evidex/inventory/__init__.py",
+      "line": 40,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "load_inventory",
+      "file": "src/evidex/inventory/__init__.py",
+      "line": 49,
+      "reason": "calls _files.load_document and validate_inventory; the PyYAML decision is pending"
+    }
+  ]
+}

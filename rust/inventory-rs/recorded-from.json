@@ -1,0 +1,64 @@
+{
+  "unit": "src/evidex/inventory/__init__.py",
+  "files": 1,
+  "fingerprint": "ffcf68ee30fe9c60",
+  "file_sha256": {
+    "src/evidex/inventory/__init__.py": "679841fd49541f8da0977203d1402b300f9202bee8206264db61c0009db64d5e"
+  },
+  "closure": 2,
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Asia/Shanghai"
+  },
+  "locale": {
+    "LC_ALL": null,
+    "LC_CTYPE": null,
+    "LC_MESSAGES": null,
+    "LANG": "en_US.UTF-8"
+  },
+  "cases": 236,
+  "cases_hash": "52d417823f5f6298",
+  "coverage": {
+    "lines": 37,
+    "reached": 29,
+    "files": [
+      {
+        "file": "src/evidex/inventory/__init__.py",
+        "lines": 37,
+        "reached": 29,
+        "missed": "42-46, 50-52"
+      }
+    ]
+  },
+  "generated": 236,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.14.9"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/inventory-rs",
+      "--inputs",
+      "rust/inventory-rs/test-inputs.jsonl",
+      "--from-tests",
+      "--",
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_inventory.py"
+    ],
+    "cwd": "../.."
+  }
+}
