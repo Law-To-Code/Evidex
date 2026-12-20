@@ -22,21 +22,21 @@
     "LC_MESSAGES": null,
     "LANG": "en_US.UTF-8"
   },
-  "cases": 1058,
-  "cases_hash": "fb93209ca3bf9bef",
+  "cases": 1065,
+  "cases_hash": "05adf3afa4287014",
   "coverage": {
     "lines": 43,
-    "reached": 40,
+    "reached": 43,
     "files": [
       {
         "file": "src/evidex/renames.py",
         "lines": 43,
-        "reached": 40,
-        "missed": "30, 63, 65"
+        "reached": 43,
+        "missed": ""
       }
     ]
   },
-  "generated": 1058,
+  "generated": 1065,
   "dropped": 0,
   "inapplicable": 0,
   "explored": [],
@@ -49,13 +49,8 @@
     "args": [
       "record",
       "rust/renames-rs",
-      "--from-tests",
-      "--",
-      "python",
-      "-m",
-      "pytest",
-      "-q",
-      "tests/test_renames.py"
+      "--inputs",
+      "rust/renames-rs/test-inputs.jsonl"
     ],
     "cwd": "../.."
   }
