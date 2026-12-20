@@ -22,21 +22,21 @@
     "LC_MESSAGES": null,
     "LANG": "en_US.UTF-8"
   },
-  "cases": 54,
-  "cases_hash": "82bd110fb736566d",
+  "cases": 63,
+  "cases_hash": "9dbe653615f68b7a",
   "coverage": {
     "lines": 17,
-    "reached": 14,
+    "reached": 16,
     "files": [
       {
         "file": "src/evidex/_canon.py",
         "lines": 17,
-        "reached": 14,
-        "missed": "17-19"
+        "reached": 16,
+        "missed": "18"
       }
     ]
   },
-  "generated": 54,
+  "generated": 63,
   "dropped": 0,
   "inapplicable": 0,
   "explored": [],

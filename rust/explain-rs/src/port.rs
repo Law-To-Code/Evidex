@@ -8,8 +8,8 @@
 #![forbid(unsafe_code)]
 
 use pycompat::{
-    Kind, attr_get, decoded_str, dict_pairs, iterate, kind, py_eq, py_repr, py_str, subscript,
-    truthy, type_name,
+    Kind, attr_get, decoded_str, dict_pairs, iterate, kind, py_eq, py_repr, py_str, sequence,
+    subscript, truthy, type_name,
 };
 use serde_json::{Map, Value};
 use unicode_general_category::{GeneralCategory, get_general_category};
@@ -492,14 +492,23 @@ pub fn problems(doc: Value, pack: Value) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
-fn hash_check(value: &Value) -> Result<(), String> {
+fn hash_check(value: &Value, context: &str) -> Result<(), String> {
     let name = match kind(value) {
         Kind::List => "list",
         Kind::Dict => "dict",
         Kind::Set => "set",
+        Kind::Tuple => {
+            for item in sequence(value).unwrap_or_default() {
+                hash_check(&item, context)?;
+            }
+            return Ok(());
+        }
         _ => return Ok(()),
     };
-    Err(format!("TypeError: unhashable type: '{name}'"))
+    Err(format!(
+        "TypeError: cannot use '{}' as a {context} (unhashable type: '{name}')",
+        type_name(value)
+    ))
 }
 
 fn entry_pairs(value: &Value) -> Result<Vec<(Value, Value)>, String> {
@@ -608,7 +617,7 @@ pub fn apply_explanations(report: &mut Value, checked: Value) -> Result<Value, S
     let mut rows: Vec<(Value, usize)> = Vec::new();
     for (index, finding) in findings.iter().enumerate() {
         let rule_id = subscript(finding, "rule_id")?;
-        hash_check(&rule_id)?;
+        hash_check(&rule_id, "dict key")?;
         match rows.iter_mut().find(|(key, _)| py_eq(key, &rule_id)) {
             Some(slot) => slot.1 = index,
             None => rows.push((rule_id, index)),
@@ -616,7 +625,7 @@ pub fn apply_explanations(report: &mut Value, checked: Value) -> Result<Value, S
     }
     for item in iterate(&checked)? {
         let rule_id = subscript(&item, "rule_id")?;
-        hash_check(&rule_id)?;
+        hash_check(&rule_id, "dict key")?;
         let index = rows
             .iter()
             .find(|(key, _)| py_eq(key, &rule_id))

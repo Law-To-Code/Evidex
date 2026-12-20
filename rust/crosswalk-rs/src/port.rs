@@ -526,22 +526,71 @@ pub fn line(cw: Value, link: Value) -> Result<String, String> {
     line_value(&cw, &link)
 }
 
-fn dict_map_mut(value: &mut Value) -> Option<&mut Map<String, Value>> {
-    match value {
-        Value::Object(map) => {
-            if map.len() == 1 && map.get("$object").is_some_and(Value::is_object) {
-                match map.get_mut("$object") {
-                    Some(Value::Object(inner)) => Some(inner),
-                    _ => None,
+fn is_object_wrapper(map: &Map<String, Value>) -> bool {
+    map.len() == 1 && map.get("$object").is_some_and(Value::is_object)
+}
+
+fn is_dict_marker(map: &Map<String, Value>) -> bool {
+    map.len() == 1 && map.contains_key("$dict")
+}
+
+/// A mutable Python dict entry, for plain maps, `$object` wrappers and `$dict` pair lists.
+fn dict_entry_mut<'a>(value: &'a mut Value, key: &str) -> Option<&'a mut Value> {
+    let Value::Object(map) = value else {
+        return None;
+    };
+    if is_dict_marker(map) {
+        let wanted = Value::String(key.to_string());
+        if let Some(Value::Array(pairs)) = map.get_mut("$dict") {
+            for pair in pairs.iter_mut() {
+                if let Value::Array(kv) = pair
+                    && kv.len() == 2
+                    && py_eq(&kv[0], &wanted)
+                {
+                    return Some(&mut kv[1]);
                 }
-            } else if map.len() == 1 && map.contains_key("$dict") {
-                None
-            } else {
-                Some(map)
             }
         }
-        _ => None,
+        return None;
     }
+    if is_object_wrapper(map) {
+        return match map.get_mut("$object") {
+            Some(Value::Object(inner)) => inner.get_mut(key),
+            _ => None,
+        };
+    }
+    map.get_mut(key)
+}
+
+/// `value[key] = item` on a Python dict; false when `value` is not a dict.
+fn dict_set_mut(value: &mut Value, key: &str, item: Value) -> bool {
+    let Value::Object(map) = value else {
+        return false;
+    };
+    if is_dict_marker(map) {
+        let wanted = Value::String(key.to_string());
+        if let Some(Value::Array(pairs)) = map.get_mut("$dict") {
+            for pair in pairs.iter_mut() {
+                if let Value::Array(kv) = pair
+                    && kv.len() == 2
+                    && py_eq(&kv[0], &wanted)
+                {
+                    kv[1] = item;
+                    return true;
+                }
+            }
+            pairs.push(Value::Array(vec![wanted, item]));
+        }
+        return true;
+    }
+    if is_object_wrapper(map)
+        && let Some(Value::Object(inner)) = map.get_mut("$object")
+    {
+        inner.insert(key.to_string(), item);
+        return true;
+    }
+    map.insert(key.to_string(), item);
+    true
 }
 
 fn subscript_mut<'a>(value: &'a mut Value, key: &str) -> Result<&'a mut Value, String> {
@@ -561,8 +610,7 @@ fn subscript_mut<'a>(value: &'a mut Value, key: &str) -> Result<&'a mut Value, S
             ),
         });
     }
-    let map = dict_map_mut(value).ok_or_else(|| format!("KeyError: '{key}'"))?;
-    map.get_mut(key).ok_or_else(|| format!("KeyError: '{key}'"))
+    dict_entry_mut(value, key).ok_or_else(|| format!("KeyError: '{key}'"))
 }
 
 fn setdefault_list_mut<'a>(value: &'a mut Value, key: &str) -> Result<&'a mut Value, String> {
@@ -572,14 +620,10 @@ fn setdefault_list_mut<'a>(value: &'a mut Value, key: &str) -> Result<&'a mut Va
             type_name(value)
         ));
     }
-    let map = dict_map_mut(value).ok_or_else(|| format!("KeyError: '{key}'"))?;
-    if !map.contains_key(key) {
-        map.insert(key.to_string(), Value::Array(Vec::new()));
+    if dict_entry_mut(value, key).is_none() {
+        dict_set_mut(value, key, Value::Array(Vec::new()));
     }
-    match map.get_mut(key) {
-        Some(value) => Ok(value),
-        None => Err(format!("KeyError: '{key}'")),
-    }
+    dict_entry_mut(value, key).ok_or_else(|| format!("KeyError: '{key}'"))
 }
 
 fn apply_finding(finding: &mut Value, cw: &Value) -> Result<(), String> {

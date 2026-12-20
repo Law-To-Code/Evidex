@@ -83,6 +83,22 @@ fn array_text(items: &[Value]) -> Result<String, String> {
     Ok(out)
 }
 
+fn plain_object(map: &Map<String, Value>) -> Result<String, String> {
+    let mut entries: Vec<(&str, &Value)> = map.iter().map(|(k, v)| (k.as_str(), v)).collect();
+    entries.sort_by(|a, b| a.0.cmp(b.0));
+    let mut out = String::from("{");
+    for (i, (key, value)) in entries.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        out.push_str(&json_quote(key, false));
+        out.push(':');
+        out.push_str(&canonical_json(value)?);
+    }
+    out.push('}');
+    Ok(out)
+}
+
 fn object_text(map: &Map<String, Value>) -> Result<String, String> {
     if map.len() == 2 && map.contains_key("$object") && map.contains_key("attrs") {
         return Err("cannot reproduce str() of a Python object instance".to_string());
@@ -97,19 +113,7 @@ fn object_text(map: &Map<String, Value>) -> Result<String, String> {
     if let Some((key, inner)) = single_marker(map) {
         return marker_text(key, inner);
     }
-    let mut entries: Vec<(&str, &Value)> = map.iter().map(|(k, v)| (k.as_str(), v)).collect();
-    entries.sort_by(|a, b| a.0.cmp(b.0));
-    let mut out = String::from("{");
-    for (i, (key, value)) in entries.iter().enumerate() {
-        if i > 0 {
-            out.push(',');
-        }
-        out.push_str(&json_quote(key, false));
-        out.push(':');
-        out.push_str(&canonical_json(value)?);
-    }
-    out.push('}');
-    Ok(out)
+    plain_object(map)
 }
 
 fn string_inner(inner: &Value) -> Result<&str, String> {
@@ -163,7 +167,7 @@ fn marker_text(key: &str, inner: &Value) -> Result<String, String> {
             array_text(items)
         }
         "$object" => match inner {
-            Value::Object(map) => object_text(map),
+            Value::Object(map) => plain_object(map),
             _ => Err("invalid $object value".to_string()),
         },
         "$dict" => dict_text(inner),

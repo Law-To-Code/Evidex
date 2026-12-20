@@ -13,6 +13,7 @@ crate-type = ["cdylib", "rlib"]
 pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39"] }
 serde = "1"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+caseless = "=0.2.2"
 pycompat = { path = "../pycompat" }
 mimalloc = { version = "0.1", features = ["local_dynamic_tls"] }
 

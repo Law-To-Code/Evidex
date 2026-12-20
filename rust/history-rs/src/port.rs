@@ -13,10 +13,11 @@ use std::fmt::Write as _;
 use pycompat::{
     Kind, MARKERS, bytes_repr, decoded_str, dict_get, dict_pairs, int_cmp, int_float_cmp, iterate,
     json_codepoints, json_quote, json_utf16, kind, normalize_int, py_eq, py_float, py_str,
-    single_marker, subscript, truthy, type_name,
+    sequence, single_marker, subscript, truthy, type_name,
 };
 use serde_json::{Map, Number, Value};
 use sha2::{Digest, Sha256};
+use unicode_general_category::{GeneralCategory, get_general_category};
 
 fn hex(bytes: &[u8]) -> String {
     let digest = Sha256::digest(bytes);
@@ -393,6 +394,38 @@ fn dict_key_type_error() -> String {
     "TypeError: dict key is not str, int, float, bool or None".to_string()
 }
 
+/// A `$utf16` string key (a Python str with a lone surrogate): valid UTF-16 decodes as text;
+/// otherwise `json.dumps(...).encode("utf-8")` in Python raises UnicodeEncodeError.
+fn utf16_key_text(inner: &Value) -> Result<String, String> {
+    let items = inner.as_array().ok_or_else(dict_key_type_error)?;
+    let mut units = Vec::with_capacity(items.len());
+    for item in items {
+        units.push(
+            item.as_u64()
+                .and_then(|u| u16::try_from(u).ok())
+                .ok_or_else(dict_key_type_error)?,
+        );
+    }
+    String::from_utf16(&units).map_err(|_| "UnicodeEncodeError: surrogates not allowed".to_string())
+}
+
+/// A `$codepoints` string key; surrogate code points raise UnicodeEncodeError when encoded.
+fn codepoints_key_text(inner: &Value) -> Result<String, String> {
+    let items = inner.as_array().ok_or_else(dict_key_type_error)?;
+    let mut out = String::new();
+    for item in items {
+        let point = item
+            .as_u64()
+            .and_then(|p| u32::try_from(p).ok())
+            .ok_or_else(dict_key_type_error)?;
+        out.push(
+            char::from_u32(point)
+                .ok_or_else(|| "UnicodeEncodeError: surrogates not allowed".to_string())?,
+        );
+    }
+    Ok(out)
+}
+
 fn dict_text(inner: &Value) -> Result<String, String> {
     struct Entry {
         key: DictKey,
@@ -440,6 +473,14 @@ fn dict_text(inner: &Value) -> Result<String, String> {
                         other => other.parse::<f64>().map_err(|_| dict_key_type_error())?,
                     };
                     (DictKey::Float(value), json_float(value))
+                }
+                Some((k, inner)) if k == "$utf16" => {
+                    let text = utf16_key_text(inner)?;
+                    (DictKey::Text(text.clone()), text)
+                }
+                Some((k, inner)) if k == "$codepoints" => {
+                    let text = codepoints_key_text(inner)?;
+                    (DictKey::Text(text.clone()), text)
                 }
                 _ => return Err(dict_key_type_error()),
             },
@@ -595,38 +636,48 @@ fn key_is_record_key(key: &Value) -> bool {
     RECORD_KEYS.iter().any(|name| py_eq(key, &str_value(name)))
 }
 
-/// Python `_WHO_ON.match(text)` on `^(.*\S) \((\d{4}-\d{2}-\d{2})\)$`.
+/// Python's `str.isspace()`: Unicode White_Space plus the four C0 separators.
+fn is_py_space(ch: char) -> bool {
+    ch.is_whitespace() || matches!(ch, '\u{1c}'..='\u{1f}')
+}
+
+/// `\d` in Python's regex is a Unicode decimal digit (General Category Nd), not any numeric.
+fn is_py_digit(ch: char) -> bool {
+    get_general_category(ch) == GeneralCategory::DecimalNumber
+}
+
+/// Python `_WHO_ON.match(text)` on `^(.*\S) \((\d{4}-\d{2}-\d{2})\)$`: `.` does not cross a
+/// newline, `$` also matches before a single trailing newline, `\S` is Python's non-space set
+/// and `\d` is any decimal digit.
 fn who_on(text: &str) -> Option<(String, String)> {
-    let base = text.strip_suffix('\n').unwrap_or(text);
-    let bytes = base.as_bytes();
-    if bytes.len() < 14 || bytes[bytes.len() - 1] != b')' {
+    let trimmed = text.strip_suffix('\n').unwrap_or(text);
+    if trimmed.contains('\n') {
         return None;
     }
-    let split = bytes.len() - 13;
-    if bytes[split] != b' ' || bytes[split + 1] != b'(' {
+    let chars: Vec<char> = trimmed.chars().collect();
+    if chars.len() < 14 {
         return None;
     }
-    let date = &bytes[split + 2..bytes.len() - 1];
-    if date.len() != 10
-        || date[4] != b'-'
-        || date[7] != b'-'
-        || !date[..4].iter().all(u8::is_ascii_digit)
-        || !date[5..7].iter().all(u8::is_ascii_digit)
-        || !date[8..10].iter().all(u8::is_ascii_digit)
+    let split = chars.len() - 13;
+    let suffix = &chars[split..];
+    if suffix[0] != ' '
+        || suffix[1] != '('
+        || suffix[6] != '-'
+        || suffix[9] != '-'
+        || suffix[12] != ')'
     {
         return None;
     }
-    let who = &base[..split];
-    if who.is_empty() || who.contains('\n') {
+    let digit_positions = [2usize, 3, 4, 5, 7, 8, 10, 11];
+    if digit_positions.iter().any(|&i| !is_py_digit(suffix[i])) {
         return None;
     }
-    if who.chars().last()?.is_whitespace() {
+    if is_py_space(chars[split - 1]) {
         return None;
     }
-    Some((
-        who.to_string(),
-        base[split + 2..bytes.len() - 1].to_string(),
-    ))
+    let who: String = chars[..split].iter().collect();
+    let on: String = suffix[2..12].iter().collect();
+    Some((who, on))
 }
 
 fn add_fact(
@@ -729,6 +780,12 @@ fn ensure_hashable(key: &Value) -> Result<(), String> {
         Kind::List | Kind::Dict | Kind::Set => {
             Err(format!("TypeError: unhashable type: '{}'", type_name(key)))
         }
+        Kind::Tuple => {
+            for item in sequence(key).unwrap_or_default() {
+                ensure_hashable(&item)?;
+            }
+            Ok(())
+        }
         _ => Ok(()),
     }
 }
@@ -739,7 +796,14 @@ fn state_pairs(entries: &[Value]) -> Result<Vec<(Value, Value)>, String> {
         let action = subscript(entry, "action")?;
         if py_eq(&action, &str_value("withdrawn")) {
             let fact = subscript(entry, "fact")?;
-            ensure_hashable(&fact)?;
+            if let Err(error) = ensure_hashable(&fact) {
+                // Python's `{}.pop(unhashable, None)` returns the default without hashing
+                // the key; a non-empty dict hashes it and raises.
+                if out.is_empty() {
+                    continue;
+                }
+                return Err(error);
+            }
             if let Some(pos) = out.iter().position(|(key, _)| py_eq(key, &fact)) {
                 out.remove(pos);
             }

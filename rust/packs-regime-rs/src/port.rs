@@ -6,9 +6,11 @@
 #![forbid(unsafe_code)]
 
 use pycompat::{
-    Kind, attr_get, decoded_str, dict_get, iterate, kind, py_eq, py_str, subscript, truthy,
+    Kind, attr_get, decoded_str, dict_get, iterate, kind, py_eq, py_str, sequence, subscript,
+    truthy,
 };
 use serde_json::{Map, Value};
+use unicode_general_category::{GeneralCategory, get_general_category};
 
 const FACTS: &[(&str, &str)] = &[
     ("jurisdiction", "Where it applies"),
@@ -65,10 +67,33 @@ fn tuple2(label: String, text: String) -> Value {
     Value::Object(map)
 }
 
+fn is_py_digit(ch: char) -> bool {
+    get_general_category(ch) == GeneralCategory::DecimalNumber
+}
+
+/// Python's `hash()` failure for a dict key or set member that cannot be hashed.
+fn hash_check(value: &Value) -> Result<(), String> {
+    match kind(value) {
+        Kind::List | Kind::Dict | Kind::Set => Err(format!(
+            "TypeError: unhashable type: '{}'",
+            pycompat::type_name(value)
+        )),
+        Kind::Tuple => {
+            for item in sequence(value).unwrap_or_default() {
+                hash_check(&item)?;
+            }
+            Ok(())
+        }
+        _ => Ok(()),
+    }
+}
+
+/// `re.match(r"^(\d+)(\(.+)$", clause)`: `\d` is any Unicode decimal digit, `.` does
+/// not match a newline, and `$` also matches just before one trailing newline.
 fn nested_clause(clause: &str) -> Option<(&str, &str)> {
     let mut end = 0;
     for (index, ch) in clause.char_indices() {
-        if ch.is_ascii_digit() {
+        if is_py_digit(ch) {
             end = index + ch.len_utf8();
         } else {
             break;
@@ -78,11 +103,12 @@ fn nested_clause(clause: &str) -> Option<(&str, &str)> {
         return None;
     }
     let group = &clause[end..];
-    let rest = group.strip_prefix('(')?;
-    if rest.is_empty() || rest.contains('\n') {
+    let body = group.strip_prefix('(')?;
+    let matched = body.strip_suffix('\n').unwrap_or(body);
+    if matched.is_empty() || matched.contains('\n') {
         return None;
     }
-    Some((&clause[..end], group))
+    Some((&clause[..end], &group[..1 + matched.len()]))
 }
 
 /// Port of `article_ref` (`src/evidex/packs/regime.py:49`).
@@ -109,6 +135,7 @@ pub fn article_ref(citation: Value) -> Result<String, String> {
 pub fn cite(citation: Value) -> Result<String, String> {
     let reference = article_ref(citation.clone())?;
     let verified = subscript(&citation, "verified")?;
+    hash_check(&verified)?;
     let word = if kind(&verified) == Kind::Str {
         let text = decoded_str(&verified).unwrap_or_default();
         status_word(&text).map(str::to_string).unwrap_or(text)
@@ -151,6 +178,7 @@ fn fact_pairs(regime: Option<&Value>) -> Result<Vec<(String, String)>, String> {
             let mut parts: Vec<String> = Vec::with_capacity(rights.len());
             for right in &rights {
                 let raw = subscript(right, "right")?;
+                hash_check(&raw)?;
                 let name = if kind(&raw) == Kind::Str {
                     let text = decoded_str(&raw).unwrap_or_default();
                     right_name(&text).map(str::to_string).unwrap_or(text)
@@ -164,12 +192,7 @@ fn fact_pairs(regime: Option<&Value>) -> Result<Vec<(String, String)>, String> {
             for right in &rights {
                 let citation = subscript(right, "citation")?;
                 let verified = subscript(&citation, "verified")?;
-                if matches!(kind(&verified), Kind::List | Kind::Dict | Kind::Set) {
-                    return Err(format!(
-                        "TypeError: unhashable type: '{}'",
-                        pycompat::type_name(&verified)
-                    ));
-                }
+                hash_check(&verified)?;
                 if !statuses.iter().any(|seen| py_eq(seen, &verified)) {
                     statuses.push(verified);
                 }
@@ -230,18 +253,11 @@ pub fn compare_text(packs: Value) -> Result<String, String> {
         "Facts about each law, from the rule packs. These are summaries, not quotes and not legal advice."
             .to_string(),
     ];
-    let mut missing: Vec<String> = Vec::new();
+    let mut missing: Vec<Value> = Vec::new();
     for pack in &packs {
         let regime = attr_get(pack, "regime")?;
         if !regime.as_ref().is_some_and(truthy) {
-            let id = pack_id(pack)?;
-            if kind(&id) != Kind::Str {
-                return Err(format!(
-                    "TypeError: sequence item 0: expected str instance, {} found",
-                    pycompat::type_name(&id)
-                ));
-            }
-            missing.push(decoded_str(&id).unwrap_or_default());
+            missing.push(pack_id(pack)?);
         }
     }
     for (_key, label) in FACTS {
@@ -270,8 +286,18 @@ pub fn compare_text(packs: Value) -> Result<String, String> {
         }
     }
     if !missing.is_empty() {
+        let mut ids: Vec<String> = Vec::with_capacity(missing.len());
+        for (index, id) in missing.iter().enumerate() {
+            if kind(id) != Kind::Str {
+                return Err(format!(
+                    "TypeError: sequence item {index}: expected str instance, {} found",
+                    pycompat::type_name(id)
+                ));
+            }
+            ids.push(decoded_str(id).unwrap_or_default());
+        }
         lines.push(String::new());
-        lines.push(format!("No facts recorded for: {}", missing.join(", ")));
+        lines.push(format!("No facts recorded for: {}", ids.join(", ")));
     }
     Ok(format!("{}\n", lines.join("\n")))
 }

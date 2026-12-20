@@ -156,6 +156,5 @@ def _method(name, positions, names, json_result):
 
 check_repo = _native.check_repo
 plan_actions = _native.plan_actions
-allowed_hosts = _native.allowed_hosts
 
-__all__ = ['check_repo', 'plan_actions', 'allowed_hosts']
+__all__ = ['check_repo', 'plan_actions']

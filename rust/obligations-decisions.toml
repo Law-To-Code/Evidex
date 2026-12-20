@@ -1,14 +1,14 @@
 [[size]]
 adr = "ADR-001"
 date = "2026-12-20"
-reason = "re-implements Python json.dumps float repr, escaping and the tagged value markers; size counts the shared pycompat path dependency (466 + 853 lines)"
+reason = "re-implements Python json.dumps float repr, escaping and the tagged value markers; size counts the shared pycompat path dependency (466 + 868 lines)"
 unit = "src/evidex/_canon.py"
 max = 50
 
 [[size]]
 adr = "ADR-002"
 date = "2026-12-20"
-reason = "re-implements Python value semantics (markers including dates, str/repr, truthiness, error texts); size counts the shared pycompat path dependency (138 + 853 lines)"
+reason = "re-implements Python value semantics (markers including dates, str/repr, truthiness, error texts); size counts the shared pycompat path dependency (138 + 868 lines)"
 unit = "src/evidex/renames.py"
 max = 20
 

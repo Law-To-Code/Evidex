@@ -559,9 +559,13 @@ fn apply_acceptances_py(
 
 fn acceptance_warnings_inner(
     report: Bound<'_, PyAny>,
-    soon_days: Option<i64>,
+    soon_days: Option<Bound<'_, PyAny>>,
 ) -> Result<Vec<String>, String> {
     let report: serde_json::Value = crate::pyconv::FromPy::from_py(&report)?;
+    let soon_days: Option<Option<serde_json::Value>> = match &soon_days {
+        None => None,
+        Some(v) => Some(crate::pyconv::FromPy::from_py(v)?),
+    };
     let out = port::acceptance_warnings(report, soon_days)?;
     Ok(out)
 }
@@ -571,7 +575,7 @@ fn acceptance_warnings_inner(
 #[pyo3(name = "acceptance_warnings", signature = (report, soon_days=None))]
 fn acceptance_warnings_py(
     report: Bound<'_, PyAny>,
-    soon_days: Option<i64>,
+    #[pyo3(from_py_with = crate::pyconv::given)] soon_days: Option<Bound<'_, PyAny>>,
 ) -> PyResult<Vec<String>> {
     acceptance_warnings_inner(report, soon_days).map_err(crate::error)
 }

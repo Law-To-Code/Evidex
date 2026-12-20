@@ -14,7 +14,9 @@ Rust crate reproduces those bytes: serde_json writes different float text (`1e21
 lines; after the PR #2 review the shared Python-value helpers moved to `rust/pycompat` (one
 source of truth for marker decoding, float repr and string rules). `gate` counts a local
 path dependency's lines in `size` unless it is itself a gated rust-anything crate, so the
-check counts 466 own + 853 pycompat = 1,319 lines for this 28-line unit (47.1x).
+check counts 466 own + 868 pycompat = 1,334 lines for this 28-line unit (47.6x; pycompat grew
+from 853 to 868 lines when `bool`/`int` equality was added in wave 1 — the 50x allowance still
+covers it).
 
 Decision: allow `gate`'s size check up to 50x the original's lines for
 `src/evidex/_canon.py`.
@@ -34,8 +36,8 @@ untyped records from YAML and report files, so the port has to reproduce Python 
 semantics over rust-anything's tagged `serde_json::Value` bridge: marker decoding (including
 `$date`/`$datetime`/`$time`), `str`/`repr`, truthiness, equality, item access and the exact
 error classes and texts. The port's own code is 138 lines (2.3x); it depends on the shared
-`rust/pycompat` crate, whose 853 lines `gate` also counts as a local path dependency: 991
-lines for this 61-line unit (16.2x).
+`rust/pycompat` crate, whose 868 lines `gate` also counts as a local path dependency: 1,006
+lines for this 61-line unit (16.5x; pycompat grew from 853 to 868 lines in wave 1).
 
 Decision: allow `gate`'s size check up to 20x the original's lines for
 `src/evidex/renames.py`.

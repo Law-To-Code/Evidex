@@ -155,8 +155,6 @@ def _method(name, positions, names, json_result):
     return call
 
 newest_retrieval = _native.newest_retrieval
-max_source_age = _native.max_source_age
-pack_currency = _native.pack_currency
 summary_line = _native.summary_line
 
-__all__ = ['newest_retrieval', 'max_source_age', 'pack_currency', 'summary_line']
+__all__ = ['newest_retrieval', 'summary_line']

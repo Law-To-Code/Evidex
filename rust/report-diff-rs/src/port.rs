@@ -27,22 +27,16 @@ const SECTIONS: [(&str, &str); 8] = [
     ("details_changed", "Same result, different details"),
 ];
 
-fn empty_list() -> Value {
-    Value::Array(Vec::new())
-}
-
 fn hash_check(value: &Value) -> Result<(), String> {
     match kind(value) {
         Kind::List | Kind::Dict | Kind::Set => Err(format!(
             "TypeError: unhashable type: '{}'",
             type_name(value)
         )),
-        Kind::Tuple => {
-            for item in pycompat::sequence(value).unwrap_or_default() {
-                hash_check(&item)?;
-            }
-            Ok(())
-        }
+        Kind::Tuple => pycompat::sequence(value)
+            .unwrap_or_default()
+            .iter()
+            .try_for_each(hash_check),
         _ => Ok(()),
     }
 }
@@ -99,10 +93,6 @@ fn row_line(c: &Value) -> Result<String, String> {
     ))
 }
 
-fn str_attribute_error(value: &Value, error: &str) -> String {
-    format!("TypeError: {error}, not {}", type_name(value))
-}
-
 fn row_extra(c: &Value) -> Result<Vec<String>, String> {
     let mut lines: Vec<String> = Vec::new();
     let details = iterate(&subscript(c, "details")?)?;
@@ -125,9 +115,9 @@ fn row_extra(c: &Value) -> Result<Vec<String>, String> {
         && truthy(&gap)
     {
         let Some(gap_s) = decoded_str(&gap) else {
-            return Err(str_attribute_error(
-                &gap,
-                "'in <string>' requires string as left operand",
+            return Err(format!(
+                "TypeError: 'in <string>' requires string as left operand, not {}",
+                type_name(&gap)
             ));
         };
         if !said.contains(&gap_s) {
@@ -145,9 +135,9 @@ fn row_extra(c: &Value) -> Result<Vec<String>, String> {
         && truthy(&question)
     {
         let Some(question_s) = decoded_str(&question) else {
-            return Err(str_attribute_error(
-                &question,
-                "'in <string>' requires string as left operand",
+            return Err(format!(
+                "TypeError: 'in <string>' requires string as left operand, not {}",
+                type_name(&question)
             ));
         };
         if !said.contains(&question_s) {
@@ -190,14 +180,35 @@ fn counts_text(c: &Value) -> Result<String, String> {
     ))
 }
 
-fn int_value(value: &Value) -> Result<i64, String> {
+enum Sum {
+    I(i128),
+    F(f64),
+}
+
+const OVERFLOW: &str = "OverflowError: integer too large";
+
+fn add_count(total: &mut Sum, value: &Value) -> Result<(), String> {
     match kind(value) {
-        Kind::Int => int_text(value)
-            .and_then(|s| s.parse().ok())
-            .ok_or_else(|| "OverflowError: integer too large".to_string()),
-        Kind::Bool => Ok(if truthy(value) { 1 } else { 0 }),
+        Kind::Float => {
+            let x = pycompat::float_value(value).unwrap_or(f64::NAN);
+            match total {
+                Sum::I(n) => *total = Sum::F(*n as f64 + x),
+                Sum::F(n) => *n += x,
+            }
+            Ok(())
+        }
+        Kind::Int | Kind::Bool => {
+            let digits = int_text(value).unwrap_or_else(|| (truthy(value) as u8).to_string());
+            let n: i128 = digits.parse().map_err(|_| OVERFLOW.to_string())?;
+            match total {
+                Sum::I(a) => *a = a.checked_add(n).ok_or_else(|| OVERFLOW.to_string())?,
+                Sum::F(a) => *a += n as f64,
+            }
+            Ok(())
+        }
         _ => Err(format!(
-            "TypeError: unsupported operand type(s) for +: 'int' and '{}'",
+            "TypeError: unsupported operand type(s) for +: '{}' and '{}'",
+            ["int", "float"][usize::from(matches!(total, Sum::F(_)))],
             type_name(value)
         )),
     }
@@ -222,7 +233,7 @@ fn headline(diff: &Value) -> Result<String, String> {
             py_str(&subscript(&counts, "new_review")?)
         ),
     ];
-    let mut rest: i64 = 0;
+    let mut rest = Sum::I(0);
     let pairs = dict_pairs(&counts).ok_or_else(|| {
         format!(
             "AttributeError: '{}' object has no attribute 'items'",
@@ -235,10 +246,15 @@ fn headline(diff: &Value) -> Result<String, String> {
         {
             continue;
         }
-        rest += int_value(&value)?;
+        add_count(&mut rest, &value)?;
     }
-    if rest != 0 {
-        parts.push(format!("{rest} other change(s)"));
+    let rest_text = match &rest {
+        Sum::I(n) if *n != 0 => n.to_string(),
+        Sum::F(x) if *x != 0.0 => pycompat::py_float(*x),
+        _ => String::new(),
+    };
+    if !rest_text.is_empty() {
+        parts.push(format!("{rest_text} other change(s)"));
     }
     Ok(parts.join(", ") + ".")
 }
@@ -390,10 +406,10 @@ pub fn to_text(diff: Value) -> Result<String, String> {
                 Some(v) if truthy(&v) => v,
                 _ => Value::Object(serde_json::Map::new()),
             };
-            for x in iterate(&attr_get(&sub, "added")?.unwrap_or_else(empty_list))? {
+            for x in iterate(&attr_get(&sub, "added")?.unwrap_or(Value::Array(Vec::new())))? {
                 lines.push(format!("  + {label}: {}", py_str(&x)));
             }
-            for x in iterate(&attr_get(&sub, "removed")?.unwrap_or_else(empty_list))? {
+            for x in iterate(&attr_get(&sub, "removed")?.unwrap_or(Value::Array(Vec::new())))? {
                 lines.push(format!("  - {label}: {}", py_str(&x)));
             }
         }
@@ -405,7 +421,7 @@ pub fn to_text(diff: Value) -> Result<String, String> {
                     py_str(&subscript(&r, "change")?)
                 ));
                 for (key, prefix) in [("added", "+"), ("removed", "-")] {
-                    for x in iterate(&attr_get(&r, key)?.unwrap_or_else(empty_list))? {
+                    for x in iterate(&attr_get(&r, key)?.unwrap_or(Value::Array(Vec::new())))? {
                         lines.push(format!("    {prefix} cannot see: {}", py_str(&x)));
                     }
                 }

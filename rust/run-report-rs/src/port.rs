@@ -12,13 +12,55 @@ use pycompat::{
 };
 use serde_json::{Map, Value};
 
+/// Python's `str.title()` for one character; differs from uppercase for the titlecase forms.
+fn py_titlecase(c: char) -> String {
+    let cp = c as u32;
+    match cp {
+        0xDF => "Ss".to_string(),
+        0x587 => "Եւ".to_string(),
+        0x1C4..=0x1C6 => 'ǅ'.to_string(),
+        0x1C7..=0x1C9 => 'ǈ'.to_string(),
+        0x1CA..=0x1CC => 'ǋ'.to_string(),
+        0x1F1..=0x1F3 => 'ǲ'.to_string(),
+        0x10D0..=0x10FA | 0x10FD..=0x10FF => c.to_string(),
+        0x1F80..=0x1F87 | 0x1F90..=0x1F97 | 0x1FA0..=0x1FA7 => {
+            char::from_u32(cp + 8).unwrap_or(c).to_string()
+        }
+        0x1F88..=0x1F8F | 0x1F98..=0x1F9F | 0x1FA8..=0x1FAF => c.to_string(),
+        0x1FB2 => "\u{1FBA}\u{345}".to_string(),
+        0x1FB3 | 0x1FBC => 'ᾼ'.to_string(),
+        0x1FB4 => "\u{386}\u{345}".to_string(),
+        0x1FB7 => "\u{391}\u{342}\u{345}".to_string(),
+        0x1FC2 => "\u{1FCA}\u{345}".to_string(),
+        0x1FC3 | 0x1FCC => 'ῌ'.to_string(),
+        0x1FC4 => "\u{389}\u{345}".to_string(),
+        0x1FC7 => "\u{397}\u{342}\u{345}".to_string(),
+        0x1FF2 => "\u{1FFA}\u{345}".to_string(),
+        0x1FF3 | 0x1FFC => 'ῼ'.to_string(),
+        0x1FF4 => "\u{38F}\u{345}".to_string(),
+        0x1FF7 => "\u{3A9}\u{342}\u{345}".to_string(),
+        0xFB00 => "Ff".to_string(),
+        0xFB01 => "Fi".to_string(),
+        0xFB02 => "Fl".to_string(),
+        0xFB03 => "Ffi".to_string(),
+        0xFB04 => "Ffl".to_string(),
+        0xFB05 | 0xFB06 => "St".to_string(),
+        0xFB13 => "Մն".to_string(),
+        0xFB14 => "Մե".to_string(),
+        0xFB15 => "Մի".to_string(),
+        0xFB16 => "Վն".to_string(),
+        0xFB17 => "Մխ".to_string(),
+        _ => c.to_uppercase().collect(),
+    }
+}
+
 /// Python's `str.capitalize()`.
 fn py_capitalize(text: &str) -> String {
     let mut chars = text.chars();
     let Some(first) = chars.next() else {
         return String::new();
     };
-    let mut out: String = first.to_uppercase().collect();
+    let mut out = py_titlecase(first);
     for ch in chars {
         out.extend(ch.to_lowercase());
     }

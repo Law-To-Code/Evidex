@@ -47,25 +47,6 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
-    },
-    {
-      "name": "allowed_hosts",
-      "file": "src/evidex/github_issues.py",
-      "line": 139,
-      "params": [
-        {
-          "name": "api",
-          "ts_type": "string",
-          "optional": true,
-          "rest": false,
-          "default": "API"
-        }
-      ],
-      "returns": "tuple[]",
-      "is_async": false,
-      "is_generator": false,
-      "type_params": [],
-      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -93,6 +74,12 @@
       "file": "src/evidex/github_issues.py",
       "line": 121,
       "reason": "takes or returns a function"
+    },
+    {
+      "name": "allowed_hosts",
+      "file": "src/evidex/github_issues.py",
+      "line": 139,
+      "reason": "urllib.parse _checknetloc/_check_bracketed_host validation not yet ported"
     }
   ]
 }

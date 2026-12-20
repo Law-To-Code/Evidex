@@ -475,50 +475,6 @@ fn newest_retrieval_py(py: Python<'_>, pack: Bound<'_, PyAny>) -> PyResult<Py<Py
         .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
 
-fn max_source_age_inner(pack: Bound<'_, PyAny>, r#override: Option<i64>) -> Result<i64, String> {
-    let pack: serde_json::Value = crate::pyconv::FromPy::from_py(&pack)?;
-    let out = port::max_source_age(pack, r#override)?;
-    Ok(out)
-}
-
-/// `max_source_age`.
-#[pyfunction]
-#[pyo3(name = "max_source_age", signature = (pack, r#override=None))]
-fn max_source_age_py(pack: Bound<'_, PyAny>, r#override: Option<i64>) -> PyResult<i64> {
-    max_source_age_inner(pack, r#override).map_err(crate::error)
-}
-
-fn pack_currency_inner(
-    pack: Bound<'_, PyAny>,
-    on: Bound<'_, PyAny>,
-    max_age_days: Option<i64>,
-    other_versions: Option<Bound<'_, PyAny>>,
-) -> Result<serde_json::Value, String> {
-    let pack: serde_json::Value = crate::pyconv::FromPy::from_py(&pack)?;
-    let on: serde_json::Value = crate::pyconv::FromPy::from_py(&on)?;
-    let other_versions: Option<serde_json::Value> = match &other_versions {
-        None => None,
-        Some(v) => Some(crate::pyconv::FromPy::from_py(v)?),
-    };
-    let out = port::pack_currency(pack, on, max_age_days, other_versions)?;
-    Ok(out)
-}
-
-/// `pack_currency`.
-#[pyfunction]
-#[pyo3(name = "pack_currency", signature = (pack, on, *, max_age_days=None, other_versions=None))]
-fn pack_currency_py(
-    py: Python<'_>,
-    pack: Bound<'_, PyAny>,
-    on: Bound<'_, PyAny>,
-    max_age_days: Option<i64>,
-    other_versions: Option<Bound<'_, PyAny>>,
-) -> PyResult<Py<PyAny>> {
-    pack_currency_inner(pack, on, max_age_days, other_versions)
-        .map_err(crate::error)
-        .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
-}
-
 fn summary_line_inner(pack_id: String, currency: Bound<'_, PyAny>) -> Result<String, String> {
     let currency: serde_json::Value = crate::pyconv::FromPy::from_py(&currency)?;
     let out = port::summary_line(pack_id, currency)?;
@@ -543,8 +499,6 @@ fn native_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(crate::unpickled_error, m)?)?;
     m.add_function(wrap_pyfunction!(crate::replay_error, m)?)?;
     m.add_function(wrap_pyfunction!(crate::newest_retrieval_py, m)?)?;
-    m.add_function(wrap_pyfunction!(crate::max_source_age_py, m)?)?;
-    m.add_function(wrap_pyfunction!(crate::pack_currency_py, m)?)?;
     m.add_function(wrap_pyfunction!(crate::summary_line_py, m)?)?;
     Ok(())
 }

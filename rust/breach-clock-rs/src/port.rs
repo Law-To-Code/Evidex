@@ -61,15 +61,20 @@ pub fn clock_definition(pack: Value, to: String) -> Result<Option<Value>, String
     Ok(Some(Value::Object(out)))
 }
 
-/// `value.replace('_', ' ')`: only a Python `str` has the method.
+/// `value.replace('_', ' ')`: bytes has a `.replace` that refuses str arguments; only a str
+/// accepts these arguments.
 fn replace_underscores(value: &Value) -> Result<String, String> {
-    if kind(value) != Kind::Str {
-        return Err(format!(
+    match kind(value) {
+        Kind::Str => Ok(decoded_str(value).unwrap_or_default().replace('_', " ")),
+        Kind::Bytes => Err("TypeError: a bytes-like object is required, not 'str'".to_string()),
+        Kind::Path => Err(
+            "TypeError: Path.replace() takes 2 positional arguments but 3 were given".to_string(),
+        ),
+        _ => Err(format!(
             "AttributeError: '{}' object has no attribute 'replace'",
             type_name(value)
-        ));
+        )),
     }
-    Ok(decoded_str(value).unwrap_or_default().replace('_', " "))
 }
 
 /// `" ".join(value)`, with Python's TypeError for non-string items.

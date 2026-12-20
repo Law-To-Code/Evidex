@@ -310,24 +310,9 @@ fn set_key(value: &mut Value, key: &str, new_value: Value) -> Result<(), String>
     Ok(())
 }
 
-/// Python's `str.casefold()` for the letters that differ from `str.lower()`.
+/// Python's `str.casefold()`: full Unicode case folding (Unicode 16.0, as CPython 3.14).
 fn casefold(text: &str) -> String {
-    let mut out = String::new();
-    for ch in text.chars() {
-        match ch {
-            'ß' | 'ẞ' => out.push_str("ss"),
-            'ς' => out.push('σ'),
-            'ſ' => out.push('s'),
-            'ﬀ' => out.push_str("ff"),
-            'ﬁ' => out.push_str("fi"),
-            'ﬂ' => out.push_str("fl"),
-            'ﬃ' => out.push_str("ffi"),
-            'ﬄ' => out.push_str("ffl"),
-            'ﬅ' | 'ﬆ' => out.push_str("st"),
-            _ => out.extend(ch.to_lowercase()),
-        }
-    }
-    out
+    caseless::default_case_fold_str(text)
 }
 
 /// `" ".join(value.split()).casefold()`.
