@@ -18,8 +18,8 @@ network, no new services.
 | `src/evidex/github_issues.py` | 125 | `rust/github-issues-rs` | `check_repo`, `plan_actions`, `allowed_hosts` | 688 | 688/688 exact | **passed** all 19 checks (size 3.2x, 400 lines) |
 | `src/evidex/_files.py` | 115 | `rust/files-rs` | `load_yaml`, `load_document`, `schema_errors` | 718 | not ported | blocked on dependency decisions (see `rust/research/`) |
 | `src/evidex/offline.py` | 117 | — | — | — | — | bridge refused: every export stays in Python (exception subclasses and context managers) |
-| `src/evidex/_records.py` | 73 | `rust/records-rs` | `text`, `date`, `moment`, `items` | 1,006 | 1006/1006 exact | 18 checks pass, **`size` fails** at 19.7x (1,435 lines: 567 own + 868 pycompat) — ADR-003 requested, max 20x |
-| `src/evidex/inventory/__init__.py` | 42 | `rust/inventory-rs` | `reference_errors` | 236 | 236/236 exact | 18 checks pass, **`size` fails** at 22.5x (947 lines: 79 own + 868 pycompat) — ADR-004 requested, max 23x |
+| `src/evidex/_records.py` | 73 | `rust/records-rs` | `text`, `date`, `moment`, `items` | 1,006 | 1006/1006 exact | **passed** all 19 checks (size 19.7x allowed by ADR-003, max 20x) |
+| `src/evidex/inventory/__init__.py` | 42 | `rust/inventory-rs` | `reference_errors` | 236 | 236/236 exact | **passed** all 19 checks (size 22.5x allowed by ADR-004, max 23x) |
 
 Notes:
 
@@ -52,7 +52,7 @@ Notes:
 - Recorded error text is compared by class only (the recordings were made without
   `record --messages`).
 
-## Wave 1 — blocked units and decisions requested
+## Wave 1 — allowances and open decisions
 
 `rust/research/wave1-blockers.md` records real bridge/record probes for the units not ported:
 
@@ -70,16 +70,18 @@ Notes:
   classes/constants only — the bridge refuses them (no portable exports); `schemas/` is JSON
   data that travels with the `jsonschema` decision.
 
-Decisions requested (owner):
-1. **ADR-003**: allow up to 20x for `src/evidex/_records.py` (19.7x counting shared `pycompat`).
-2. **ADR-004**: allow up to 23x for `src/evidex/inventory/__init__.py` (22.5x counting shared `pycompat`).
-3. PyYAML/data loading for `core` / `run_settings` / `_records.read_record_file` /
-   `inventory.load_inventory` (the `rust/research/pyyaml.md` recommendation is to keep PyYAML in
-   Python this wave; if porting, `serde-saphyr` + compatibility layer + a bundling rule for the
-   core YAML files).
-4. Dataclass-returning APIs (`core` loaders, `run_settings.load_settings`): port as plain data
-   or keep in Python for now.
-5. `bundle_keys`: keep Python this wave (recommended) or approve Rust crypto crates.
+Owner decisions:
+- **ADR-003 approved**: allow up to 20x for `src/evidex/_records.py` (19.7x counting shared
+  `pycompat`); its gate now passes all 19 checks.
+- **ADR-004 approved**: allow up to 23x for `src/evidex/inventory/__init__.py` (22.5x
+  counting shared `pycompat`); its gate now passes all 19 checks.
+- Still open: PyYAML/data loading for `core` / `run_settings` / `_records.read_record_file` /
+  `inventory.load_inventory` (the `rust/research/pyyaml.md` recommendation is to keep PyYAML in
+  Python this wave; if porting, `serde-saphyr` + compatibility layer + a bundling rule for the
+  core YAML files).
+- Dataclass-returning APIs (`core` loaders, `run_settings.load_settings`): port as plain data
+  or keep in Python for now.
+- `bundle_keys`: keep Python this wave (recommended) or approve Rust crypto crates.
 
 ## Fixes from the PR #2 review (merged in `f6981e8`)
 
@@ -117,8 +119,8 @@ the PRs to keep the diff reviewable; regenerate with `rust-anything app record`.
   466 own + 868 pycompat, 47.6x).
 - **ADR-002** (owner-approved): allows up to 20x for `renames.py` (currently 1,006 lines =
   138 own + 868 pycompat, 16.5x).
-- **ADR-003 / ADR-004 requested** (owner decision, not written): `_records.py` max 20x
-  (19.7x), `inventory/__init__.py` max 23x (22.5x).
+- **ADR-003** (owner-approved): allows up to 20x for `_records.py` (19.7x).
+- **ADR-004** (owner-approved): allows up to 23x for `inventory/__init__.py` (22.5x).
 - Decisions still open from the earlier list: D3 `jsonschema`, D5 `referencing`, and the
   PyYAML decision — implications below and in `rust/research/wave1-blockers.md`.
 

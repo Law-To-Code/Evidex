@@ -43,3 +43,44 @@ Decision: allow `gate`'s size check up to 20x the original's lines for
 Consequences: the port matches the recorded behaviour (1,065 cases, 100 % line coverage)
 without duplicating the compatibility helpers. Every gate verdict prints this allowance and
 its reason; revisit it if pycompat becomes a gated crate or a crate covers the semantics.
+
+## ADR-003: Allow the records-rs port up to 20x its Python unit
+
+- Date: 2026-12-20
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/_records.py`
+
+Context: `text`, `date`, `moment` and `items` validate untyped records and report failures
+with Python's `str`/`repr` and exception classes (`RecordError`), and `date`/`moment` have to
+reproduce CPython 3.14's `fromisoformat` grammar and the `$date`/`$datetime` markers the bridge
+returns. `read_record_file` (needs `_files.load_document`), `known` and `write_yaml` stay in
+Python. The port's own code is 567 code lines (7.8x of the 73-line unit); it depends on the
+shared `rust/pycompat` crate whose 868 lines `gate` counts as a local path dependency: 1,435
+lines (19.7x).
+
+Decision: allow `gate`'s size check up to 20x the original's lines for
+`src/evidex/_records.py`.
+
+Consequences: the port matches the recorded behaviour (1,006 cases, 100 % of exported lines,
+fresh/perturbed held-out) and keeps fromisoformat parity in one crate. Every gate verdict
+prints this allowance and its reason; revisit it if pycompat becomes a gated crate.
+
+## ADR-004: Allow the inventory-rs port up to 23x its Python unit
+
+- Date: 2026-12-20
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/inventory/__init__.py`
+
+Context: `reference_errors` checks an inventory dict with Python value semantics over the
+tagged `serde_json::Value` bridge (dict/list access, truthiness, equality including `bool` as
+`int`, and `repr` in the error texts). `validate_inventory` and `load_inventory` (calls
+`_files.load_document`) stay in Python. The port's own code is 79 code lines (1.9x of the
+42-line unit); it depends on the shared `rust/pycompat` crate whose 868 lines `gate` counts
+as a local path dependency: 947 lines (22.5x).
+
+Decision: allow `gate`'s size check up to 23x the original's lines for
+`src/evidex/inventory/__init__.py`.
+
+Consequences: the port matches the recorded behaviour (236 cases, 100 % of `reference_errors`
+lines) without duplicating the compatibility helpers. Every gate verdict prints this
+allowance and its reason; revisit it if pycompat becomes a gated crate.
