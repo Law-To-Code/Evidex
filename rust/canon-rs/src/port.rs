@@ -5,42 +5,20 @@
 //! writes: keys sorted by code point, no spaces, raw UTF-8, Python's float repr, dates as ISO
 //! text. `legacy_sha256_of` writes the older form (`ensure_ascii=True`, `default=str`).
 //!
-//! The argument arrives as rust-anything's tagged JSON value (`$int`, `$num`, `$date`,
-//! `$datetime`, `$time`, `$bytes`, `$path`, `$tuple`, `$dict`, `$object` markers).
+//! The argument arrives as rust-anything's tagged JSON value; shared decoding, float repr and
+//! string quoting live in `pycompat` (`$int`, `$num`, `$date`, `$datetime`, `$time`, `$bytes`,
+//! `$path`, `$tuple`, `$dict`, `$object`, `$utf16`, `$codepoints`, ...).
 
 #![forbid(unsafe_code)]
 
 use std::fmt::Write as _;
 
+use pycompat::{
+    bytes_repr, int_cmp, int_float_cmp, json_codepoints, json_quote, json_utf16, normalize_int,
+    py_float, single_marker,
+};
 use serde_json::{Map, Number, Value};
 use sha2::{Digest, Sha256};
-
-const MARKERS: &[&str] = &[
-    "$bytes",
-    "$codepoints",
-    "$complex",
-    "$cycle",
-    "$date",
-    "$datetime",
-    "$decimal",
-    "$dict",
-    "$float",
-    "$fraction",
-    "$int",
-    "$num",
-    "$numpy",
-    "$object",
-    "$path",
-    "$range",
-    "$repr",
-    "$set",
-    "$time",
-    "$timedelta",
-    "$tuple",
-    "$undefined",
-    "$utf16",
-    "$uuid",
-];
 
 pub fn canonical_bytes(data: Value) -> Result<Vec<u8>, String> {
     Ok(json_text(&data, false)?.into_bytes())
@@ -65,6 +43,19 @@ fn hex(bytes: &[u8]) -> String {
     out
 }
 
+/// Python's JSON float token: `NaN`/`Infinity`/`-Infinity`, else the shortest repr.
+fn json_float(x: f64) -> String {
+    if x.is_nan() {
+        "NaN".to_string()
+    } else if x == f64::INFINITY {
+        "Infinity".to_string()
+    } else if x == f64::NEG_INFINITY {
+        "-Infinity".to_string()
+    } else {
+        py_float(x)
+    }
+}
+
 /// `ascii` is the legacy mode: `ensure_ascii=True` and `default=str` instead of `_plain`.
 fn json_text(value: &Value, ascii: bool) -> Result<String, String> {
     match value {
@@ -72,7 +63,7 @@ fn json_text(value: &Value, ascii: bool) -> Result<String, String> {
         Value::Bool(true) => Ok("true".to_string()),
         Value::Bool(false) => Ok("false".to_string()),
         Value::Number(number) => Ok(number_text(number)),
-        Value::String(text) => Ok(quote(text, ascii)),
+        Value::String(text) => Ok(json_quote(text, ascii)),
         Value::Array(items) => {
             let mut out = String::from("[");
             for (i, item) in items.iter().enumerate() {
@@ -94,7 +85,7 @@ fn number_text(number: &Number) -> String {
     } else if let Some(u) = number.as_u64() {
         u.to_string()
     } else if let Some(f) = number.as_f64() {
-        py_float(f)
+        json_float(f)
     } else {
         number.to_string()
     }
@@ -109,12 +100,9 @@ fn json_object(map: &Map<String, Value>, ascii: bool) -> Result<String, String> 
         && map.contains_key("text")
         && let Some(Value::String(text)) = map.get("text")
     {
-        return Ok(quote(text, ascii));
+        return Ok(json_quote(text, ascii));
     }
-    if map.len() == 1
-        && let Some((key, inner)) = map.iter().next()
-        && MARKERS.contains(&key.as_str())
-    {
+    if let Some((key, inner)) = single_marker(map) {
         return marker(key, inner, ascii);
     }
     let mut entries: Vec<(&str, &Value)> = map.iter().map(|(k, v)| (k.as_str(), v)).collect();
@@ -124,7 +112,7 @@ fn json_object(map: &Map<String, Value>, ascii: bool) -> Result<String, String> 
         if i > 0 {
             out.push(',');
         }
-        out.push_str(&quote(key, ascii));
+        out.push_str(&json_quote(key, ascii));
         out.push(':');
         out.push_str(&json_text(value, ascii)?);
     }
@@ -134,37 +122,35 @@ fn json_object(map: &Map<String, Value>, ascii: bool) -> Result<String, String> 
 
 fn marker(key: &str, inner: &Value, ascii: bool) -> Result<String, String> {
     match key {
-        "$int" => match inner {
-            Value::String(digits) if is_int_text(digits) => Ok(digits.clone()),
-            _ => Err("invalid $int value".to_string()),
-        },
+        "$int" => normalize_int(inner.as_str().unwrap_or_default())
+            .ok_or_else(|| "invalid $int value".to_string()),
         "$num" => match inner.as_str() {
             Some("NaN") => Ok("NaN".to_string()),
             Some("Infinity") => Ok("Infinity".to_string()),
             Some("-Infinity") => Ok("-Infinity".to_string()),
             Some("-0") => Ok("-0.0".to_string()),
-            Some(other) => Ok(py_float(
+            Some(other) => Ok(json_float(
                 other
                     .parse::<f64>()
                     .map_err(|_| format!("invalid $num value {other}"))?,
             )),
             None => Err("invalid $num value".to_string()),
         },
-        "$date" | "$time" => Ok(quote(string_inner(inner)?, ascii)),
+        "$date" | "$time" => Ok(json_quote(string_inner(inner)?, ascii)),
         "$datetime" => {
             let text = string_inner(inner)?;
             // `_plain` uses isoformat ("T"); str(datetime) uses a space.
             if ascii {
-                Ok(quote(&text.replacen('T', " ", 1), ascii))
+                Ok(json_quote(&text.replacen('T', " ", 1), ascii))
             } else {
-                Ok(quote(text, ascii))
+                Ok(json_quote(text, ascii))
             }
         }
-        "$uuid" | "$decimal" => Ok(quote(string_inner(inner)?, ascii)),
-        "$path" => Ok(quote(string_inner(inner)?, ascii)),
+        "$uuid" | "$decimal" => Ok(json_quote(string_inner(inner)?, ascii)),
+        "$path" => Ok(json_quote(string_inner(inner)?, ascii)),
         "$bytes" => {
             let bytes = byte_array(inner).ok_or_else(|| "invalid $bytes value".to_string())?;
-            Ok(quote(&bytes_repr(&bytes), ascii))
+            Ok(json_quote(&bytes_repr(&bytes), ascii))
         }
         "$tuple" => json_text(inner, ascii),
         "$object" => match inner {
@@ -177,7 +163,7 @@ fn marker(key: &str, inner: &Value, ascii: bool) -> Result<String, String> {
                 .as_array()
                 .ok_or_else(|| "invalid $set value".to_string())?;
             if items.is_empty() {
-                Ok(quote("set()", ascii))
+                Ok(json_quote("set()", ascii))
             } else {
                 Err("cannot reproduce Python set iteration order".to_string())
             }
@@ -189,18 +175,18 @@ fn marker(key: &str, inner: &Value, ascii: bool) -> Result<String, String> {
                 let _ = write!(out, ", {step}");
             }
             out.push(')');
-            Ok(quote(&out, ascii))
+            Ok(json_quote(&out, ascii))
         }
-        "$fraction" => Ok(quote(&fraction_text(inner)?, ascii)),
-        "$timedelta" => Ok(quote(&timedelta_text(inner)?, ascii)),
-        "$complex" => Ok(quote(&complex_text(inner)?, ascii)),
-        "$utf16" => utf16_text(inner, ascii),
-        "$codepoints" => codepoint_text(inner, ascii),
+        "$fraction" => Ok(json_quote(&fraction_text(inner)?, ascii)),
+        "$timedelta" => Ok(json_quote(&timedelta_text(inner)?, ascii)),
+        "$complex" => Ok(json_quote(&complex_text(inner)?, ascii)),
+        "$utf16" => json_utf16(inner, ascii),
+        "$codepoints" => json_codepoints(inner, ascii),
         "$cycle" => Err("Circular reference detected".to_string()),
         "$repr" => match inner {
-            Value::String(text) => Ok(quote(text, ascii)),
+            Value::String(text) => Ok(json_quote(text, ascii)),
             Value::Object(map) => match map.get("text") {
-                Some(Value::String(text)) => Ok(quote(text, ascii)),
+                Some(Value::String(text)) => Ok(json_quote(text, ascii)),
                 _ => Err("invalid $repr value".to_string()),
             },
             _ => Err("invalid $repr value".to_string()),
@@ -215,11 +201,6 @@ fn string_inner(inner: &Value) -> Result<&str, String> {
         .ok_or_else(|| "expected a string inside the marker".to_string())
 }
 
-fn is_int_text(text: &str) -> bool {
-    let digits = text.strip_prefix('-').unwrap_or(text);
-    !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
-}
-
 fn byte_array(inner: &Value) -> Option<Vec<u8>> {
     let items = inner.as_array()?;
     let mut out = Vec::with_capacity(items.len());
@@ -227,228 +208,6 @@ fn byte_array(inner: &Value) -> Option<Vec<u8>> {
         out.push(u8::try_from(item.as_u64()?).ok()?);
     }
     Some(out)
-}
-
-/// Python's `str(bytes)`: `b'...'`, or `b"..."` when the bytes hold `'` and not `"`.
-fn bytes_repr(bytes: &[u8]) -> String {
-    let quote = if bytes.contains(&b'\'') && !bytes.contains(&b'"') {
-        '"'
-    } else {
-        '\''
-    };
-    let mut out = String::from("b");
-    out.push(quote);
-    for &byte in bytes {
-        match byte {
-            b'\\' => out.push_str("\\\\"),
-            b'\t' => out.push_str("\\t"),
-            b'\n' => out.push_str("\\n"),
-            b'\r' => out.push_str("\\r"),
-            b'\'' if quote == '\'' => out.push_str("\\'"),
-            b'"' if quote == '"' => out.push_str("\\\""),
-            0x20..=0x7e => out.push(byte as char),
-            _ => {
-                let _ = write!(out, "\\x{byte:02x}");
-            }
-        }
-    }
-    out.push(quote);
-    out
-}
-
-fn quote(text: &str, ascii: bool) -> String {
-    let mut out = String::with_capacity(text.len() + 2);
-    out.push('"');
-    for ch in text.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\u{8}' => out.push_str("\\b"),
-            '\u{c}' => out.push_str("\\f"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if (c as u32) < 0x20 => {
-                let _ = write!(out, "\\u{:04x}", c as u32);
-            }
-            c if ascii && (c as u32) > 0x7e => escape_copy_point(&mut out, c as u32),
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
-}
-
-fn escape_copy_point(out: &mut String, point: u32) {
-    if point <= 0xffff {
-        let _ = write!(out, "\\u{point:04x}");
-    } else {
-        let rest = point - 0x10000;
-        let high = 0xd800 + (rest >> 10);
-        let low = 0xdc00 + (rest & 0x3ff);
-        let _ = write!(out, "\\u{high:04x}\\u{low:04x}");
-    }
-}
-
-fn escape_utf16_unit(out: &mut String, unit: u16) {
-    match unit {
-        0x22 => out.push_str("\\\""),
-        0x5c => out.push_str("\\\\"),
-        0x08 => out.push_str("\\b"),
-        0x0c => out.push_str("\\f"),
-        0x0a => out.push_str("\\n"),
-        0x0d => out.push_str("\\r"),
-        0x09 => out.push_str("\\t"),
-        0x20..=0x7e => out.push(unit as u8 as char),
-        other => {
-            let _ = write!(out, "\\u{other:04x}");
-        }
-    }
-}
-
-fn utf16_text(inner: &Value, ascii: bool) -> Result<String, String> {
-    let items = inner
-        .as_array()
-        .ok_or_else(|| "invalid $utf16 value".to_string())?;
-    let mut units = Vec::with_capacity(items.len());
-    for item in items {
-        let unit = item
-            .as_u64()
-            .and_then(|u| u16::try_from(u).ok())
-            .ok_or_else(|| "invalid $utf16 unit".to_string())?;
-        units.push(unit);
-    }
-    if ascii {
-        let mut out = String::from("\"");
-        for unit in units {
-            escape_utf16_unit(&mut out, unit);
-        }
-        out.push('"');
-        Ok(out)
-    } else {
-        let text = String::from_utf16(&units)
-            .map_err(|_| "UnicodeEncodeError: surrogates not allowed".to_string())?;
-        Ok(quote(&text, false))
-    }
-}
-
-fn codepoint_text(inner: &Value, ascii: bool) -> Result<String, String> {
-    let items = inner
-        .as_array()
-        .ok_or_else(|| "invalid $codepoints value".to_string())?;
-    let mut points = Vec::with_capacity(items.len());
-    for item in items {
-        points.push(
-            item.as_u64()
-                .and_then(|p| u32::try_from(p).ok())
-                .ok_or_else(|| "invalid $codepoints value".to_string())?,
-        );
-    }
-    if ascii {
-        let mut out = String::from("\"");
-        for point in points {
-            if point <= 0x7f {
-                escape_utf16_unit(&mut out, point as u16);
-            } else {
-                escape_copy_point(&mut out, point);
-            }
-        }
-        out.push('"');
-        Ok(out)
-    } else {
-        let mut text = String::new();
-        for point in points {
-            let ch = char::from_u32(point)
-                .ok_or_else(|| "UnicodeEncodeError: surrogates not allowed".to_string())?;
-            text.push(ch);
-        }
-        Ok(quote(&text, false))
-    }
-}
-
-/// Python's `repr(float)`: shortest round-trip digits, scientific outside [1e-4, 1e16).
-fn py_float(x: f64) -> String {
-    if x.is_nan() {
-        return "NaN".to_string();
-    }
-    if x.is_infinite() {
-        return if x < 0.0 { "-Infinity" } else { "Infinity" }.to_string();
-    }
-    if x == 0.0 {
-        return if x.is_sign_negative() { "-0.0" } else { "0.0" }.to_string();
-    }
-    let debug = format!("{x:?}");
-    let (negative, body) = match debug.strip_prefix('-') {
-        Some(rest) => (true, rest),
-        None => (false, debug.as_str()),
-    };
-    let (mantissa, exponent) = match body.split_once(['e', 'E']) {
-        Some((m, e)) => (m, e.parse::<i32>().unwrap_or(0)),
-        None => (body, 0),
-    };
-    let (whole, frac) = match mantissa.split_once('.') {
-        Some((w, f)) => (w, f),
-        None => (mantissa, ""),
-    };
-    let mut digits: Vec<u8> = whole
-        .bytes()
-        .chain(frac.bytes())
-        .filter(u8::is_ascii_digit)
-        .collect();
-    let mut decpt = whole.len() as i32 + exponent;
-    let leading = digits.iter().take_while(|&&d| d == b'0').count();
-    if leading > 0 {
-        digits.drain(0..leading);
-        decpt -= leading as i32;
-    }
-    while digits.len() > 1 && digits.last() == Some(&b'0') {
-        digits.pop();
-    }
-    if digits.is_empty() {
-        return if negative { "-0.0" } else { "0.0" }.to_string();
-    }
-    let digits = String::from_utf8(digits).unwrap_or_default();
-    let exp10 = decpt - 1;
-    let mut out = String::new();
-    if negative {
-        out.push('-');
-    }
-    if !(-4..16).contains(&exp10) {
-        out.push(digits.as_bytes()[0] as char);
-        if digits.len() > 1 {
-            out.push('.');
-            out.push_str(&digits[1..]);
-        }
-        out.push('e');
-        if exp10 < 0 {
-            out.push('-');
-        } else {
-            out.push('+');
-        }
-        let magnitude = exp10.unsigned_abs();
-        if magnitude < 10 {
-            out.push('0');
-        }
-        let _ = write!(out, "{magnitude}");
-    } else if decpt <= 0 {
-        out.push_str("0.");
-        for _ in 0..(-decpt) {
-            out.push('0');
-        }
-        out.push_str(&digits);
-    } else if decpt as usize >= digits.len() {
-        out.push_str(&digits);
-        for _ in 0..(decpt as usize - digits.len()) {
-            out.push('0');
-        }
-        out.push_str(".0");
-    } else {
-        let at = decpt as usize;
-        out.push_str(&digits[..at]);
-        out.push('.');
-        out.push_str(&digits[at..]);
-    }
-    out
 }
 
 fn int_from_value(value: &Value) -> Option<i128> {
@@ -641,9 +400,13 @@ fn complex_text(inner: &Value) -> Result<String, String> {
 
 enum DictKey {
     Text(String),
-    Int(i128),
+    Int(String),
     Float(f64),
     None,
+}
+
+fn dict_key_type_error() -> String {
+    "TypeError: dict key is not str, int, float, bool or None".to_string()
 }
 
 fn dict_text(inner: &Value, ascii: bool) -> Result<String, String> {
@@ -664,52 +427,39 @@ fn dict_text(inner: &Value, ascii: bool) -> Result<String, String> {
         let (key, text) = match &pair[0] {
             Value::String(s) => (DictKey::Text(s.clone()), s.clone()),
             Value::Bool(b) => (
-                DictKey::Int(i128::from(*b)),
+                DictKey::Int(if *b { "1" } else { "0" }.to_string()),
                 if *b { "true" } else { "false" }.to_string(),
             ),
             Value::Null => (DictKey::None, "null".to_string()),
             Value::Number(n) => {
                 if let Some(i) = n.as_i64() {
-                    (DictKey::Int(i128::from(i)), i.to_string())
+                    (DictKey::Int(i.to_string()), i.to_string())
                 } else if let Some(u) = n.as_u64() {
-                    (DictKey::Int(i128::from(u)), u.to_string())
+                    (DictKey::Int(u.to_string()), u.to_string())
                 } else if let Some(f) = n.as_f64() {
-                    (DictKey::Float(f), py_float(f))
+                    (DictKey::Float(f), json_float(f))
                 } else {
                     return Err("invalid dict key".to_string());
                 }
             }
             Value::Object(map) if map.len() == 1 => match map.iter().next() {
-                Some((k, Value::String(digits))) if k == "$int" && is_int_text(digits) => {
-                    let as_int = digits.parse::<i128>().unwrap_or(0);
-                    (DictKey::Int(as_int), digits.clone())
+                Some((k, Value::String(digits))) if k == "$int" => {
+                    let normalized = normalize_int(digits).ok_or_else(dict_key_type_error)?;
+                    (DictKey::Int(normalized.clone()), normalized)
                 }
                 Some((k, Value::String(token))) if k == "$num" => {
-                    let text = match token.as_str() {
-                        "NaN" => "NaN".to_string(),
-                        "Infinity" => "Infinity".to_string(),
-                        "-Infinity" => "-Infinity".to_string(),
-                        "-0" => "-0.0".to_string(),
-                        other => py_float(other.parse::<f64>().unwrap_or(f64::NAN)),
-                    };
                     let value = match token.as_str() {
                         "NaN" => f64::NAN,
                         "Infinity" => f64::INFINITY,
                         "-Infinity" => f64::NEG_INFINITY,
                         "-0" => -0.0,
-                        other => other.parse::<f64>().unwrap_or(f64::NAN),
+                        other => other.parse::<f64>().map_err(|_| dict_key_type_error())?,
                     };
-                    (DictKey::Float(value), text)
+                    (DictKey::Float(value), json_float(value))
                 }
-                _ => {
-                    return Err(
-                        "TypeError: dict key is not str, int, float, bool or None".to_string()
-                    );
-                }
+                _ => return Err(dict_key_type_error()),
             },
-            _ => {
-                return Err("TypeError: dict key is not str, int, float, bool or None".to_string());
-            }
+            _ => return Err(dict_key_type_error()),
         };
         entries.push(Entry {
             key,
@@ -734,9 +484,9 @@ fn dict_text(inner: &Value, ascii: bool) -> Result<String, String> {
         });
     } else if kinds.1 {
         entries.sort_by(|a, b| match (&a.key, &b.key) {
-            (DictKey::Int(x), DictKey::Int(y)) => x.cmp(y),
-            (DictKey::Int(x), DictKey::Float(y)) => (*x as f64).total_cmp(y),
-            (DictKey::Float(x), DictKey::Int(y)) => x.total_cmp(&(*y as f64)),
+            (DictKey::Int(x), DictKey::Int(y)) => int_cmp(x, y),
+            (DictKey::Int(x), DictKey::Float(y)) => int_float_cmp(x, *y),
+            (DictKey::Float(x), DictKey::Int(y)) => int_float_cmp(y, *x).reverse(),
             (DictKey::Float(x), DictKey::Float(y)) => x.total_cmp(y),
             _ => std::cmp::Ordering::Equal,
         });
@@ -746,7 +496,7 @@ fn dict_text(inner: &Value, ascii: bool) -> Result<String, String> {
         if i > 0 {
             out.push(',');
         }
-        out.push_str(&quote(&entry.text, ascii));
+        out.push_str(&json_quote(&entry.text, ascii));
         out.push(':');
         out.push_str(&json_text(&entry.value, ascii)?);
     }

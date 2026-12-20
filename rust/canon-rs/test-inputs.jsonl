@@ -1,0 +1,6 @@
+{"fn": "canonical_bytes", "args": [{"z": "\u007f", "a": "\u0080", "e": "\ud83d\ude00"}]}
+{"fn": "legacy_sha256_of", "args": [{"z": "\u007f", "a": "\u0080", "e": "\ud83d\ude00"}]}
+{"fn": "canonical_bytes", "args": [{"$dict": [[{"$int": "100000000000000000000000000000000000000000000000000"}, 1], [{"$int": "2"}, 2], [{"$int": "-5"}, 3], [{"$int": "0007"}, 4]]}]}
+{"fn": "canonical_bytes", "args": [{"$dict": [[3, "three"], [2.5, "two point five"], [{"$int": "100000000000000000000000000000000000000000000000000"}, "big"], [-1.5, "negative"]]}]}
+{"fn": "canonical_bytes", "args": [{"$dict": [[{"$int": "100000000000000001"}, "odd int"], [100000000000000000.0, "float"]]}]}
+{"fn": "canonical_bytes", "args": [{"b": 1, "a": [true, false, null, -0.0]}]}
