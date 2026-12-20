@@ -1,0 +1,108 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/renames.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "renames-rs",
+  "exports": [
+    {
+      "name": "pack_renames",
+      "file": "src/evidex/renames.py",
+      "line": 24,
+      "params": [
+        {
+          "name": "pack",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "rename_errors",
+      "file": "src/evidex/renames.py",
+      "line": 35,
+      "params": [
+        {
+          "name": "pack",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renames_in",
+      "file": "src/evidex/renames.py",
+      "line": 57,
+      "params": [
+        {
+          "name": "report",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, Record<string, unknown>>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "warning",
+      "file": "src/evidex/renames.py",
+      "line": 62,
+      "params": [
+        {
+          "name": "entry",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolve",
+      "file": "src/evidex/renames.py",
+      "line": 69,
+      "params": [
+        {
+          "name": "report",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "rule_id",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "tuple",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": []
+}

@@ -1,0 +1,98 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/github_issues.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "github-issues-rs",
+  "exports": [
+    {
+      "name": "check_repo",
+      "file": "src/evidex/github_issues.py",
+      "line": 37,
+      "params": [
+        {
+          "name": "repo",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "plan_actions",
+      "file": "src/evidex/github_issues.py",
+      "line": 82,
+      "params": [
+        {
+          "name": "payloads",
+          "ts_type": "Record<string, unknown>[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "existing",
+          "ts_type": "Record<string, dict>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "allowed_hosts",
+      "file": "src/evidex/github_issues.py",
+      "line": 139,
+      "params": [
+        {
+          "name": "api",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false,
+          "default": "API"
+        }
+      ],
+      "returns": "tuple[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "SyncError",
+      "file": "src/evidex/github_issues.py",
+      "line": 28,
+      "reason": "class: inherits from RuntimeError"
+    },
+    {
+      "name": "default_opener",
+      "file": "src/evidex/github_issues.py",
+      "line": 32,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "existing_issues",
+      "file": "src/evidex/github_issues.py",
+      "line": 64,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "apply_actions",
+      "file": "src/evidex/github_issues.py",
+      "line": 121,
+      "reason": "takes or returns a function"
+    }
+  ]
+}

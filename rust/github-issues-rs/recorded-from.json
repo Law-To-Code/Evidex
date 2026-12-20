@@ -1,0 +1,64 @@
+{
+  "unit": "src/evidex/github_issues.py",
+  "files": 1,
+  "fingerprint": "ea492645996406aa",
+  "file_sha256": {
+    "src/evidex/github_issues.py": "bebc168dc595dd9d16262660be4f50e22d6d990fe0f736e44199546750a498ab"
+  },
+  "closure": 2,
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Asia/Shanghai"
+  },
+  "locale": {
+    "LC_ALL": null,
+    "LC_CTYPE": null,
+    "LC_MESSAGES": null,
+    "LANG": "en_US.UTF-8"
+  },
+  "cases": 688,
+  "cases_hash": "8fb203f10e060b45",
+  "coverage": {
+    "lines": 104,
+    "reached": 56,
+    "files": [
+      {
+        "file": "src/evidex/github_issues.py",
+        "lines": 104,
+        "reached": 56,
+        "missed": "34, 44-61, 66-79, 124-130, 132-136, 145-147"
+      }
+    ]
+  },
+  "generated": 688,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.14.9"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/github-issues-rs",
+      "--from-tests",
+      "--inputs",
+      "/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl",
+      "--",
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_plan.py"
+    ],
+    "cwd": "../.."
+  }
+}

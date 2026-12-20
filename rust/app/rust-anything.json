@@ -1,0 +1,13 @@
+{
+  "schema": "rust-anything/front-door@1",
+  "name": "evidex",
+  "commands": [
+    "demo",
+    "discover",
+    "doctor",
+    "get-opa",
+    "history",
+    "signoff"
+  ],
+  "units": []
+}

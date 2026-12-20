@@ -1,0 +1,688 @@
+{"fn": "check_repo", "args": ["hello"], "error": "evidex.github_issues.SyncError: 'hello' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["line1\nline2a.b.c"], "error": "evidex.github_issues.SyncError: 'line1\\nline2a.b.c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["trailing."], "error": "evidex.github_issues.SyncError: 'trailing.' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["line1\nline2😀"], "error": "evidex.github_issues.SyncError: 'line1\\nline2😀' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["﻿bom"], "error": "evidex.github_issues.SyncError: '\\ufeffbom' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["hello world"], "error": "evidex.github_issues.SyncError: 'hello world' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["İstanbul"], "error": "evidex.github_issues.SyncError: 'İstanbul' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["Hello World"], "error": "evidex.github_issues.SyncError: 'Hello World' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a😀b😀cHello World"], "error": "evidex.github_issues.SyncError: 'a😀b😀cHello World' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": [":"], "error": "evidex.github_issues.SyncError: ':' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["tab\tseparated"], "error": "evidex.github_issues.SyncError: 'tab\\tseparated' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["src/a/b.ts日本語のテキスト"], "error": "evidex.github_issues.SyncError: 'src/a/b.ts日本語のテキスト' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": [""], "error": "evidex.github_issues.SyncError: '' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": [".leading"], "error": "evidex.github_issues.SyncError: '.leading' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["abc"], "error": "evidex.github_issues.SyncError: 'abc' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["src/a/b.ts"], "error": "evidex.github_issues.SyncError: 'src/a/b.ts' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ns:key.path"], "error": "evidex.github_issues.SyncError: 'ns:key.path' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["{name} has {count} items"], "error": "evidex.github_issues.SyncError: '{name} has {count} items' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["é"], "error": "evidex.github_issues.SyncError: 'é' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["😀ΣΊΣΥΦΟΣ"], "error": "evidex.github_issues.SyncError: '😀ΣΊΣΥΦΟΣ' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["line1\nline2"], "error": "evidex.github_issues.SyncError: 'line1\\nline2' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["straße"], "error": "evidex.github_issues.SyncError: 'straße' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a:b:c"], "error": "evidex.github_issues.SyncError: 'a:b:c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a.b.c"], "error": "evidex.github_issues.SyncError: 'a.b.c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["./x/**/*.json日本語のテキスト"], "error": "evidex.github_issues.SyncError: './x/**/*.json日本語のテキスト' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["key_name-1"], "error": "evidex.github_issues.SyncError: 'key_name-1' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a😀b😀c"], "error": "evidex.github_issues.SyncError: 'a😀b😀c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["emoji 👍🏽 mix"], "error": "evidex.github_issues.SyncError: 'emoji 👍🏽 mix' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": [":ünïcödé"], "error": "evidex.github_issues.SyncError: ':ünïcödé' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["😀"], "error": "evidex.github_issues.SyncError: '😀' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["日本語のテキストhello"], "error": "evidex.github_issues.SyncError: '日本語のテキストhello' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": [":key_name-1"], "error": "evidex.github_issues.SyncError: ':key_name-1' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["日本語のテキスト"], "error": "evidex.github_issues.SyncError: '日本語のテキスト' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["HELLO"], "error": "evidex.github_issues.SyncError: 'HELLO' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ünïcödéΣΊΣΥΦΟΣ"], "error": "evidex.github_issues.SyncError: 'ünïcödéΣΊΣΥΦΟΣ' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["./x/**/*.json"], "error": "evidex.github_issues.SyncError: './x/**/*.json' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ΣΊΣΥΦΟΣ"], "error": "evidex.github_issues.SyncError: 'ΣΊΣΥΦΟΣ' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["{name} has {count} itemsİstanbul"], "error": "evidex.github_issues.SyncError: '{name} has {count} itemsİstanbul' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["  padded  "], "error": "evidex.github_issues.SyncError: '  padded  ' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a..b"], "error": "evidex.github_issues.SyncError: 'a..b' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ünïcödé"], "error": "evidex.github_issues.SyncError: 'ünïcödé' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["abc日本語のテキスト"], "error": "evidex.github_issues.SyncError: 'abc日本語のテキスト' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["﻿boma"], "error": "evidex.github_issues.SyncError: '\\ufeffboma' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["abstraße"], "error": "evidex.github_issues.SyncError: 'abstraße' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a:"], "error": "evidex.github_issues.SyncError: 'a:' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ab"], "error": "evidex.github_issues.SyncError: 'ab' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["hello worlda😀b😀c"], "error": "evidex.github_issues.SyncError: 'hello worlda😀b😀c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["./x/**/*.jsona..b"], "error": "evidex.github_issues.SyncError: './x/**/*.jsona..b' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["line1\nline2line1\nline2"], "error": "evidex.github_issues.SyncError: 'line1\\nline2line1\\nline2' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ab:"], "error": "evidex.github_issues.SyncError: 'ab:' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["é日本語のテキスト"], "error": "evidex.github_issues.SyncError: 'é日本語のテキスト' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["{name} has {count} itemsline1\nline2"], "error": "evidex.github_issues.SyncError: '{name} has {count} itemsline1\\nline2' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a.b.c:"], "error": "evidex.github_issues.SyncError: 'a.b.c:' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["key_name-1a:b:c"], "error": "evidex.github_issues.SyncError: 'key_name-1a:b:c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["HELLOa..b"], "error": "evidex.github_issues.SyncError: 'HELLOa..b' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": [":a..b"], "error": "evidex.github_issues.SyncError: ':a..b' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["hello worlda.b.c"], "error": "evidex.github_issues.SyncError: 'hello worlda.b.c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ns:key.patha😀b😀c"], "error": "evidex.github_issues.SyncError: 'ns:key.patha😀b😀c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["{name} has {count} itemsabc"], "error": "evidex.github_issues.SyncError: '{name} has {count} itemsabc' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["HELLOİstanbul"], "error": "evidex.github_issues.SyncError: 'HELLOİstanbul' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a"], "error": "evidex.github_issues.SyncError: 'a' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a:b:c日本語のテキスト"], "error": "evidex.github_issues.SyncError: 'a:b:c日本語のテキスト' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["key_name-1é"], "error": "evidex.github_issues.SyncError: 'key_name-1é' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["😀straße"], "error": "evidex.github_issues.SyncError: '😀straße' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["aba😀b😀c"], "error": "evidex.github_issues.SyncError: 'aba😀b😀c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["😀hello"], "error": "evidex.github_issues.SyncError: '😀hello' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a😀b😀chello"], "error": "evidex.github_issues.SyncError: 'a😀b😀chello' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["helloé"], "error": "evidex.github_issues.SyncError: 'helloé' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a.b.cab"], "error": "evidex.github_issues.SyncError: 'a.b.cab' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["hello worldstraße"], "error": "evidex.github_issues.SyncError: 'hello worldstraße' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a😀b😀c日本語のテキスト"], "error": "evidex.github_issues.SyncError: 'a😀b😀c日本語のテキスト' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ünïcödékey_name-1"], "error": "evidex.github_issues.SyncError: 'ünïcödékey_name-1' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a..ba..b"], "error": "evidex.github_issues.SyncError: 'a..ba..b' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["étab\tseparated"], "error": "evidex.github_issues.SyncError: 'étab\\tseparated' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["hello worldns:key.path"], "error": "evidex.github_issues.SyncError: 'hello worldns:key.path' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a.b.cΣΊΣΥΦΟΣ"], "error": "evidex.github_issues.SyncError: 'a.b.cΣΊΣΥΦΟΣ' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["aemoji 👍🏽 mix"], "error": "evidex.github_issues.SyncError: 'aemoji 👍🏽 mix' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["abcns:key.path"], "error": "evidex.github_issues.SyncError: 'abcns:key.path' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ns:key.path  padded  "], "error": "evidex.github_issues.SyncError: 'ns:key.path  padded  ' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["tab\tseparatedHello World"], "error": "evidex.github_issues.SyncError: 'tab\\tseparatedHello World' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["asrc/a/b.ts"], "error": "evidex.github_issues.SyncError: 'asrc/a/b.ts' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["  padded  :"], "error": "evidex.github_issues.SyncError: '  padded  :' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["emoji 👍🏽 mix﻿bom"], "error": "evidex.github_issues.SyncError: 'emoji 👍🏽 mix\\ufeffbom' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["😀a"], "error": "evidex.github_issues.SyncError: '😀a' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["😀a.b.c"], "error": "evidex.github_issues.SyncError: '😀a.b.c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["hello worldΣΊΣΥΦΟΣ"], "error": "evidex.github_issues.SyncError: 'hello worldΣΊΣΥΦΟΣ' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["HELLOtrailing."], "error": "evidex.github_issues.SyncError: 'HELLOtrailing.' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["src/a/b.tskey_name-1"], "error": "evidex.github_issues.SyncError: 'src/a/b.tskey_name-1' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["HELLO😀"], "error": "evidex.github_issues.SyncError: 'HELLO😀' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["😀﻿bom"], "error": "evidex.github_issues.SyncError: '😀\\ufeffbom' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["{name} has {count} itemsa..b"], "error": "evidex.github_issues.SyncError: '{name} has {count} itemsa..b' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ns:key.pathé"], "error": "evidex.github_issues.SyncError: 'ns:key.pathé' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ΣΊΣΥΦΟΣtrailing."], "error": "evidex.github_issues.SyncError: 'ΣΊΣΥΦΟΣtrailing.' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["hello﻿bom"], "error": "evidex.github_issues.SyncError: 'hello\\ufeffbom' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ab日本語のテキスト"], "error": "evidex.github_issues.SyncError: 'ab日本語のテキスト' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a..ba:b:c"], "error": "evidex.github_issues.SyncError: 'a..ba:b:c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["abcΣΊΣΥΦΟΣ"], "error": "evidex.github_issues.SyncError: 'abcΣΊΣΥΦΟΣ' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["{name} has {count} itemssrc/a/b.ts"], "error": "evidex.github_issues.SyncError: '{name} has {count} itemssrc/a/b.ts' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["key_name-1{name} has {count} items"], "error": "evidex.github_issues.SyncError: 'key_name-1{name} has {count} items' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["key_name-1İstanbul"], "error": "evidex.github_issues.SyncError: 'key_name-1İstanbul' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["hellotrailing."], "error": "evidex.github_issues.SyncError: 'hellotrailing.' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["{name} has {count} itemsns:key.path"], "error": "evidex.github_issues.SyncError: '{name} has {count} itemsns:key.path' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a:b:cabc"], "error": "evidex.github_issues.SyncError: 'a:b:cabc' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a.leading"], "error": "evidex.github_issues.SyncError: 'a.leading' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["abİstanbul"], "error": "evidex.github_issues.SyncError: 'abİstanbul' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["key_name-1ns:key.path"], "error": "evidex.github_issues.SyncError: 'key_name-1ns:key.path' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ΣΊΣΥΦΟΣİstanbul"], "error": "evidex.github_issues.SyncError: 'ΣΊΣΥΦΟΣİstanbul' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["éHELLO"], "error": "evidex.github_issues.SyncError: 'éHELLO' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a.b.c{name} has {count} items"], "error": "evidex.github_issues.SyncError: 'a.b.c{name} has {count} items' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["straße{name} has {count} items"], "error": "evidex.github_issues.SyncError: 'straße{name} has {count} items' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["tab\tseparatedns:key.path"], "error": "evidex.github_issues.SyncError: 'tab\\tseparatedns:key.path' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ünïcödéns:key.path"], "error": "evidex.github_issues.SyncError: 'ünïcödéns:key.path' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["emoji 👍🏽 mixemoji 👍🏽 mix"], "error": "evidex.github_issues.SyncError: 'emoji 👍🏽 mixemoji 👍🏽 mix' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["  padded  {name} has {count} items"], "error": "evidex.github_issues.SyncError: '  padded  {name} has {count} items' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["aba..b"], "error": "evidex.github_issues.SyncError: 'aba..b' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["  padded  tab\tseparated"], "error": "evidex.github_issues.SyncError: '  padded  tab\\tseparated' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["aa.b.c"], "error": "evidex.github_issues.SyncError: 'aa.b.c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a:b:c😀"], "error": "evidex.github_issues.SyncError: 'a:b:c😀' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["src/a/b.tsHELLO"], "error": "evidex.github_issues.SyncError: 'src/a/b.tsHELLO' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["abctrailing."], "error": "evidex.github_issues.SyncError: 'abctrailing.' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["İstanbulns:key.path"], "error": "evidex.github_issues.SyncError: 'İstanbulns:key.path' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["  padded  .leading"], "error": "evidex.github_issues.SyncError: '  padded  .leading' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["Hello WorldΣΊΣΥΦΟΣ"], "error": "evidex.github_issues.SyncError: 'Hello WorldΣΊΣΥΦΟΣ' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": [".leadingünïcödé"], "error": "evidex.github_issues.SyncError: '.leadingünïcödé' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["Hello Worldsrc/a/b.ts"], "error": "evidex.github_issues.SyncError: 'Hello Worldsrc/a/b.ts' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["HELLOa"], "error": "evidex.github_issues.SyncError: 'HELLOa' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["HELLOline1\nline2"], "error": "evidex.github_issues.SyncError: 'HELLOline1\\nline2' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["tab\tseparated./x/**/*.json"], "error": "evidex.github_issues.SyncError: 'tab\\tseparated./x/**/*.json' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["  padded  ünïcödé"], "error": "evidex.github_issues.SyncError: '  padded  ünïcödé' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a..bemoji 👍🏽 mix"], "error": "evidex.github_issues.SyncError: 'a..bemoji 👍🏽 mix' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["straßea..b"], "error": "evidex.github_issues.SyncError: 'straßea..b' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["abcsrc/a/b.ts"], "error": "evidex.github_issues.SyncError: 'abcsrc/a/b.ts' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ünïcödéa.b.c"], "error": "evidex.github_issues.SyncError: 'ünïcödéa.b.c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["tab\tseparatedtrailing."], "error": "evidex.github_issues.SyncError: 'tab\\tseparatedtrailing.' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["éİstanbul"], "error": "evidex.github_issues.SyncError: 'éİstanbul' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["src/a/b.tsstraße"], "error": "evidex.github_issues.SyncError: 'src/a/b.tsstraße' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["{name} has {count} itemsa😀b😀c"], "error": "evidex.github_issues.SyncError: '{name} has {count} itemsa😀b😀c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": [".leadinghello"], "error": "evidex.github_issues.SyncError: '.leadinghello' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ab./x/**/*.json"], "error": "evidex.github_issues.SyncError: 'ab./x/**/*.json' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["line1\nline2﻿bom"], "error": "evidex.github_issues.SyncError: 'line1\\nline2\\ufeffbom' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ΣΊΣΥΦΟΣ.leading"], "error": "evidex.github_issues.SyncError: 'ΣΊΣΥΦΟΣ.leading' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["abc😀"], "error": "evidex.github_issues.SyncError: 'abc😀' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["日本語のテキストΣΊΣΥΦΟΣ"], "error": "evidex.github_issues.SyncError: '日本語のテキストΣΊΣΥΦΟΣ' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["😀src/a/b.ts"], "error": "evidex.github_issues.SyncError: '😀src/a/b.ts' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": [".leadingé"], "error": "evidex.github_issues.SyncError: '.leadingé' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a..bline1\nline2"], "error": "evidex.github_issues.SyncError: 'a..bline1\\nline2' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a😀"], "error": "evidex.github_issues.SyncError: 'a😀' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["aa😀b😀c"], "error": "evidex.github_issues.SyncError: 'aa😀b😀c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": [":ab"], "error": "evidex.github_issues.SyncError: ':ab' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["Hello Worldkey_name-1"], "error": "evidex.github_issues.SyncError: 'Hello Worldkey_name-1' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["  padded  abc"], "error": "evidex.github_issues.SyncError: '  padded  abc' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ab﻿bom"], "error": "evidex.github_issues.SyncError: 'ab\\ufeffbom' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["日本語のテキスト.leading"], "error": "evidex.github_issues.SyncError: '日本語のテキスト.leading' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["abca..b"], "error": "evidex.github_issues.SyncError: 'abca..b' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["aba.b.c"], "error": "evidex.github_issues.SyncError: 'aba.b.c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["Hello World  padded  "], "error": "evidex.github_issues.SyncError: 'Hello World  padded  ' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["İstanbulİstanbul"], "error": "evidex.github_issues.SyncError: 'İstanbulİstanbul' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["line1\nline2./x/**/*.json"], "error": "evidex.github_issues.SyncError: 'line1\\nline2./x/**/*.json' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["src/a/b.tsHello World"], "error": "evidex.github_issues.SyncError: 'src/a/b.tsHello World' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["key_name-1ünïcödé"], "error": "evidex.github_issues.SyncError: 'key_name-1ünïcödé' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a😀b😀cHELLO"], "error": "evidex.github_issues.SyncError: 'a😀b😀cHELLO' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a:b:cé"], "error": "evidex.github_issues.SyncError: 'a:b:cé' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": [":tab\tseparated"], "error": "evidex.github_issues.SyncError: ':tab\\tseparated' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["éhello"], "error": "evidex.github_issues.SyncError: 'éhello' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a:b:cns:key.path"], "error": "evidex.github_issues.SyncError: 'a:b:cns:key.path' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["line1\nline2日本語のテキスト"], "error": "evidex.github_issues.SyncError: 'line1\\nline2日本語のテキスト' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["İstanbula.b.c"], "error": "evidex.github_issues.SyncError: 'İstanbula.b.c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ns:key.pathab"], "error": "evidex.github_issues.SyncError: 'ns:key.pathab' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["emoji 👍🏽 mix:"], "error": "evidex.github_issues.SyncError: 'emoji 👍🏽 mix:' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["﻿bom  padded  "], "error": "evidex.github_issues.SyncError: '\\ufeffbom  padded  ' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ünïcödéHELLO"], "error": "evidex.github_issues.SyncError: 'ünïcödéHELLO' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ΣΊΣΥΦΟΣa..b"], "error": "evidex.github_issues.SyncError: 'ΣΊΣΥΦΟΣa..b' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": [":İstanbul"], "error": "evidex.github_issues.SyncError: ':İstanbul' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["  padded  😀"], "error": "evidex.github_issues.SyncError: '  padded  😀' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["éa..b"], "error": "evidex.github_issues.SyncError: 'éa..b' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["key_name-1a"], "error": "evidex.github_issues.SyncError: 'key_name-1a' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["tab\tseparatedünïcödé"], "error": "evidex.github_issues.SyncError: 'tab\\tseparatedünïcödé' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a😀b😀c😀"], "error": "evidex.github_issues.SyncError: 'a😀b😀c😀' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["日本語のテキストstraße"], "error": "evidex.github_issues.SyncError: '日本語のテキストstraße' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["abΣΊΣΥΦΟΣ"], "error": "evidex.github_issues.SyncError: 'abΣΊΣΥΦΟΣ' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a:b:chello world"], "error": "evidex.github_issues.SyncError: 'a:b:chello world' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["line1\nline2hello world"], "error": "evidex.github_issues.SyncError: 'line1\\nline2hello world' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["atab\tseparated"], "error": "evidex.github_issues.SyncError: 'atab\\tseparated' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["straßesrc/a/b.ts"], "error": "evidex.github_issues.SyncError: 'straßesrc/a/b.ts' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": [":﻿bom"], "error": "evidex.github_issues.SyncError: ':\\ufeffbom' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ns:key.path{name} has {count} items"], "error": "evidex.github_issues.SyncError: 'ns:key.path{name} has {count} items' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": [".leadingemoji 👍🏽 mix"], "error": "evidex.github_issues.SyncError: '.leadingemoji 👍🏽 mix' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ns:key.pathemoji 👍🏽 mix"], "error": "evidex.github_issues.SyncError: 'ns:key.pathemoji 👍🏽 mix' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["straßeHello World"], "error": "evidex.github_issues.SyncError: 'straßeHello World' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a:b:ca:b:c"], "error": "evidex.github_issues.SyncError: 'a:b:ca:b:c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ns:key.patha:b:c"], "error": "evidex.github_issues.SyncError: 'ns:key.patha:b:c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["HELLO{name} has {count} items"], "error": "evidex.github_issues.SyncError: 'HELLO{name} has {count} items' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["emoji 👍🏽 mix.leading"], "error": "evidex.github_issues.SyncError: 'emoji 👍🏽 mix.leading' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["HELLOa:b:c"], "error": "evidex.github_issues.SyncError: 'HELLOa:b:c' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["abns:key.path"], "error": "evidex.github_issues.SyncError: 'abns:key.path' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["abchello world"], "error": "evidex.github_issues.SyncError: 'abchello world' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["abkey_name-1"], "error": "evidex.github_issues.SyncError: 'abkey_name-1' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ns:key.path日本語のテキスト"], "error": "evidex.github_issues.SyncError: 'ns:key.path日本語のテキスト' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["Hello Worldemoji 👍🏽 mix"], "error": "evidex.github_issues.SyncError: 'Hello Worldemoji 👍🏽 mix' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ΣΊΣΥΦΟΣ😀"], "error": "evidex.github_issues.SyncError: 'ΣΊΣΥΦΟΣ😀' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["héllo wörld"], "error": "evidex.github_issues.SyncError: 'héllo wörld' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["👍🏽 thumbs"], "error": "evidex.github_issues.SyncError: '👍🏽 thumbs' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["日本語"], "error": "evidex.github_issues.SyncError: '日本語' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ılık ırmak"], "error": "evidex.github_issues.SyncError: 'ılık ırmak' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["👨‍👩‍👧 family"], "error": "evidex.github_issues.SyncError: '👨\\u200d👩\\u200d👧 family' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a b"], "error": "evidex.github_issues.SyncError: 'a\\xa0b' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a😀b"], "error": "evidex.github_issues.SyncError: 'a😀b' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a²b x½ y①"], "error": "evidex.github_issues.SyncError: 'a²b x½ y①' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["aⅠb Ⅻ"], "error": "evidex.github_issues.SyncError: 'aⅠb Ⅻ' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a𐐀b 𝐀bc"], "error": "evidex.github_issues.SyncError: 'a𐐀b 𝐀bc' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["कि ٣٤"], "error": "evidex.github_issues.SyncError: 'कि ٣٤' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["Iı İi"], "error": "evidex.github_issues.SyncError: 'Iı İi' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["K K k"], "error": "evidex.github_issues.SyncError: 'K K k' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ſ s S"], "error": "evidex.github_issues.SyncError: 'ſ s S' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["x‍y 👨‍👩‍👧"], "error": "evidex.github_issues.SyncError: 'x\\u200dy 👨\\u200d👩\\u200d👧' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["a b c　d"], "error": "evidex.github_issues.SyncError: 'a\\xa0b\\u2009c\\u3000d' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["١٢٣ ٤٥"], "error": "evidex.github_issues.SyncError: '١٢٣ ٤٥' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["𝟘𝟙 ²³"], "error": "evidex.github_issues.SyncError: '𝟘𝟙 ²³' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["snake_case foo-bar o'neil"], "error": "evidex.github_issues.SyncError: \"snake_case foo-bar o'neil\" is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ǅungla Ǆ"], "error": "evidex.github_issues.SyncError: 'ǅungla Ǆ' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["one\r\ntwo threefour"], "error": "evidex.github_issues.SyncError: 'one\\r\\ntwo\\u2028three\\x85four' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["café café"], "error": "evidex.github_issues.SyncError: 'café café' is not a repository name; use owner/name", "post": true}
+{"fn": "check_repo", "args": ["ΣΑΣ σας ς"], "error": "evidex.github_issues.SyncError: 'ΣΑΣ σας ς' is not a repository name; use owner/name", "post": true}
+{"fn": "plan_actions", "args": [[{}, {"nav": null, "title": "x"}, {"2": ["a", 1], "10": {}}], "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [[{}, {"a.b": "x", "ünï": {"a": {"b": "c"}}}, {"title": {"a": {"b": "c"}}, "2": "x"}], {"a": {"a": {"b": "c"}}, "2": ["a", 1], "😀": null}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"10": {"a": {"b": "c"}}, "home": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [["a", 1], {}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "plan_actions", "args": [[], 0], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"b": null}, {"10": null, "home": [], "2": []}, {"😀": {}}], {"nav": 0, "title": null}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{}, {"ünï": "x", "😀": {"a": {"b": "c"}}, "a": {"a": {"b": "c"}}}], {"b": {"a": {"b": "c"}}, "a": ["a", 1]}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{}, {"😀": {"a": {"b": "c"}}}, {"b": null, "ünï": null}], {"10": null}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[], {"b": true}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"😀": {"a": {"b": "c"}}, "b": "x"}, {"nav": "x", "😀": "x"}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"nav": {}, "b": true}, {"2": {"a": "b"}, "😀": "x", "a.b": "x"}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"a.b": {}}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"title": "x", "a": {"a": "b"}, "😀": {}}], {"home": 0}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"a": [], "home": {"a": "b"}}, {}], {"2": {"a": {"b": "c"}}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"nav": [], "2": [], "10": true}], {"ünï": null, "nav": ["a", 1], "home": "x"}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"10": [], "2": []}, {"😀": []}, {"a.b": 0, "b": null}], {"home": null, "a.b": true}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"2": true}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"😀": {"a": "b"}}, {}, {}], {"ünï": true}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{}], {"a": "b"}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"a": {}, "b": 0}], "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [[{"ünï": [], "title": {}, "b": {"a": {"b": "c"}}}, {"2": ["a", 1]}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"a.b": null}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [{"a": {"b": "c"}}, {}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "plan_actions", "args": [[{}, {"a.b": []}], {"ünï": {"a": "b"}, "10": {"a": {"b": "c"}}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{}], true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [[{"home": 0, "nav": {}, "b": {"a": "b"}}, {"nav": true}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"😀": {"a": {"b": "c"}}, "nav": []}, {"10": {}}], {"ünï": []}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"title": true, "2": ["a", 1], "a": {}}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"10": true, "😀": ["a", 1], "nav": null}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"b": null, "a.b": 0}, {}], {"2": ["a", 1], "home": 0}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"nav": {"a": "b"}}, {"b": true, "10": {"a": "b"}}], {"2": 0}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"a.b": true}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{}], {"a.b": {}, "10": {}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"a": {"a": {"b": "c"}}}, {"a": null}], {"ünï": ["a", 1]}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], []], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{}, {"a.b": [], "10": true, "a": []}, {"ünï": {"a": {"b": "c"}}, "2": 0}], {"a.b": {"a": {"b": "c"}}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"b": {"a": "b"}, "ünï": "x", "title": []}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"nav": "x", "home": "x"}], {"nav": {"a": {"b": "c"}}, "a": {"a": "b"}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"title": {}, "nav": "x"}, {"title": "x", "nav": [], "😀": {}}, {"a.b": true, "home": null}], {"a": {"b": "c"}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"a": {"a": "b"}, "2": []}, {"nav": ["a", 1]}], {"2": null, "a": 0, "ünï": "x"}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"😀": 0}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"a.b": {"a": "b"}, "2": "x"}], {"b": 0, "nav": null, "ünï": {}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [{"a": "b"}, []], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [[{"ünï": ["a", 1], "title": true}, {"ünï": true}], {"a": {"a": "b"}, "10": ["a", 1], "😀": "x"}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"10": null}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"😀": "x"}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[], {"10": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"b": {"a": "b"}, "😀": {"a": "b"}}, {"nav": {"a": "b"}}], {"nav": null}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"nav": [], "😀": "x"}, {"a": {"a": "b"}, "10": null, "a.b": ["a", 1]}], {"b": {"a": {"b": "c"}}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"a.b": true, "10": {"a": {"b": "c"}}}, {"😀": {}}, {"home": ["a", 1], "a": "x"}], {"😀": [], "a": {"a": {"b": "c"}}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"title": ["a", 1]}, {"ünï": "x", "a": {}}], {"a": {}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"10": null, "2": true}], {"a": {"a": {"b": "c"}}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [0, {"2": [], "10": [], "a.b": true}], "error": "TypeError: 'int' object is not iterable", "post": true}
+{"fn": "plan_actions", "args": [[], {"😀": {}}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"title": {}, "😀": null}], {"a.b": {"a": {"b": "c"}}, "2": true, "b": null}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], true], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{}, {}], {"a.b": null}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"10": 0, "home": 0, "b": []}, {"10": {}, "title": 0}, {"nav": 0, "home": true}], {"b": 0, "a": []}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{}], {"a": {"a": "b"}, "😀": null, "title": ["a", 1]}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"😀": null}, {"2": {"a": {"b": "c"}}, "a": {"a": {"b": "c"}}}], {"home": null}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"nav": null}, {"nav": []}], {"10": {}, "ünï": "x", "b": {"a": {"b": "c"}}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [{"a": "b"}, {"10": 0, "nav": 0, "a": []}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "plan_actions", "args": [[], {"ünï": [], "home": []}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{}, {"2": {"a": {"b": "c"}}}, {"title": 0}], {"nav": []}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{}], {"home": {"a": "b"}, "b": {"a": {"b": "c"}}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"a.b": "x", "10": {}, "😀": "x"}], {"ünï": "x", "title": {}, "b": null}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{}, {"title": 0}, {"home": [], "10": []}], {"a": "x", "10": {"a": {"b": "c"}}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"a": {"a": "b"}, "nav": {"a": "b"}}, {"title": {}, "ünï": {"a": {"b": "c"}}}, {"nav": {"a": {"b": "c"}}, "2": 0}], {"😀": ["a", 1]}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"10": 0, "b": ["a", 1]}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{}, {"a": {}}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"nav": {"a": {"b": "c"}}, "b": null}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"a": {"a": {"b": "c"}}}, {"home": "x", "title": "x"}], {"nav": 0}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"😀": ["a", 1]}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"😀": ["a", 1]}, {"😀": true}, {"home": "x"}], {"2": [], "😀": "x", "nav": "x"}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"title": {"a": {"b": "c"}}, "10": []}, {}, {"nav": []}], {"10": []}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"😀": "x", "10": {"a": "b"}}, {"a": true, "home": {}}], {"nav": 0, "a": "x"}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"2": {}, "ünï": ["a", 1]}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"10": true}, {"home": 0, "nav": null, "2": {}}], ["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [[{"a": {"a": "b"}, "title": {"a": {"b": "c"}}, "b": 0}, {"a": ["a", 1], "😀": {"a": {"b": "c"}}}, {"10": {"a": "b"}, "ünï": ["a", 1]}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [{"a": "b"}, {"home": []}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "plan_actions", "args": [[{"a": null, "a.b": []}, {"title": {"a": "b"}}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{}, {"b": 0}, {"2": {"a": "b"}, "home": {}}], {"ünï": {"a": {"b": "c"}}, "title": {"a": {"b": "c"}}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"ünï": {"a": "b"}, "a.b": null}], {"10": {"a": {"b": "c"}}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"home": {}, "title": 0}, {"title": {"a": {"b": "c"}}, "home": {"a": {"b": "c"}}}, {}], {"10": null}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"nav": {"a": {"b": "c"}}, "a": 0}, {}, {"home": "x"}], {"2": {"a": "b"}, "ünï": true, "b": 0}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"ünï": null, "2": {"a": "b"}}, {"10": {"a": {"b": "c"}}}, {"nav": {"a": {"b": "c"}}, "title": {}, "a": {}}], {"b": "x", "a": {"a": {"b": "c"}}, "😀": ["a", 1]}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"nav": [], "ünï": true}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"nav": true, "2": {"a": "b"}, "a.b": {"a": "b"}}], {"title": {"a": {"b": "c"}}, "10": 0, "home": []}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [null, {"home": "x", "a": "x", "title": "x"}], "error": "TypeError: 'NoneType' object is not iterable", "post": true}
+{"fn": "plan_actions", "args": [[{"10": {}}], "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [null, {"😀": {"a": "b"}, "title": null, "10": 0}], "error": "TypeError: 'NoneType' object is not iterable", "post": true}
+{"fn": "plan_actions", "args": [{"a": {"b": "c"}}, {"nav": {"a": "b"}, "home": true}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "plan_actions", "args": [[{"home": 0, "10": {"a": {"b": "c"}}}, {}], {"a": "b"}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"a": "b"}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[], {"a": {"b": "c"}}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [{"a": {"b": "c"}}, {"a.b": ["a", 1], "a": 0}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "plan_actions", "args": [[{"b": ["a", 1]}], 0], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [[{"2": "x", "a": {}, "10": {}}, {}], {"a.b": [], "😀": []}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"home": {}, "nav": null, "2": {}}, {"ünï": true, "10": {}, "😀": 0}, {"ünï": {"a": "b"}, "b": true, "nav": "x"}], {"nav": [], "a": {"a": {"b": "c"}}, "2": ["a", 1]}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"a.b": true, "title": []}, {}, {"2": []}], {"nav": 0, "b": true}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"title": 0, "a.b": {}, "ünï": 0}, {"nav": null, "a.b": []}, {}], {"b": "x", "title": {"a": {"b": "c"}}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{}, {}], {"10": true, "a": true}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"a.b": ["a", 1], "title": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"😀": {"a": "b"}}], {"title": 0, "a": [], "a.b": ["a", 1]}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{}, {"10": 0, "😀": true}, {}], ["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [[{"a.b": ["a", 1], "ünï": "x"}, {"nav": {"a": {"b": "c"}}}, {"10": "x", "2": {"a": "b"}, "😀": {"a": "b"}}], {"a.b": {"a": {"b": "c"}}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"title": true, "2": {"a": {"b": "c"}}, "a": "x"}, {"ünï": 0, "a.b": {}, "😀": "x"}], {"title": ["a", 1]}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [0, {"b": true}], "error": "TypeError: 'int' object is not iterable", "post": true}
+{"fn": "plan_actions", "args": [[{"2": true, "😀": {}}], "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [[{"2": null, "a.b": null, "home": true}], {"a": "b"}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"2": [], "ünï": ["a", 1]}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": ["x", {"nav": ["a", 1]}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "plan_actions", "args": [[{"a": {"a": "b"}}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"😀": {"a": "b"}}, {"2": 0, "title": []}, {}], {"nav": true, "2": 0}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"10": null}, {}, {"a.b": ["a", 1], "10": 0, "😀": {"a": "b"}}], {"2": ["a", 1], "home": {"a": "b"}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{}, {}], {"2": {"a": {"b": "c"}}, "😀": 0}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"nav": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [true, "x"], "error": "TypeError: 'bool' object is not iterable", "post": true}
+{"fn": "plan_actions", "args": [[{"a": {"a": "b"}, "a.b": ["a", 1], "title": {"a": "b"}}], {"nav": true, "a.b": true}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"title": null}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"10": 0, "a.b": 0}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"home": true, "😀": "x", "10": 0}, {"b": true, "😀": []}, {}], {"nav": {}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"a.b": "x", "😀": {"a": "b"}, "title": 0}, {"😀": {"a": {"b": "c"}}, "b": {}}], {"title": {"a": {"b": "c"}}, "a": {"a": {"b": "c"}}, "b": {}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"b": {"a": "b"}}, {"b": ["a", 1], "title": ["a", 1]}, {"ünï": null, "a.b": {"a": {"b": "c"}}}], {"2": 0, "a.b": {"a": "b"}, "b": ["a", 1]}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"a": "x", "nav": [], "title": 0}], {"home": null, "a.b": {"a": {"b": "c"}}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [null, {"2": null, "home": null}], "error": "TypeError: 'NoneType' object is not iterable", "post": true}
+{"fn": "plan_actions", "args": [[{"b": {"a": {"b": "c"}}, "a": true}], {"😀": {"a": "b"}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [{"a": "b"}, {"a": {"b": "c"}}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "plan_actions", "args": [[], ["a", 1]], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [["a", 1], {"10": ["a", 1], "b": 0}], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "plan_actions", "args": [[], {"title": [], "a": {"a": "b"}, "😀": {"a": "b"}}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{}, {"b": {"a": "b"}}], {"a": true}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"home": [], "10": [], "nav": 0}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{}, {"nav": null}, {}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{}, {"b": {"a": {"b": "c"}}, "ünï": 0, "10": 0}, {"home": [], "2": {"a": {"b": "c"}}, "nav": {"a": "b"}}], {"2": true}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"title": {"a": "b"}, "ünï": {}}, {"a": {"a": {"b": "c"}}}], {"2": {"a": {"b": "c"}}, "a": true, "a.b": {"a": "b"}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"ünï": 0, "b": "x", "a": {}}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [null, {}], "error": "TypeError: 'NoneType' object is not iterable", "post": true}
+{"fn": "plan_actions", "args": [[{"a": 0}, {"b": "x", "nav": [], "home": ["a", 1]}, {"2": null}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"😀": null}, {"a.b": {"a": "b"}, "nav": true}, {"a.b": "x"}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [true, {"10": "x", "b": {"a": {"b": "c"}}, "nav": null}], "error": "TypeError: 'bool' object is not iterable", "post": true}
+{"fn": "plan_actions", "args": [[{}], {"home": 0}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"a": ["a", 1], "a.b": true, "home": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{}, {"title": {"a": {"b": "c"}}}, {}], {"b": {"a": {"b": "c"}}, "a.b": {"a": "b"}, "😀": 0}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"ünï": {"a": "b"}, "a": null}, {"10": ["a", 1]}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [null, {"title": 0, "a": null}], "error": "TypeError: 'NoneType' object is not iterable", "post": true}
+{"fn": "plan_actions", "args": [[{"ünï": {}}, {}, {"title": true}], {"😀": 0}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"😀": ["a", 1], "ünï": ["a", 1]}, {"2": {}}], {"a": "x", "b": null}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"a.b": {}, "10": ["a", 1]}, {"10": null, "ünï": {"a": "b"}}, {"2": {"a": "b"}}], {"home": {}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"title": ["a", 1]}, {"b": {}}, {"10": true}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"a": "x", "nav": "x"}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"2": {"a": {"b": "c"}}}, {"home": {}}], {"2": ["a", 1], "nav": 0, "ünï": "x"}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"home": true, "2": 0}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"b": null, "nav": ["a", 1], "😀": ["a", 1]}], {"2": ["a", 1]}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"a": true}, {"b": 0}, {"2": ["a", 1]}], {"10": ["a", 1], "nav": 0}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{}], {"title": {}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"2": 0}], {"ünï": {"a": {"b": "c"}}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"😀": ["a", 1]}], ["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [[{"title": 0}], {"a": "x"}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"nav": null}], {"ünï": [], "title": "x"}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"😀": "x", "a.b": {}}, {"10": {}, "2": [], "title": {"a": {"b": "c"}}}], ["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [[{"😀": {"a": "b"}}, {}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{}], 0], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [[{"10": {}}, {"nav": 0}], ["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [[], null], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"2": null, "a.b": []}, {"b": 0, "😀": null}], {"title": true}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"ünï": []}], {"home": [], "😀": {"a": {"b": "c"}}, "a": true}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{}, {}], "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [[], {"a": null, "a.b": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[], {"a.b": {"a": "b"}, "2": 0}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [true, {"title": {"a": {"b": "c"}}}], "error": "TypeError: 'bool' object is not iterable", "post": true}
+{"fn": "plan_actions", "args": [[{"a.b": {"a": {"b": "c"}}}], {"home": 0, "😀": null, "2": 0}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"ünï": null, "home": null, "a": true}], {"nav": {}, "2": "x"}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{}, {"10": []}, {}], "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [[{"ünï": {}}, {"title": ["a", 1]}], {"a": 0}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [{"a": "b"}, null], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [[{"ünï": {"a": "b"}, "a": {"a": "b"}}, {}, {}], "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [[{"b": null, "2": null}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"title": null, "a": {"a": "b"}, "home": {"a": {"b": "c"}}}, {}], {"title": null}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"a": true, "a.b": {"a": {"b": "c"}}, "nav": {"a": {"b": "c"}}}], {"10": "x", "a": {"a": {"b": "c"}}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"title": {}, "😀": null}, {"b": null, "2": true}, {"title": true, "a": true, "home": 0}], ["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [[{"a.b": {"a": {"b": "c"}}, "😀": ["a", 1]}, {"home": null, "10": {}}, {}], {"nav": "x", "ünï": {"a": {"b": "c"}}, "😀": true}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"a": []}, {"home": ["a", 1]}, {"2": null, "ünï": []}], ["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [0, {"10": ["a", 1], "title": {}}], "error": "TypeError: 'int' object is not iterable", "post": true}
+{"fn": "plan_actions", "args": [[{"a": "x", "b": null, "10": 0}], null], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "plan_actions", "args": [[], {"😀": {}, "nav": {}}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[], {"a.b": [], "2": 0, "ünï": true}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[], {"nav": 0}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{"home": {"a": "b"}, "title": null, "10": {}}, {"10": null}, {"a": 0}], {"nav": {"a": {"b": "c"}}, "title": ["a", 1]}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"home": true, "nav": {"a": {"b": "c"}}}, {"ünï": null, "title": {"a": {"b": "c"}}, "10": true}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"ünï": {"a": "b"}}, {"2": null, "nav": ["a", 1]}, {"a.b": [], "10": ["a", 1], "a": {"a": "b"}}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"home": {"a": "b"}, "title": [], "a.b": null}, {"title": ["a", 1], "a.b": null}], {"a": null, "😀": true, "10": {}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"10": {}}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"b": true}], {"a": "x", "nav": {}}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[{"title": {}, "a": {"a": {"b": "c"}}}, {"title": {}}, {"a.b": ["a", 1], "2": "x"}], {}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"2": {"a": "b"}, "a": ["a", 1]}], "ok": [], "post": true}
+{"fn": "plan_actions", "args": [[{}, {}], {"a.b": true, "nav": null, "😀": ["a", 1]}], "error": "KeyError: 'id'", "post": true}
+{"fn": "plan_actions", "args": [[], {"😀": {"a": {"b": "c"}}}], "ok": [], "post": true}
+{"fn": "allowed_hosts", "args": ["hello world"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ünïcödé{name} has {count} items"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": [{"$undefined": true}], "ok": [{"$tuple": ["api.github.com", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["src/a/b.ts"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a..b"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["trailing."], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ΣΊΣΥΦΟΣ"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["éünïcödé"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": [], "ok": [{"$tuple": ["api.github.com", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["{name} has {count} items"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["İstanbul"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["key_name-1"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ns:key.path"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["src/a/b.tskey_name-1"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["helloünïcödé"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["emoji 👍🏽 mix"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["HELLO"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["abc"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["HELLOhello"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["./x/**/*.json"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": [""], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a😀b😀c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["tab\tseparated"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ab"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": [":"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["  padded  日本語のテキスト"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["日本語のテキストa..b"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a:b:c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ΣΊΣΥΦΟΣ😀"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["é"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a.b.cé"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["straße"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["emoji 👍🏽 mixab"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["line1\nline2:"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ΣΊΣΥΦΟΣİstanbul"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["{name} has {count} itemsHELLO"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a:b:c  padded  "], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["abctab\tseparated"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ΣΊΣΥΦΟΣ.leading"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["  padded  "], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["hello world./x/**/*.json"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["😀"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["Hello World"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["line1\nline2  padded  "], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["emoji 👍🏽 mix./x/**/*.json"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["key_name-1a😀b😀c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["line1\nline2"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["Hello WorldHello World"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["日本語のテキスト"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["İstanbulhello"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["hello"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a😀b😀cline1\nline2"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["{name} has {count} itemstrailing."], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["  padded  src/a/b.ts"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": [".leading"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["😀a"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ünïcödétab\tseparated"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ésrc/a/b.ts"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["﻿bom"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ünïcödé"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["src/a/b.tssrc/a/b.ts"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ΣΊΣΥΦΟΣ  padded  "], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a.b.cline1\nline2"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["İstanbulé"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a..bİstanbul"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["emoji 👍🏽 mixhello"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["trailing.{name} has {count} items"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["İstanbula:b:c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a😀b😀c  padded  "], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a..bstraße"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["aba"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["éemoji 👍🏽 mix"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a.b.c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["{name} has {count} itemsline1\nline2"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["éhello"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["Hello World{name} has {count} items"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["İstanbul./x/**/*.json"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["line1\nline2a😀b😀c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["./x/**/*.jsontab\tseparated"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["src/a/b.tsİstanbul"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["src/a/b.tsns:key.path"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["日本語のテキストtab\tseparated"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["HELLOline1\nline2"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["src/a/b.ts  padded  "], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["  padded  {name} has {count} items"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ünïcödéabc"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["{name} has {count} itemsab"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["trailing.ns:key.path"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["İstanbul:"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ünïcödésrc/a/b.ts"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["./x/**/*.jsonline1\nline2"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["atab\tseparated"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ns:key.pathab"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["😀﻿bom"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["./x/**/*.json  padded  "], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["straßetab\tseparated"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["  padded  a:b:c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["trailing.src/a/b.ts"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a:b:cΣΊΣΥΦΟΣ"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["abckey_name-1"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ünïcödéHello World"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a😀b😀ckey_name-1"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["emoji 👍🏽 mixa:b:c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["  padded  ./x/**/*.json"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["emoji 👍🏽 mixHELLO"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["😀straße"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a😀b😀ctrailing."], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["aba😀b😀c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["abcΣΊΣΥΦΟΣ"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ünïcödéa😀b😀c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["﻿bomkey_name-1"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a:b:chello world"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["asrc/a/b.ts"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ab./x/**/*.json"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["﻿bomhello world"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["trailing.a.b.c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["Hello World😀"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["HELLO./x/**/*.json"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["straßeΣΊΣΥΦΟΣ"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ns:key.path😀"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["abchello world"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a..bhello world"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["  padded    padded  "], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a.b.c{name} has {count} items"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["src/a/b.tsa.b.c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["./x/**/*.jsonHello World"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["﻿bomé"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a😀b😀chello"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ünïcödéa.b.c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": [".leadingstraße"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ünïcödé:"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ΣΊΣΥΦΟΣa.b.c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["tab\tseparateda..b"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["Hello Worldline1\nline2"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["abcsrc/a/b.ts"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["﻿bom﻿bom"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["line1\nline2hello world"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["abca"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": [".leading😀"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["hello worldhello"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["HELLOns:key.path"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ΣΊΣΥΦΟΣé"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["{name} has {count} itemsΣΊΣΥΦΟΣ"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["{name} has {count} itemsHello World"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ns:key.pathhello world"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["😀:"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["hello worldline1\nline2"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["./x/**/*.jsonΣΊΣΥΦΟΣ"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ünïcödé  padded  "], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a:b:ca..b"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["tab\tseparatedhello"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["abcabc"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": [":hello world"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ΣΊΣΥΦΟΣns:key.path"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["日本語のテキストemoji 👍🏽 mix"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a.b.chello"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["abstraße"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a:b:c./x/**/*.json"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ünïcödéΣΊΣΥΦΟΣ"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["İstanbul  padded  "], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["tab\tseparated  padded  "], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["trailing.:"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["hello worldtab\tseparated"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["Hello Worlda"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["éHello World"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ns:key.path﻿bom"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["😀hello world"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["straßestraße"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["😀emoji 👍🏽 mix"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["straßeünïcödé"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["éa:b:c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ünïcödéİstanbul"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["key_name-1abc"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ahello"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["tab\tseparatedünïcödé"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ünïcödékey_name-1"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["straße﻿bom"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["emoji 👍🏽 mixa😀b😀c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": [":HELLO"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["HELLOa:b:c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["emoji 👍🏽 mixİstanbul"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["tab\tseparated:"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": [":hello"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": [":a😀b😀c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": [".leadingab"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ns:key.path日本語のテキスト"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["étrailing."], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["trailing.a😀b😀c"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": [".leading日本語のテキスト"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["İstanbula..b"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["tab\tseparatedHELLO"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["::"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["src/a/b.tsabc"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["akey_name-1"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a:b:ca"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a..btab\tseparated"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a.b.csrc/a/b.ts"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["aab"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ΣΊΣΥΦΟΣabc"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["héllo wörld"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["👍🏽 thumbs"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["日本語"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["ılık ırmak"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["👨‍👩‍👧 family"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a b"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a😀b"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a²b x½ y①"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["aⅠb Ⅻ"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["a𐐀b 𝐀bc"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "allowed_hosts", "args": ["कि ٣٤"], "ok": [{"$tuple": ["", 443]}], "post": true}
+{"fn": "check_repo", "args": ["owner/name"], "ok": "owner/name", "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":1}}
+{"fn": "check_repo", "args": ["a-b_c.d/e_f.g-h"], "ok": "a-b_c.d/e_f.g-h", "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":2}}
+{"fn": "check_repo", "args": ["Owner.Name/repo.name"], "ok": "Owner.Name/repo.name", "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":3}}
+{"fn": "check_repo", "args": ["o/r/extra"], "error": "evidex.github_issues.SyncError: 'o/r/extra' is not a repository name; use owner/name", "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":4}}
+{"fn": "check_repo", "args": ["o/r\n"], "ok": "o/r\n", "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":5}}
+{"fn": "check_repo", "args": ["o/r\nx"], "error": "evidex.github_issues.SyncError: 'o/r\\nx' is not a repository name; use owner/name", "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":6}}
+{"fn": "check_repo", "args": ["é/r"], "error": "evidex.github_issues.SyncError: 'é/r' is not a repository name; use owner/name", "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":7}}
+{"fn": "check_repo", "args": [""], "error": "evidex.github_issues.SyncError: '' is not a repository name; use owner/name", "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":8}}
+{"fn": "check_repo", "args": ["../etc"], "error": "evidex.github_issues.SyncError: '../etc' is not a repository name; use owner/name", "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":9}}
+{"fn": "check_repo", "args": ["o//r"], "error": "evidex.github_issues.SyncError: 'o//r' is not a repository name; use owner/name", "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":10}}
+{"fn": "check_repo", "args": ["./r"], "ok": "./r", "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":11}}
+{"fn": "check_repo", "args": ["o/."], "ok": "o/.", "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":12}}
+{"fn": "check_repo", "args": ["o/.."], "error": "evidex.github_issues.SyncError: 'o/..' is not a repository name; use owner/name", "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":13}}
+{"fn": "check_repo", "args": ["a/b "], "error": "evidex.github_issues.SyncError: 'a/b ' is not a repository name; use owner/name", "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":14}}
+{"fn": "allowed_hosts", "args": ["https://api.github.com/repos/x"], "ok": [{"$tuple": ["api.github.com", 443]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":15}}
+{"fn": "allowed_hosts", "args": ["http://Example.COM:8080/x?y=1"], "ok": [{"$tuple": ["example.com", 8080]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":16}}
+{"fn": "allowed_hosts", "args": ["https://API.GITHUB.COM:8443"], "ok": [{"$tuple": ["api.github.com", 8443]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":17}}
+{"fn": "allowed_hosts", "args": ["https://user:pass@Host.Example:99/p"], "ok": [{"$tuple": ["host.example", 99]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":18}}
+{"fn": "allowed_hosts", "args": ["https://[::1]:8443/x"], "ok": [{"$tuple": ["::1", 8443]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":19}}
+{"fn": "allowed_hosts", "args": ["//host/path"], "ok": [{"$tuple": ["host", 443]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":20}}
+{"fn": "allowed_hosts", "args": ["https://host:"], "ok": [{"$tuple": ["host", 443]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":21}}
+{"fn": "allowed_hosts", "args": ["api.github.com"], "ok": [{"$tuple": ["", 443]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":22}}
+{"fn": "allowed_hosts", "args": [""], "ok": [{"$tuple": ["", 443]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":23}}
+{"fn": "allowed_hosts", "args": ["https://host:0"], "ok": [{"$tuple": ["host", 443]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":24}}
+{"fn": "allowed_hosts", "args": ["https://host:abc"], "error": "ValueError: Port could not be cast to integer value as 'abc'", "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":25}}
+{"fn": "allowed_hosts", "args": ["https://host:65536"], "error": "ValueError: Port out of range 0-65535", "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":26}}
+{"fn": "allowed_hosts", "args": ["HTTP://Host"], "ok": [{"$tuple": ["host", 443]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":27}}
+{"fn": "allowed_hosts", "args": ["https://host:80"], "ok": [{"$tuple": ["host", 80]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":28}}
+{"fn": "allowed_hosts", "args": ["https://host.name:443/"], "ok": [{"$tuple": ["host.name", 443]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":29}}
+{"fn": "allowed_hosts", "args": ["https://host:99999"], "error": "ValueError: Port out of range 0-65535", "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":30}}
+{"fn": "plan_actions", "args": [[{"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}], {}], "ok": [{"action": "create", "id": "f-1", "number": null, "payload": {"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":31}}
+{"fn": "plan_actions", "args": [[{"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}], {"f-1": {"number": 1, "title": "T", "body": "B", "state": "open", "labels": [{"name": "evidex-plan"}]}}], "ok": [], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":32}}
+{"fn": "plan_actions", "args": [[{"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "closed"}], {}], "ok": [], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":33}}
+{"fn": "plan_actions", "args": [[{"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}], {"f-1": {"number": 1, "title": "Old", "body": "B", "state": "open", "labels": [{"name": "evidex-plan"}]}}], "ok": [{"action": "update", "id": "f-1", "number": 1, "payload": {"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}, "labels": ["evidex-plan"]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":34}}
+{"fn": "plan_actions", "args": [[{"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}], {"f-1": {"number": 1, "title": "T", "body": "B", "state": "open", "labels": [{"name": "evidex-plan"}, {"name": "team: privacy"}, {"name": "overdue"}]}}], "ok": [{"action": "update", "id": "f-1", "number": 1, "payload": {"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}, "labels": ["evidex-plan", "team: privacy"]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":35}}
+{"fn": "plan_actions", "args": [[{"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}], {"f-1": {"number": 1, "title": "T", "body": "B", "state": "open", "labels": ["evidex-plan", "overdue", "x"]}}], "ok": [{"action": "update", "id": "f-1", "number": 1, "payload": {"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}, "labels": ["evidex-plan", "x"]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":36}}
+{"fn": "plan_actions", "args": [[{"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "closed"}], {"f-1": {"number": 1, "title": "T", "body": "B", "state": "open", "labels": [{"name": "evidex-plan"}]}}], "ok": [{"action": "close", "id": "f-1", "number": 1, "payload": {"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "closed"}, "labels": ["evidex-plan"]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":37}}
+{"fn": "plan_actions", "args": [[{"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}], {"f-1": {"number": 1, "title": "T", "body": "B", "state": "closed", "labels": [{"name": "evidex-plan"}]}}], "ok": [{"action": "reopen", "id": "f-1", "number": 1, "payload": {"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}, "labels": ["evidex-plan"]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":38}}
+{"fn": "plan_actions", "args": [[{"id": "f-1", "title": "T", "body": "", "labels": ["evidex-plan"], "state": "open"}], {"f-1": {"number": 1, "title": "T", "body": null, "state": "open", "labels": [{"name": "evidex-plan"}]}}], "ok": [], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":39}}
+{"fn": "plan_actions", "args": [[{"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}], {"f-1": {"number": 1, "title": "T", "body": "B", "state": "open"}}], "ok": [{"action": "update", "id": "f-1", "number": 1, "payload": {"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}, "labels": ["evidex-plan"]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":40}}
+{"fn": "plan_actions", "args": [[{"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan", "overdue"], "state": "open"}], {"f-1": {"number": 1, "title": "T", "body": "B", "state": "open", "labels": [{"name": "evidex-plan"}]}}], "ok": [{"action": "update", "id": "f-1", "number": 1, "payload": {"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan", "overdue"], "state": "open"}, "labels": ["evidex-plan", "overdue"]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":41}}
+{"fn": "plan_actions", "args": [[{"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "weird"}], {"f-1": {"number": 1, "title": "T", "body": "B", "state": "open", "labels": [{"name": "evidex-plan"}]}}], "ok": [{"action": "reopen", "id": "f-1", "number": 1, "payload": {"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "weird"}, "labels": ["evidex-plan"]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":42}}
+{"fn": "plan_actions", "args": [[{"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}], {"f-1": null}], "ok": [{"action": "create", "id": "f-1", "number": null, "payload": {"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":43}}
+{"fn": "plan_actions", "args": [[{"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}], {"f-1": {"number": 1, "title": "T", "body": "B", "state": "open", "labels": [5, {"name": "evidex-plan"}]}}], "ok": [], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":44}}
+{"fn": "plan_actions", "args": [[{"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}], {"f-1": {"number": 1, "title": "T", "body": "B2", "state": "open", "labels": [{"name": "evidex-plan"}]}}], "ok": [{"action": "update", "id": "f-1", "number": 1, "payload": {"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}, "labels": ["evidex-plan"]}], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":45}}
+{"fn": "plan_actions", "args": [[{"id": "f-1", "title": "T", "body": "B", "labels": [], "state": "open"}], {"f-1": {"number": 1, "title": "T", "body": "B", "state": "open", "labels": [{"name": "evidex-plan"}]}}], "error": "IndexError: list index out of range", "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":46}}
+{"fn": "plan_actions", "args": [[{"id": "f-1", "title": "T", "body": "B", "labels": ["evidex-plan"], "state": "open"}], {"f-1": {"number": 1, "title": "T", "body": "B", "state": "open", "labels": [{"name": "evidex-plan", "extra": 1}]}}], "ok": [], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":47}}
+{"fn": "plan_actions", "args": [[{"id": "f-2", "title": "T2", "body": "B2", "labels": ["evidex-plan"], "state": "open"}], {"f-1": {"number": 1, "title": "T", "body": "B", "state": "open", "labels": [{"name": "evidex-plan"}]}, "f-2": {"number": 2, "title": "T2", "body": "B2", "state": "open", "labels": [{"name": "evidex-plan"}]}}], "ok": [], "post": true,"from":{"source":"inputs","file":"/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl","line":48}}
+{"fn": "check_repo", "args": ["../etc"], "error": "evidex.github_issues.SyncError: '../etc' is not a repository name; use owner/name", "post": true,"from":{"source":"tests","test":"tests/test_plan.py::test_repo_names_are_checked","file":"tests/test_plan.py","line":207}}
+{"fn": "check_repo", "args": ["o/r"], "ok": "o/r", "post": true,"from":{"source":"tests","test":"tests/test_plan.py::test_sync_without_apply_sends_nothing","file":"tests/test_plan.py","line":215}}
+{"fn": "plan_actions", "args": [[{"id": "f-7640cf64468388da", "title": "[Evidex] eu-gdpr Art. 22(1) and (3): Decisions made by a computer alone", "body": "<!-- evidex-plan-item: f-7640cf64468388da -->\n**Rule:** `eu-gdpr/A22`\n**State in the fix plan:** open; last result: failed\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: failed\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": ["evidex-plan"], "state": "open"}, {"id": "f-0d51b1cf56ebc8e2", "title": "[Evidex] eu-gdpr Art. 5(1)(e): Keeping data only as long as needed", "body": "<!-- evidex-plan-item: f-0d51b1cf56ebc8e2 -->\n**Rule:** `eu-gdpr/A5-1-e`\n**State in the fix plan:** open; last result: needs review\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: needs review\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": ["evidex-plan"], "state": "open"}], {}], "ok": [{"action": "create", "id": "f-7640cf64468388da", "number": null, "payload": {"id": "f-7640cf64468388da", "title": "[Evidex] eu-gdpr Art. 22(1) and (3): Decisions made by a computer alone", "body": "<!-- evidex-plan-item: f-7640cf64468388da -->\n**Rule:** `eu-gdpr/A22`\n**State in the fix plan:** open; last result: failed\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: failed\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": ["evidex-plan"], "state": "open"}}, {"action": "create", "id": "f-0d51b1cf56ebc8e2", "number": null, "payload": {"id": "f-0d51b1cf56ebc8e2", "title": "[Evidex] eu-gdpr Art. 5(1)(e): Keeping data only as long as needed", "body": "<!-- evidex-plan-item: f-0d51b1cf56ebc8e2 -->\n**Rule:** `eu-gdpr/A5-1-e`\n**State in the fix plan:** open; last result: needs review\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: needs review\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": ["evidex-plan"], "state": "open"}}], "post": true,"from":{"source":"tests","test":"tests/test_plan.py::test_sync_creates_then_updates_the_same_issue","file":"tests/test_plan.py","line":180}}
+{"fn": "plan_actions", "args": [[{"id": "f-7640cf64468388da", "title": "[Evidex] eu-gdpr Art. 22(1) and (3): Decisions made by a computer alone", "body": "<!-- evidex-plan-item: f-7640cf64468388da -->\n**Rule:** `eu-gdpr/A22`\n**State in the fix plan:** open; last result: failed\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: failed\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": ["evidex-plan"], "state": "open"}, {"id": "f-0d51b1cf56ebc8e2", "title": "[Evidex] eu-gdpr Art. 5(1)(e): Keeping data only as long as needed", "body": "<!-- evidex-plan-item: f-0d51b1cf56ebc8e2 -->\n**Rule:** `eu-gdpr/A5-1-e`\n**State in the fix plan:** open; last result: needs review\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: needs review\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": ["evidex-plan"], "state": "open"}], {"f-7640cf64468388da": {"number": 1, "state": "open", "title": "[Evidex] eu-gdpr Art. 22(1) and (3): Decisions made by a computer alone", "body": "<!-- evidex-plan-item: f-7640cf64468388da -->\n**Rule:** `eu-gdpr/A22`\n**State in the fix plan:** open; last result: failed\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: failed\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": [{"name": "evidex-plan"}]}, "f-0d51b1cf56ebc8e2": {"number": 2, "state": "open", "title": "[Evidex] eu-gdpr Art. 5(1)(e): Keeping data only as long as needed", "body": "<!-- evidex-plan-item: f-0d51b1cf56ebc8e2 -->\n**Rule:** `eu-gdpr/A5-1-e`\n**State in the fix plan:** open; last result: needs review\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: needs review\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": [{"name": "evidex-plan"}]}}], "ok": [], "post": true,"from":{"source":"tests","test":"tests/test_plan.py::test_sync_creates_then_updates_the_same_issue","file":"tests/test_plan.py","line":186}}
+{"fn": "plan_actions", "args": [[{"id": "f-7640cf64468388da", "title": "[Evidex] eu-gdpr Art. 22(1) and (3): Decisions made by a computer alone", "body": "<!-- evidex-plan-item: f-7640cf64468388da -->\n**Rule:** `eu-gdpr/A22`\n**State in the fix plan:** closed; last result: passed\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: failed\n- 2027-01-10: closed: the run of 2027-01-10 shows it passed\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": ["evidex-plan"], "state": "closed"}, {"id": "f-0d51b1cf56ebc8e2", "title": "[Evidex] eu-gdpr Art. 5(1)(e): Keeping data only as long as needed", "body": "<!-- evidex-plan-item: f-0d51b1cf56ebc8e2 -->\n**Rule:** `eu-gdpr/A5-1-e`\n**State in the fix plan:** open; last result: needs review\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: needs review\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": ["evidex-plan"], "state": "open"}], {"f-7640cf64468388da": {"number": 1, "state": "open", "title": "[Evidex] eu-gdpr Art. 22(1) and (3): Decisions made by a computer alone", "body": "<!-- evidex-plan-item: f-7640cf64468388da -->\n**Rule:** `eu-gdpr/A22`\n**State in the fix plan:** open; last result: failed\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: failed\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": [{"name": "evidex-plan"}]}, "f-0d51b1cf56ebc8e2": {"number": 2, "state": "open", "title": "[Evidex] eu-gdpr Art. 5(1)(e): Keeping data only as long as needed", "body": "<!-- evidex-plan-item: f-0d51b1cf56ebc8e2 -->\n**Rule:** `eu-gdpr/A5-1-e`\n**State in the fix plan:** open; last result: needs review\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: needs review\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": [{"name": "evidex-plan"}]}}], "ok": [{"action": "close", "id": "f-7640cf64468388da", "number": 1, "payload": {"id": "f-7640cf64468388da", "title": "[Evidex] eu-gdpr Art. 22(1) and (3): Decisions made by a computer alone", "body": "<!-- evidex-plan-item: f-7640cf64468388da -->\n**Rule:** `eu-gdpr/A22`\n**State in the fix plan:** closed; last result: passed\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: failed\n- 2027-01-10: closed: the run of 2027-01-10 shows it passed\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": ["evidex-plan"], "state": "closed"}, "labels": ["evidex-plan"]}], "post": true,"from":{"source":"tests","test":"tests/test_plan.py::test_sync_creates_then_updates_the_same_issue","file":"tests/test_plan.py","line":192}}
+{"fn": "plan_actions", "args": [[{"id": "f-7640cf64468388da", "title": "[Evidex] eu-gdpr Art. 22(1) and (3): Decisions made by a computer alone", "body": "<!-- evidex-plan-item: f-7640cf64468388da -->\n**Rule:** `eu-gdpr/A22`\n**State in the fix plan:** closed; last result: passed\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: failed\n- 2027-01-10: closed: the run of 2027-01-10 shows it passed\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": ["evidex-plan"], "state": "closed"}, {"id": "f-0d51b1cf56ebc8e2", "title": "[Evidex] eu-gdpr Art. 5(1)(e): Keeping data only as long as needed", "body": "<!-- evidex-plan-item: f-0d51b1cf56ebc8e2 -->\n**Rule:** `eu-gdpr/A5-1-e`\n**State in the fix plan:** open; last result: needs review\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: needs review\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": ["evidex-plan"], "state": "open"}], {"f-7640cf64468388da": {"number": 1, "state": "open", "title": "[Evidex] eu-gdpr Art. 22(1) and (3): Decisions made by a computer alone", "body": "<!-- evidex-plan-item: f-7640cf64468388da -->\n**Rule:** `eu-gdpr/A22`\n**State in the fix plan:** open; last result: failed\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: failed\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": [{"name": "evidex-plan"}, {"name": "team: privacy"}, {"name": "overdue"}]}, "f-0d51b1cf56ebc8e2": {"number": 2, "state": "open", "title": "[Evidex] eu-gdpr Art. 5(1)(e): Keeping data only as long as needed", "body": "<!-- evidex-plan-item: f-0d51b1cf56ebc8e2 -->\n**Rule:** `eu-gdpr/A5-1-e`\n**State in the fix plan:** open; last result: needs review\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: needs review\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": [{"name": "evidex-plan"}, {"name": "team: privacy"}, {"name": "overdue"}]}}], "ok": [{"action": "close", "id": "f-7640cf64468388da", "number": 1, "payload": {"id": "f-7640cf64468388da", "title": "[Evidex] eu-gdpr Art. 22(1) and (3): Decisions made by a computer alone", "body": "<!-- evidex-plan-item: f-7640cf64468388da -->\n**Rule:** `eu-gdpr/A22`\n**State in the fix plan:** closed; last result: passed\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: failed\n- 2027-01-10: closed: the run of 2027-01-10 shows it passed\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": ["evidex-plan"], "state": "closed"}, "labels": ["evidex-plan", "team: privacy"]}, {"action": "update", "id": "f-0d51b1cf56ebc8e2", "number": 2, "payload": {"id": "f-0d51b1cf56ebc8e2", "title": "[Evidex] eu-gdpr Art. 5(1)(e): Keeping data only as long as needed", "body": "<!-- evidex-plan-item: f-0d51b1cf56ebc8e2 -->\n**Rule:** `eu-gdpr/A5-1-e`\n**State in the fix plan:** open; last result: needs review\n**Owner:** not set; **reviewer:** not set\n**Due:** not set\n\nHistory:\n- 2026-12-18: opened: needs review\n\nKept by Evidex from the fix plan. It closes when a later run shows the rule passing. Evidence for a person to review, not legal advice.", "labels": ["evidex-plan"], "state": "open"}, "labels": ["evidex-plan", "team: privacy"]}], "post": true,"from":{"source":"tests","test":"tests/test_plan.py::test_sync_keeps_labels_the_team_added_and_quotes_the_label","file":"tests/test_plan.py","line":245}}

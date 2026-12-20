@@ -1,0 +1,68 @@
+{
+  "unit": "src/evidex/_files.py",
+  "files": 1,
+  "fingerprint": "a6c7895d0bce829b",
+  "file_sha256": {
+    "src/evidex/_files.py": "899c8a57cdb49e0bae8a5182ae017884d7c649dd55bea43b3327df0f458857c8"
+  },
+  "closure": 2,
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Asia/Shanghai"
+  },
+  "locale": {
+    "LC_ALL": null,
+    "LC_CTYPE": null,
+    "LC_MESSAGES": null,
+    "LANG": "en_US.UTF-8"
+  },
+  "cases": 718,
+  "cases_hash": "a04249cb339b8d26",
+  "coverage": {
+    "lines": 90,
+    "reached": 64,
+    "files": [
+      {
+        "file": "src/evidex/_files.py",
+        "lines": 90,
+        "reached": 64,
+        "missed": "13, 76-91, 93-94, 105-106, 108-109, 124-126"
+      }
+    ]
+  },
+  "generated": 718,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.14.9"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/files-rs",
+      "--from-tests",
+      "--",
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_yaml_output.py",
+      "tests/test_privacy_security.py",
+      "tests/test_report.py",
+      "tests/test_blind_spots.py",
+      "tests/test_pack_currency.py",
+      "tests/test_design_alignment.py",
+      "tests/test_diff.py"
+    ],
+    "cwd": "../.."
+  }
+}

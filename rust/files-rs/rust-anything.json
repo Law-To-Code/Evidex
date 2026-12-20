@@ -1,0 +1,91 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/_files.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "files-rs",
+  "exports": [
+    {
+      "name": "load_yaml",
+      "file": "src/evidex/_files.py",
+      "line": 55,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "load_document",
+      "file": "src/evidex/_files.py",
+      "line": 129,
+      "params": [
+        {
+          "name": "path",
+          "ts_type": "string | pypath",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "schema_errors",
+      "file": "src/evidex/_files.py",
+      "line": 154,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "document",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "YamlTooLarge",
+      "file": "src/evidex/_files.py",
+      "line": 29,
+      "reason": "class: inherits from ValueError"
+    },
+    {
+      "name": "ValidationFailed",
+      "file": "src/evidex/_files.py",
+      "line": 120,
+      "reason": "class: inherits from ValueError, public attribute `errors` set by `__init__`, public attribute `kind` set by `__init__`"
+    },
+    {
+      "name": "dump_yaml",
+      "file": "src/evidex/_files.py",
+      "line": 97,
+      "reason": "takes `**kwargs`"
+    }
+  ]
+}
