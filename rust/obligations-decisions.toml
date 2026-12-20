@@ -1,0 +1,6 @@
+[[size]]
+adr = "ADR-001"
+date = "2026-12-20"
+reason = "re-implements Python json.dumps float repr, escaping and the tagged value markers; no Rust crate gives the same bytes"
+unit = "src/evidex/_canon.py"
+max = 30
