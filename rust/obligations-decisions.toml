@@ -11,3 +11,17 @@ date = "2026-12-20"
 reason = "re-implements Python value semantics (markers including dates, str/repr, truthiness, error texts); size counts the shared pycompat path dependency (138 + 853 lines)"
 unit = "src/evidex/renames.py"
 max = 20
+
+[[size]]
+adr = "ADR-003"
+date = "2026-12-20"
+reason = "re-implements Python value semantics (markers, str/repr, error texts) and CPython fromisoformat parsing; size counts the shared pycompat path dependency (567 + 868 lines)"
+unit = "src/evidex/_records.py"
+max = 20
+
+[[size]]
+adr = "ADR-004"
+date = "2026-12-20"
+reason = "re-implements Python dict/list semantics and repr error texts; size counts the shared pycompat path dependency (79 + 868 lines)"
+unit = "src/evidex/inventory/__init__.py"
+max = 23
