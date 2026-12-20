@@ -7,16 +7,28 @@ import argparse
 import sys
 from pathlib import Path
 
-import yaml
-
 from evidex import __version__
-from evidex._files import ValidationFailed
-from evidex.inventory import load_inventory
-from evidex.offline import no_network
-from evidex.packs import load_pack
-from evidex.report import load_report
 
-LOADERS = {"inventory": load_inventory, "pack": load_pack, "report": load_report}
+
+def _load_inventory(path: str | Path) -> dict:
+    from evidex.inventory import load_inventory
+
+    return load_inventory(path)
+
+
+def _load_pack(path: str | Path) -> dict:
+    from evidex.packs import load_pack
+
+    return load_pack(path)
+
+
+def _load_report(path: str | Path) -> dict:
+    from evidex.report import load_report
+
+    return load_report(path)
+
+
+LOADERS = {"inventory": _load_inventory, "pack": _load_pack, "report": _load_report}
 
 
 DESCRIPTION = """\
@@ -652,6 +664,10 @@ def main(argv: list[str] | None = None) -> int:
         return _get_opa(args)  # the only command that uses the network on its own, to download OPA
     if args.command == "plan" and args.plan_command == "sync-github" and args.apply:
         return _plan(args)  # opens connections to the GitHub API alone (see _sync_github)
+    import yaml
+
+    from evidex.offline import no_network
+
     try:
         with no_network():
             if args.command in commands:
@@ -673,6 +689,7 @@ def read_explanation_rule(path: str) -> str:
 
 def _explain(args: argparse.Namespace) -> int:
     from evidex.explain import problems, read_explanation
+    from evidex.packs import load_pack
 
     try:
         doc = read_explanation(args.file)
@@ -694,6 +711,7 @@ def _explain(args: argparse.Namespace) -> int:
 
 
 def _screen(args: argparse.Namespace) -> int:
+    from evidex.report import load_report
     from evidex.screen import ScreenError, load_questions, render_screen
 
     if not args.report and not args.questions:
@@ -715,6 +733,8 @@ def _screen(args: argparse.Namespace) -> int:
 
 
 def _validate(args: argparse.Namespace) -> int:
+    from evidex._files import ValidationFailed
+
     status = 0
     for path in args.files:
         try:
@@ -767,6 +787,7 @@ def _get_opa(args: argparse.Namespace) -> int:
 
 
 def _demo(args: argparse.Namespace) -> int:
+    from evidex._files import ValidationFailed
     from evidex.demo import run_demo
     from evidex.eval import EvaluationError
     from evidex.setup import SetupError
@@ -800,6 +821,7 @@ def _run(args: argparse.Namespace) -> int:
 def _discover(args: argparse.Namespace) -> int:
     import os
 
+    from evidex._files import ValidationFailed, dump_yaml
     from evidex.discover.live import LiveSourceError, live_record, write_live_record
     from evidex.discover.run import discover, make_detector, unmatched_databases
     from evidex.scope import AnswerError, questions_document
@@ -853,11 +875,9 @@ def _discover(args: argparse.Namespace) -> int:
         "# where it goes and what it is used for. A fact with confirmed_by: null is something the\n"
         "# tool read in a file and nobody has confirmed yet. Treat it as a lead, not a finding.\n"
     )
-    Path(args.out).write_text(
-        header + yaml.safe_dump(inv, sort_keys=False, allow_unicode=True), encoding="utf-8"
-    )
+    Path(args.out).write_text(header + dump_yaml(inv, sort_keys=False, allow_unicode=True), encoding="utf-8")
     Path(args.questions).write_text(
-        yaml.safe_dump(questions_document(open_qs), sort_keys=False, allow_unicode=True, width=100),
+        dump_yaml(questions_document(open_qs), sort_keys=False, allow_unicode=True, width=100),
         encoding="utf-8",
     )
     cats = len(inv["data_categories"])
@@ -962,7 +982,10 @@ def _evaluate(args: argparse.Namespace) -> int:
     import datetime as dt
     import json
 
+    from evidex._files import ValidationFailed
     from evidex.eval import EvaluationError, evaluate
+    from evidex.inventory import load_inventory
+    from evidex.packs import load_pack
     from evidex.packs.currency import summary_line
     from evidex.report.html import render_html
 
@@ -1083,6 +1106,9 @@ def _write_sarif(report: dict, out: str, source_root: str | None) -> int:
 
 
 def _sarif(args: argparse.Namespace) -> int:
+    from evidex._files import ValidationFailed
+    from evidex.report import load_report
+
     try:
         report = load_report(args.report)
     except (ValidationFailed, OSError, ValueError) as exc:
@@ -1096,6 +1122,8 @@ def _sarif(args: argparse.Namespace) -> int:
 def _diff(args: argparse.Namespace) -> int:
     import json
 
+    from evidex._files import ValidationFailed
+    from evidex.report import load_report
     from evidex.report.diff import diff_reports, should_fail, to_markdown, to_text
 
     try:
@@ -1122,6 +1150,9 @@ def _diff(args: argparse.Namespace) -> int:
 
 
 def _bundle(args: argparse.Namespace) -> int:
+    import yaml
+
+    from evidex._files import ValidationFailed
     from evidex.bundle import BundleError, make_bundle
 
     try:
@@ -1184,8 +1215,10 @@ def _verify(args: argparse.Namespace) -> int:
 def _accept(args: argparse.Namespace) -> int:
     import datetime as dt
 
+    from evidex._files import ValidationFailed
     from evidex._records import RecordError
     from evidex.acceptances import add_to_file, new_acceptance
+    from evidex.report import load_report
 
     try:
         report = load_report(args.report)
@@ -1215,8 +1248,10 @@ def _plan(args: argparse.Namespace) -> int:
     import json
 
     from evidex import plan as fp
+    from evidex._files import ValidationFailed
     from evidex._records import RecordError
     from evidex.github_issues import SyncError
+    from evidex.report import load_report
 
     on = dt.date.fromisoformat(args.date) if getattr(args, "date", None) else dt.date.today()
     try:
@@ -1284,7 +1319,7 @@ def _sync_github(args: argparse.Namespace, plan: dict, on) -> int:
 
     from evidex import github_issues as gh
     from evidex import plan as fp
-    from evidex.offline import only_to
+    from evidex.offline import no_network, only_to
 
     repo = gh.check_repo(args.repo)
     payloads = fp.issue_payloads(plan, on, label=args.label)
@@ -1321,8 +1356,10 @@ def _breach_clock(args: argparse.Namespace) -> int:
     import datetime as dt
     import json
 
+    from evidex._files import ValidationFailed
     from evidex._records import RecordError
     from evidex.breach_clock import breach_clock, load_incident, to_text
+    from evidex.packs import load_pack
 
     try:
         incident = load_incident(args.incident)
@@ -1360,6 +1397,8 @@ def _keygen(args: argparse.Namespace) -> int:
 
 
 def _laws(args: argparse.Namespace) -> int:
+    from evidex._files import ValidationFailed
+    from evidex.packs import load_pack
     from evidex.packs.regime import compare_text
 
     try:
@@ -1398,6 +1437,7 @@ def _packs(given: list[str] | None) -> list[str]:
 def _benchmark(args: argparse.Namespace) -> int:
     import json
 
+    from evidex._files import ValidationFailed
     from evidex.bench import BenchmarkError, run_benchmark
     from evidex.eval import EvaluationError
 
@@ -1516,6 +1556,8 @@ def _crosswalk(args: argparse.Namespace) -> int:
 
 def _history(args: argparse.Namespace) -> int:
     from evidex import history as hx
+    from evidex._files import ValidationFailed
+    from evidex.inventory import load_inventory
 
     try:
         if args.history_command == "record":

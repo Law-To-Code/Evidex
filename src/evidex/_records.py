@@ -9,7 +9,7 @@ from typing import Any
 
 import yaml
 
-from evidex._files import load_document
+from evidex._files import dump_yaml, load_document
 
 
 class RecordError(ValueError):
@@ -90,6 +90,4 @@ def items(doc: dict[str, Any], key: str, where: str) -> list[dict[str, Any]]:
 
 
 def write_yaml(path: Path, doc: Any, header: str = "") -> None:
-    path.write_text(
-        header + yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=100), encoding="utf-8"
-    )
+    path.write_text(header + dump_yaml(doc, sort_keys=False, allow_unicode=True, width=100), encoding="utf-8")

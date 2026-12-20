@@ -22,9 +22,7 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
-import yaml
-
-from evidex._files import load_document
+from evidex._files import dump_yaml, load_document
 from evidex.report.html import _CSS as REPORT_CSS
 from evidex.report.html import render_html
 
@@ -102,7 +100,7 @@ _CSS = (
 def _example(value: Any) -> str:
     if value is None:
         return ""
-    return yaml.safe_dump(value, default_flow_style=None, allow_unicode=True, sort_keys=False).strip()
+    return dump_yaml(value, default_flow_style=None, allow_unicode=True, sort_keys=False).strip()
 
 
 def _form(questions: list[dict[str, Any]]) -> list[str]:

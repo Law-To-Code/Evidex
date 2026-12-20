@@ -36,6 +36,7 @@ from typing import Any
 import yaml
 
 from evidex import __version__
+from evidex._files import dump_yaml
 
 FORMAT = 1
 EXIT_OK, EXIT_ERROR, EXIT_PERSON, EXIT_WORSE = 0, 1, 2, 3
@@ -866,7 +867,7 @@ def answers_template(name: str, inv: dict[str, Any], open_qs: list, started: dt.
             example = {q.id: {"confirm": list(statements), "reject": []}}
         else:
             example = {q.id: q.example}
-        dumped = yaml.safe_dump(example, sort_keys=False, allow_unicode=True, width=90)
+        dumped = dump_yaml(example, sort_keys=False, allow_unicode=True, width=90)
         lines += ["  # " + x for x in dumped.rstrip("\n").split("\n")]
     return "\n".join(lines) + "\n"
 
@@ -934,9 +935,7 @@ def summary_markdown(summary: dict[str, Any], open_qs: list, diff: dict[str, Any
 
 
 def _write_yaml(path: Path, doc: object, header: str = "") -> None:
-    path.write_text(
-        header + yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=100), encoding="utf-8"
-    )
+    path.write_text(header + dump_yaml(doc, sort_keys=False, allow_unicode=True, width=100), encoding="utf-8")
 
 
 def _show(path: Path) -> str:
