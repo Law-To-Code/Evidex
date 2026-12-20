@@ -71,6 +71,8 @@ addopts = "-ra"
 [tool.ruff]
 line-length = 110
 target-version = "py310"
+# Generated rust-anything bindings under rust/ (not hand-written; refreshed by the tool).
+extend-exclude = ["rust"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
