@@ -144,7 +144,8 @@ def _location(res: dict[str, Any]) -> str:
         uri = _d(phys.get("artifactLocation")).get("uri") or ""
         line = _d(phys.get("region")).get("startLine")
         if uri:
-            return _clean(f"{uri}:{line}" if isinstance(line, int) else uri, 300)
+            with_line = isinstance(line, int) and not isinstance(line, bool)
+            return _clean(f"{uri}:{line}" if with_line else uri, 300)
     return ""
 
 

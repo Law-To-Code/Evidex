@@ -51,15 +51,19 @@ def law_status(pack: dict[str, Any], on: dt.date) -> dict[str, Any]:
     elif repealed and repealed <= on:
         out["status"] = "repealed"  # the date has passed, whatever the pack still calls it
         plain = f"Repealed on {repealed.isoformat()}."
-    elif repealed:
-        plain = f"Still applies, but it is repealed from {repealed.isoformat()}."
-    elif status == "repealed":
-        plain = "Repealed."
     elif applies and on < applies:
         plain = (
             f"Adopted{' on ' + adopted.isoformat() if adopted else ''}, but it applies only from "
             f"{applies.isoformat()}. The results show where the system stands before then."
         )
+        if repealed:
+            plain += f" It is repealed from {repealed.isoformat()}."
+    elif repealed:
+        if status == "repealed":
+            out["status"] = "in_force"
+        plain = f"Still applies, but it is repealed from {repealed.isoformat()}."
+    elif status == "repealed":
+        plain = "Repealed."
     else:
         since = f" since {applies.isoformat()}" if applies else ""
         plain = f"In force and applying{since}."

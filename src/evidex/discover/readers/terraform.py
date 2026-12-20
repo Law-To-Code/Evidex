@@ -156,7 +156,7 @@ def _aws_buckets(mod: _Module) -> list[StoreFinding]:
             if mod.resolve(rule.get("enabled")) is True
             for e in rule.children("expiration")
         ]
-        days = [d for d in days if isinstance(d, int)]
+        days = [d for d in days if isinstance(d, int) and not isinstance(d, bool)]
         if days:
             f.ttl_days, f.notes["ttl_days"] = min(days), f"{f.locator}: objects expire after {min(days)} days"
         _aws_lock(mod, b, label, f)
@@ -176,11 +176,16 @@ def _aws_lock(mod: _Module, b: Block, label: str, f: StoreFinding) -> None:
             mode = mod.resolve(d.get("mode"))
             days, years = mod.resolve(d.get("days")), mod.resolve(d.get("years"))
             days, years = (int(v) if isinstance(v, str) and v.strip().isdigit() else v for v in (days, years))
-            n = days if isinstance(days, int) else years * 365 if isinstance(years, int) else None
-            if mode or n:
-                f.erasure_lock = {"kind": "object_lock", "mode": str(mode or "unknown"), "days": n}
-                length = f"{n} days" if n is not None else "a length that could not be read"
-                f.notes["erasure_lock"] = f"{where}: object lock {mode or ''} for {length}".replace("  ", " ")
+            n = (
+                days
+                if isinstance(days, int) and not isinstance(days, bool)
+                else years * 365
+                if isinstance(years, int) and not isinstance(years, bool)
+                else None
+            )
+            f.erasure_lock = {"kind": "object_lock", "mode": str(mode or "unknown"), "days": n}
+            length = f"{n} days" if n is not None else "a length that could not be read"
+            f.notes["erasure_lock"] = f"{where}: object lock {mode or ''} for {length}".replace("  ", " ")
     holds = [
         _where(p, r.line)
         for p, r in mod.attached("aws_s3_object", "aws_s3_bucket", label)
@@ -287,7 +292,7 @@ def _gcp(mod: _Module) -> list[StoreFinding]:
             if any(mod.resolve(a.get("type")) == "Delete" for a in rule.children("action"))
             for c in rule.children("condition")
         ]
-        ages = [a for a in ages if isinstance(a, int)]
+        ages = [a for a in ages if isinstance(a, int) and not isinstance(a, bool)]
         _gcs_lock(mod, b, f)
         if ages:
             f.ttl_days, f.notes["ttl_days"] = (
