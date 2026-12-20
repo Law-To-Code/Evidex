@@ -22,21 +22,21 @@
     "LC_MESSAGES": null,
     "LANG": "en_US.UTF-8"
   },
-  "cases": 426,
-  "cases_hash": "c7cfd180b4a0f4ec",
+  "cases": 226,
+  "cases_hash": "d666196232509456",
   "coverage": {
     "lines": 120,
-    "reached": 52,
+    "reached": 28,
     "files": [
       {
         "file": "src/evidex/packs/currency.py",
         "lines": 120,
-        "reached": 52,
-        "missed": "85-92, 99-105, 108-113, 119-128, 132-135, 139-143, 148-160, 166, 169-171, 177, 179-188"
+        "reached": 28,
+        "missed": "47-49, 53, 68-71, 73-79, 84-92, 97-105, 108-113, 118-128, 132-135, 139-143, 147-160, 164-171, 177, 179-188"
       }
     ]
   },
-  "generated": 426,
+  "generated": 226,
   "dropped": 0,
   "inapplicable": 0,
   "explored": [],

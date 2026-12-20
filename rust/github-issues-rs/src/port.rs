@@ -1,24 +1,28 @@
 //! The Rust port of `src/evidex/github_issues.py`.
 //!
-//! Replace each `unimplemented!` with the port of the source function. Return `Err` where
-//! the source throws or raises: the caller gets an error there too. After changing a
-//! signature, run `rust-anything refresh` to regenerate the bindings. `rust-anything diff` checks
-//! behavior against what the source recorded.
+//! `allowed_hosts` stays in Python until urllib.parse's `_checknetloc` and
+//! `_check_bracketed_host` validation is ported.
 
 #![forbid(unsafe_code)]
 
-use std::collections::{BTreeSet, HashMap};
+use std::cmp::Ordering::{self, Equal, Greater, Less};
+use std::fmt::Write as _;
 
-use serde_json::{Map, Value, json};
+use num_bigint::BigInt;
+use num_traits::FromPrimitive;
+use serde_json::{Value, json};
+use unicode_general_category::{GeneralCategory, get_general_category};
 
-const API: &str = "https://api.github.com";
 const MANAGED: &str = "overdue";
+const NON_DICT: &str =
+    "$tuple $set $bytes $path $int $num $float $date $datetime $time $undefined $utf16 $codepoints";
 
 /// Port of `check_repo` (`src/evidex/github_issues.py:37`).
 pub fn check_repo(repo: String) -> Result<String, String> {
     if !repo_shape(&repo) || repo.contains("..") {
         return Err(format!(
-            "evidex.github_issues.SyncError: {repo:?} is not a repository name; use owner/name"
+            "evidex.github_issues.SyncError: {} is not a repository name; use owner/name",
+            py_repr_str(&repo)
         ));
     }
     Ok(repo)
@@ -36,405 +40,425 @@ fn repo_shape(repo: &str) -> bool {
 }
 
 /// Port of `plan_actions` (`src/evidex/github_issues.py:82`).
-pub fn plan_actions(
-    payloads: serde_json::Value,
-    existing: serde_json::Value,
-) -> Result<Vec<serde_json::Value>, String> {
-    let items = payload_items(&payloads)?;
+pub fn plan_actions(payloads: Value, existing: Value) -> Result<Vec<Value>, String> {
     let mut out = Vec::new();
-    for p in &items {
-        // `existing.get(...)` is resolved before the argument `p["id"]`.
-        let existing_obj = existing
-            .as_object()
-            .ok_or_else(|| attr_error(&existing, "get"))?;
-        let p_obj = p.as_object().ok_or_else(|| type_error(p))?;
-        let id = p_obj.get("id").ok_or_else(|| key_error("id"))?;
-        if id.is_array() || id.is_object() {
-            return Err("TypeError: unhashable type".to_string());
+    for p in iter_items(&payloads)? {
+        let epairs = dict_pairs(&existing).ok_or_else(|| attr_error("get"))?;
+        let id = subscript(&p, "id")?;
+        if let Some(kind) = unhashable(&id) {
+            return Err(format!("TypeError: unhashable type: '{kind}'"));
         }
-        let issue = match id {
-            Value::String(key) => existing_obj.get(key),
-            _ => None,
-        };
-        let issue = match issue {
-            None | Some(Value::Null) => {
-                let state = p_obj.get("state").ok_or_else(|| key_error("state"))?;
-                if state.as_str() == Some("open") {
-                    out.push(json!({
-                        "action": "create", "id": id.clone(), "number": null, "payload": p.clone()
-                    }));
-                }
-                continue;
+        let found = epairs
+            .iter()
+            .find(|(k, _)| py_eq(k, &id))
+            .map(|(_, v)| v.clone());
+        let Some(issue) = found.filter(|v| !is_none(v)) else {
+            if py_eq(&subscript(&p, "state")?, &json!("open")) {
+                out.push(json!({"action": "create", "id": id, "number": null, "payload": p}));
             }
-            Some(v) => v,
+            continue;
         };
-        let issue_obj = issue.as_object().ok_or_else(|| attr_error(issue, "get"))?;
-        let have = have_labels(issue_obj)?;
-        let p_labels_value = p_obj.get("labels").ok_or_else(|| key_error("labels"))?;
-        let (p_labels, first_label) = p_label_list(p_labels_value)?;
-        let mut want_set: BTreeSet<String> = have.iter().cloned().collect();
-        want_set.remove(MANAGED);
-        want_set.remove(&first_label);
-        want_set.extend(p_labels);
-        let want_labels: Vec<String> = want_set.into_iter().collect();
+        let ipairs = dict_pairs(&issue).ok_or_else(|| attr_error("get"))?;
+        let get = |k: &str| get_field(&ipairs, k).unwrap_or(Value::Null);
+        let labels = get_field(&ipairs, "labels").unwrap_or_else(|| Value::Array(vec![]));
+        let mut have: Vec<Value> = Vec::new();
+        for lbl in iter_items(&labels)? {
+            have.push(if dict_pairs(&lbl).is_some() {
+                subscript(&lbl, "name")?
+            } else {
+                Value::String(py_str(&lbl))
+            });
+        }
+        sort_py(&mut have)?;
+        let plabels = subscript(&p, "labels")?;
+        let first = label_first(&plabels)?;
+        let mut want = py_set(&have)?;
+        want = set_diff(&want, &[json!(MANAGED)]);
+        want = set_diff(&want, &[first]);
+        want = set_union(&want, &py_set(&iter_items(&plabels)?)?);
+        sort_py(&mut want)?;
 
-        let mut same = py_eq_opt(
-            issue_obj.get("title"),
-            p_obj.get("title").ok_or_else(|| key_error("title"))?,
-        );
+        let mut same = py_eq(&get("title"), &subscript(&p, "title")?);
         if same {
-            let p_body = p_obj.get("body").ok_or_else(|| key_error("body"))?;
-            same = py_body_eq(issue_obj.get("body"), p_body);
+            let body = get("body");
+            same = py_eq(
+                &if truthy(&body) { body } else { json!("") },
+                &subscript(&p, "body")?,
+            );
         }
         if same {
-            let p_state = p_obj.get("state").ok_or_else(|| key_error("state"))?;
-            same = py_eq_opt(issue_obj.get("state"), p_state);
+            same = py_eq(&get("state"), &subscript(&p, "state")?);
         }
-        if same && want_labels == have {
+        if same && list_eq(&want, &have) {
             continue;
         }
-        let p_state = p_obj.get("state").ok_or_else(|| key_error("state"))?;
-        let action = if py_eq_opt(issue_obj.get("state"), p_state) {
-            "update"
-        } else if p_state.as_str() == Some("closed") {
-            "close"
-        } else {
-            "reopen"
+        let pstate = subscript(&p, "state")?;
+        let action = match (
+            !py_eq(&get("state"), &pstate),
+            py_eq(&pstate, &json!("closed")),
+        ) {
+            (false, _) => "update",
+            (true, true) => "close",
+            (true, false) => "reopen",
         };
-        let number = issue_obj.get("number").ok_or_else(|| key_error("number"))?;
-        out.push(json!({
-            "action": action,
-            "id": id.clone(),
-            "number": number.clone(),
-            "payload": p.clone(),
-            "labels": want_labels,
-        }));
+        let num = subscript(&issue, "number")?;
+        out.push(json!({"action": action, "id": id, "number": num, "payload": p, "labels": want}));
     }
     Ok(out)
 }
 
-fn payload_items(payloads: &Value) -> Result<Vec<Value>, String> {
-    match payloads {
-        Value::Array(items) => Ok(items.clone()),
-        Value::String(s) => Ok(s.chars().map(|c| Value::String(c.to_string())).collect()),
-        Value::Object(o) => {
-            if o.len() == 1
-                && let Some(items) = o
-                    .get("$tuple")
-                    .or_else(|| o.get("$set"))
-                    .and_then(Value::as_array)
-            {
-                return Ok(items.clone());
-            }
-            if o.len() == 1
-                && let Some(Value::Object(inner)) = o.get("$object")
-            {
-                return Ok(inner.keys().map(|k| Value::String(k.clone())).collect());
-            }
-            Ok(o.keys().map(|k| Value::String(k.clone())).collect())
-        }
-        _ => Err(format!(
-            "TypeError: '{}' object is not iterable",
-            type_name(payloads)
-        )),
+fn marker<'a>(v: &'a Value, name: &str) -> Option<&'a Value> {
+    v.as_object()
+        .filter(|o| o.len() == 1)
+        .and_then(|o| o.get(name))
+}
+
+fn is_none(v: &Value) -> bool {
+    v.is_null() || marker(v, "$undefined").is_some()
+}
+
+fn is_instance(v: &Value) -> bool {
+    v.as_object()
+        .is_some_and(|o| o.len() == 2 && o.contains_key("$object") && o.contains_key("attrs"))
+}
+
+fn map_pairs(o: &serde_json::Map<String, Value>) -> Vec<(Value, Value)> {
+    o.iter()
+        .map(|(k, x)| (Value::String(k.clone()), x.clone()))
+        .collect()
+}
+
+fn dict_pairs(v: &Value) -> Option<Vec<(Value, Value)>> {
+    let o = v.as_object()?;
+    if is_instance(v) {
+        return None;
     }
-}
-
-fn key_error(key: &str) -> String {
-    format!("KeyError: '{key}'")
-}
-
-fn type_name(v: &Value) -> &'static str {
-    match v {
-        Value::Null => "NoneType",
-        Value::Bool(_) => "bool",
-        Value::Number(n) if n.is_f64() => "float",
-        Value::Number(_) => "int",
-        Value::String(_) => "str",
-        Value::Array(_) => "list",
-        Value::Object(_) => "dict",
-    }
-}
-
-fn type_error(v: &Value) -> String {
-    match v {
-        Value::String(_) => "TypeError: string indices must be integers, not 'str'".to_string(),
-        Value::Array(_) => {
-            "TypeError: list indices must be integers or slices, not str".to_string()
-        }
-        _ => format!("TypeError: '{}' object is not subscriptable", type_name(v)),
-    }
-}
-
-fn attr_error(v: &Value, attr: &str) -> String {
-    format!(
-        "AttributeError: '{}' object has no attribute '{attr}'",
-        type_name(v)
-    )
-}
-
-fn have_labels(issue: &Map<String, Value>) -> Result<Vec<String>, String> {
-    let Some(labels) = issue.get("labels") else {
-        return Ok(Vec::new());
-    };
-    let mut names = Vec::new();
-    match labels {
-        Value::Array(items) => {
-            for item in items {
-                if let Value::Object(fields) = item {
-                    let name = fields.get("name").ok_or_else(|| key_error("name"))?;
-                    names.push(label_name(name)?);
-                } else {
-                    names.push(python_str(item));
-                }
-            }
-        }
-        Value::String(s) => names.extend(s.chars().map(|c| c.to_string())),
-        Value::Object(o) => names.extend(o.keys().cloned()),
-        _ => return Err("TypeError: object is not iterable".to_string()),
-    }
-    names.sort();
-    Ok(names)
-}
-
-fn label_name(v: &Value) -> Result<String, String> {
-    match v {
-        Value::String(s) => Ok(s.clone()),
-        Value::Array(_) | Value::Object(_) => Err("TypeError: unhashable type".to_string()),
-        other => Ok(python_str(other)),
-    }
-}
-
-fn p_label_list(v: &Value) -> Result<(Vec<String>, String), String> {
-    let (labels, message) = match v {
-        Value::Array(items) => (
-            items
+    if o.len() == 1 {
+        let (k, inner) = o.iter().next()?;
+        if k == "$dict" {
+            return inner
+                .as_array()?
                 .iter()
-                .map(label_name)
-                .collect::<Result<Vec<String>, String>>()?,
-            "IndexError: list index out of range",
-        ),
-        Value::String(s) => (
-            s.chars().map(|c| c.to_string()).collect(),
-            "IndexError: string index out of range",
-        ),
-        Value::Object(_) => return Err("KeyError: 0".to_string()),
-        _ => {
-            return Err(format!(
-                "TypeError: '{}' object is not subscriptable",
-                type_name(v)
-            ));
+                .map(|p| {
+                    let a = p.as_array()?;
+                    (a.len() == 2).then(|| (a[0].clone(), a[1].clone()))
+                })
+                .collect();
         }
-    };
-    let first = labels.first().cloned().ok_or_else(|| message.to_string())?;
-    Ok((labels, first))
-}
-
-fn python_str(v: &Value) -> String {
-    match v {
-        Value::Null => "None".to_string(),
-        Value::Bool(b) => (if *b { "True" } else { "False" }).to_string(),
-        Value::Number(n) => n.to_string(),
-        Value::String(s) => s.clone(),
-        other => other.to_string(),
-    }
-}
-
-fn py_eq_opt(opt: Option<&Value>, other: &Value) -> bool {
-    match opt {
-        None => matches!(other, Value::Null),
-        Some(v) => v == other,
-    }
-}
-
-fn py_body_eq(opt: Option<&Value>, p_body: &Value) -> bool {
-    let truthy = opt.is_some_and(|v| match v {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|x| x != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-    });
-    if truthy {
-        opt == Some(p_body)
-    } else {
-        p_body.as_str() == Some("")
-    }
-}
-
-/// Port of `allowed_hosts` (`src/evidex/github_issues.py:139`).
-///
-/// `api` defaults to `API` in the source.
-pub fn allowed_hosts(api: Option<String>) -> Result<Vec<serde_json::Value>, String> {
-    let api = api.unwrap_or_else(|| API.to_string());
-    let u = urlsplit(&api)?;
-    let mut hosts = vec![json!({"$tuple": [u.hostname_or_empty(), u.port_or(443)?]})];
-    if let Some(proxy) = https_proxy() {
-        let proxy_url = if proxy.contains("://") {
-            proxy
-        } else {
-            format!("http://{proxy}")
-        };
-        let p = urlsplit(&proxy_url)?;
-        if let Some(host) = p.hostname.clone().filter(|h| !h.is_empty()) {
-            let default = if p.scheme == "https" { 443 } else { 80 };
-            hosts.push(json!({"$tuple": [host, p.port_or(default)?]}));
+        if k == "$object" && inner.is_object() {
+            return Some(map_pairs(inner.as_object()?));
+        }
+        if NON_DICT.split(' ').any(|m| m == k) {
+            return None;
         }
     }
-    Ok(hosts)
+    Some(map_pairs(o))
 }
 
-struct SplitUrl {
-    scheme: String,
-    hostname: Option<String>,
-    port: Option<String>,
-}
-
-impl SplitUrl {
-    fn hostname_or_empty(&self) -> String {
-        self.hostname.clone().unwrap_or_default()
-    }
-
-    fn port_or(&self, default: u16) -> Result<u16, String> {
-        let Some(raw) = &self.port else {
-            return Ok(default);
-        };
-        if !raw.bytes().all(|b| b.is_ascii_digit()) {
-            return Err(format!(
-                "ValueError: Port could not be cast to integer value as '{raw}'"
-            ));
-        }
-        match raw.parse::<u32>() {
-            Ok(0) => Ok(default),
-            Ok(port) if port <= 65535 => Ok(port as u16),
-            _ => Err("ValueError: Port out of range 0-65535".to_string()),
-        }
-    }
-}
-
-fn urlsplit(url: &str) -> Result<SplitUrl, String> {
-    let mut s: String = url
-        .trim_start_matches(|c: char| c <= ' ')
-        .replace(['\t', '\r', '\n'], "");
-    let mut scheme = String::new();
-    if let Some(i) = s.find(':')
-        && i > 0
-        && s[..i]
-            .chars()
-            .next()
-            .is_some_and(|c| c.is_ascii_alphabetic())
-        && s[..i].chars().all(is_scheme_char)
-    {
-        scheme = s[..i].to_ascii_lowercase();
-        s = s[i + 1..].to_string();
-    }
-    let Some(after) = s.strip_prefix("//") else {
-        return Ok(SplitUrl {
-            scheme,
-            hostname: None,
-            port: None,
-        });
-    };
-    let end = after.find(['/', '?', '#']).unwrap_or(after.len());
-    let netloc = &after[..end];
-    if (netloc.contains('[') && !netloc.contains(']'))
-        || (netloc.contains(']') && !netloc.contains('['))
-    {
-        return Err("ValueError: Invalid IPv6 URL".to_string());
-    }
-    let hostinfo = match netloc.rfind('@') {
-        Some(i) => &netloc[i + 1..],
-        None => netloc,
-    };
-    let (host_part, port_part) = if let Some(open) = hostinfo.find('[') {
-        let bracketed = &hostinfo[open + 1..];
-        let (host, rest) = match bracketed.find(']') {
-            Some(j) => (&bracketed[..j], &bracketed[j + 1..]),
-            None => (bracketed, ""),
-        };
-        let port = match rest.find(':') {
-            Some(k) => &rest[k + 1..],
-            None => "",
-        };
-        (host, port)
-    } else {
-        match hostinfo.find(':') {
-            Some(k) => (&hostinfo[..k], &hostinfo[k + 1..]),
-            None => (hostinfo, ""),
-        }
-    };
-    let hostname = if host_part.is_empty() {
-        None
-    } else {
-        Some(match host_part.find('%') {
-            Some(j) => format!(
-                "{}{}{}",
-                host_part[..j].to_lowercase(),
-                '%',
-                &host_part[j + 1..]
-            ),
-            None => host_part.to_lowercase(),
+fn seq_parts(v: &Value) -> Option<(u8, Vec<Value>)> {
+    v.as_array()
+        .map(|a| (0, a.clone()))
+        .or_else(|| match marker(v, "$tuple") {
+            Some(Value::Array(a)) => Some((1, a.clone())),
+            _ => marker(v, "$set")
+                .and_then(Value::as_array)
+                .map(|a| (2, a.clone())),
         })
-    };
-    let port = if port_part.is_empty() {
-        None
+}
+
+enum Num {
+    Int(String),
+    Float(f64),
+}
+
+fn number(v: &Value) -> Option<Num> {
+    match v {
+        Value::Bool(b) => Some(Num::Int(if *b { "1" } else { "0" }.into())),
+        Value::Number(n) if n.is_i64() || n.is_u64() => Some(Num::Int(n.to_string())),
+        Value::Number(n) => n.as_f64().map(Num::Float),
+        Value::Object(_) => {
+            if let Some(Value::String(s)) = marker(v, "$int") {
+                return s.parse::<BigInt>().ok().map(|n| Num::Int(n.to_string()));
+            }
+            let s = marker(v, "$num")
+                .or_else(|| marker(v, "$float"))?
+                .as_str()?;
+            Some(Num::Float(match s {
+                "NaN" => f64::NAN,
+                "Infinity" => f64::INFINITY,
+                "-Infinity" => f64::NEG_INFINITY,
+                "-0" => -0.0,
+                x => x.parse().ok()?,
+            }))
+        }
+        _ => None,
+    }
+}
+
+fn int_float_cmp(digits: &str, f: f64) -> Option<Ordering> {
+    let n: BigInt = digits.parse().ok()?;
+    if f.is_nan() {
+        return None;
+    }
+    if f.is_infinite() {
+        return Some(if f < 0.0 { Greater } else { Less });
+    }
+    let trunc = BigInt::from_f64(f.trunc())?;
+    let ord = n.cmp(&trunc);
+    Some(if ord != Equal || f.fract() == 0.0 {
+        ord
+    } else if f > 0.0 {
+        Less
     } else {
-        Some(port_part.to_string())
-    };
-    Ok(SplitUrl {
-        scheme,
-        hostname,
-        port,
+        Greater
     })
 }
 
-fn is_scheme_char(c: char) -> bool {
-    c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.')
+fn list_eq(a: &[Value], b: &[Value]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| py_eq(x, y))
 }
 
-fn proxy_key(name: &str) -> Option<String> {
-    let chars: Vec<char> = name.chars().collect();
-    if chars.len() <= 5 || chars[chars.len() - 6] != '_' {
-        return None;
+fn py_eq(a: &Value, b: &Value) -> bool {
+    if is_none(a) || is_none(b) {
+        return is_none(a) && is_none(b);
     }
-    let tail: String = chars[chars.len() - 5..].iter().collect();
-    if tail.to_lowercase() != "proxy" {
-        return None;
-    }
-    Some(
-        chars[..chars.len() - 6]
-            .iter()
-            .collect::<String>()
-            .to_lowercase(),
-    )
-}
-
-fn https_proxy() -> Option<String> {
-    let mut proxies: HashMap<String, String> = HashMap::new();
-    let mut lower = Vec::new();
-    for (name, value) in std::env::vars_os()
-        .filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?)))
-    {
-        let Some(key) = proxy_key(&name) else {
-            continue;
+    if let (Some(x), Some(y)) = (number(a), number(b)) {
+        return match (x, y) {
+            (Num::Int(x), Num::Int(y)) => x == y,
+            (Num::Int(x), Num::Float(y)) => int_float_cmp(&x, y) == Some(Equal),
+            (Num::Float(x), Num::Int(y)) => int_float_cmp(&y, x) == Some(Equal),
+            (Num::Float(x), Num::Float(y)) => x == y,
         };
-        if !value.is_empty() {
-            proxies.insert(key.clone(), value.clone());
-        }
-        if name.ends_with("_proxy") {
-            lower.push((key, value));
+    }
+    if let (Some(x), Some(y)) = (a.as_str(), b.as_str()) {
+        return x == y;
+    }
+    if let (Some(pa), Some(pb)) = (dict_pairs(a), dict_pairs(b)) {
+        return pa.len() == pb.len()
+            && pa
+                .iter()
+                .all(|(k, v)| pb.iter().any(|(k2, v2)| py_eq(k, k2) && py_eq(v, v2)));
+    }
+    if let (Some((ka, x)), Some((kb, y))) = (seq_parts(a), seq_parts(b)) {
+        let same = ka == kb && x.len() == y.len();
+        return same
+            && if ka == 2 {
+                x.iter().all(|p| y.iter().any(|q| py_eq(p, q)))
+            } else {
+                list_eq(&x, &y)
+            };
+    }
+    a == b
+}
+
+fn truthy(v: &Value) -> bool {
+    match (v, number(v)) {
+        (Value::Null, _) => false,
+        (_, Some(Num::Int(s))) => s != "0",
+        (_, Some(Num::Float(f))) => f != 0.0,
+        (Value::String(s), None) => !s.is_empty(),
+        (Value::Array(a), None) => !a.is_empty(),
+        (_, None) => match dict_pairs(v) {
+            Some(p) => !p.is_empty(),
+            None => match seq_parts(v) {
+                Some((_, items)) => !items.is_empty(),
+                None => !is_none(v),
+            },
+        },
+    }
+}
+
+fn get_field(pairs: &[(Value, Value)], key: &str) -> Option<Value> {
+    let k0 = Value::String(key.to_string());
+    pairs
+        .iter()
+        .find(|(k, _)| py_eq(k, &k0))
+        .map(|(_, v)| v.clone())
+}
+
+fn subscript(v: &Value, key: &str) -> Result<Value, String> {
+    match dict_pairs(v) {
+        Some(pairs) => get_field(&pairs, key).ok_or_else(|| format!("KeyError: '{key}'")),
+        None => Err("TypeError: not subscriptable".into()),
+    }
+}
+
+fn iter_items(v: &Value) -> Result<Vec<Value>, String> {
+    if let Some((_, items)) = seq_parts(v) {
+        return Ok(items);
+    }
+    if let Some(pairs) = dict_pairs(v) {
+        return Ok(pairs.into_iter().map(|(k, _)| k).collect());
+    }
+    v.as_str()
+        .map(|s| s.chars().map(|c| Value::String(c.to_string())).collect())
+        .ok_or_else(|| "TypeError: not iterable".into())
+}
+
+fn unhashable(v: &Value) -> Option<String> {
+    if is_instance(v) {
+        return Some("object".into());
+    }
+    if let Some((kind, items)) = seq_parts(v) {
+        return match kind {
+            0 => Some("list".into()),
+            2 => Some("set".into()),
+            _ => items.iter().find_map(unhashable),
+        };
+    }
+    dict_pairs(v).map(|_| "dict".into())
+}
+
+fn py_cmp(a: &Value, b: &Value) -> Result<Ordering, String> {
+    if let (Some(x), Some(y)) = (a.as_str(), b.as_str()) {
+        return Ok(x.cmp(y));
+    }
+    if let (Some(x), Some(y)) = (number(a), number(b)) {
+        return Ok(match (x, y) {
+            (Num::Int(x), Num::Int(y)) => x
+                .parse::<BigInt>()
+                .ok()
+                .and_then(|x| y.parse::<BigInt>().ok().map(|y| x.cmp(&y)))
+                .unwrap_or(Equal),
+            (Num::Int(x), Num::Float(y)) => int_float_cmp(&x, y).unwrap_or(Equal),
+            (Num::Float(x), Num::Int(y)) => int_float_cmp(&y, x).unwrap_or(Equal).reverse(),
+            (Num::Float(x), Num::Float(y)) => x.partial_cmp(&y).unwrap_or(Equal),
+        });
+    }
+    Err("TypeError: not comparable".into())
+}
+
+fn sort_py(items: &mut [Value]) -> Result<(), String> {
+    for i in 1..items.len() {
+        let mut j = i;
+        while j > 0 && py_cmp(&items[j - 1], &items[j])? == Greater {
+            items.swap(j - 1, j);
+            j -= 1;
         }
     }
-    if std::env::var_os("REQUEST_METHOD").is_some() {
-        proxies.remove("http");
-    }
-    for (key, value) in lower {
-        if value.is_empty() {
-            proxies.remove(&key);
-        } else {
-            proxies.insert(key, value);
+    Ok(())
+}
+
+fn py_set(items: &[Value]) -> Result<Vec<Value>, String> {
+    let mut out: Vec<Value> = Vec::new();
+    for item in items {
+        if let Some(kind) = unhashable(item) {
+            return Err(format!("TypeError: unhashable type: '{kind}'"));
+        }
+        if !out.iter().any(|x| py_eq(x, item)) {
+            out.push(item.clone());
         }
     }
-    proxies.get("https").cloned()
+    Ok(out)
+}
+
+fn set_diff(a: &[Value], b: &[Value]) -> Vec<Value> {
+    a.iter()
+        .filter(|x| !b.iter().any(|y| py_eq(x, y)))
+        .cloned()
+        .collect()
+}
+
+fn set_union(a: &[Value], b: &[Value]) -> Vec<Value> {
+    let mut out = a.to_vec();
+    for item in b {
+        if !out.iter().any(|x| py_eq(x, item)) {
+            out.push(item.clone());
+        }
+    }
+    out
+}
+
+fn label_first(v: &Value) -> Result<Value, &'static str> {
+    match seq_parts(v) {
+        Some((2, _)) => Err("TypeError: set is not subscriptable"),
+        Some((_, items)) => items.into_iter().next().ok_or("IndexError: out of range"),
+        None => match v.as_str() {
+            Some(s) => s
+                .chars()
+                .next()
+                .map(|c| Value::String(c.to_string()))
+                .ok_or("IndexError: out of range"),
+            None => match dict_pairs(v) {
+                Some(pairs) => pairs
+                    .into_iter()
+                    .find(|(k, _)| py_eq(k, &Value::from(0)))
+                    .map(|(_, v)| v)
+                    .ok_or("KeyError: 0"),
+                None => Err("TypeError: object is not subscriptable"),
+            },
+        },
+    }
+}
+
+fn attr_error(attr: &str) -> String {
+    format!("AttributeError: no attribute '{attr}'")
+}
+
+fn py_str(v: &Value) -> String {
+    match v {
+        Value::Null => "None".into(),
+        Value::Bool(b) => if *b { "True" } else { "False" }.into(),
+        Value::String(s) => s.clone(),
+        _ => match number(v) {
+            Some(Num::Int(s)) => s,
+            Some(Num::Float(f)) => py_float(f),
+            None => {
+                if is_none(v) {
+                    "None".into()
+                } else {
+                    v.to_string()
+                }
+            }
+        },
+    }
+}
+
+fn py_float(x: f64) -> String {
+    match (x.is_nan(), x.is_infinite(), x < 0.0) {
+        (true, _, _) => "nan".into(),
+        (_, true, true) => "-inf".into(),
+        (_, true, false) => "inf".into(),
+        _ => match format!("{x:?}").split_once('e') {
+            Some((m, e)) => format!("{m}e{:+03}", e.parse::<i32>().unwrap_or(0)),
+            None => format!("{x:?}"),
+        },
+    }
+}
+
+fn is_printable(c: char) -> bool {
+    // 1.1.0 discriminants: Control 2, Format 8, LineSeparator 11, ParagraphSeparator 22,
+    // PrivateUse 23, SpaceSeparator 24, Surrogate 26, Unassigned 28.
+    const MASK: u32 =
+        (1 << 2) | (1 << 8) | (1 << 11) | (1 << 22) | (1 << 23) | (1 << 24) | (1 << 26) | (1 << 28);
+    c == ' ' || MASK & (1 << (get_general_category(c) as u8)) == 0
+}
+
+fn escape_code(out: &mut String, p: u32) {
+    let _ = match p {
+        0..=0xff => write!(out, "\\x{p:02x}"),
+        0x100..=0xffff => write!(out, "\\u{p:04x}"),
+        _ => write!(out, "\\U{p:08x}"),
+    };
+}
+
+fn py_repr_str(text: &str) -> String {
+    let quote = match text.contains('\'') && !text.contains('"') {
+        true => '"',
+        false => '\'',
+    };
+    let mut out = String::from(quote);
+    for ch in text.chars() {
+        match ch {
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c == quote => out.extend(['\\', c]),
+            c if !is_printable(c) => escape_code(&mut out, c as u32),
+            c => out.push(c),
+        }
+    }
+    out.push(quote);
+    out
 }

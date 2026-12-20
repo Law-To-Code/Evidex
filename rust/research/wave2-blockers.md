@@ -39,6 +39,23 @@ was observed by running the tool (bridge/record/gate) in scratch copies; no unit
    Python language module): `bridge . src/evidex/setup.py` fails with "no unit or source file".
    A renamed probe shows exports bound to filesystem/Path, urllib, subprocess (`opa version`)
    and `date.today()`; no portable export.
+7. **Real date values are rejected inside structured arguments too.** `pyconv::from_py` has no
+   date/datetime branch: a YAML-loaded `dt.date` nested in a dict/list argument raises
+   `TypeError: unsupported argument type date` before reaching `port.rs` (only string or
+   `$date` marker values work). This is a rust-anything binding gap; exports that need real
+   dates stay Python until it is fixed.
+8. **Kept exports are not routed by generated binding packages.** Generated Python packages
+   expose only bridged functions; names kept in Python (`allowed_hosts`, `load_*`,
+   `write_yaml`, `questions`, `diff_reports`, `pack_currency`, …) remain in the original
+   `evidex` modules, so the packages are not drop-in module replacements yet.
+9. **String edge cases.** `pycompat::decoded_str` is lossy for lone surrogates (`from_utf16_lossy`
+   / dropping surrogate code points); typed String bindings reject lone-surrogate `str`; `py_repr`
+   lacks Python's full non-printable escaping. Deferred (needs lossless string representation).
+10. **Recording hygiene.** Several new crates' `test-inputs.jsonl`/`cases.jsonl` contain absolute
+    `/home/ubuntu/...` scratch paths (pure strings, replay still exact); recordings compare error
+    classes only (messages unchecked). `scope-answers-rs` embeds `notice_items.yaml` and
+    inventory/common schema copies. Full list and all deferred medium/low parity items are in
+    `rust/research/deep-review.md`.
 
 ## Per-unit outcomes (waves 2–8)
 

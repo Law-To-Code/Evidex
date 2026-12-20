@@ -472,10 +472,6 @@ mod py_str {
     pub fn one_repo(obj: &Bound<'_, PyAny>) -> PyResult<String> {
         one(obj, "repo")
     }
-
-    pub fn optional_api(obj: &Bound<'_, PyAny>) -> PyResult<Option<String>> {
-        optional(obj, "api")
-    }
 }
 
 fn check_repo_inner(repo: String) -> Result<String, String> {
@@ -513,23 +509,6 @@ fn plan_actions_py(
         .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
 
-fn allowed_hosts_inner(api: Option<String>) -> Result<Vec<serde_json::Value>, String> {
-    let out = port::allowed_hosts(api)?;
-    Ok(out)
-}
-
-/// `allowed_hosts`.
-#[pyfunction]
-#[pyo3(name = "allowed_hosts", signature = (api=None))]
-fn allowed_hosts_py(
-    py: Python<'_>,
-    #[pyo3(from_py_with = crate::py_str::optional_api)] api: Option<String>,
-) -> PyResult<Py<PyAny>> {
-    allowed_hosts_inner(api)
-        .map_err(crate::error)
-        .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
-}
-
 #[cfg(feature = "python-module")]
 #[pymodule]
 #[pyo3(name = "_native")]
@@ -539,6 +518,5 @@ fn native_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(crate::replay_error, m)?)?;
     m.add_function(wrap_pyfunction!(crate::check_repo_py, m)?)?;
     m.add_function(wrap_pyfunction!(crate::plan_actions_py, m)?)?;
-    m.add_function(wrap_pyfunction!(crate::allowed_hosts_py, m)?)?;
     Ok(())
 }

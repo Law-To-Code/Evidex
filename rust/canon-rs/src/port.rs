@@ -91,6 +91,22 @@ fn number_text(number: &Number) -> String {
     }
 }
 
+fn plain_object(map: &Map<String, Value>, ascii: bool) -> Result<String, String> {
+    let mut entries: Vec<(&str, &Value)> = map.iter().map(|(k, v)| (k.as_str(), v)).collect();
+    entries.sort_by(|a, b| a.0.cmp(b.0));
+    let mut out = String::from("{");
+    for (i, (key, value)) in entries.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        out.push_str(&json_quote(key, ascii));
+        out.push(':');
+        out.push_str(&json_text(value, ascii)?);
+    }
+    out.push('}');
+    Ok(out)
+}
+
 fn json_object(map: &Map<String, Value>, ascii: bool) -> Result<String, String> {
     if map.len() == 2 && map.contains_key("$object") && map.contains_key("attrs") {
         return Err("cannot reproduce str() of a Python object instance".to_string());
@@ -105,19 +121,7 @@ fn json_object(map: &Map<String, Value>, ascii: bool) -> Result<String, String> 
     if let Some((key, inner)) = single_marker(map) {
         return marker(key, inner, ascii);
     }
-    let mut entries: Vec<(&str, &Value)> = map.iter().map(|(k, v)| (k.as_str(), v)).collect();
-    entries.sort_by(|a, b| a.0.cmp(b.0));
-    let mut out = String::from("{");
-    for (i, (key, value)) in entries.iter().enumerate() {
-        if i > 0 {
-            out.push(',');
-        }
-        out.push_str(&json_quote(key, ascii));
-        out.push(':');
-        out.push_str(&json_text(value, ascii)?);
-    }
-    out.push('}');
-    Ok(out)
+    plain_object(map, ascii)
 }
 
 fn marker(key: &str, inner: &Value, ascii: bool) -> Result<String, String> {
@@ -154,7 +158,7 @@ fn marker(key: &str, inner: &Value, ascii: bool) -> Result<String, String> {
         }
         "$tuple" => json_text(inner, ascii),
         "$object" => match inner {
-            Value::Object(map) => json_object(map, ascii),
+            Value::Object(map) => plain_object(map, ascii),
             _ => Err("invalid $object value".to_string()),
         },
         "$dict" => dict_text(inner, ascii),

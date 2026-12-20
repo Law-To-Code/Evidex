@@ -16,6 +16,119 @@ use pycompat::{
 };
 use serde_json::{Map, Value};
 
+fn unhashable_type(value: &Value) -> Option<String> {
+    match kind(value) {
+        Kind::List => Some("list".to_string()),
+        Kind::Dict => Some("dict".to_string()),
+        Kind::Set => Some("set".to_string()),
+        Kind::Tuple => sequence(value)
+            .unwrap_or_default()
+            .iter()
+            .find_map(unhashable_type),
+        _ => None,
+    }
+}
+
+fn hash_check(value: &Value, context: &str) -> Result<(), String> {
+    match unhashable_type(value) {
+        Some(name) => Err(format!(
+            "TypeError: cannot use '{}' as a {context} (unhashable type: '{name}')",
+            type_name(value)
+        )),
+        None => Ok(()),
+    }
+}
+
+fn is_object_wrapper(map: &Map<String, Value>) -> bool {
+    map.len() == 1 && map.get("$object").is_some_and(Value::is_object)
+}
+
+fn is_dict_marker(map: &Map<String, Value>) -> bool {
+    map.len() == 1 && map.contains_key("$dict")
+}
+
+/// A mutable Python dict entry, for plain maps, `$object` wrappers and `$dict` pair lists.
+fn dict_entry_mut<'a>(value: &'a mut Value, key: &str) -> Option<&'a mut Value> {
+    let Value::Object(map) = value else {
+        return None;
+    };
+    if is_dict_marker(map) {
+        let wanted = Value::String(key.to_string());
+        if let Some(Value::Array(pairs)) = map.get_mut("$dict") {
+            for pair in pairs.iter_mut() {
+                if let Value::Array(kv) = pair
+                    && kv.len() == 2
+                    && py_eq(&kv[0], &wanted)
+                {
+                    return Some(&mut kv[1]);
+                }
+            }
+        }
+        return None;
+    }
+    if is_object_wrapper(map) {
+        return match map.get_mut("$object") {
+            Some(Value::Object(inner)) => inner.get_mut(key),
+            _ => None,
+        };
+    }
+    map.get_mut(key)
+}
+
+/// `value[key] = item` on a Python dict; false when `value` is not a dict.
+fn dict_set_mut(value: &mut Value, key: &str, item: Value) -> bool {
+    let Value::Object(map) = value else {
+        return false;
+    };
+    if is_dict_marker(map) {
+        let wanted = Value::String(key.to_string());
+        if let Some(Value::Array(pairs)) = map.get_mut("$dict") {
+            for pair in pairs.iter_mut() {
+                if let Value::Array(kv) = pair
+                    && kv.len() == 2
+                    && py_eq(&kv[0], &wanted)
+                {
+                    kv[1] = item;
+                    return true;
+                }
+            }
+            pairs.push(Value::Array(vec![wanted, item]));
+        }
+        return true;
+    }
+    if is_object_wrapper(map)
+        && let Some(Value::Object(inner)) = map.get_mut("$object")
+    {
+        inner.insert(key.to_string(), item);
+        return true;
+    }
+    map.insert(key.to_string(), item);
+    true
+}
+
+fn setdefault_mut<'a>(value: &'a mut Value, key: &str) -> Option<&'a mut Value> {
+    if kind(value) != Kind::Dict {
+        return None;
+    }
+    if dict_entry_mut(value, key).is_none() {
+        dict_set_mut(value, key, Value::Array(Vec::new()));
+    }
+    dict_entry_mut(value, key)
+}
+
+fn sequence_entry_mut(value: &mut Value, index: usize) -> Option<&mut Value> {
+    match value {
+        Value::Array(items) => items.get_mut(index),
+        Value::Object(map) if map.len() == 1 && map.contains_key("$tuple") => {
+            match map.get_mut("$tuple") {
+                Some(Value::Array(items)) => items.get_mut(index),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
 const SHOWN: [&str; 10] = [
     "id",
     "tool",
@@ -55,32 +168,55 @@ pub fn unlink(doc: &mut Value, fid: String) -> Result<Value, String> {
             "evidex._records.RecordError: no imported finding has the id {fid}"
         ));
     };
-    let items = doc
-        .as_object_mut()
-        .and_then(|map| map.get_mut("items"))
-        .and_then(Value::as_array_mut)
-        .ok_or_else(|| "TypeError: items is not a list".to_string())?;
-    let Some(item) = items.get_mut(index) else {
-        return Err("IndexError: list index out of range".to_string());
-    };
-    let item_type = type_name(item);
-    let Some(map) = item.as_object_mut() else {
+    if kind(&items[index]) != Kind::Dict {
         return Err(format!(
-            "AttributeError: '{item_type}' object has no attribute 'update'"
+            "AttributeError: '{}' object has no attribute 'update'",
+            type_name(&items[index])
         ));
-    };
-    map.insert("status".to_string(), Value::String("candidate".to_string()));
+    }
+    let items_value =
+        dict_entry_mut(doc, "items").ok_or_else(|| "TypeError: items is not a list".to_string())?;
+    let item = sequence_entry_mut(items_value, index)
+        .ok_or_else(|| "TypeError: items is not a list".to_string())?;
+    dict_set_mut(item, "status", Value::String("candidate".to_string()));
     for key in ["linked_to", "linked_by", "role", "linked_on"] {
-        map.insert(key.to_string(), Value::Null);
+        dict_set_mut(item, key, Value::Null);
     }
     Ok(item.clone())
 }
 
 /// `resolve(report, rule_id)` from `renames.py`, as `(id, rename entry)`.
 ///
-/// The renames-rs port takes a `str` rule id; the Python function accepts any hashable value,
-/// so other values follow the same rules here (they match only a non-string row id or rename).
+/// The Python function accepts any hashable value: dict/set contexts hash `rule_id`, the
+/// `rule_id` rows and rename keys recursively (so a tuple holding a list is unhashable).
 fn resolve_pair(report: &Value, linked: &Value) -> Result<(Value, Value), String> {
+    hash_check(linked, "set element")?;
+    let mut rows = Vec::new();
+    for finding in iterate(&subscript(report, "findings")?)? {
+        let key = subscript(&finding, "rule_id")?;
+        hash_check(&key, "set element")?;
+        rows.push(key);
+    }
+    if contains(&rows, linked) {
+        return Ok((linked.clone(), Value::Null));
+    }
+    let mut found = None;
+    if let Some(renamed) = attr_get(report, "renamed_rules")?.filter(truthy) {
+        for candidate in iterate(&renamed)? {
+            let from = subscript(&candidate, "from")?;
+            hash_check(&from, "dict key")?;
+            if py_eq(&from, linked) {
+                found = Some(candidate);
+            }
+        }
+    }
+    if let Some(entry) = found.filter(truthy) {
+        let to = subscript(&entry, "to")?;
+        hash_check(&to, "set element")?;
+        if contains(&rows, &to) {
+            return Ok((to, entry));
+        }
+    }
     if kind(linked) == Kind::Str
         && let Some(text) = decoded_str(linked)
     {
@@ -89,27 +225,6 @@ fn resolve_pair(report: &Value, linked: &Value) -> Result<(Value, Value), String
             && parts.len() == 2
         {
             return Ok((parts[0].clone(), parts[1].clone()));
-        }
-    }
-    let mut rows = Vec::new();
-    for finding in iterate(&subscript(report, "findings")?)? {
-        rows.push(subscript(&finding, "rule_id")?);
-    }
-    if contains(&rows, linked) {
-        return Ok((linked.clone(), Value::Null));
-    }
-    if let Some(renamed) = attr_get(report, "renamed_rules")?.filter(truthy) {
-        let mut found = None;
-        for candidate in iterate(&renamed)? {
-            if py_eq(&subscript(&candidate, "from")?, linked) {
-                found = Some(candidate);
-            }
-        }
-        if let Some(entry) = found.filter(truthy) {
-            let to = subscript(&entry, "to")?;
-            if contains(&rows, &to) {
-                return Ok((to, entry));
-            }
         }
     }
     Ok((linked.clone(), Value::Null))
@@ -126,6 +241,7 @@ pub fn apply_imports(report: &mut Value, doc: Value) -> Result<Value, String> {
     let mut rows: Vec<(Value, usize)> = Vec::new();
     for (index, finding) in finding_rows.iter().enumerate() {
         let key = subscript(finding, "rule_id")?;
+        hash_check(&key, "dict key")?;
         if let Some(existing) = rows.iter_mut().find(|(known, _)| py_eq(known, &key)) {
             existing.1 = index;
         } else {
@@ -162,31 +278,26 @@ pub fn apply_imports(report: &mut Value, doc: Value) -> Result<Value, String> {
         }
         let in_last_import = !matches!(dict_get(item, "in_last_import"), Some(Value::Bool(false)));
         shown.insert("in_last_import".to_string(), Value::Bool(in_last_import));
-        let findings = report
-            .as_object_mut()
-            .and_then(|map| map.get_mut("findings"))
-            .and_then(Value::as_array_mut)
+        let findings =
+            dict_entry_mut(report, "findings").ok_or_else(|| "KeyError: 'findings'".to_string())?;
+        let row = sequence_entry_mut(findings, row_index)
             .ok_or_else(|| "TypeError: findings is not a list".to_string())?;
-        let row = findings
-            .get_mut(row_index)
-            .ok_or_else(|| "IndexError: list index out of range".to_string())?;
-        let row_type = type_name(row);
-        let Some(row_map) = row.as_object_mut() else {
+        if kind(row) != Kind::Dict {
             return Err(format!(
-                "AttributeError: '{row_type}' object has no attribute 'setdefault'"
+                "AttributeError: '{}' object has no attribute 'setdefault'",
+                type_name(row)
             ));
-        };
+        }
+        let slot = setdefault_mut(row, "supporting_imports")
+            .ok_or_else(|| "AttributeError: object has no attribute 'setdefault'".to_string())?;
         let entry = Value::Object(shown);
-        match row_map.get_mut("supporting_imports") {
-            Some(Value::Array(list)) => list.push(entry),
-            Some(other) => {
+        match slot {
+            Value::Array(list) => list.push(entry),
+            other => {
                 return Err(format!(
                     "AttributeError: '{}' object has no attribute 'append'",
                     type_name(other)
                 ));
-            }
-            None => {
-                row_map.insert("supporting_imports".to_string(), Value::Array(vec![entry]));
             }
         }
     }
@@ -221,12 +332,11 @@ pub fn apply_imports(report: &mut Value, doc: Value) -> Result<Value, String> {
     );
     imported.insert("linked_to_renamed_rule".to_string(), Value::Array(renamed));
     imported.insert("note".to_string(), Value::String(note));
-    let Some(report_map) = report.as_object_mut() else {
+    if !dict_set_mut(report, "imported_findings", Value::Object(imported)) {
         return Err(format!(
             "TypeError: '{}' object does not support item assignment",
             type_name(report)
         ));
-    };
-    report_map.insert("imported_findings".to_string(), Value::Object(imported));
+    }
     Ok(report.clone())
 }

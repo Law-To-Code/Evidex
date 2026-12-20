@@ -22,21 +22,21 @@
     "LC_MESSAGES": null,
     "LANG": "en_US.UTF-8"
   },
-  "cases": 688,
-  "cases_hash": "8fb203f10e060b45",
+  "cases": 473,
+  "cases_hash": "64924fcca81610cb",
   "coverage": {
     "lines": 104,
-    "reached": 56,
+    "reached": 51,
     "files": [
       {
         "file": "src/evidex/github_issues.py",
         "lines": 104,
-        "reached": 56,
-        "missed": "34, 44-61, 66-79, 124-130, 132-136, 145-147"
+        "reached": 51,
+        "missed": "34, 44-61, 66-79, 124-130, 132-136, 141-148"
       }
     ]
   },
-  "generated": 688,
+  "generated": 473,
   "dropped": 0,
   "inapplicable": 0,
   "explored": [],
@@ -49,9 +49,9 @@
     "args": [
       "record",
       "rust/github-issues-rs",
-      "--from-tests",
       "--inputs",
-      "/home/ubuntu/.hermes/profiles/lawtocode/cache/scratch/gh-inputs.jsonl",
+      "rust/github-issues-rs/test-inputs.jsonl",
+      "--from-tests",
       "--",
       "python",
       "-m",

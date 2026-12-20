@@ -22,11 +22,11 @@
     "LC_MESSAGES": null,
     "LANG": "en_US.UTF-8"
   },
-  "cases": 1268,
-  "cases_hash": "d20c259601ef6a3d",
+  "cases": 1271,
+  "cases_hash": "9b169531df450b19",
   "coverage": {
     "lines": 487,
-    "reached": 192,
+    "reached": 183,
     "files": [
       {
         "file": "src/evidex/bundle.py",
@@ -37,12 +37,12 @@
       {
         "file": "src/evidex/history.py",
         "lines": 143,
-        "reached": 84,
-        "missed": "122-150, 187-205, 207-217"
+        "reached": 75,
+        "missed": "59, 86, 92-94, 122-150, 171-174, 187-205, 207-217"
       }
     ]
   },
-  "generated": 1268,
+  "generated": 1271,
   "dropped": 0,
   "inapplicable": 0,
   "explored": [],

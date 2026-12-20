@@ -22,21 +22,21 @@
     "LC_MESSAGES": null,
     "LANG": "en_US.UTF-8"
   },
-  "cases": 243,
-  "cases_hash": "76883a0df95bdba0",
+  "cases": 264,
+  "cases_hash": "d8122a4237d689eb",
   "coverage": {
     "lines": 104,
-    "reached": 51,
+    "reached": 65,
     "files": [
       {
         "file": "src/evidex/run_report.py",
         "lines": 104,
-        "reached": 51,
-        "missed": "19, 21-31, 33-36, 38-45, 47-50, 89-94, 96, 98-100, 102-103, 105-106, 116, 121-124, 128, 135-138, 140"
+        "reached": 65,
+        "missed": "19, 21-31, 33-36, 38-45, 47-50, 116, 121-124, 128, 135-138, 140"
       }
     ]
   },
-  "generated": 243,
+  "generated": 264,
   "dropped": 0,
   "inapplicable": 0,
   "explored": [],

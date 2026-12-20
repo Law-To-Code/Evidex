@@ -17,6 +17,7 @@ use pycompat::{
 };
 use serde_json::{Map, Number, Value};
 use sha2::{Digest, Sha256};
+use unicode_general_category::{GeneralCategory, get_general_category};
 
 const MARKER_KEYS: &[&str] = &[
     "$bytes",
@@ -103,11 +104,16 @@ fn pairs_to_value(pairs: Vec<(Value, Value)>) -> Value {
     }
 }
 
-fn hashable(value: &Value) -> bool {
+fn ensure_hashable(value: &Value) -> Result<(), String> {
     match kind(value) {
-        Kind::List | Kind::Dict | Kind::Set => false,
-        Kind::Tuple => sequence(value).unwrap_or_default().iter().all(hashable),
-        _ => true,
+        Kind::List | Kind::Dict | Kind::Set => Err(unhashable(value)),
+        Kind::Tuple => {
+            for item in sequence(value).unwrap_or_default() {
+                ensure_hashable(&item)?;
+            }
+            Ok(())
+        }
+        _ => Ok(()),
     }
 }
 
@@ -123,8 +129,9 @@ fn py_strip(text: &str) -> &str {
     text.trim_matches(is_py_space)
 }
 
+/// `\d` in Python's regex is a Unicode decimal digit (General Category Nd), not any numeric.
 fn is_py_digit(ch: char) -> bool {
-    ch.is_numeric()
+    get_general_category(ch) == GeneralCategory::DecimalNumber
 }
 
 /// `re.match(r"^(.*\S) \((\d{4}-\d{2}-\d{2})\)$", text)`: Python's `$` also matches before a
@@ -435,8 +442,13 @@ fn state_pairs(entries: &[Value]) -> Result<Vec<(Value, Value)>, String> {
         let action = subscript(entry, "action")?;
         if py_eq(&action, &Value::String(WITHDRAWN.to_string())) {
             let fact = subscript(entry, "fact")?;
-            if !hashable(&fact) {
-                return Err(unhashable(&fact));
+            if let Err(error) = ensure_hashable(&fact) {
+                // Python's `{}.pop(unhashable, None)` returns the default without hashing
+                // the key; a non-empty dict hashes it and raises.
+                if out.is_empty() {
+                    continue;
+                }
+                return Err(error);
             }
             if let Some(pos) = out.iter().position(|(key, _)| py_eq(key, &fact)) {
                 out.remove(pos);
@@ -448,9 +460,7 @@ fn state_pairs(entries: &[Value]) -> Result<Vec<(Value, Value)>, String> {
                 row.insert(key.to_string(), value);
             }
             let fact = subscript(entry, "fact")?;
-            if !hashable(&fact) {
-                return Err(unhashable(&fact));
-            }
+            ensure_hashable(&fact)?;
             let value = Value::Object(row);
             if let Some(pos) = out.iter().position(|(key, _)| py_eq(key, &fact)) {
                 out[pos].1 = value;
@@ -931,6 +941,38 @@ fn dict_key_type_error() -> String {
     "TypeError: dict key is not str, int, float, bool or None".to_string()
 }
 
+/// A `$utf16` string key (a Python str with a lone surrogate): valid UTF-16 decodes as text;
+/// otherwise `json.dumps(...).encode("utf-8")` in Python raises UnicodeEncodeError.
+fn utf16_key_text(inner: &Value) -> Result<String, String> {
+    let items = inner.as_array().ok_or_else(dict_key_type_error)?;
+    let mut units = Vec::with_capacity(items.len());
+    for item in items {
+        units.push(
+            item.as_u64()
+                .and_then(|u| u16::try_from(u).ok())
+                .ok_or_else(dict_key_type_error)?,
+        );
+    }
+    String::from_utf16(&units).map_err(|_| "UnicodeEncodeError: surrogates not allowed".to_string())
+}
+
+/// A `$codepoints` string key; surrogate code points raise UnicodeEncodeError when encoded.
+fn codepoints_key_text(inner: &Value) -> Result<String, String> {
+    let items = inner.as_array().ok_or_else(dict_key_type_error)?;
+    let mut out = String::new();
+    for item in items {
+        let point = item
+            .as_u64()
+            .and_then(|p| u32::try_from(p).ok())
+            .ok_or_else(dict_key_type_error)?;
+        out.push(
+            char::from_u32(point)
+                .ok_or_else(|| "UnicodeEncodeError: surrogates not allowed".to_string())?,
+        );
+    }
+    Ok(out)
+}
+
 fn dict_text(inner: &Value, ascii: bool) -> Result<String, String> {
     struct Entry {
         key: DictKey,
@@ -978,6 +1020,14 @@ fn dict_text(inner: &Value, ascii: bool) -> Result<String, String> {
                         other => other.parse::<f64>().map_err(|_| dict_key_type_error())?,
                     };
                     (DictKey::Float(value), json_float(value))
+                }
+                Some((k, inner)) if k == "$utf16" => {
+                    let text = utf16_key_text(inner)?;
+                    (DictKey::Text(text.clone()), text)
+                }
+                Some((k, inner)) if k == "$codepoints" => {
+                    let text = codepoints_key_text(inner)?;
+                    (DictKey::Text(text.clone()), text)
                 }
                 _ => return Err(dict_key_type_error()),
             },

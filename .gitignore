@@ -10,3 +10,4 @@ dist/
 htmlcov/
 /reports/
 /evidex-runs/
+/target/

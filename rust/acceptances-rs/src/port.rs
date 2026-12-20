@@ -172,8 +172,8 @@ fn iso_to_ymd(iso_year: i32, iso_week: i32, iso_day: i32) -> Option<(i32, i32, i
     Some(ord_to_ymd(week1_monday + offset))
 }
 
-/// CPython's `parse_isoformat_date`: `len` bounds the ISO week day check.
-fn parse_date_part(bytes: &[u8], len: usize) -> Option<(i32, i32, i32)> {
+/// CPython's `parse_isoformat_date`: returns the last parsed position.
+fn parse_date_part(bytes: &[u8], len: usize) -> Option<(i32, i32, i32, usize)> {
     let (year, mut pos) = parse_digits(bytes, 0, 4)?;
     let uses_separator = bytes.get(pos).copied() == Some(b'-');
     if uses_separator {
@@ -183,19 +183,20 @@ fn parse_date_part(bytes: &[u8], len: usize) -> Option<(i32, i32, i32)> {
         pos += 1;
         let (week, next) = parse_digits(bytes, pos, 2)?;
         pos = next;
-        let iso_day = if pos < len {
+        let (iso_day, end) = if pos < len {
             if uses_separator {
                 if bytes.get(pos).copied() != Some(b'-') {
                     return None;
                 }
                 pos += 1;
             }
-            let (day, _) = parse_digits(bytes, pos, 1)?;
-            day
+            let (day, next) = parse_digits(bytes, pos, 1)?;
+            (day, next)
         } else {
-            1
+            (1, pos)
         };
-        return iso_to_ymd(year, week, iso_day);
+        let (y, m, d) = iso_to_ymd(year, week, iso_day)?;
+        return Some((y, m, d, end));
     }
     let (month, next) = parse_digits(bytes, pos, 2)?;
     pos = next;
@@ -205,8 +206,8 @@ fn parse_date_part(bytes: &[u8], len: usize) -> Option<(i32, i32, i32)> {
         }
         pos += 1;
     }
-    let (day, _) = parse_digits(bytes, pos, 2)?;
-    Some((year, month, day))
+    let (day, next) = parse_digits(bytes, pos, 2)?;
+    Some((year, month, day, next))
 }
 
 fn parse_date_iso(text: &str) -> Option<(i32, i32, i32)> {
@@ -214,7 +215,9 @@ fn parse_date_iso(text: &str) -> Option<(i32, i32, i32)> {
     if !matches!(bytes.len(), 7 | 8 | 10) {
         return None;
     }
-    let (year, month, day) = parse_date_part(bytes, bytes.len())?;
+    let (year, month, day, _pos) = parse_date_part(bytes, bytes.len())?;
+    // CPython 3.14's date.fromisoformat accepts basic/week dates with trailing bytes
+    // (e.g. '20260102ZZ' -> 2026-01-02), so only the length and parsed prefix are checked.
     if !valid_date(year, month, day) {
         return None;
     }
@@ -410,6 +413,10 @@ fn object_text(map: &Map<String, Value>) -> Result<String, String> {
     if let Some((key, inner)) = single_marker(map) {
         return marker_text(key, inner);
     }
+    plain_object_text(map)
+}
+
+fn plain_object_text(map: &Map<String, Value>) -> Result<String, String> {
     let mut entries: Vec<(&str, &Value)> = map.iter().map(|(k, v)| (k.as_str(), v)).collect();
     entries.sort_by(|a, b| a.0.cmp(b.0));
     let mut out = String::from("{");
@@ -476,7 +483,7 @@ fn marker_text(key: &str, inner: &Value) -> Result<String, String> {
             array_text(items)
         }
         "$object" => match inner {
-            Value::Object(map) => object_text(map),
+            Value::Object(map) => plain_object_text(map),
             _ => Err("invalid $object value".to_string()),
         },
         "$dict" => dict_text(inner),
@@ -1247,11 +1254,37 @@ pub fn apply_acceptances(report: &mut Value, acceptances: Vec<Value>) -> Result<
     Ok(report.clone())
 }
 
+/// Python's `days <= soon_days`; an explicit `None` reaches the comparison and fails.
+fn le_soon(days: i64, soon: Option<&Value>) -> Result<bool, String> {
+    let Some(value) = soon else {
+        return Err(
+            "TypeError: '<=' not supported between instances of 'int' and 'NoneType'".to_string(),
+        );
+    };
+    match kind(value) {
+        Kind::Bool => Ok(days <= i64::from(matches!(value, Value::Bool(true)))),
+        Kind::Int => Ok(
+            int_cmp(&days.to_string(), &int_text(value).unwrap_or_default()) != Ordering::Greater,
+        ),
+        Kind::Float => Ok((days as f64) <= float_value(value).unwrap_or(f64::NAN)),
+        _ => Err(format!(
+            "TypeError: '<=' not supported between instances of 'int' and '{}'",
+            type_name(value)
+        )),
+    }
+}
+
 /// Port of `acceptance_warnings` (`src/evidex/acceptances.py:193`).
 ///
-/// `soon_days` defaults to `SOON_DAYS` in the source.
-pub fn acceptance_warnings(report: Value, soon_days: Option<i64>) -> Result<Vec<String>, String> {
-    let soon = soon_days.unwrap_or(SOON_DAYS);
+/// `soon_days` defaults to `SOON_DAYS` in the source; an explicit `None` stays `None`.
+pub fn acceptance_warnings(
+    report: Value,
+    soon_days: Option<Option<Value>>,
+) -> Result<Vec<String>, String> {
+    let soon = match soon_days {
+        None => Some(Value::from(SOON_DAYS)),
+        Some(inner) => inner,
+    };
     let mut out: Vec<String> = Vec::new();
     let run = subscript(&report, "run")?;
     let run_date = subscript(&run, "date")?;
@@ -1290,7 +1323,7 @@ pub fn acceptance_warnings(report: Value, soon_days: Option<i64>) -> Result<Vec<
         } else {
             let review_by = subscript(a, "review_by")?;
             let review_ymd = parse_iso_date_value(&review_by)?;
-            if ord_of(review_ymd) - on_ord <= soon {
+            if le_soon(ord_of(review_ymd) - on_ord, soon.as_ref())? {
                 let record = subscript(a, "record")?;
                 let rule_id = subscript(a, "rule_id")?;
                 out.push(format!(

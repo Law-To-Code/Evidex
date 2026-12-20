@@ -46,3 +46,15 @@
 {"fn": "statement_log_notes", "args": [{}, []], "from": {"source": "tests", "test": "tests/test_read_failures.py::test_statement_log_notes", "file": "tests/test_read_failures.py", "line": 265}}
 {"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pgaudit", "pgaudit.log": "write, ddl"}, []], "from": {"source": "tests", "test": "tests/test_read_failures.py::test_statement_log_notes", "file": "tests/test_read_failures.py", "line": 268}}
 {"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pgaudit", "pgaudit.log": "all, -read"}, []], "from": {"source": "tests", "test": "tests/test_read_failures.py::test_statement_log_notes", "file": "tests/test_read_failures.py", "line": 268}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "ΑΣ"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "ΑΣ."}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "ΑΣ Α"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "ΑΣΑ"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "ΣΑ"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "ΑΣ́"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "ΑΣ'"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "ΑΣΣ"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pgaudit", "pgaudit.log": "READ, ΑΣ"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pgaudit", "pgaudit.log": "ALL, ΑΣ"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "꟎"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "İ"}, []]}

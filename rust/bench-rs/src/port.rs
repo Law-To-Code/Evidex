@@ -69,7 +69,17 @@ fn is_hashable(value: &Value) -> bool {
 }
 
 fn unhashable(value: &Value) -> String {
-    format!("TypeError: unhashable type: '{}'", type_name(value))
+    match kind(value) {
+        Kind::Tuple => {
+            for item in pycompat::sequence(value).unwrap_or_default() {
+                if !is_hashable(&item) {
+                    return unhashable(&item);
+                }
+            }
+            format!("TypeError: unhashable type: '{}'", type_name(value))
+        }
+        _ => format!("TypeError: unhashable type: '{}'", type_name(value)),
+    }
 }
 
 /// `pairs[key] = value` with Python's dict key equality and insertion order.
@@ -177,19 +187,29 @@ fn dict_get_any(value: &Value, key: &Value) -> Result<Option<Value>, String> {
 
 /// Python's `left in right`.
 fn py_in(needle: &Value, haystack: &Value) -> Result<bool, String> {
-    if kind(haystack) == Kind::Str {
-        if kind(needle) != Kind::Str {
-            return Err(format!(
-                "TypeError: 'in <string>' requires string as left operand, not {}",
-                type_name(needle)
-            ));
+    match kind(haystack) {
+        Kind::Str => {
+            if kind(needle) != Kind::Str {
+                return Err(format!(
+                    "TypeError: 'in <string>' requires string as left operand, not {}",
+                    type_name(needle)
+                ));
+            }
+            let text = decoded_str(haystack).unwrap_or_default();
+            let wanted = decoded_str(needle).unwrap_or_default();
+            Ok(text.contains(&wanted))
         }
-        let text = decoded_str(haystack).unwrap_or_default();
-        let wanted = decoded_str(needle).unwrap_or_default();
-        Ok(text.contains(&wanted))
-    } else {
-        let items = iterate(haystack)?;
-        Ok(contains(&items, needle))
+        Kind::Dict | Kind::Set => {
+            if !is_hashable(needle) {
+                return Err(unhashable(needle));
+            }
+            let items = iterate(haystack)?;
+            Ok(contains(&items, needle))
+        }
+        _ => {
+            let items = iterate(haystack)?;
+            Ok(contains(&items, needle))
+        }
     }
 }
 
@@ -316,6 +336,9 @@ pub fn score_case(case: Value, report: Value) -> Result<Value, String> {
     let mut planted: Vec<Value> = Vec::with_capacity(planted_items.len());
     for p in planted_items {
         let rule = subscript(&p, "rule")?;
+        if !is_hashable(&rule) {
+            return Err(unhashable(&rule));
+        }
         let row = rows
             .iter()
             .find(|(key, _)| py_eq(key, &rule))
@@ -497,6 +520,23 @@ fn numeric_key(value: &Value) -> Option<f64> {
     }
 }
 
+/// Python `<` on two sequence keys: element-wise using `==` first (as CPython's tuple
+/// comparison does), then `<` on the first unequal pair, then length.
+fn compare_tuples(left: &[Value], right: &[Value]) -> Result<Ordering, String> {
+    for (a, b) in left.iter().zip(right) {
+        if py_eq(a, b) {
+            continue;
+        }
+        let ordering = compare_keys(a, b)?;
+        if ordering == Ordering::Equal {
+            // Incomparable under `<` (NaN): Python's `<` is false both ways, so keep order.
+            return Ok(Ordering::Equal);
+        }
+        return Ok(ordering);
+    }
+    Ok(left.len().cmp(&right.len()))
+}
+
 /// Python `<` on two rule keys, or the TypeError Python raises when the types cannot be
 /// ordered.
 fn compare_keys(left: &Value, right: &Value) -> Result<Ordering, String> {
@@ -506,26 +546,26 @@ fn compare_keys(left: &Value, right: &Value) -> Result<Ordering, String> {
             .cmp(&decoded_str(right).unwrap_or_default()));
     }
     match (kind(left), kind(right)) {
+        (Kind::Bytes, Kind::Bytes) => Ok(pycompat::decoded_bytes(left)
+            .unwrap_or_default()
+            .cmp(&pycompat::decoded_bytes(right).unwrap_or_default())),
+        (Kind::Tuple, Kind::Tuple) => compare_tuples(
+            &pycompat::sequence(left).unwrap_or_default(),
+            &pycompat::sequence(right).unwrap_or_default(),
+        ),
         (Kind::Int, Kind::Int) => Ok(int_cmp(
             &int_text(left).unwrap_or_default(),
             &int_text(right).unwrap_or_default(),
         )),
-        (Kind::Int, Kind::Float) => {
-            let number = float_value(right).unwrap_or(f64::NAN);
-            if number.is_nan() {
-                Ok(Ordering::Less)
-            } else {
-                Ok(int_float_cmp(&int_text(left).unwrap_or_default(), number))
-            }
-        }
-        (Kind::Float, Kind::Int) => {
-            let number = float_value(left).unwrap_or(f64::NAN);
-            if number.is_nan() {
-                Ok(Ordering::Greater)
-            } else {
-                Ok(int_float_cmp(&int_text(right).unwrap_or_default(), number).reverse())
-            }
-        }
+        (Kind::Int, Kind::Float) => Ok(int_float_cmp(
+            &int_text(left).unwrap_or_default(),
+            float_value(right).unwrap_or(f64::NAN),
+        )),
+        (Kind::Float, Kind::Int) => Ok(int_float_cmp(
+            &int_text(right).unwrap_or_default(),
+            float_value(left).unwrap_or(f64::NAN),
+        )
+        .reverse()),
         (Kind::Float, Kind::Float)
         | (Kind::Bool, Kind::Int | Kind::Float)
         | (Kind::Int | Kind::Float, Kind::Bool)

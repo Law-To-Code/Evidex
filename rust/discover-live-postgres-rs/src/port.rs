@@ -10,10 +10,126 @@
 
 use pycompat::{attr_get, dict_get, iterate, py_eq, py_str, truthy};
 use serde_json::Value;
+use unicode_general_category::{GeneralCategory, get_general_category};
 
 /// Python's `str.strip()`: Unicode whitespace plus the four C0 separators.
 fn py_strip(text: &str) -> &str {
     text.trim_matches(|c: char| c.is_whitespace() || matches!(c, '\u{1c}'..='\u{1f}'))
+}
+
+/// Python's Cased property, near enough: lowercase/uppercase plus titlecase letters.
+fn cased(c: char) -> bool {
+    c.is_lowercase()
+        || c.is_uppercase()
+        || get_general_category(c) == GeneralCategory::TitlecaseLetter
+}
+
+/// Python's Case_Ignorable property: Mn, Me, Cf, Lm, Sk and Word_Break punctuation.
+fn case_ignorable(c: char) -> bool {
+    matches!(
+        get_general_category(c),
+        GeneralCategory::NonspacingMark
+            | GeneralCategory::EnclosingMark
+            | GeneralCategory::Format
+            | GeneralCategory::ModifierLetter
+            | GeneralCategory::ModifierSymbol
+    ) || matches!(
+        c,
+        '\u{0027}'
+            | '\u{002E}'
+            | '\u{003A}'
+            | '\u{00B7}'
+            | '\u{0387}'
+            | '\u{05F4}'
+            | '\u{2018}'
+            | '\u{2019}'
+            | '\u{2024}'
+            | '\u{2027}'
+            | '\u{FE13}'
+            | '\u{FE52}'
+            | '\u{FE55}'
+            | '\u{FF07}'
+            | '\u{FF0E}'
+            | '\u{FF1A}'
+    )
+}
+
+/// Unicode Final_Sigma test for U+03A3 at `index`.
+fn final_sigma(chars: &[char], index: usize) -> bool {
+    let mut before = false;
+    let mut i = index;
+    while i > 0 {
+        i -= 1;
+        let c = chars[i];
+        if case_ignorable(c) {
+            continue;
+        }
+        before = cased(c);
+        break;
+    }
+    if !before {
+        return false;
+    }
+    let mut j = index + 1;
+    while j < chars.len() {
+        let c = chars[j];
+        if case_ignorable(c) {
+            j += 1;
+            continue;
+        }
+        return !cased(c);
+    }
+    true
+}
+
+/// Python's `str.lower()`: Final_Sigma context rule, and Rust's tables map 48 code points
+/// Unicode 17 added; Python 16 leaves them.
+fn py_lower(s: &str) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    let mut out = String::with_capacity(s.len());
+    for (index, &c) in chars.iter().enumerate() {
+        if c == '\u{03A3}' {
+            out.push(if final_sigma(&chars, index) {
+                '\u{03C2}'
+            } else {
+                '\u{03C3}'
+            });
+            continue;
+        }
+        let o = c as u32;
+        if matches!(
+            o,
+            0xA7CE
+                | 0xA7D2
+                | 0xA7D4
+                | 0xA7DD
+                | 0xA7E2
+                | 0xAB6C
+                | 0xAB6D
+                | (0x16EA0..=0x16EB8)
+                | 0x1DF40
+                | 0x1DF48
+                | 0x1DF4A
+                | 0x1DF4D
+                | 0x1DF51
+                | 0x1DF68
+                | 0x1DF6A
+                | 0x1DF6C
+                | 0x1DF6E
+                | 0x1DF72
+                | 0x1DF74
+                | 0x1DF76
+                | 0x1DF78
+                | 0x1DF7A
+                | 0x1DF7C
+                | 0x1DF7E
+        ) {
+            out.push(c);
+        } else {
+            out.extend(c.to_lowercase());
+        }
+    }
+    out
 }
 
 /// `str(value or "")`: the empty string when `value` is missing or falsy.
@@ -63,8 +179,14 @@ pub fn statement_log_notes(settings: Value, extensions: Value) -> Result<Vec<Str
             }
         }
     }
-    let audit_log = py_strip(&text_or_empty(attr_get(&settings, "pgaudit.log")?)).to_lowercase();
-    let stmt = py_strip(&text_or_empty(attr_get(&settings, "log_statement")?)).to_lowercase();
+    let audit_log = py_lower(py_strip(&text_or_empty(attr_get(
+        &settings,
+        "pgaudit.log",
+    )?)));
+    let stmt = py_lower(py_strip(&text_or_empty(attr_get(
+        &settings,
+        "log_statement",
+    )?)));
     let dur = py_strip(&text_or_empty(attr_get(
         &settings,
         "log_min_duration_statement",

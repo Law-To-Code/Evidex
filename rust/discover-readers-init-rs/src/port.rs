@@ -7,24 +7,23 @@
 
 #![forbid(unsafe_code)]
 
-use pycompat::{contains, dict_get, sequence, type_name};
+use pycompat::{Kind, contains, decoded_str, dict_get, kind, sequence, type_name};
 use serde_json::{Value, json};
 
 const HELD_NOTHING_SHOWN: usize = 20;
 
-/// `name in held_something` for the set, dict, list or str Python accepts.
+/// `name in held` with Python's container and error rules.
 fn holds(held: &Value, name: &str) -> Result<bool, String> {
-    let wanted = Value::String(name.to_string());
-    if let Some(items) = sequence(held) {
-        return Ok(contains(&items, &wanted));
-    }
-    if let Value::Object(_) = held {
-        return Ok(dict_get(held, name).is_some());
-    }
-    match held {
-        Value::String(text) => Ok(text.contains(name)),
+    match kind(held) {
+        Kind::Dict => Ok(dict_get(held, name).is_some()),
+        Kind::List | Kind::Tuple | Kind::Set => Ok(contains(
+            &sequence(held).unwrap_or_default(),
+            &Value::String(name.to_string()),
+        )),
+        Kind::Str => Ok(decoded_str(held).unwrap_or_default().contains(name)),
+        Kind::Bytes => Err("TypeError: a bytes-like object is required, not 'str'".to_string()),
         _ => Err(format!(
-            "TypeError: argument of type '{}' is not iterable",
+            "TypeError: argument of type '{}' is not a container or iterable",
             type_name(held)
         )),
     }

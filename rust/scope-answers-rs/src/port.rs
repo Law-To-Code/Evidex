@@ -17,6 +17,7 @@ use pycompat::{
     int_text, iterate, kind, py_eq, py_repr, py_str, sequence, subscript, truthy, type_name,
 };
 use serde_json::{Map, Value};
+use unicode_general_category::{GeneralCategory, get_general_category};
 
 const NOTICE_ITEMS: [&str; 12] = [
     "controller_identity", // recorded-literal: id comes from evidex.core notice_items.yaml
@@ -744,7 +745,7 @@ fn finding_statements(inv: &Value) -> Result<Vec<(String, String)>, String> {
 }
 
 fn is_py_digit(ch: char) -> bool {
-    ch.is_ascii_digit() || ('\u{ff10}'..='\u{ff19}').contains(&ch)
+    get_general_category(ch) == GeneralCategory::DecimalNumber
 }
 
 fn strip_line_suffix(locator: &Value) -> Result<String, String> {

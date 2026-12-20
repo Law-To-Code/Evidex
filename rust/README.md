@@ -15,9 +15,9 @@ Every crate under `rust/` that has a `Cargo.toml` is checked by CI (fmt, clippy,
 
 | Python unit | Lines | Rust crate | Exports | Cases | `diff` | `gate` |
 | --- | ---: | --- | --- | ---: | --- | --- |
-| `src/evidex/_canon.py` | 28 | `canon-rs` | `canonical_bytes`, `sha256_of`, `legacy_sha256_of` | 54 | 54/54 exact | **passed** 19/19 (size 47.6x, ADR-001 max 50) |
+| `src/evidex/_canon.py` | 28 | `canon-rs` | `canonical_bytes`, `sha256_of`, `legacy_sha256_of` | 63 | 63/63 exact | **passed** 19/19 (size 47.8x, ADR-001 max 50) |
 | `src/evidex/renames.py` | 61 | `renames-rs` | `pack_renames`, `rename_errors`, `renames_in`, `warning`, `resolve` | 1,065 | 1065/1065 exact | **passed** 19/19 (size 16.5x, ADR-002 max 20) |
-| `src/evidex/github_issues.py` | 125 | `github-issues-rs` | `check_repo`, `plan_actions`, `allowed_hosts` | 688 | 688/688 exact | **passed** 19/19 (3.2x) |
+| `src/evidex/github_issues.py` | 125 | `github-issues-rs` | `check_repo`, `plan_actions` (kept: `allowed_hosts`, `SyncError`, `default_opener`, `existing_issues`, `apply_actions`) | 473 | 473/473 exact | **passed** 19/19 (3.4x, 419 port lines) |
 | `src/evidex/_records.py` | 73 | `records-rs` | `text`, `date`, `moment`, `items` (kept: `read_record_file`, `known`, `write_yaml`) | 1,006 | 1006/1006 exact | **passed** 19/19 (19.7x, ADR-003 max 20) |
 | `src/evidex/inventory/__init__.py` | 42 | `inventory-rs` | `reference_errors` (kept: `validate_inventory`, `load_inventory`) | 236 | 236/236 exact | **passed** 19/19 (22.5x, ADR-004 max 23) |
 | `src/evidex/_files.py` | 115 | `files-rs` | recorded only (`load_yaml`, `load_document`, `schema_errors`) | 718 | not ported | blocked on dependency decisions |
@@ -30,32 +30,32 @@ passes every check except `size` unless noted.
 
 | Wave | Python unit | Lines | Crate | Cases | Port lines | Size / allowance |
 | ---: | --- | ---: | --- | ---: | ---: | --- |
-| 2 | `src/evidex/breach_clock.py` | 261 | `breach-clock-rs` | 632 | 116 | 3.8x → ADR-005 max 4 |
-| 2 | `src/evidex/crosswalk.py` | 232 | `crosswalk-rs` | 1,575 | 628 | 6.4x → ADR-006 max 7 |
-| 2 | `src/evidex/explain.py` | 213 | `explain-rs` | 1,786 | 592 | 6.9x → ADR-007 max 7 |
+| 2 | `src/evidex/breach_clock.py` | 261 | `breach-clock-rs` | 637 | 120 | 3.8x → ADR-005 max 4 |
+| 2 | `src/evidex/crosswalk.py` | 232 | `crosswalk-rs` | 1,583 | 667 | 6.6x → ADR-006 max 7 |
+| 2 | `src/evidex/explain.py` | 213 | `explain-rs` | 1,793 | 601 | 6.9x → ADR-007 max 7 |
 | 2 | `src/evidex/retention.py` | 209 | `retention-rs` | 727 | 655 | 7.3x → ADR-008 max 8 |
-| 2 | `src/evidex/imports.py` | 250 | `imports-rs` | 485 | 203 | 14.4x fresh tree → ADR-009 max 15 |
-| 2 | `src/evidex/packs/currency.py` | 166 | `packs-currency-rs` | 426 | 404 | 7.7x → ADR-010 max 8 |
+| 2 | `src/evidex/imports.py` | 250 | `imports-rs` | 507 | 303 | 14.8x fresh tree → ADR-009 max 15 |
+| 2 | `src/evidex/packs/currency.py` | 166 | `packs-currency-rs` | 226 | 147 | 6.1x → ADR-010 max 7 |
 | 2 | `src/evidex/packs/law_status.py` | 62 | `packs-law-status-rs` | 116 | 12 | 14.2x → ADR-011 max 15 |
-| 2 | `src/evidex/packs/regime.py` | 110 | `packs-regime-rs` | 396 | 252 | 10.2x → ADR-012 max 11 |
-| 2 | `src/evidex/packs/__init__.py` | 78 | `packs-rs` | 287 | 87 | 12.2x → ADR-013 max 12 |
-| 2 | `src/evidex/scope/answers.py` | 344 | `scope-answers-rs` | 662 | 2,016 | 8.4x → ADR-014 max 9 |
+| 2 | `src/evidex/packs/regime.py` | 110 | `packs-regime-rs` | 418 | 273 | 10.4x → ADR-012 max 11 |
+| 2 | `src/evidex/packs/__init__.py` | 78 | `packs-rs` | 287 | 87 | 12.2x → ADR-013 max 13 |
+| 2 | `src/evidex/scope/answers.py` | 344 | `scope-answers-rs` | 664 | 2,017 | 8.4x → ADR-014 max 9 |
 | 2 | `src/evidex/scope/questions.py` | 340 | `scope-questions-rs` | 35 | 371 | 3.6x → ADR-015 max 4 |
 | 2 | `src/evidex/discover/_ids.py` | 11 | `discover-ids-rs` | 523 | 63 | **passed 19/19** (5.7x, default 3x+50) |
 | 2 | `src/evidex/discover/findings.py` | 200 | `discover-findings-rs` | 213 | 102 | 4.8x → ADR-016 max 5 |
 | 2 | `src/evidex/discover/run.py` | 132 | `discover-run-rs` | 225 | 37 | 6.9x → ADR-017 max 7 |
-| 2 | `src/evidex/discover/readers/__init__.py` | 182 | `discover-readers-init-rs` | 269 | 42 | 5.0x → ADR-018 max 5 |
-| 2 | `src/evidex/discover/live/postgres.py` | 392 | `discover-live-postgres-rs` | 498 | 88 | **passed 19/19** (2.4x) |
-| 3 | `src/evidex/report/ids.py` | 44 | `report-ids-rs` | 974 | 548 | 32.2x → ADR-019 max 33 |
-| 3 | `src/evidex/report/diff.py` | 453 | `report-diff-rs` | 1,284 | 523 | **passed 19/19** (3.1x) |
-| 4 | `src/evidex/acceptances.py` | 242 | `acceptances-rs` | 213 | 1,237 | 8.7x → ADR-020 max 9 |
-| 4 | `src/evidex/eval/facts.py` | 303 | `eval-facts-rs` | 269 | 740 | 5.3x → ADR-021 max 6 |
+| 2 | `src/evidex/discover/readers/__init__.py` | 182 | `discover-readers-init-rs` | 282 | 41 | 5.0x → ADR-018 max 5 |
+| 2 | `src/evidex/discover/live/postgres.py` | 392 | `discover-live-postgres-rs` | 510 | 201 | **passed 19/19** (2.7x) |
+| 3 | `src/evidex/report/ids.py` | 44 | `report-ids-rs` | 987 | 551 | 32.2x → ADR-019 max 33 |
+| 3 | `src/evidex/report/diff.py` | 453 | `report-diff-rs` | 1,293 | 539 | **passed 19/19** (3.1x) |
+| 4 | `src/evidex/acceptances.py` | 242 | `acceptances-rs` | 219 | 1,265 | 8.8x → ADR-020 max 9 |
+| 4 | `src/evidex/eval/facts.py` | 303 | `eval-facts-rs` | 277 | 766 | 5.4x → ADR-021 max 6 |
 | 4 | `src/evidex/eval/__init__.py` | 398 | `eval-rs` | 699 | 12 | 19/19 locally at 2.2x while `canon-rs` is gated; 9.2x in a fresh tree → ADR-022 max 10 |
-| 4 | `src/evidex/plan.py` | 313 | `plan-rs` | 991 | 395 | 4.0x → ADR-023 max 5 |
-| 4 | `src/evidex/run_report.py` | 122 | `run-report-rs` | 243 | 396 | 10.4x → ADR-024 max 11 |
-| 5 | `src/evidex/bench/__init__.py` | 226 | `bench-rs` | 821 | 703 | 7.0x → ADR-025 max 7 |
-| 5 | `src/evidex/bundle.py` | 419 | `bundle-rs` | 1,268 | 956 | 4.4x → ADR-026 max 5 |
-| 5 | `src/evidex/history.py` | 194 | `history-rs` | 861 | 776 | 8.5x → ADR-027 max 9 |
+| 4 | `src/evidex/plan.py` | 313 | `plan-rs` | 942 | 380 | 4.0x → ADR-023 max 4 |
+| 4 | `src/evidex/run_report.py` | 122 | `run-report-rs` | 264 | 436 | 10.7x → ADR-024 max 11 |
+| 5 | `src/evidex/bench/__init__.py` | 226 | `bench-rs` | 776 | 739 | 7.1x → ADR-025 max 7 |
+| 5 | `src/evidex/bundle.py` | 419 | `bundle-rs` | 1,271 | 998 | 4.5x → ADR-026 max 5 |
+| 5 | `src/evidex/history.py` | 194 | `history-rs` | 873 | 827 | 8.7x → ADR-027 max 9 |
 
 Exports and Python-kept parts (full per-unit evidence in `rust/research/wave2-blockers.md`):
 
@@ -70,9 +70,10 @@ Exports and Python-kept parts (full per-unit evidence in `rust/research/wave2-bl
 - `retention-rs`: ported `compare`, `apply_schedule`, `summary_lines`; kept `load_schedule`.
 - `imports-rs`: ported `new_file`, `unlink`, `apply_imports`; kept `read_sarif`, `load_imports`,
   `merge`, `link`, `save`; path-deps `renames-rs` for `resolve` (gate counts that crate when
-  it lacks its own gate marker in a fresh tree — 14.4x vs 4.3x locally).
-- `packs-currency-rs`: ported `newest_retrieval`, `max_source_age`, `pack_currency`,
-  `summary_line`; kept `other_versions` (filesystem).
+  it lacks its own gate marker in a fresh tree — 14.8x vs 4.7x locally).
+- `packs-currency-rs`: ported `newest_retrieval`, `summary_line`; kept `pack_currency`
+  (takes a real `datetime.date`; binding has no date branch), `max_source_age` (returns the
+  override unchanged for any Python type), `other_versions` (filesystem).
 - `packs-law-status-rs`: ported `is_draft`; kept `law_status` (date arg).
 - `packs-regime-rs`: ported all five (`article_ref`, `cite`, `fact_lines`, `regime_summary`,
   `compare_text`).
@@ -103,15 +104,16 @@ Exports and Python-kept parts (full per-unit evidence in `rust/research/wave2-bl
   date arg); path-deps `canon-rs`.
 - `plan-rs`: ported `new_plan`, `same_person`, `check_plan`, `is_open`; kept `load_plan`,
   `update_plan`, `overdue`, `summary`, `to_csv`, `issue_payloads`, `save_plan`, `set_fields`.
+  `same_person` now uses pinned `caseless =0.2.2` (full Unicode 16 casefold).
 - `run-report-rs`: ported `summary_markdown`; kept `answers_template` (dump_yaml).
 - `bench-rs`: ported `case_answers`, `score_case`, `summarise`; kept `BenchmarkError`,
   `load_benchmark`, `run_case`, `score_readers`, `run_benchmark`.
 - `bundle-rs`: ported `canonical`, `confirmations`, `facts`, `state`, `changes`,
   `unrecorded`; kept `make_bundle`, `read_history`, `record`, `verify_bundle`, `Verification`,
-  `HistoryError`.
+  `HistoryError`. Pinned `unicode-general-category =1.1.0` (Unicode Nd in `who_on`).
 - `history-rs`: ported `facts`, `state`, `changes`, `unrecorded`; kept `HistoryError`,
   `read_history`, `record`. Generated from an isolated root because `analyze` merges
-  `history.py`/`bundle_checks.py` into `bundle.py`.
+  `history.py`/`bundle_checks.py` into `bundle.py`. Pinned `unicode-general-category =1.1.0`.
 
 ### Stays Python from waves 2–8 (evidence in `rust/research/wave2-blockers.md`)
 
@@ -131,6 +133,60 @@ Exports and Python-kept parts (full per-unit evidence in `rust/research/wave2-bl
   `read_explanation_rule` (calls YAML-reading `explain.read_explanation`).
 - Wave 8: `__main__.py`; `setup.py` is not discovered by rust-anything (treated as a packaging
   manifest) and its functions are filesystem/network/OPA bound.
+
+## Deep review (2026-12-20) — fixes on this branch
+
+Seven independent read-only reviewers audited all waves (the 26 new crates, merged waves 0–1 +
+`pycompat`, docs, CI, recordings). Full findings and dispositions: `rust/research/deep-review.md`.
+Fixed here (regression inputs added and re-recorded; all 20 touched crates re-built, re-diffed
+and re-gated):
+
+- `canon-rs`, `report-ids-rs`, `acceptances-rs`: escaped marker-shaped plain dicts
+  (`{'$int':'5'}`, `{'$date':'x'}`, `{'$repr':...,'text':...}`, etc.) were re-read as markers and
+  hashed wrongly; they now render as plain sorted objects.
+- `scope-answers-rs`: `guess_statements`/`strip_line_suffix` now accept any Unicode decimal digit
+  (`\\d` parity); `packs-regime-rs`: `article_ref` Unicode-digit/trailing-newline regex,
+  unhashable `verified`/`right` TypeErrors, `compare_text` join order/index;
+  `packs-currency-rs`: `pack_currency` and `max_source_age` kept in Python (real-date argument /
+  pass-through return), remaining exports re-recorded with successful cases.
+- `eval-facts-rs`: empty-bytes needle no longer panics (`windows(0)`), recursive hashability for
+  dict/set membership, notice scan checks every document; `acceptances-rs`: explicit `None`
+  `soon_days` TypeError, escaped-dict serializer (the reviewer's date-parser trailing-garbage
+  finding was checked against CPython 3.14.9: `date.fromisoformat('20260102ZZ')` returns
+  2026-01-02, so the lenient parser is kept); `run-report-rs`: restored
+  curated inputs covering open-question `Question` markers, acceptance notes, unused answers,
+  titlecase `capitalize`; report count 264; `report-diff-rs`: float/big-int sum in headline.
+- `plan-rs`: full Unicode casefold via pinned `caseless =0.2.2` (`µ`/`μ`, `ᾈ`/`ἀι`, `ﬔ`/`մե`);
+  `bundle-rs`/`history-rs`: Unicode Nd dates in `who_on`, Python whitespace set, recursive tuple
+  hashability, withdrawn-unhashable pop on empty state, `$utf16` dict keys; `bench-rs`:
+  unhashable-key TypeErrors, tuple/bytes/NaN rule ordering.
+- `imports-rs`/`crosswalk-rs`: `$dict` and `$tuple` mutation paths, recursive hashability checks;
+  `explain-rs`: tuple hashability recursion; `breach-clock-rs`: bytes `replace` TypeError;
+  `discover-readers-init-rs`: marker-aware membership and Python 3.14 error texts;
+  `discover-live-postgres-rs`: Python-compatible `lower()` with Final_Sigma rules (passes 19/19).
+- `github-issues-rs`: `allowed_hosts` moved back to Python (urllib NFKC/bracketed-IP validation
+  is the `only_to` allowlist); `plan_actions` marker decoding and Python equality fixed;
+  `check_repo` uses Python repr. 473 cases, passes 19/19.
+- Docs/CI: root `.gitignore` `/target/`, CI `--locked`, DECISIONS/TOML pycompat counts refreshed,
+  and the requested maxima corrected (`ADR-010` 7, `ADR-013` 13, `ADR-023` 4).
+
+Known limitations still open (see `rust/research/deep-review.md` & `wave2-blockers.md`):
+- `pyconv::from_py` rejects real `datetime.date`/`datetime`/`time` values, including nested deep
+  inside dict/list arguments (binding fix needed from rust-anything or keep more exports Python).
+- Generated Python binding packages expose only bridged functions; kept exports (`allowed_hosts`,
+  `load_*`, `write_yaml`, `questions`, `pack_currency`, …) remain in the original `evidex`
+  modules — the packages are not drop-in module replacements yet.
+- Surrogate code points in Python strings are lossy through `$utf16`/`$codepoints` decoding and
+  typed bindings reject lone surrogates; `py_repr` escaping differs from Python for non-printable
+  Unicode.
+- Recordings compare error classes only (no `record --messages`), leaving some message-text
+  differences; several recordings embed local absolute paths (11 new crates plus pre-existing
+  `files-rs`/`github-issues-rs` cases); some medium/low parity items are listed in
+  `deep-review.md` as deferred.
+- `scope-answers-rs` embeds copies of `notice_items.yaml` and the inventory/common schemas
+  (data-drift risk; same class of issue as excluded `report/html.py`).
+- `rust/app` fallback launcher embeds a developer `python-evx` path; generated `js.rs` (unused)
+  disables serde's recursion limit.
 
 ## Decisions
 
@@ -153,10 +209,12 @@ Open technical decisions:
    recommendation (`rust/research/pyyaml.md`) is to keep PyYAML in Python; if ported, needs a
    compatibility layer and a bundling rule for the core YAML files.
 2. **`datetime`/`date` arguments across the generated PyO3 binding** — `pyconv::from_py` has no
-   `date`/`datetime` branch, so a real `dt.date`/`dt.datetime` argument raises `TypeError:
-   unsupported argument type date` before reaching `port.rs`. This blocks exports in `duties`,
-   `signoff`, `scope`, `breach_clock`, `plan`, `eval` and others; the tagged `$date`/`$datetime`
-   marker path is only exercised inside dicts. Fixing it needs a rust-anything binding change.
+   `date`/`datetime` branch, so a real `dt.date`/`dt.datetime` argument (top-level or nested
+   inside a dict/list) raises `TypeError: unsupported argument type date` before reaching
+   `port.rs`. This blocks exports in `duties`, `signoff`, `scope`, `breach_clock`, `plan`, `eval`
+   and `packs/currency`; the tagged `$date`/`$datetime` marker path only helps when values arrive
+   as markers inside dicts from the replay driver, not real Python objects. Fixing it needs a
+   rust-anything binding change.
 3. **Dataclass returns** — `Question` and other dataclasses do not cross; `records.run_clock`
    keeps Python-only date results.
 4. **Catalogue literals in `report/html`** — needs `core` data loading in Rust or an owner

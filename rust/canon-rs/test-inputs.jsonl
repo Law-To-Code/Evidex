@@ -4,3 +4,12 @@
 {"fn": "canonical_bytes", "args": [{"$dict": [[3, "three"], [2.5, "two point five"], [{"$int": "100000000000000000000000000000000000000000000000000"}, "big"], [-1.5, "negative"]]}]}
 {"fn": "canonical_bytes", "args": [{"$dict": [[{"$int": "100000000000000001"}, "odd int"], [100000000000000000.0, "float"]]}]}
 {"fn": "canonical_bytes", "args": [{"b": 1, "a": [true, false, null, -0.0]}]}
+{"fn": "canonical_bytes", "args": [{"$object": {"$date": "x"}}]}
+{"fn": "canonical_bytes", "args": [{"$object": {"$int": "5"}}]}
+{"fn": "canonical_bytes", "args": [{"$object": {"$repr": "Foo", "text": "y"}}]}
+{"fn": "canonical_bytes", "args": [{"$object": {"$set": []}}]}
+{"fn": "canonical_bytes", "args": [{"$object": {"$object": "Foo", "attrs": {"a": 1}}}]}
+{"fn": "canonical_bytes", "args": [{"$object": {"$date": "x", "nested": {"$object": {"$int": "5"}}, "list": [{"$object": {"$set": []}}]}}]}
+{"fn": "canonical_bytes", "args": [{"$object": {"$date": "x", "é": "ü", "big": {"$int": "1000000000000000000000000000000"}, "tag": {"$tuple": [1, "a"]}, "empty": {"$set": []}}}]}
+{"fn": "legacy_sha256_of", "args": [{"$object": {"$datetime": "2026-01-01T00:00:00", "é": "ü"}}]}
+{"fn": "legacy_sha256_of", "args": [{"$object": {"$repr": "Foo", "text": "y", "nested": {"$object": {"$int": "5"}}}}]}

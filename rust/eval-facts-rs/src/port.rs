@@ -206,20 +206,23 @@ fn py_lower(s: &str) -> String {
     out
 }
 
+/// The type name Python blames when hashing an unhashable value; tuples blame their element.
+fn unhashable_kind(value: &Value) -> Option<String> {
+    match kind(value) {
+        Kind::List | Kind::Dict | Kind::Set => Some(type_name(value)),
+        Kind::Tuple => sequence(value)
+            .unwrap_or_default()
+            .iter()
+            .find_map(unhashable_kind),
+        _ => None,
+    }
+}
+
 /// Python's `hash()` failure for a value that cannot be put in a set.
 fn hash_check(value: &Value) -> Result<(), String> {
-    match kind(value) {
-        Kind::List | Kind::Dict | Kind::Set => Err(format!(
-            "TypeError: unhashable type: '{}'",
-            type_name(value)
-        )),
-        Kind::Tuple => {
-            for item in sequence(value).unwrap_or_default() {
-                hash_check(&item)?;
-            }
-            Ok(())
-        }
-        _ => Ok(()),
+    match unhashable_kind(value) {
+        Some(kind_name) => Err(format!("TypeError: unhashable type: '{kind_name}'")),
+        None => Ok(()),
     }
 }
 
@@ -326,13 +329,31 @@ fn py_sorted(values: &[Value]) -> Result<Vec<Value>, String> {
 /// Python's `item in container`.
 fn py_contains(container: &Value, item: &Value) -> Result<bool, String> {
     match kind(container) {
-        Kind::List | Kind::Tuple | Kind::Set => {
+        Kind::List | Kind::Tuple => Ok(contains(&sequence(container).unwrap_or_default(), item)),
+        Kind::Set => {
+            if kind(item) == Kind::Set {
+                return Ok(false);
+            }
+            if let Some(inner) = unhashable_kind(item) {
+                return Err(format!(
+                    "TypeError: cannot use '{}' as a set element (unhashable type: '{inner}')",
+                    type_name(item)
+                ));
+            }
             Ok(contains(&sequence(container).unwrap_or_default(), item))
         }
-        Kind::Dict => Ok(dict_pairs(container)
-            .unwrap_or_default()
-            .iter()
-            .any(|(key, _)| py_eq(key, item))),
+        Kind::Dict => {
+            if let Some(inner) = unhashable_kind(item) {
+                return Err(format!(
+                    "TypeError: cannot use '{}' as a dict key (unhashable type: '{inner}')",
+                    type_name(item)
+                ));
+            }
+            Ok(dict_pairs(container)
+                .unwrap_or_default()
+                .iter()
+                .any(|(key, _)| py_eq(key, item)))
+        }
         Kind::Str => {
             if kind(item) != Kind::Str {
                 return Err(format!(
@@ -345,25 +366,37 @@ fn py_contains(container: &Value, item: &Value) -> Result<bool, String> {
                 .contains(&decoded_str(item).unwrap_or_default()))
         }
         Kind::Bytes => {
-            if kind(item) == Kind::Str {
-                return Err(format!(
-                    "TypeError: a bytes-like object is required, not '{}'",
-                    type_name(item)
-                ));
-            }
+            let haystack = decoded_bytes(container).unwrap_or_default();
             if kind(item) == Kind::Bytes {
-                let haystack = decoded_bytes(container).unwrap_or_default();
                 let needle = decoded_bytes(item).unwrap_or_default();
+                if needle.is_empty() {
+                    return Ok(true);
+                }
                 return Ok(haystack
                     .windows(needle.len())
                     .any(|window| window == needle.as_slice()));
             }
-            if let Some(byte) = decoded_int(item) {
-                return Ok(decoded_bytes(container).unwrap_or_default().contains(&byte));
+            if matches!(kind(item), Kind::Int | Kind::Bool) {
+                let digits = if kind(item) == Kind::Bool {
+                    if matches!(item, Value::Bool(true)) {
+                        "1".to_string()
+                    } else {
+                        "0".to_string()
+                    }
+                } else {
+                    int_text(item).unwrap_or_default()
+                };
+                if int_cmp(&digits, "0") == Ordering::Less
+                    || int_cmp(&digits, "255") == Ordering::Greater
+                {
+                    return Err("ValueError: byte must be in range(0, 256)".to_string());
+                }
+                let byte: u8 = digits.parse().unwrap_or(0);
+                return Ok(haystack.contains(&byte));
             }
             Err(format!(
-                "TypeError: argument of type '{}' is not iterable",
-                type_name(container)
+                "TypeError: a bytes-like object is required, not '{}'",
+                type_name(item)
             ))
         }
         _ => Err(format!(
@@ -371,11 +404,6 @@ fn py_contains(container: &Value, item: &Value) -> Result<bool, String> {
             type_name(container)
         )),
     }
-}
-
-fn decoded_int(value: &Value) -> Option<u8> {
-    let text = int_text(value)?;
-    text.parse::<u8>().ok()
 }
 
 /// Python's `container[0]` for the evidence fallback.
@@ -665,9 +693,8 @@ pub fn build_facts(inv: Value) -> Result<Value, String> {
     let mut notice = None;
     for d in iterate(&documents_value)? {
         let kind_value = attr_get(&d, "kind")?;
-        if kind_value.is_some_and(|value| py_eq(&value, &text("notice"))) {
+        if notice.is_none() && kind_value.is_some_and(|value| py_eq(&value, &text("notice"))) {
             notice = Some(d);
-            break;
         }
     }
     let notice = match notice {
