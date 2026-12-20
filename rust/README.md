@@ -13,8 +13,8 @@ network, no new services.
 
 | Python unit | Lines | Rust crate | Exports | Recorded cases | `diff` | `gate` |
 | --- | ---: | --- | --- | ---: | --- | --- |
-| `src/evidex/_canon.py` | 28 | `rust/canon-rs` | `canonical_bytes`, `sha256_of`, `legacy_sha256_of` | 54 | 54/54 exact | 18 checks pass, **`size` fails** at 47.1x (466 own + 853 shared lines) — ADR-001 allows 30x; amendment to 50x requested |
-| `src/evidex/renames.py` | 61 | `rust/renames-rs` | `pack_renames`, `rename_errors`, `renames_in`, `warning`, `resolve` | 1,065 | 1065/1065 exact | 18 checks pass, **`size` fails** at 16.2x (138 own + 853 shared lines) — ADR-002 requested, max 20x |
+| `src/evidex/_canon.py` | 28 | `rust/canon-rs` | `canonical_bytes`, `sha256_of`, `legacy_sha256_of` | 54 | 54/54 exact | **passed** all 19 checks (size 47.1x allowed by ADR-001, max 50x) |
+| `src/evidex/renames.py` | 61 | `rust/renames-rs` | `pack_renames`, `rename_errors`, `renames_in`, `warning`, `resolve` | 1,065 | 1065/1065 exact | **passed** all 19 checks (size 16.2x allowed by ADR-002, max 20x) |
 | `src/evidex/github_issues.py` | 125 | `rust/github-issues-rs` | `check_repo`, `plan_actions`, `allowed_hosts` | 688 | 688/688 exact | **passed** all 19 checks (size 3.2x, 400 lines) |
 | `src/evidex/_files.py` | 115 | `rust/files-rs` | `load_yaml`, `load_document`, `schema_errors` | 718 | not ported | blocked on dependency decisions (see `rust/research/`) |
 | `src/evidex/offline.py` | 117 | — | — | — | — | bridge refused: every export stays in Python (exception subclasses and context managers) |
@@ -61,7 +61,7 @@ Notes:
 - Shared helpers moved out of `canon-rs`/`renames-rs` into `rust/pycompat` (ports are now
   466 and 138 code lines). `gate` counts a local path dependency in `size` unless it is
   itself a gated rust-anything crate, so the size lines include pycompat's 853 lines; the
-  owner's size decisions remain the only way past that check.
+  owner approved ADR-001 (50x) and ADR-002 (20x) to cover that count.
 - CI now has a `rust` job running `cargo fmt --check`, `cargo clippy -- -D warnings` and
   `cargo test` for every crate under `rust/`.
 
@@ -77,13 +77,14 @@ this PR to keep the diff reviewable; regenerate with `rust-anything app record`.
 
 ## Decisions
 
-- `rust/DECISIONS.md` **ADR-001** (approved by the owner): allow `gate`'s size check up to
-  30x for `_canon.py`. The port re-implements Python's `json.dumps` float repr, escaping and
-  the tagged value markers because no Rust crate gives the same bytes (serde_json writes
-  `1e21` not `1e+21`, different escaping, no NaN/Infinity tokens). After the shared-helper
-  extraction the check counts `pycompat` too (47.1x), so an amendment to 50x is requested.
-- **ADR-002 requested** (owner decision, not written): allow up to 20x for `renames.py`
-  (16.2x counting shared `pycompat`; its own port is 138 lines, 2.3x).
+- `rust/DECISIONS.md` **ADR-001** (approved by the owner; amended from 30x to 50x after
+  the PR #2 review): allows `gate`'s size check up to 50x for `_canon.py`. The port
+  re-implements Python's `json.dumps` float repr, escaping and the tagged value markers
+  because no Rust crate gives the same bytes (serde_json writes `1e21` not `1e+21`,
+  different escaping, no NaN/Infinity tokens). After the shared-helper extraction the check
+  counts `pycompat` too (1,319 lines, 47.1x), which the 50x allowance covers.
+- **ADR-002** (approved by the owner): allows up to 20x for `renames.py` (991 lines, 16.2x
+  counting shared `pycompat`; its own port is 138 lines, 2.3x).
 - Decisions still open from the earlier list: D3 `jsonschema`, D5 `referencing`, and a new
   PyYAML decision — implications below.
 
