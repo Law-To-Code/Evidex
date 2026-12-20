@@ -1,0 +1,48 @@
+{"fn": "display_target", "args": ["db.example", 5432, "app"]}
+{"fn": "display_target", "args": ["/tmp", "5433", "app"]}
+{"fn": "display_target", "args": ["::1", 5432, "app"]}
+{"fn": "display_target", "args": [null, null, null]}
+{"fn": "display_target", "args": ["", "", ""]}
+{"fn": "display_target", "args": ["@abstract", 0, ""]}
+{"fn": "display_target", "args": ["[::1]", "5432", "db"]}
+{"fn": "display_target", "args": ["/var/run/postgresql", 6543, "app"]}
+{"fn": "display_target", "args": ["localhost", "0", null]}
+{"fn": "display_target", "args": ["2001:db8::1", null, "x"]}
+{"fn": "display_target", "args": ["hé.example", 5433, "données"]}
+{"fn": "display_target", "args": ["db.example", true, "app"]}
+{"fn": "display_target", "args": ["db.example", [], "app"]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "ddl", "log_min_duration_statement": "-1"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pg_stat_statements, pgaudit", "pgaudit.log": "read"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "all"}, []]}
+{"fn": "statement_log_notes", "args": [{}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pgaudit", "pgaudit.log": "write, ddl"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pgaudit", "pgaudit.log": "all, -read"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "pgaudit.log": "read"}, [{"name": "pgaudit", "version": "1.7"}]]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none"}, [{"name": "pgaudit"}]]}
+{"fn": "statement_log_notes", "args": [{"log_statement": " ALL "}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": " pgaudit , pg_stat_statements ", "pgaudit.log": " read , write "}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "\u00a0all\u00a0"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "All"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_min_duration_statement": "0"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "log_min_duration_statement": "0"}, []]}
+{"fn": "statement_log_notes", "args": [{"pgaudit.log": "read", "shared_preload_libraries": "pgaudit"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pgaudit", "pgaudit.log": "read, -read"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "\"pgaudit\""}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "   ", "shared_preload_libraries": 123}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "pgaudit.log": "ALL,READ"}, [{"name": "pg_stat_statements"}, {"name": "pgaudit"}]]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "ddl", "log_min_duration_statement": "0"}, [{"name": "pgaudit", "version": "1.6"}]]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "\u00a0all"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "\ufeffall"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "\u2028all"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "\r\n\tall\u000b"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pgaudit\u00a0", "pgaudit.log": "\u00a0read\u00a0"}, []]}
+{"fn": "statement_log_notes", "args": [{"log_statement": "\u001call"}, []]}
+{"fn": "display_target", "args": ["db.example", 5432, "app"], "from": {"source": "tests", "test": "tests/test_live_postgres.py::test_display_target_never_shows_a_user", "file": "tests/test_live_postgres.py", "line": 371}}
+{"fn": "display_target", "args": ["/tmp", "5433", "app"], "from": {"source": "tests", "test": "tests/test_live_postgres.py::test_display_target_never_shows_a_user", "file": "tests/test_live_postgres.py", "line": 372}}
+{"fn": "display_target", "args": ["::1", 5432, "app"], "from": {"source": "tests", "test": "tests/test_live_postgres.py::test_display_target_never_shows_a_user", "file": "tests/test_live_postgres.py", "line": 373}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "ddl", "log_min_duration_statement": "-1"}, []], "from": {"source": "tests", "test": "tests/test_read_failures.py::test_statement_log_notes", "file": "tests/test_read_failures.py", "line": 253}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pg_stat_statements, pgaudit", "pgaudit.log": "read"}, []], "from": {"source": "tests", "test": "tests/test_read_failures.py::test_statement_log_notes", "file": "tests/test_read_failures.py", "line": 255}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "all"}, []], "from": {"source": "tests", "test": "tests/test_read_failures.py::test_statement_log_notes", "file": "tests/test_read_failures.py", "line": 264}}
+{"fn": "statement_log_notes", "args": [{}, []], "from": {"source": "tests", "test": "tests/test_read_failures.py::test_statement_log_notes", "file": "tests/test_read_failures.py", "line": 265}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pgaudit", "pgaudit.log": "write, ddl"}, []], "from": {"source": "tests", "test": "tests/test_read_failures.py::test_statement_log_notes", "file": "tests/test_read_failures.py", "line": 268}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pgaudit", "pgaudit.log": "all, -read"}, []], "from": {"source": "tests", "test": "tests/test_read_failures.py::test_statement_log_notes", "file": "tests/test_read_failures.py", "line": 268}}

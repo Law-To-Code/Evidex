@@ -1,0 +1,70 @@
+{
+  "unit": "src/evidex/bundle.py",
+  "files": 1,
+  "fingerprint": "ac3045524f6273f3",
+  "file_sha256": {
+    "src/evidex/bundle.py": "9bb4276f1dd8cec1c85fcf77a716ff1535ac38fc56ab5897484168ddab217185"
+  },
+  "closure": 2,
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Asia/Shanghai"
+  },
+  "locale": {
+    "LC_ALL": null,
+    "LC_CTYPE": null,
+    "LC_MESSAGES": null,
+    "LANG": "en_US.UTF-8"
+  },
+  "cases": 1268,
+  "cases_hash": "d20c259601ef6a3d",
+  "coverage": {
+    "lines": 487,
+    "reached": 192,
+    "files": [
+      {
+        "file": "src/evidex/bundle.py",
+        "lines": 344,
+        "reached": 108,
+        "missed": "96-100, 157-166, 189-197, 199-209, 215-223, 225-236, 238-260, 262-269, 271-280, 282-287, 291-297, 306, 308-321, 323-326, 329-336, 338, 350-351, 356-363, 365-369, 374-384, 386-392, 395-398, 400-404, 406-422, 424-429, 431-437, 439-446, 448-449, 455-456, 458-471"
+      },
+      {
+        "file": "src/evidex/history.py",
+        "lines": 143,
+        "reached": 84,
+        "missed": "122-150, 187-205, 207-217"
+      }
+    ]
+  },
+  "generated": 1268,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.14.9"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/bundle-rs",
+      "--inputs",
+      "rust/bundle-rs/test-inputs.jsonl",
+      "--from-tests",
+      "--",
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_bundle.py"
+    ],
+    "cwd": "../.."
+  }
+}

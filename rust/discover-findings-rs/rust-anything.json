@@ -1,0 +1,37 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/discover/findings.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "discover-findings-rs",
+  "exports": [
+    {
+      "name": "tables_by_category",
+      "file": "src/evidex/discover/findings.py",
+      "line": 77,
+      "params": [
+        {
+          "name": "inv",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, set>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "add_findings",
+      "file": "src/evidex/discover/findings.py",
+      "line": 88,
+      "reason": "calls by_name (YAML-backed core data_categories) and consumes the readers.Findings dataclass"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/breach_clock.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "breach-clock-rs",
+  "exports": [
+    {
+      "name": "clock_definition",
+      "file": "src/evidex/breach_clock.py",
+      "line": 95,
+      "params": [
+        {
+          "name": "pack",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "to",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown> | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "to_text",
+      "file": "src/evidex/breach_clock.py",
+      "line": 271,
+      "params": [
+        {
+          "name": "result",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "load_incident",
+      "file": "src/evidex/breach_clock.py",
+      "line": 60,
+      "reason": "calls _records.read_record_file; PyYAML decision pending"
+    },
+    {
+      "name": "run_clock",
+      "file": "src/evidex/breach_clock.py",
+      "line": 121,
+      "reason": "takes dt.datetime; pyconv::from_py rejects datetime objects (TypeError: unsupported argument type datetime)"
+    },
+    {
+      "name": "readiness",
+      "file": "src/evidex/breach_clock.py",
+      "line": 220,
+      "reason": "takes dt.date; pyconv::from_py rejects date objects (TypeError: unsupported argument type date)"
+    },
+    {
+      "name": "breach_clock",
+      "file": "src/evidex/breach_clock.py",
+      "line": 248,
+      "reason": "takes optional dt.datetime as_of, rejected by pyconv::from_py; also calls run_clock and readiness, both kept in Python"
+    }
+  ]
+}

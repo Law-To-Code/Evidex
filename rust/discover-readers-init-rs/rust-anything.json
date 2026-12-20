@@ -1,0 +1,115 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/discover/readers/__init__.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "discover-readers-init-rs",
+  "exports": [
+    {
+      "name": "scan_entry",
+      "file": "src/evidex/discover/readers/__init__.py",
+      "line": 182,
+      "params": [
+        {
+          "name": "reader",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "unit",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "read",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "held_something",
+          "ts_type": "set",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "failed",
+          "ts_type": "int",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "dict",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "StoreFinding",
+      "file": "src/evidex/discover/readers/__init__.py",
+      "line": 84,
+      "reason": "class: decorated with `@dataclass`, public class attribute `confidence`, public class attribute `country`, public class attribute `encryption_at_rest`, public class attribute `erasure_lock`, public class attribute `id`, public class attribute `locator`, public class attribute `notes`, public class attribute `provider`, public class attribute `public`, public class attribute `region`, public class attribute `ttl_days`, public class attribute `type`"
+    },
+    {
+      "name": "FlowFinding",
+      "file": "src/evidex/discover/readers/__init__.py",
+      "line": 101,
+      "reason": "class: decorated with `@dataclass`, public class attribute `collector`, public class attribute `confidence`, public class attribute `fields`, public class attribute `host`, public class attribute `id`, public class attribute `locator`, public class attribute `source`"
+    },
+    {
+      "name": "DecisionFinding",
+      "file": "src/evidex/discover/readers/__init__.py",
+      "line": 112,
+      "reason": "class: decorated with `@dataclass`, public class attribute `component`, public class attribute `confidence`, public class attribute `human_review_step`, public class attribute `id`, public class attribute `locator`, public class attribute `output`, public class attribute `score`"
+    },
+    {
+      "name": "DeletionFinding",
+      "file": "src/evidex/discover/readers/__init__.py",
+      "line": 123,
+      "reason": "class: decorated with `@dataclass`, public class attribute `after_days`, public class attribute `confidence`, public class attribute `id`, public class attribute `locator`, public class attribute `tables`"
+    },
+    {
+      "name": "FormFinding",
+      "file": "src/evidex/discover/readers/__init__.py",
+      "line": 132,
+      "reason": "class: decorated with `@dataclass`, public class attribute `collector`, public class attribute `confidence`, public class attribute `fields`, public class attribute `id`, public class attribute `locator`, public class attribute `notice_link`, public class attribute `page_complete`"
+    },
+    {
+      "name": "Findings",
+      "file": "src/evidex/discover/readers/__init__.py",
+      "line": 143,
+      "reason": "class: decorated with `@dataclass`, public attribute `files_read` set by `extend`, public class attribute `decisions`, public class attribute `deletions`, public class attribute `failures`, public class attribute `files_read`, public class attribute `flows`, public class attribute `forms`, public class attribute `not_seen`, public class attribute `readers_run`, public class attribute `scans`, public class attribute `stores`, public class attribute `unreadable`, public class attribute `unresolved`"
+    },
+    {
+      "name": "walk",
+      "file": "src/evidex/discover/readers/__init__.py",
+      "line": 37,
+      "reason": "walks the filesystem with pathlib/os.walk, follows links and returns Path objects (pypath[]), so it stays in Python"
+    },
+    {
+      "name": "problem",
+      "file": "src/evidex/discover/readers/__init__.py",
+      "line": 67,
+      "reason": "takes an Exception instance and formats its type/strerror; Exception objects are not plain data"
+    },
+    {
+      "name": "inside",
+      "file": "src/evidex/discover/readers/__init__.py",
+      "line": 74,
+      "reason": "resolves symlinks on the filesystem (Path.resolve) to test whether a path stays inside root"
+    },
+    {
+      "name": "finish_files",
+      "file": "src/evidex/discover/readers/__init__.py",
+      "line": 199,
+      "reason": "returns an instance of `Findings`, which would cross as plain data, not as the class"
+    }
+  ]
+}

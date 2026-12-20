@@ -1,0 +1,116 @@
+{"fn": "is_draft", "args": [{"ünï": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"b": true, "home": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"2": {"a": "b"}, "home": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"😀": null, "a.b": {"a": "b"}, "10": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": ["x"], "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "is_draft", "args": [{"2": {"a": {"b": "c"}}, "nav": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a.b": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a": "b"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"2": 0, "nav": [], "a": ["a", 1]}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"title": {"a": "b"}, "ünï": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"home": {}, "10": "x", "😀": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a.b": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"home": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"2": ["a", 1], "nav": {"a": {"b": "c"}}, "a.b": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [[]], "error": "TypeError: list indices must be integers or slices, not str", "post": true}
+{"fn": "is_draft", "args": [{"home": null, "b": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a.b": {"a": "b"}, "ünï": ["a", 1], "a": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [["a", 1]], "error": "TypeError: list indices must be integers or slices, not str", "post": true}
+{"fn": "is_draft", "args": [{"10": null, "a.b": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"nav": {"a": "b"}, "10": ["a", 1], "a": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"nav": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"nav": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a.b": {"a": {"b": "c"}}, "a": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a": {"a": "b"}, "title": true}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"10": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"nav": null, "😀": ["a", 1]}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"ünï": null, "home": "x", "😀": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [true], "error": "TypeError: 'bool' object is not subscriptable", "post": true}
+{"fn": "is_draft", "args": [{"a": 0, "ünï": 0, "10": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a": {"a": {"b": "c"}}, "b": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"😀": null, "a.b": [], "b": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"😀": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"nav": 0, "😀": "x"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"ünï": {"a": {"b": "c"}}, "b": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"home": {}, "10": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a": {"a": {"b": "c"}}, "b": true}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"home": {"a": {"b": "c"}}, "a.b": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"10": {"a": {"b": "c"}}, "b": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a.b": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"nav": {"a": {"b": "c"}}, "10": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"home": 0, "2": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"ünï": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"2": "x"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"😀": {"a": "b"}, "2": null, "ünï": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"10": [], "ünï": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"b": true, "😀": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"10": {"a": {"b": "c"}}, "nav": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a.b": {"a": {"b": "c"}}, "home": true}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a": "x"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [null], "error": "TypeError: 'NoneType' object is not subscriptable", "post": true}
+{"fn": "is_draft", "args": [{"ünï": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [0], "error": "TypeError: 'int' object is not subscriptable", "post": true}
+{"fn": "is_draft", "args": [{"home": true, "nav": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"title": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"😀": 0, "home": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"nav": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"b": {"a": "b"}, "😀": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"title": {"a": "b"}, "a": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"nav": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a.b": {"a": "b"}, "ünï": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a": {}, "a.b": true}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"😀": 0, "ünï": true}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"2": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a": {"a": "b"}, "a.b": true}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"2": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"b": true, "2": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"nav": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"b": {"a": "b"}, "home": 0, "title": "x"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"2": null, "home": "x"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a": {}, "😀": []}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"😀": "x"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a": null, "😀": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"title": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"2": [], "ünï": [], "home": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"2": null, "title": {"a": {"b": "c"}}, "a": true}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"nav": {"a": "b"}, "a": {}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"b": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"😀": true, "title": true}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"ünï": [], "10": null, "a.b": true}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"2": null, "10": ["a", 1]}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"nav": true, "a.b": null, "b": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"b": true}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a": 0, "home": "x"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"2": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"nav": ["a", 1]}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a.b": ["a", 1]}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"nav": 0, "title": {"a": "b"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"b": true, "😀": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"😀": ["a", 1]}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"😀": 0, "nav": {"a": "b"}, "ünï": "x"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"10": {}, "😀": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"10": "x", "a.b": true, "2": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"title": "x"}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"nav": null, "ünï": {"a": {"b": "c"}}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"a": true, "b": true}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"extra": {"keep": "v1"}}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"extra": {"keep": "v1"}, "value": null}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"extra": {"keep": "v1"}, "value": false}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"extra": {"keep": "v1"}, "value": 0}], "error": "KeyError: 'pack'", "post": true}
+{"fn": "is_draft", "args": [{"pack": {"law_status": {"status": "draft"}}}], "ok": true, "post": true,"from":{"source":"inputs","line":1,"file":"rust/packs-law-status-rs/test-inputs.jsonl"}}
+{"fn": "is_draft", "args": [{"pack": {"law_status": {"status": "in_force"}}}], "ok": false, "post": true,"from":{"source":"inputs","line":2,"file":"rust/packs-law-status-rs/test-inputs.jsonl"}}
+{"fn": "is_draft", "args": [{"pack": {}}], "ok": false, "post": true,"from":{"source":"inputs","line":3,"file":"rust/packs-law-status-rs/test-inputs.jsonl"}}
+{"fn": "is_draft", "args": [{"pack": {"law_status": null}}], "ok": false, "post": true,"from":{"source":"inputs","line":4,"file":"rust/packs-law-status-rs/test-inputs.jsonl"}}
+{"fn": "is_draft", "args": [{"pack": {"law_status": {}}}], "ok": false, "post": true,"from":{"source":"inputs","line":5,"file":"rust/packs-law-status-rs/test-inputs.jsonl"}}
+{"fn": "is_draft", "args": [{"pack": {"law_status": []}}], "ok": false, "post": true,"from":{"source":"inputs","line":6,"file":"rust/packs-law-status-rs/test-inputs.jsonl"}}
+{"fn": "is_draft", "args": [{"pack": {"law_status": "draft"}}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true,"from":{"source":"inputs","line":7,"file":"rust/packs-law-status-rs/test-inputs.jsonl"}}
+{"fn": "is_draft", "args": [{"pack": {"law_status": {"status": null}}}], "ok": false, "post": true,"from":{"source":"inputs","line":8,"file":"rust/packs-law-status-rs/test-inputs.jsonl"}}
+{"fn": "is_draft", "args": [{"pack": {"law_status": {"status": ["draft"]}}}], "ok": false, "post": true,"from":{"source":"inputs","line":9,"file":"rust/packs-law-status-rs/test-inputs.jsonl"}}
+{"fn": "is_draft", "args": [{}], "error": "KeyError: 'pack'", "post": true,"from":{"source":"inputs","line":10,"file":"rust/packs-law-status-rs/test-inputs.jsonl"}}

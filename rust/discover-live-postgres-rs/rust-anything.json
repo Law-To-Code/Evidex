@@ -1,0 +1,85 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/discover/live/postgres.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "discover-live-postgres-rs",
+  "exports": [
+    {
+      "name": "display_target",
+      "file": "src/evidex/discover/live/postgres.py",
+      "line": 173,
+      "params": [
+        {
+          "name": "host",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "port",
+          "ts_type": "int | string | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "dbname",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "statement_log_notes",
+      "file": "src/evidex/discover/live/postgres.py",
+      "line": 403,
+      "params": [
+        {
+          "name": "settings",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "extensions",
+          "ts_type": "Record<string, unknown>[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "check_conninfo",
+      "file": "src/evidex/discover/live/postgres.py",
+      "line": 135,
+      "reason": "parses libpq connection strings with psycopg.conninfo.conninfo_to_dict (psycopg decision pending) and raises the kept LiveSourceError"
+    },
+    {
+      "name": "network_targets",
+      "file": "src/evidex/discover/live/postgres.py",
+      "line": 158,
+      "reason": "reads the environment (`os.environ`): the recording would hold this machine's value"
+    },
+    {
+      "name": "read_postgres",
+      "file": "src/evidex/discover/live/postgres.py",
+      "line": 195,
+      "reason": "connects through psycopg and the offline only_to network block, samples with ValueDetector and returns Collected; the driver and detector stay in Python"
+    }
+  ]
+}

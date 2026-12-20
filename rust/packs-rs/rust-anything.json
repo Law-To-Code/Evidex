@@ -1,0 +1,73 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/packs/__init__.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "packs-rs",
+  "exports": [
+    {
+      "name": "is_signed_off",
+      "file": "src/evidex/packs/__init__.py",
+      "line": 82,
+      "params": [
+        {
+          "name": "pack",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "rego_path",
+      "file": "src/evidex/packs/__init__.py",
+      "line": 86,
+      "params": [
+        {
+          "name": "pack",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "pack_path",
+          "ts_type": "string | pypath",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "pypath | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "binding_errors",
+      "file": "src/evidex/packs/__init__.py",
+      "line": 17,
+      "reason": "calls evidex.core YAML/data loaders (obligation_types, checks, notice_items, not_assessed_items, data_categories) and evidex._files.schema_errors; blocked on the PyYAML/data decision"
+    },
+    {
+      "name": "validate_pack",
+      "file": "src/evidex/packs/__init__.py",
+      "line": 68,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "load_pack",
+      "file": "src/evidex/packs/__init__.py",
+      "line": 76,
+      "reason": "calls evidex._files.load_document (PyYAML) and validate_pack; blocked on the PyYAML/data decision"
+    }
+  ]
+}

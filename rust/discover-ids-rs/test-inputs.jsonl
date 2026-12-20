@@ -1,0 +1,35 @@
+{"fn": "slug", "args": ["Hello World"]}
+{"fn": "slug", "args": ["  Foo__Bar..--  "]}
+{"fn": "slug", "args": ["Straße"]}
+{"fn": "slug", "args": ["İstanbul"]}
+{"fn": "slug", "args": ["!!!"]}
+{"fn": "slug", "args": ["___"]}
+{"fn": "slug", "args": ["A.B-C_D"]}
+{"fn": "slug", "args": [""]}
+{"fn": "slug", "args": ["  \u00a0\t\n X \u2003"]}
+{"fn": "slug", "args": ["CamelCaseName"]}
+{"fn": "slug", "args": ["123--456"]}
+{"fn": "slug", "args": ["application/json"]}
+{"fn": "slug", "args": ["--a__b..--"]}
+{"fn": "slug", "args": ["\u001c\u001fX\u001d"]}
+{"fn": "slug", "args": ["ΣΟΦΟΣ"]}
+{"fn": "tokens", "args": ["dateOfBirth"]}
+{"fn": "tokens", "args": ["tax_id"]}
+{"fn": "tokens", "args": ["HTTPServer"]}
+{"fn": "tokens", "args": ["XMLHttpRequest"]}
+{"fn": "tokens", "args": ["getURL"]}
+{"fn": "tokens", "args": ["aBCd"]}
+{"fn": "tokens", "args": ["page_count"]}
+{"fn": "tokens", "args": ["kebab-case.name"]}
+{"fn": "tokens", "args": ["   "]}
+{"fn": "tokens", "args": [""]}
+{"fn": "tokens", "args": ["USER_ID"]}
+{"fn": "tokens", "args": ["A1B2"]}
+{"fn": "tokens", "args": ["éCafé"]}
+{"fn": "tokens", "args": ["ABCDef"]}
+{"fn": "tokens", "args": ["a1B2c3D"]}
+{"fn": "tokens", "args": ["__init__"]}
+{"fn": "tokens", "args": ["HTTP2Server"]}
+{"fn": "tokens", "args": ["X"]}
+{"fn": "tokens", "args": ["İD"]}
+{"fn": "tokens", "args": ["one--two__three"]}

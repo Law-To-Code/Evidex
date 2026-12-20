@@ -1,0 +1,105 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/imports.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "imports-rs",
+  "exports": [
+    {
+      "name": "new_file",
+      "file": "src/evidex/imports.py",
+      "line": 152,
+      "params": [],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "unlink",
+      "file": "src/evidex/imports.py",
+      "line": 226,
+      "params": [
+        {
+          "name": "doc",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fid",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "dict",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "apply_imports",
+      "file": "src/evidex/imports.py",
+      "line": 246,
+      "params": [
+        {
+          "name": "report",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "doc",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "mutates": [
+        "report"
+      ]
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "read_sarif",
+      "file": "src/evidex/imports.py",
+      "line": 85,
+      "reason": "reads and validates a SARIF file from the filesystem with pathlib/json and reports OS errors"
+    },
+    {
+      "name": "load_imports",
+      "file": "src/evidex/imports.py",
+      "line": 156,
+      "reason": "calls _records.read_record_file; the PyYAML decision is pending"
+    },
+    {
+      "name": "merge",
+      "file": "src/evidex/imports.py",
+      "line": 185,
+      "reason": "takes a datetime.date; the generated PyO3 binding rejects date objects with TypeError: unsupported argument type date"
+    },
+    {
+      "name": "link",
+      "file": "src/evidex/imports.py",
+      "line": 211,
+      "reason": "takes a datetime.date; the generated PyO3 binding rejects date objects with TypeError: unsupported argument type date"
+    },
+    {
+      "name": "save",
+      "file": "src/evidex/imports.py",
+      "line": 234,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    }
+  ]
+}

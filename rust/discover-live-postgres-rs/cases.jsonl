@@ -1,0 +1,498 @@
+{"fn": "display_target", "args": ["a", {"$undefined": true}, "ünïcödé"], "ok": "postgresql://a:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, "a😀b😀c{name} has {count} items", "😀c{name} has {count} item"], "ok": "postgresql://localhost:a😀b😀c{name} has {count} items/😀c{name} has {count} item", "post": true}
+{"fn": "display_target", "args": ["LLO", {"$undefined": true}, "HELLO"], "ok": "postgresql://LLO:5432/HELLO", "post": true}
+{"fn": "display_target", "args": ["ab", "HAS {COUNT} ", "{name} has {count} items"], "ok": "postgresql://ab:HAS {COUNT} /{name} has {count} items", "post": true}
+{"fn": "display_target", "args": ["a", "a", "a..b"], "ok": "postgresql://a:a/a..b", "post": true}
+{"fn": "display_target", "args": ["key_name-1", "emoji 👍🏽 mix.leading", "a.b.c"], "ok": "postgresql://key_name-1:emoji 👍🏽 mix.leading/a.b.c", "post": true}
+{"fn": "display_target", "args": ["HELLOHello World", 2, {"$undefined": true}], "ok": "postgresql://HELLOHello World:2/", "post": true}
+{"fn": "display_target", "args": ["İstanbul", {"$undefined": true}, "abc"], "ok": "postgresql://İstanbul:5432/abc", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, "./x/**/*.json", "ΣΊΣΥΦΟΣtab\tseparated"], "ok": "postgresql://localhost:./x/**/*.json/ΣΊΣΥΦΟΣtab\tseparated", "post": true}
+{"fn": "display_target", "args": ["ns:key.path", ".leading", "😀ns:key.path"], "ok": "postgresql://[ns:key.path]:.leading/😀ns:key.path", "post": true}
+{"fn": "display_target", "args": ["hello world", 100, "a😀b😀c"], "ok": "postgresql://hello world:100/a😀b😀c", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, "😀", {"$undefined": true}], "ok": "postgresql://localhost:😀/", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, "ns:key.path", "a..b"], "ok": "postgresql://localhost:ns:key.path/a..b", "post": true}
+{"fn": "display_target", "args": ["😀", -100, {"$undefined": true}], "ok": "postgresql://😀:-100/", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, true, "a😀b😀c  padded  "], "ok": "postgresql://localhost:True/a😀b😀c  padded  ", "post": true}
+{"fn": "display_target", "args": ["a😀b😀c", "ab", "ns:key.path"], "ok": "postgresql://a😀b😀c:ab/ns:key.path", "post": true}
+{"fn": "display_target", "args": ["ünïcödé", "  padded  ", "tab\tseparatedtrailing."], "ok": "postgresql://ünïcödé:  padded  /tab\tseparatedtrailing.", "post": true}
+{"fn": "display_target", "args": ["h", 0, "ns:key.path"], "ok": "postgresql://h:5432/ns:key.path", "post": true}
+{"fn": "display_target", "args": ["abc", null, "😀"], "ok": "postgresql://abc:5432/😀", "post": true}
+{"fn": "display_target", "args": ["日本語のテキスト", ".leading", {"$undefined": true}], "ok": "postgresql://日本語のテキスト:.leading/", "post": true}
+{"fn": "display_target", "args": ["", 9223372036854775807, "  padded  "], "ok": "postgresql://localhost:9223372036854775807/  padded  ", "post": true}
+{"fn": "display_target", "args": ["hello world", "ns:key.path", "o wo"], "ok": "postgresql://hello world:ns:key.path/o wo", "post": true}
+{"fn": "display_target", "args": ["", {"$undefined": true}, "key_name-1"], "ok": "postgresql://localhost:5432/key_name-1", "post": true}
+{"fn": "display_target", "args": [":", 0, ":"], "ok": "postgresql://[:]:5432/:", "post": true}
+{"fn": "display_target", "args": ["😀{name} has {count} items", 2, "a:b:c"], "ok": "postgresql://😀{name} has {count} items:2/a:b:c", "post": true}
+{"fn": "display_target", "args": ["ns:key.path", 255, "key_name-1"], "ok": "postgresql://[ns:key.path]:255/key_name-1", "post": true}
+{"fn": "display_target", "args": ["hello", {"$undefined": true}, "./x/**/*.json"], "ok": "postgresql://hello:5432/./x/**/*.json", "post": true}
+{"fn": "display_target", "args": ["ΣΊΣΥΦΟΣ", {"$undefined": true}, "ünïcödé"], "ok": "postgresql://ΣΊΣΥΦΟΣ:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": ["é", 9223372036854775807, "ünïcödé"], "ok": "postgresql://é:9223372036854775807/ünïcödé", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, {"$undefined": true}, {"$undefined": true}], "ok": "postgresql://localhost:5432/", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, {"$undefined": true}, "HELLO"], "ok": "postgresql://localhost:5432/HELLO", "post": true}
+{"fn": "display_target", "args": [".leading", "  padded  ", {"$undefined": true}], "ok": "postgresql://.leading:  padded  /", "post": true}
+{"fn": "display_target", "args": ["́", {"$undefined": true}, "é"], "ok": "postgresql://́:5432/é", "post": true}
+{"fn": "display_target", "args": ["trailing.", {"$undefined": true}, ".leading"], "ok": "postgresql://trailing.:5432/.leading", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, -1, {"$undefined": true}], "ok": "postgresql://localhost:-1/", "post": true}
+{"fn": "display_target", "args": ["日本語のテキスト", {"$undefined": true}, "日本語のテキスト"], "ok": "postgresql://日本語のテキスト:5432/日本語のテキスト", "post": true}
+{"fn": "display_target", "args": ["hello", {"$undefined": true}, "straße"], "ok": "postgresql://hello:5432/straße", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, {"$undefined": true}, "hello"], "ok": "postgresql://localhost:5432/hello", "post": true}
+{"fn": "display_target", "args": ["straßestraße", "key_name-1", {"$undefined": true}], "ok": "postgresql://straßestraße:key_name-1/", "post": true}
+{"fn": "display_target", "args": ["straße", null, {"$undefined": true}], "ok": "postgresql://straße:5432/", "post": true}
+{"fn": "display_target", "args": ["日本語のテキスト", null, ":"], "ok": "postgresql://日本語のテキスト:5432/:", "post": true}
+{"fn": "display_target", "args": ["st", "trailing.İstanbul", {"$undefined": true}], "ok": "postgresql://st:trailing.İstanbul/", "post": true}
+{"fn": "display_target", "args": ["trailing.", "x", "."], "ok": "postgresql://trailing.:x/.", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, ["a", 1], "İstanbul"], "ok": "postgresql://localhost:['a', 1]/İstanbul", "post": true}
+{"fn": "display_target", "args": ["hello world", null, "emoji 👍🏽 mix./x/**/*.json"], "ok": "postgresql://hello world:5432/emoji 👍🏽 mix./x/**/*.json", "post": true}
+{"fn": "display_target", "args": ["src/a/b.ts", true, "  padded  "], "ok": "postgresql://src/a/b.ts:True/  padded  ", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, {"$undefined": true}, "a.b.c"], "ok": "postgresql://localhost:5432/a.b.c", "post": true}
+{"fn": "display_target", "args": ["a..b", {"$undefined": true}, {"$undefined": true}], "ok": "postgresql://a..b:5432/", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, 1, "ab"], "ok": "postgresql://localhost:1/ab", "post": true}
+{"fn": "display_target", "args": ["ab", {"$undefined": true}, {"$undefined": true}], "ok": "postgresql://ab:5432/", "post": true}
+{"fn": "display_target", "args": ["hello world", {"$undefined": true}, "ns:key.path"], "ok": "postgresql://hello world:5432/ns:key.path", "post": true}
+{"fn": "display_target", "args": ["key_name-1", 0, "ΣΊΣΥΦΟΣa.b.c"], "ok": "postgresql://key_name-1:5432/ΣΊΣΥΦΟΣa.b.c", "post": true}
+{"fn": "display_target", "args": ["a.b.c日本語のテキスト", -100, "日本語のテキスト"], "ok": "postgresql://a.b.c日本語のテキスト:-100/日本語のテキスト", "post": true}
+{"fn": "display_target", "args": [":", "😀", ":"], "ok": "postgresql://[:]:😀/:", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, 7, "a😀b😀c"], "ok": "postgresql://localhost:7/a😀b😀c", "post": true}
+{"fn": "display_target", "args": ["😀", "😀", "ΣΊΣΥΦΟΣ"], "ok": "postgresql://😀:😀/ΣΊΣΥΦΟΣ", "post": true}
+{"fn": "display_target", "args": ["Hello World", "abc", {"$undefined": true}], "ok": "postgresql://Hello World:abc/", "post": true}
+{"fn": "display_target", "args": ["ab", 0, "abc"], "ok": "postgresql://ab:5432/abc", "post": true}
+{"fn": "display_target", "args": ["a😀b😀c", {"$undefined": true}, {"$undefined": true}], "ok": "postgresql://a😀b😀c:5432/", "post": true}
+{"fn": "display_target", "args": ["ans:key.path", {"$undefined": true}, {"$undefined": true}], "ok": "postgresql://[ans:key.path]:5432/", "post": true}
+{"fn": "display_target", "args": ["./x/**/*.json", {"$undefined": true}, {"$undefined": true}], "ok": "postgresql://./x/**/*.json:5432/", "post": true}
+{"fn": "display_target", "args": ["trailing.", ":a:b:c", "emoji 👍🏽 mix"], "ok": "postgresql://trailing.::a:b:c/emoji 👍🏽 mix", "post": true}
+{"fn": "display_target", "args": ["ADDED", 100, "  padded  "], "ok": "postgresql://ADDED:100/  padded  ", "post": true}
+{"fn": "display_target", "args": ["{name} has {count} itemssrc/a/b.ts", {"$undefined": true}, "trailing."], "ok": "postgresql://{name} has {count} itemssrc/a/b.ts:5432/trailing.", "post": true}
+{"fn": "display_target", "args": ["abc", 7, "src/a/b.ts:"], "ok": "postgresql://abc:7/src/a/b.ts:", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, 0, "a..b"], "ok": "postgresql://localhost:5432/a..b", "post": true}
+{"fn": "display_target", "args": ["src/a/b.tssrc/a/b.ts", ["a", 1], "İstanbul"], "ok": "postgresql://src/a/b.tssrc/a/b.ts:['a', 1]/İstanbul", "post": true}
+{"fn": "display_target", "args": ["trailing.", {"$undefined": true}, "Hello World"], "ok": "postgresql://trailing.:5432/Hello World", "post": true}
+{"fn": "display_target", "args": ["HELLO", {"$undefined": true}, {"$undefined": true}], "ok": "postgresql://HELLO:5432/", "post": true}
+{"fn": "display_target", "args": ["straße{name} has {count} items", null, "hello worldns:key.path"], "ok": "postgresql://straße{name} has {count} items:5432/hello worldns:key.path", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, "hello world", "{name} has {count} itemshello world"], "ok": "postgresql://localhost:hello world/{name} has {count} itemshello world", "post": true}
+{"fn": "display_target", "args": ["😀", "İstanbul", "😀"], "ok": "postgresql://😀:İstanbul/😀", "post": true}
+{"fn": "display_target", "args": ["HELLO", 0, "straße"], "ok": "postgresql://HELLO:5432/straße", "post": true}
+{"fn": "display_target", "args": ["Hello World", {"$undefined": true}, "😀"], "ok": "postgresql://Hello World:5432/😀", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, {"$undefined": true}, "a"], "ok": "postgresql://localhost:5432/a", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, -100, "Hello World"], "ok": "postgresql://localhost:-100/Hello World", "post": true}
+{"fn": "display_target", "args": ["HELLO", 0, "a.b.c"], "ok": "postgresql://HELLO:5432/a.b.c", "post": true}
+{"fn": "display_target", "args": ["a", {"a": "b"}, {"$undefined": true}], "ok": "postgresql://a:{'a': 'b'}/", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, "key_name-1", "name-"], "ok": "postgresql://localhost:key_name-1/name-", "post": true}
+{"fn": "display_target", "args": ["./x/**/*.json", {"$undefined": true}, "trailing."], "ok": "postgresql://./x/**/*.json:5432/trailing.", "post": true}
+{"fn": "display_target", "args": ["trailing.", "{name} has {count} itemsa:b:c", {"$undefined": true}], "ok": "postgresql://trailing.:{name} has {count} itemsa:b:c/", "post": true}
+{"fn": "display_target", "args": ["tab\tseparated", {"$undefined": true}, {"$undefined": true}], "ok": "postgresql://tab\tseparated:5432/", "post": true}
+{"fn": "display_target", "args": ["straße", 9223372036854775807, "tab\tseparated"], "ok": "postgresql://straße:9223372036854775807/tab\tseparated", "post": true}
+{"fn": "display_target", "args": ["s:k", "key_name-1", "ns:key.path"], "ok": "postgresql://[s:k]:key_name-1/ns:key.path", "post": true}
+{"fn": "display_target", "args": [":", "ns:key.path", "İstanbul"], "ok": "postgresql://[:]:ns:key.path/İstanbul", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, 100, "line1\nline2"], "ok": "postgresql://localhost:100/line1\nline2", "post": true}
+{"fn": "display_target", "args": ["{name} has {count} items", {"$undefined": true}, "s"], "ok": "postgresql://{name} has {count} items:5432/s", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, ".leading", "ΣΊΣΥΦΟΣ"], "ok": "postgresql://localhost:.leading/ΣΊΣΥΦΟΣ", "post": true}
+{"fn": "display_target", "args": ["emoji 👍🏽 mix", {"a": {"b": "c"}}, "﻿bom"], "ok": "postgresql://emoji 👍🏽 mix:{'a': {'b': 'c'}}/﻿bom", "post": true}
+{"fn": "display_target", "args": ["trailing.", 0, ":"], "ok": "postgresql://trailing.:5432/:", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, "a:b:c", "ab"], "ok": "postgresql://localhost:a:b:c/ab", "post": true}
+{"fn": "display_target", "args": ["é", null, "e"], "ok": "postgresql://é:5432/e", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, {"$undefined": true}, "emoji 👍🏽 mix"], "ok": "postgresql://localhost:5432/emoji 👍🏽 mix", "post": true}
+{"fn": "display_target", "args": ["  padded  ", {"$undefined": true}, "日本語のテキスト"], "ok": "postgresql://  padded  :5432/日本語のテキスト", "post": true}
+{"fn": "display_target", "args": ["Hello Worlda..b", true, "ab"], "ok": "postgresql://Hello Worlda..b:True/ab", "post": true}
+{"fn": "display_target", "args": ["o", "ns:key.path", "hello"], "ok": "postgresql://o:ns:key.path/hello", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, 100, ".leading"], "ok": "postgresql://localhost:100/.leading", "post": true}
+{"fn": "display_target", "args": ["日本語のテキスト", "{name} has {count} items", "ab"], "ok": "postgresql://日本語のテキスト:{name} has {count} items/ab", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, 1, "line1\nline2"], "ok": "postgresql://localhost:1/line1\nline2", "post": true}
+{"fn": "display_target", "args": ["aline1\nline2", 100, {"$undefined": true}], "ok": "postgresql://aline1\nline2:100/", "post": true}
+{"fn": "display_target", "args": ["straßetab\tseparated", "src/a/b.ts", "tab\tseparated"], "ok": "postgresql://straßetab\tseparated:src/a/b.ts/tab\tseparated", "post": true}
+{"fn": "display_target", "args": ["HELLO", 7, {"$undefined": true}], "ok": "postgresql://HELLO:7/", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, "a:b:c", "a:b:c"], "ok": "postgresql://localhost:a:b:c/a:b:c", "post": true}
+{"fn": "display_target", "args": ["abc", "😀", "HELLO"], "ok": "postgresql://abc:😀/HELLO", "post": true}
+{"fn": "display_target", "args": ["aabc", null, "ΣΊΣΥΦΟΣ"], "ok": "postgresql://aabc:5432/ΣΊΣΥΦΟΣ", "post": true}
+{"fn": "display_target", "args": ["b", 7, "ab"], "ok": "postgresql://b:7/ab", "post": true}
+{"fn": "display_target", "args": [":", "src/a/b.ts", ""], "ok": "postgresql://[:]:src/a/b.ts/", "post": true}
+{"fn": "display_target", "args": ["a😀b😀c", {}, {"$undefined": true}], "ok": "postgresql://a😀b😀c:5432/", "post": true}
+{"fn": "display_target", "args": ["a", -100, "ns:key.path"], "ok": "postgresql://a:-100/ns:key.path", "post": true}
+{"fn": "display_target", "args": ["HELLO", {"$undefined": true}, "﻿bom"], "ok": "postgresql://HELLO:5432/﻿bom", "post": true}
+{"fn": "display_target", "args": ["hello", {"$undefined": true}, "é"], "ok": "postgresql://hello:5432/é", "post": true}
+{"fn": "display_target", "args": ["İstanbul", true, "😀"], "ok": "postgresql://İstanbul:True/😀", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, 255, "日本語のテキスト"], "ok": "postgresql://localhost:255/日本語のテキスト", "post": true}
+{"fn": "display_target", "args": ["ΣΊΣΥΦΟΣé", -2147483648, "Hello World"], "ok": "postgresql://ΣΊΣΥΦΟΣé:-2147483648/Hello World", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, {}, "ns:key.path"], "ok": "postgresql://localhost:5432/ns:key.path", "post": true}
+{"fn": "display_target", "args": [".leading", "ns:key.path", "  padded  "], "ok": "postgresql://.leading:ns:key.path/  padded  ", "post": true}
+{"fn": "display_target", "args": ["./x/**/*.json", 7, "emoji 👍🏽 mix"], "ok": "postgresql://./x/**/*.json:7/emoji 👍🏽 mix", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, "😀", "😀"], "ok": "postgresql://localhost:😀/😀", "post": true}
+{"fn": "display_target", "args": ["a.b.ctab\tseparated", "straße", {"$undefined": true}], "ok": "postgresql://a.b.ctab\tseparated:straße/", "post": true}
+{"fn": "display_target", "args": ["a.b.c{name} has {count} items", {"$undefined": true}, "ΣΊΣΥΦΟΣ"], "ok": "postgresql://a.b.c{name} has {count} items:5432/ΣΊΣΥΦΟΣ", "post": true}
+{"fn": "display_target", "args": ["key_name-1", -100, "😀ns:key.path"], "ok": "postgresql://key_name-1:-100/😀ns:key.path", "post": true}
+{"fn": "display_target", "args": ["l", "İstanbul", "straße"], "ok": "postgresql://l:İstanbul/straße", "post": true}
+{"fn": "display_target", "args": ["a", "İstanbul", "hello world"], "ok": "postgresql://a:İstanbul/hello world", "post": true}
+{"fn": "display_target", "args": ["İstanbul", 2, "ANBU"], "ok": "postgresql://İstanbul:2/ANBU", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, ":", {"$undefined": true}], "ok": "postgresql://localhost::/", "post": true}
+{"fn": "display_target", "args": ["ünïcödé", {"$undefined": true}, "emoji 👍🏽 mix"], "ok": "postgresql://ünïcödé:5432/emoji 👍🏽 mix", "post": true}
+{"fn": "display_target", "args": ["key_name-1", {"$undefined": true}, "m"], "ok": "postgresql://key_name-1:5432/m", "post": true}
+{"fn": "display_target", "args": [".leading", 0, "a😀b😀c"], "ok": "postgresql://.leading:5432/a😀b😀c", "post": true}
+{"fn": "display_target", "args": ["tab\tseparatedé", 100, "ATEDÉ"], "ok": "postgresql://tab\tseparatedé:100/ATEDÉ", "post": true}
+{"fn": "display_target", "args": ["a😀b😀c", "İstanbul", {"$undefined": true}], "ok": "postgresql://a😀b😀c:İstanbul/", "post": true}
+{"fn": "display_target", "args": ["ΣΊΣΥΦΟΣ", null, "src/a/b.tssrc/a/b.ts"], "ok": "postgresql://ΣΊΣΥΦΟΣ:5432/src/a/b.tssrc/a/b.ts", "post": true}
+{"fn": "display_target", "args": ["a", 42, ""], "ok": "postgresql://a:42/", "post": true}
+{"fn": "display_target", "args": ["key_name-1", "tab\tseparated", "trailing."], "ok": "postgresql://key_name-1:tab\tseparated/trailing.", "post": true}
+{"fn": "display_target", "args": ["key_name-1", "hello world", "line1\nline2"], "ok": "postgresql://key_name-1:hello world/line1\nline2", "post": true}
+{"fn": "display_target", "args": ["straße", 7, "a.b.cΣΊΣΥΦΟΣ"], "ok": "postgresql://straße:7/a.b.cΣΊΣΥΦΟΣ", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, 9223372036854775807, {"$undefined": true}], "ok": "postgresql://localhost:9223372036854775807/", "post": true}
+{"fn": "display_target", "args": ["trailing.", {"$undefined": true}, "{name} has {count} items./x/**/*.json"], "ok": "postgresql://trailing.:5432/{name} has {count} items./x/**/*.json", "post": true}
+{"fn": "display_target", "args": ["-", 9223372036854775807, "key_name-1"], "ok": "postgresql://-:9223372036854775807/key_name-1", "post": true}
+{"fn": "display_target", "args": ["{name} has {count} items", "﻿bom", "M"], "ok": "postgresql://{name} has {count} items:﻿bom/M", "post": true}
+{"fn": "display_target", "args": ["abc  padded  ", "a.b.cstraße", "aße"], "ok": "postgresql://abc  padded  :a.b.cstraße/aße", "post": true}
+{"fn": "display_target", "args": ["./x/**/*.json", "astraße", {"$undefined": true}], "ok": "postgresql://./x/**/*.json:astraße/", "post": true}
+{"fn": "display_target", "args": ["ab", {"a": "b"}, {"$undefined": true}], "ok": "postgresql://ab:{'a': 'b'}/", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, -2147483648, "a.b.c"], "ok": "postgresql://localhost:-2147483648/a.b.c", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, 1, {"$undefined": true}], "ok": "postgresql://localhost:1/", "post": true}
+{"fn": "display_target", "args": ["﻿bom", "m", {"$undefined": true}], "ok": "postgresql://﻿bom:m/", "post": true}
+{"fn": "display_target", "args": ["abc", {"$undefined": true}, "hello world"], "ok": "postgresql://abc:5432/hello world", "post": true}
+{"fn": "display_target", "args": ["", -100, "line1\nline2"], "ok": "postgresql://localhost:-100/line1\nline2", "post": true}
+{"fn": "display_target", "args": ["a😀b😀c", true, "aΣΊΣΥΦΟΣ"], "ok": "postgresql://a😀b😀c:True/aΣΊΣΥΦΟΣ", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, "a", "é"], "ok": "postgresql://localhost:a/é", "post": true}
+{"fn": "display_target", "args": ["Hello World", "./x/**/*.json", "ab日本語のテキスト"], "ok": "postgresql://Hello World:./x/**/*.json/ab日本語のテキスト", "post": true}
+{"fn": "display_target", "args": ["  padded  ", 0, "D"], "ok": "postgresql://  padded  :5432/D", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, "straßeΣΊΣΥΦΟΣ", "abc"], "ok": "postgresql://localhost:straßeΣΊΣΥΦΟΣ/abc", "post": true}
+{"fn": "display_target", "args": ["a..b", "😀", "😀"], "ok": "postgresql://a..b:😀/😀", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, "İstanbul", "﻿bom"], "ok": "postgresql://localhost:İstanbul/﻿bom", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, "﻿bom", "😀ΣΊΣΥΦΟΣ"], "ok": "postgresql://localhost:﻿bom/😀ΣΊΣΥΦΟΣ", "post": true}
+{"fn": "display_target", "args": [".lea", -100, ".leading"], "ok": "postgresql://.lea:-100/.leading", "post": true}
+{"fn": "display_target", "args": ["ünïcödé😀", 0, ":"], "ok": "postgresql://ünïcödé😀:5432/:", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, "  padded  ", {"$undefined": true}], "ok": "postgresql://localhost:  padded  /", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, ".leading", {"$undefined": true}], "ok": "postgresql://localhost:.leading/", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, -1, "emoji 👍🏽 mixab"], "ok": "postgresql://localhost:-1/emoji 👍🏽 mixab", "post": true}
+{"fn": "display_target", "args": ["HELLO", "", "İstanbul"], "ok": "postgresql://HELLO:5432/İstanbul", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, {"$undefined": true}, "a..bé"], "ok": "postgresql://localhost:5432/a..bé", "post": true}
+{"fn": "display_target", "args": ["ul", -1, "İstanbul"], "ok": "postgresql://ul:-1/İstanbul", "post": true}
+{"fn": "display_target", "args": ["a😀b😀c", 7, "😀c"], "ok": "postgresql://a😀b😀c:7/😀c", "post": true}
+{"fn": "display_target", "args": ["ΣΊΣΥΦΟΣemoji 👍🏽 mix", 2147483647, "x"], "ok": "postgresql://ΣΊΣΥΦΟΣemoji 👍🏽 mix:2147483647/x", "post": true}
+{"fn": "display_target", "args": ["tab\tseparated", -2147483648, "key_name-1Hello World"], "ok": "postgresql://tab\tseparated:-2147483648/key_name-1Hello World", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, -2147483648, "abc"], "ok": "postgresql://localhost:-2147483648/abc", "post": true}
+{"fn": "display_target", "args": ["İstanbul", {"$undefined": true}, {"$undefined": true}], "ok": "postgresql://İstanbul:5432/", "post": true}
+{"fn": "display_target", "args": [".leading", "aHELLO", {"$undefined": true}], "ok": "postgresql://.leading:aHELLO/", "post": true}
+{"fn": "display_target", "args": ["a.b.cHello World", "emoji 👍🏽 mixabc", "emoji 👍🏽 mix"], "ok": "postgresql://a.b.cHello World:emoji 👍🏽 mixabc/emoji 👍🏽 mix", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, -1, "tab\tseparated"], "ok": "postgresql://localhost:-1/tab\tseparated", "post": true}
+{"fn": "display_target", "args": [".leading{name} has {count} items", "abc", "a"], "ok": "postgresql://.leading{name} has {count} items:abc/a", "post": true}
+{"fn": "display_target", "args": [".leading  padded  ", true, "a..b"], "ok": "postgresql://.leading  padded  :True/a..b", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, 2, "İstanbul"], "ok": "postgresql://localhost:2/İstanbul", "post": true}
+{"fn": "display_target", "args": ["Hello Worldé", {"$undefined": true}, ":a.b.c"], "ok": "postgresql://Hello Worldé:5432/:a.b.c", "post": true}
+{"fn": "display_target", "args": ["tab\tseparated", -2147483648, {"$undefined": true}], "ok": "postgresql://tab\tseparated:-2147483648/", "post": true}
+{"fn": "display_target", "args": ["ab", 7, "Hello World"], "ok": "postgresql://ab:7/Hello World", "post": true}
+{"fn": "display_target", "args": [".leading", {"$undefined": true}, ".leading"], "ok": "postgresql://.leading:5432/.leading", "post": true}
+{"fn": "display_target", "args": ["./x/**/*.json", {"$undefined": true}, "日本語のテキスト"], "ok": "postgresql://./x/**/*.json:5432/日本語のテキスト", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, 2, "😀"], "ok": "postgresql://localhost:2/😀", "post": true}
+{"fn": "display_target", "args": [":", "src/a/b.ts", ":"], "ok": "postgresql://[:]:src/a/b.ts/:", "post": true}
+{"fn": "display_target", "args": ["日本語のテキスト", {"$undefined": true}, "  padded  "], "ok": "postgresql://日本語のテキスト:5432/  padded  ", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, {"$undefined": true}, "😀"], "ok": "postgresql://localhost:5432/😀", "post": true}
+{"fn": "display_target", "args": ["", {"$undefined": true}, {"$undefined": true}], "ok": "postgresql://localhost:5432/", "post": true}
+{"fn": "display_target", "args": ["emoji 👍🏽 mix", "ahello world", "a..b"], "ok": "postgresql://emoji 👍🏽 mix:ahello world/a..b", "post": true}
+{"fn": "display_target", "args": ["{name} has {count} items", "İstanbul", "t"], "ok": "postgresql://{name} has {count} items:İstanbul/t", "post": true}
+{"fn": "display_target", "args": ["abc", -100, "b"], "ok": "postgresql://abc:-100/b", "post": true}
+{"fn": "display_target", "args": ["a😀b😀c", "HELLO", "trailing."], "ok": "postgresql://a😀b😀c:HELLO/trailing.", "post": true}
+{"fn": "display_target", "args": ["a😀b😀cünïcödé", "t} item", "ΣΊΣΥΦΟΣ{name} has {count} items"], "ok": "postgresql://a😀b😀cünïcödé:t} item/ΣΊΣΥΦΟΣ{name} has {count} items", "post": true}
+{"fn": "display_target", "args": ["ed", -100, "  padded  "], "ok": "postgresql://ed:-100/  padded  ", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, 0, "straße"], "ok": "postgresql://localhost:5432/straße", "post": true}
+{"fn": "display_target", "args": ["😀", "😀", "{name} has {count} items"], "ok": "postgresql://😀:😀/{name} has {count} items", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, {"$undefined": true}, ".leading"], "ok": "postgresql://localhost:5432/.leading", "post": true}
+{"fn": "display_target", "args": ["key_name-1", 1, "HELLO"], "ok": "postgresql://key_name-1:1/HELLO", "post": true}
+{"fn": "display_target", "args": ["日本語のテキスト", "😀", {"$undefined": true}], "ok": "postgresql://日本語のテキスト:😀/", "post": true}
+{"fn": "display_target", "args": [".leading  padded  ", 0, ":"], "ok": "postgresql://.leading  padded  :5432/:", "post": true}
+{"fn": "display_target", "args": ["Hello World", [], {"$undefined": true}], "ok": "postgresql://Hello World:5432/", "post": true}
+{"fn": "display_target", "args": ["hello world", 100, "emoji 👍🏽 mixa..b"], "ok": "postgresql://hello world:100/emoji 👍🏽 mixa..b", "post": true}
+{"fn": "display_target", "args": ["trailing.", null, {"$undefined": true}], "ok": "postgresql://trailing.:5432/", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, 42, "trailing."], "ok": "postgresql://localhost:42/trailing.", "post": true}
+{"fn": "display_target", "args": [{"$undefined": true}, {"$undefined": true}, "ünïcödé"], "ok": "postgresql://localhost:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": ["héllo wörld", {"$undefined": true}, "ünïcödé"], "ok": "postgresql://héllo wörld:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": ["👍🏽 thumbs", {"$undefined": true}, "ünïcödé"], "ok": "postgresql://👍🏽 thumbs:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": ["日本語", {"$undefined": true}, "ünïcödé"], "ok": "postgresql://日本語:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": ["", {"$undefined": true}, "ünïcödé"], "ok": "postgresql://localhost:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": ["é", {"$undefined": true}, "ünïcödé"], "ok": "postgresql://é:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": ["İstanbul", {"$undefined": true}, "ünïcödé"], "ok": "postgresql://İstanbul:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": ["straße", {"$undefined": true}, "ünïcödé"], "ok": "postgresql://straße:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": ["ılık ırmak", {"$undefined": true}, "ünïcödé"], "ok": "postgresql://ılık ırmak:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": ["👨‍👩‍👧 family", {"$undefined": true}, "ünïcödé"], "ok": "postgresql://👨‍👩‍👧 family:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": ["a b", {"$undefined": true}, "ünïcödé"], "ok": "postgresql://a b:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": ["a😀b", {"$undefined": true}, "ünïcödé"], "ok": "postgresql://a😀b:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": ["﻿bom", {"$undefined": true}, "ünïcödé"], "ok": "postgresql://﻿bom:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": ["a²b x½ y①", {"$undefined": true}, "ünïcödé"], "ok": "postgresql://a²b x½ y①:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": ["aⅠb Ⅻ", {"$undefined": true}, "ünïcödé"], "ok": "postgresql://aⅠb Ⅻ:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": ["a𐐀b 𝐀bc", {"$undefined": true}, "ünïcödé"], "ok": "postgresql://a𐐀b 𝐀bc:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": ["कि ٣٤", {"$undefined": true}, "ünïcödé"], "ok": "postgresql://कि ٣٤:5432/ünïcödé", "post": true}
+{"fn": "display_target", "args": ["a", {"$undefined": true}, {"$undefined": true}], "ok": "postgresql://a:5432/", "post": true}
+{"fn": "display_target", "args": ["a", {"$undefined": true}, "héllo wörld"], "ok": "postgresql://a:5432/héllo wörld", "post": true}
+{"fn": "display_target", "args": ["a", {"$undefined": true}, "👍🏽 thumbs"], "ok": "postgresql://a:5432/👍🏽 thumbs", "post": true}
+{"fn": "display_target", "args": ["a", {"$undefined": true}, "日本語"], "ok": "postgresql://a:5432/日本語", "post": true}
+{"fn": "display_target", "args": ["a", {"$undefined": true}, ""], "ok": "postgresql://a:5432/", "post": true}
+{"fn": "display_target", "args": ["a", {"$undefined": true}, "é"], "ok": "postgresql://a:5432/é", "post": true}
+{"fn": "display_target", "args": ["a", {"$undefined": true}, "İstanbul"], "ok": "postgresql://a:5432/İstanbul", "post": true}
+{"fn": "display_target", "args": ["a", {"$undefined": true}, "straße"], "ok": "postgresql://a:5432/straße", "post": true}
+{"fn": "display_target", "args": ["a", {"$undefined": true}, "ılık ırmak"], "ok": "postgresql://a:5432/ılık ırmak", "post": true}
+{"fn": "display_target", "args": ["a", {"$undefined": true}, "👨‍👩‍👧 family"], "ok": "postgresql://a:5432/👨‍👩‍👧 family", "post": true}
+{"fn": "display_target", "args": ["a", {"$undefined": true}, "a b"], "ok": "postgresql://a:5432/a b", "post": true}
+{"fn": "display_target", "args": ["a", {"$undefined": true}, "ΣΊΣΥΦΟΣ"], "ok": "postgresql://a:5432/ΣΊΣΥΦΟΣ", "post": true}
+{"fn": "display_target", "args": ["a", {"$undefined": true}, "a😀b"], "ok": "postgresql://a:5432/a😀b", "post": true}
+{"fn": "display_target", "args": ["a", {"$undefined": true}, "﻿bom"], "ok": "postgresql://a:5432/﻿bom", "post": true}
+{"fn": "display_target", "args": ["a", {"$undefined": true}, "a²b x½ y①"], "ok": "postgresql://a:5432/a²b x½ y①", "post": true}
+{"fn": "display_target", "args": ["a", {"$undefined": true}, "aⅠb Ⅻ"], "ok": "postgresql://a:5432/aⅠb Ⅻ", "post": true}
+{"fn": "display_target", "args": ["a", {"$undefined": true}, "a𐐀b 𝐀bc"], "ok": "postgresql://a:5432/a𐐀b 𝐀bc", "post": true}
+{"fn": "display_target", "args": ["a", {"$undefined": true}, "कि ٣٤"], "ok": "postgresql://a:5432/कि ٣٤", "post": true}
+{"fn": "statement_log_notes", "args": [{"b": 0}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": ["a", 1], "home": [], "title": 0}, [{"a": "x", "home": {}, "title": null}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"2": {"a": "b"}, "😀": null}, [{"a": ["a", 1], "b": "x"}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": "x"}, [{"nav": {}, "ünï": {"a": "b"}}, {"2": []}, {"a.b": {"a": {"b": "c"}}, "10": "x", "a": {"a": {"b": "c"}}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"b": 0, "ünï": null, "2": {"a": "b"}}, [{"😀": {"a": "b"}}, {"ünï": {}, "😀": true}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"nav": null}, {"a": "b"}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{"10": ["a", 1]}, {"a": {"b": "c"}}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"a.b": {"a": "b"}, "2": {"a": {"b": "c"}}, "😀": true}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"home": ["a", 1], "2": {}}, [{"10": null, "ünï": null}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [null, [{"a.b": {}}]], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": ["x", [{"😀": {"a": {"b": "c"}}}, {"a": "x"}]], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{"10": true, "😀": {"a": "b"}, "b": {"a": {"b": "c"}}}, [{"10": {"a": "b"}, "b": ["a", 1]}, {"10": null, "b": {"a": {"b": "c"}}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": "b"}, [{"title": "x"}, {"nav": {"a": {"b": "c"}}, "😀": 0, "a": null}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"nav": ["a", 1], "10": {"a": "b"}, "2": 0}, {"b": ["a", 1], "ünï": true}, {"a": [], "b": true, "nav": {"a": "b"}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"title": null, "2": true}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"ünï": true, "title": []}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"b": "x", "2": []}, [{"😀": null, "a.b": {"a": "b"}}, {"a.b": {"a": {"b": "c"}}, "home": [], "2": ["a", 1]}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"title": true, "a.b": {"a": {"b": "c"}}, "2": []}, [{"a": [], "home": [], "ünï": "x"}, {}, {"home": 0, "a": "x", "a.b": []}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"10": 0, "b": null, "title": ["a", 1]}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": {"a": {"b": "c"}}, "nav": ["a", 1]}, [{"title": ["a", 1]}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"home": null, "10": {}}, [{"title": true}, {"a.b": {"a": "b"}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"😀": ["a", 1], "a": 0}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": {}}, null], "error": "TypeError: 'NoneType' object is not iterable", "post": true}
+{"fn": "statement_log_notes", "args": [{"10": {"a": "b"}, "home": ["a", 1]}, [{"b": "x"}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"a": null}, {"10": []}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"2": true}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": {}}, [{"a": 0, "title": {}, "b": null}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": "x"}, [{"b": [], "😀": true}, {"nav": ["a", 1]}, {"nav": {"a": "b"}, "title": {"a": {"b": "c"}}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"home": 0, "ünï": [], "😀": ["a", 1]}, [{"home": {"a": "b"}, "title": []}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"home": true, "ünï": {}}, [{}, {"10": ["a", 1], "b": {}, "ünï": 0}, {"2": 0, "a": []}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"2": "x"}, [{"home": true, "title": "x"}, {"a.b": {"a": "b"}, "home": {}}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"10": "x"}, [{"😀": 0, "b": {}}, {"home": null}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"2": ["a", 1], "nav": true, "home": []}, [{"b": null, "home": {"a": {"b": "c"}}}, {"a.b": 0}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, ["a", 1]], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"nav": true, "ünï": ["a", 1], "home": true}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": "b"}, [{"a": {}, "nav": {"a": {"b": "c"}}}, {"ünï": ["a", 1], "b": {"a": {"b": "c"}}}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"home": 0}, {"10": {}, "2": "x"}, {"a": ["a", 1]}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": []}, [{"title": []}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [null, [{"😀": 0}, {}]], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": true, "title": ["a", 1]}, [{}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": "x", "title": 0}, [{"😀": 0, "10": "x"}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"nav": true, "ünï": 0}, [{}, {"10": {}, "a.b": {"a": {"b": "c"}}, "home": []}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [null, [{}]], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{"nav": "x", "a.b": "x", "10": []}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"2": ["a", 1]}, [{"b": true, "home": {"a": "b"}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": "b"}, {}], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [true, []], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"2": [], "😀": "x"}, {"b": {}, "10": []}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": {"a": {"b": "c"}}, "nav": "x", "title": ["a", 1]}, [{"title": {"a": {"b": "c"}}, "2": {}}, {"home": true, "2": {"a": {"b": "c"}}}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"ünï": true, "a.b": "x"}, [{}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"😀": {"a": "b"}, "10": 0}, [{"a.b": true, "home": 0, "b": ["a", 1]}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"😀": null, "2": null}, [{"a": true, "10": null, "ünï": null}, {}, {"a": true}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"😀": {"a": {"b": "c"}}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"b": {"a": "b"}, "10": "x", "ünï": null}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": ["a", 1]}, [{}, {"a.b": {"a": "b"}}, {"a.b": 0, "a": null, "ünï": {}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"ünï": null, "10": true}, [{"10": null}, {"nav": {"a": "b"}}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [true, [{"ünï": [], "title": {"a": "b"}}, {"ünï": {"a": "b"}, "b": 0, "a": {"a": {"b": "c"}}}, {"home": {"a": "b"}}]], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [0, [{"title": true}, {}, {"home": {"a": "b"}}]], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{"nav": null}, true], "error": "TypeError: 'bool' object is not iterable", "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"title": {"a": "b"}, "ünï": [], "2": true}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"ünï": {"a": {"b": "c"}}, "😀": "x", "10": "x"}, {"a.b": {"a": "b"}, "home": 0}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{"10": true, "home": []}, {"a": {"b": "c"}}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"2": null, "a.b": ["a", 1], "😀": {"a": {"b": "c"}}}, [{"b": [], "a": true}, {"title": 0}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"nav": "x", "2": ["a", 1]}, [{}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [[], [{"home": 0, "b": true, "title": []}, {"title": true, "nav": true}, {"ünï": ["a", 1]}]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": {"a": {"b": "c"}}, "a": []}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [["a", 1], []], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{"title": "x"}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": [], "nav": {}}, "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": "x", "b": ["a", 1]}, [{"a.b": null, "nav": true, "10": {"a": {"b": "c"}}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"b": null}, null], "error": "TypeError: 'NoneType' object is not iterable", "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": "x", "😀": {}, "nav": true}, [{"a": {"a": {"b": "c"}}, "ünï": "x", "home": true}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": 0, "😀": {"a": "b"}}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": {"b": "c"}}, [{"😀": {"a": {"b": "c"}}}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"b": true}, null], "error": "TypeError: 'NoneType' object is not iterable", "post": true}
+{"fn": "statement_log_notes", "args": [{"title": {"a": "b"}, "😀": []}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"title": 0, "a.b": {"a": {"b": "c"}}, "10": ["a", 1]}, {"nav": null, "home": ["a", 1], "b": {}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"10": 0, "2": 0, "a.b": {"a": "b"}}, [{"2": null}, {"a.b": ["a", 1], "nav": {"a": "b"}, "2": 0}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"2": ["a", 1]}, [{}, {"title": 0, "nav": true}, {"a": []}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"ünï": {"a": "b"}, "😀": "x"}, [{}, {"b": {}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, {"a": {"b": "c"}}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{"a": {}, "nav": []}, [{}, {"b": "x", "😀": 0}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"b": null, "😀": []}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"2": ["a", 1], "title": "x", "a": true}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"b": {"a": {"b": "c"}}}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"10": true}, [{"ünï": {}, "a": [], "a.b": null}, {"2": {"a": "b"}, "10": ["a", 1]}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": ["x", []], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{"ünï": {"a": {"b": "c"}}}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"ünï": {}, "b": 0}, [{"title": "x", "😀": {}, "b": {"a": "b"}}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"2": null, "nav": "x", "10": {}}, [{"ünï": [], "2": 0, "home": true}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": []}, [{"a": 0, "2": ["a", 1], "nav": 0}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"10": {}}, [{"😀": 0, "a.b": ["a", 1]}, {"ünï": {}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": {"a": "b"}, "b": 0}, [{"nav": {"a": {"b": "c"}}}, {}, {"nav": {"a": {"b": "c"}}, "a.b": 0, "10": 0}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"ünï": [], "10": {"a": {"b": "c"}}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"b": ["a", 1]}, [{}, {"a": {}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"nav": []}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": {}, "title": {"a": {"b": "c"}}}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"2": {}}, ["a", 1]], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": {"a": {"b": "c"}}, "2": {"a": {"b": "c"}}, "b": {"a": {"b": "c"}}}, {}], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"ünï": "x", "10": "x"}, [{"a": 0, "nav": "x"}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"2": {}, "a": {"a": {"b": "c"}}}, [{}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"😀": [], "ünï": []}, {"nav": {}}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"home": {}, "😀": 0}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"ünï": [], "2": {"a": {"b": "c"}}}, [{}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"b": true}, {"10": 0, "a": []}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"2": {"a": {"b": "c"}}, "title": {"a": {"b": "c"}}, "nav": {"a": "b"}}, [{"10": 0, "home": {"a": {"b": "c"}}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"title": {"a": "b"}, "home": null}, [{"😀": true}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"2": []}, [{"a.b": "x", "b": ["a", 1]}, {"a.b": {"a": "b"}, "😀": ["a", 1]}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"nav": ["a", 1], "home": ["a", 1]}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [null, [{"title": {"a": {"b": "c"}}}, {"nav": "x", "title": {"a": {"b": "c"}}, "10": []}]], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{"title": {}}, [{"😀": "x", "title": true}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"2": {"a": "b"}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"b": {"a": "b"}, "2": 0, "😀": 0}, {"a.b": ["a", 1]}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": {"b": "c"}}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"b": {}, "ünï": 0}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"10": {"a": {"b": "c"}}, "nav": [], "home": null}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [[], []], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{"title": true, "a.b": null, "b": {"a": {"b": "c"}}}, [{}, {"a": [], "b": {"a": "b"}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"b": null, "ünï": null}, {}, {"10": null}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{}, {"10": {"a": "b"}, "b": true}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"b": null, "2": "x"}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"title": 0, "b": {"a": {"b": "c"}}}, "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"ünï": ["a", 1]}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": {"a": "b"}}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"home": null}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"nav": true, "home": null}, [{"b": ["a", 1], "title": 0}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"2": {"a": {"b": "c"}}}, [{"nav": {}}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"nav": null}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": "x"}, [{"title": []}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": 0}, [{"title": [], "ünï": 0, "10": 0}, {}, {"a": {"a": "b"}, "ünï": {"a": "b"}, "b": []}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [true, {}], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{}, null], "error": "TypeError: 'NoneType' object is not iterable", "post": true}
+{"fn": "statement_log_notes", "args": [{"home": null, "nav": null, "ünï": null}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"home": "x", "a": {}}, [{}, {"a.b": {}, "a": []}, {"2": {}, "ünï": {}, "10": null}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": {"b": "c"}}, true], "error": "TypeError: 'bool' object is not iterable", "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{}, {"title": 0, "nav": true}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"title": ["a", 1]}, [{"b": null}, {"ünï": []}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"b": []}, [{"a": {"a": "b"}, "10": {"a": "b"}}, {"ünï": null, "home": [], "10": {}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": [], "a.b": true, "nav": {}}, [{"a.b": true, "2": true, "😀": ["a", 1]}, {"ünï": null, "nav": 0, "a": []}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"10": true, "title": [], "2": true}, [{}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"10": {}, "a.b": null}, [{"a": 0, "title": {}}, {"b": true}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"10": true}, [{"home": "x", "a.b": {"a": "b"}}, {}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"home": {"a": "b"}, "😀": {}}, [{"a": ["a", 1], "2": ["a", 1]}, {"10": {"a": {"b": "c"}}, "title": "x"}, {"2": [], "b": {"a": "b"}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"10": {}, "title": null}, [{"home": ["a", 1]}, {"nav": {"a": {"b": "c"}}, "a.b": []}, {"home": "x", "2": {"a": {"b": "c"}}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [true, [{"ünï": true, "10": {"a": {"b": "c"}}}, {"title": ["a", 1], "home": {"a": {"b": "c"}}, "ünï": null}]], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{"10": {}}, [{"10": 0, "nav": []}, {"home": {"a": {"b": "c"}}, "title": {"a": {"b": "c"}}}, {"10": "x", "nav": 0, "home": null}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"ünï": ["a", 1], "a": {}}, [{"a.b": null}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": "b"}, {"a": {"b": "c"}}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [true, [{"b": "x", "nav": null}, {"10": {"a": "b"}, "title": "x", "a.b": null}]], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{"nav": {"a": "b"}, "title": {"a": {"b": "c"}}}, [{"ünï": {"a": "b"}, "a.b": ["a", 1]}, {"2": 0}, {"😀": null, "b": null}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"😀": {"a": "b"}, "10": ["a", 1]}, [{}, {"a": {"a": "b"}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": true}, true], "error": "TypeError: 'bool' object is not iterable", "post": true}
+{"fn": "statement_log_notes", "args": [{"😀": 0}, [{"home": null, "title": 0, "10": 0}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [null, [{"2": 0}, {"home": {}, "nav": "x", "ünï": {"a": "b"}}, {"2": null, "title": {"a": "b"}}]], "error": "AttributeError: 'NoneType' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"ünï": ["a", 1], "a": {}}, {"nav": "x"}, {"b": null, "a.b": null, "10": {"a": {"b": "c"}}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"10": []}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": true}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": "x"}, [{}, {"ünï": ["a", 1], "home": 0}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": "b"}, [{"home": [], "😀": 0, "a": {"a": "b"}}, {"2": true, "nav": null, "b": {"a": {"b": "c"}}}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"title": [], "10": true, "a": {"a": {"b": "c"}}}, [{}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"home": ["a", 1], "a": [], "😀": "x"}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"home": ["a", 1], "nav": {"a": {"b": "c"}}, "😀": {"a": {"b": "c"}}}, [{"ünï": [], "😀": ["a", 1], "10": true}, {"a": null, "10": {"a": "b"}}, {"b": {}, "home": {"a": {"b": "c"}}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"nav": {}, "b": "x", "10": "x"}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"a": {"a": {"b": "c"}}, "10": {"a": {"b": "c"}}, "b": "x"}, {"title": {"a": {"b": "c"}}, "a": "x"}, {"10": true, "😀": "x", "2": true}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": 0, "ünï": "x"}, [{"home": 0, "a.b": "x", "a": {}}, {"2": {"a": {"b": "c"}}, "ünï": true}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"home": [], "a.b": []}, [{"title": "x"}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"ünï": "x"}, [{"2": 0, "b": {}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a": []}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"10": "x", "nav": {}}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"title": true}, [{"a": {}}, {"ünï": null, "a.b": null}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": {"a": "b"}, "ünï": true}, [{"home": [], "ünï": {"a": {"b": "c"}}, "nav": {"a": {"b": "c"}}}, {"a.b": {}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"title": true}, [{}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"b": true}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"😀": null, "home": true, "10": ["a", 1]}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"nav": null}, [{"home": [], "a.b": 0}, {"a.b": {"a": "b"}, "b": {"a": "b"}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"2": ["a", 1], "ünï": 0}, {"title": ["a", 1], "b": {}}, {"10": 0, "title": true}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"a.b": ["a", 1], "ünï": 0}, [{"b": 0, "😀": {"a": {"b": "c"}}, "ünï": {"a": "b"}}, {"nav": true, "2": null}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"ünï": {}}, [{}, {"home": true, "😀": "x"}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"home": ["a", 1]}, [{"ünï": {}}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"home": [], "b": {"a": "b"}, "title": []}, [{"ünï": {"a": {"b": "c"}}, "title": {"a": "b"}, "😀": null}, {"nav": null, "2": {"a": "b"}}, {}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"nav": []}, [{"2": {"a": {"b": "c"}}, "title": {}}, {"a": true}, {"home": null, "2": "x"}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [0, [{"a": {}, "10": {"a": {"b": "c"}}, "😀": []}]], "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{"title": {"a": {"b": "c"}}, "😀": {}}, [{"title": ["a", 1], "2": null}, {"nav": 0}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"10": 0}, [{"a": {"a": "b"}}, {"2": {"a": "b"}, "a": {"a": "b"}, "ünï": true}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": ["x", [{"home": {}}, {}, {"a": {"a": "b"}}]], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "statement_log_notes", "args": [{"😀": {}, "2": ["a", 1]}, [{}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"b": true, "title": null}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"home": {"a": "b"}, "b": true}, [{}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{}, [{"ünï": true}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"nav": {"a": {"b": "c"}}, "b": 0}, [{"a.b": 0, "10": 0, "ünï": 0}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"😀": "x"}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"nav": ["a", 1], "a.b": {}, "😀": []}, 0], "error": "TypeError: 'int' object is not iterable", "post": true}
+{"fn": "statement_log_notes", "args": [{"2": {"a": {"b": "c"}}, "home": 0, "ünï": null}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"10": {"a": "b"}}, [{"a": {"a": {"b": "c"}}, "home": ["a", 1]}, {"a.b": {"a": {"b": "c"}}}, {"title": 0, "😀": ["a", 1]}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"😀": "x", "10": ["a", 1]}, [{}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"nav": {"a": {"b": "c"}}, "😀": [], "2": null}, [{"title": {}}, {"title": {"a": {"b": "c"}}}, {"b": []}]], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"extra": {"keep": "v1"}}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"extra": {"keep": "v1"}, "value": null}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"extra": {"keep": "v1"}, "value": false}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "statement_log_notes", "args": [{"extra": {"keep": "v1"}, "value": 0}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true}
+{"fn": "display_target", "args": ["db.example", 5432, "app"], "ok": "postgresql://db.example:5432/app", "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":1}}
+{"fn": "display_target", "args": ["/tmp", "5433", "app"], "ok": "postgresql://localhost:5433/app", "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":2}}
+{"fn": "display_target", "args": ["::1", 5432, "app"], "ok": "postgresql://[::1]:5432/app", "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":3}}
+{"fn": "display_target", "args": [null, null, null], "ok": "postgresql://localhost:5432/", "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":4}}
+{"fn": "display_target", "args": ["", "", ""], "ok": "postgresql://localhost:5432/", "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":5}}
+{"fn": "display_target", "args": ["@abstract", 0, ""], "ok": "postgresql://localhost:5432/", "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":6}}
+{"fn": "display_target", "args": ["[::1]", "5432", "db"], "ok": "postgresql://[::1]:5432/db", "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":7}}
+{"fn": "display_target", "args": ["/var/run/postgresql", 6543, "app"], "ok": "postgresql://localhost:6543/app", "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":8}}
+{"fn": "display_target", "args": ["localhost", "0", null], "ok": "postgresql://localhost:0/", "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":9}}
+{"fn": "display_target", "args": ["2001:db8::1", null, "x"], "ok": "postgresql://[2001:db8::1]:5432/x", "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":10}}
+{"fn": "display_target", "args": ["hé.example", 5433, "données"], "ok": "postgresql://hé.example:5433/données", "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":11}}
+{"fn": "display_target", "args": ["db.example", true, "app"], "ok": "postgresql://db.example:True/app", "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":12}}
+{"fn": "display_target", "args": ["db.example", [], "app"], "ok": "postgresql://db.example:5432/app", "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":13}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "ddl", "log_min_duration_statement": "-1"}, []], "ok": ["a record of who read personal data: the server logs only ddl statements (log_statement) and pgaudit is not set to log reads, so reads of tables leave no trace in its log"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":14}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pg_stat_statements, pgaudit", "pgaudit.log": "read"}, []], "ok": ["the statement log itself: the server is set to log statements (pgaudit (pgaudit.log=read)), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":15}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "all"}, []], "ok": ["the statement log itself: the server is set to log statements (log_statement=all), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":16}}
+{"fn": "statement_log_notes", "args": [{}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":17}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pgaudit", "pgaudit.log": "write, ddl"}, []], "ok": ["a record of who read personal data: the server logs only none statements (log_statement) and pgaudit is not set to log reads, so reads of tables leave no trace in its log"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":18}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pgaudit", "pgaudit.log": "all, -read"}, []], "ok": ["a record of who read personal data: the server logs only none statements (log_statement) and pgaudit is not set to log reads, so reads of tables leave no trace in its log"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":19}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "pgaudit.log": "read"}, [{"name": "pgaudit", "version": "1.7"}]], "ok": ["the statement log itself: the server is set to log statements (pgaudit (pgaudit.log=read)), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":20}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none"}, [{"name": "pgaudit"}]], "ok": ["a record of who read personal data: the server logs only none statements (log_statement) and pgaudit is not set to log reads, so reads of tables leave no trace in its log"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":21}}
+{"fn": "statement_log_notes", "args": [{"log_statement": " ALL "}, []], "ok": ["the statement log itself: the server is set to log statements (log_statement=all), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":22}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": " pgaudit , pg_stat_statements ", "pgaudit.log": " read , write "}, []], "ok": ["the statement log itself: the server is set to log statements (pgaudit (pgaudit.log=read , write)), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":23}}
+{"fn": "statement_log_notes", "args": [{"log_statement": " all "}, []], "ok": ["the statement log itself: the server is set to log statements (log_statement=all), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":24}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "All"}, []], "ok": ["the statement log itself: the server is set to log statements (log_statement=all), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":25}}
+{"fn": "statement_log_notes", "args": [{"log_min_duration_statement": "0"}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":26}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "log_min_duration_statement": "0"}, []], "ok": ["the statement log itself: the server is set to log statements (log_min_duration_statement=0), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":27}}
+{"fn": "statement_log_notes", "args": [{"pgaudit.log": "read", "shared_preload_libraries": "pgaudit"}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":28}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pgaudit", "pgaudit.log": "read, -read"}, []], "ok": ["the statement log itself: the server is set to log statements (pgaudit (pgaudit.log=read, -read)), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":29}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "\"pgaudit\""}, []], "ok": ["a record of who read personal data: the server logs only none statements (log_statement) and pgaudit is not set to log reads, so reads of tables leave no trace in its log"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":30}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "   ", "shared_preload_libraries": 123}, []], "ok": ["a record of who read personal data: the server logs only none statements (log_statement) and pgaudit is not set to log reads, so reads of tables leave no trace in its log"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":31}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "pgaudit.log": "ALL,READ"}, [{"name": "pg_stat_statements"}, {"name": "pgaudit"}]], "ok": ["the statement log itself: the server is set to log statements (pgaudit (pgaudit.log=all,read)), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":32}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "ddl", "log_min_duration_statement": "0"}, [{"name": "pgaudit", "version": "1.6"}]], "ok": ["the statement log itself: the server is set to log statements (log_min_duration_statement=0), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":33}}
+{"fn": "statement_log_notes", "args": [{"log_statement": " all"}, []], "ok": ["the statement log itself: the server is set to log statements (log_statement=all), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":34}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "﻿all"}, []], "ok": ["a record of who read personal data: the server logs only ﻿all statements (log_statement) and pgaudit is not set to log reads, so reads of tables leave no trace in its log"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":35}}
+{"fn": "statement_log_notes", "args": [{"log_statement": " all"}, []], "ok": ["the statement log itself: the server is set to log statements (log_statement=all), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":36}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "\r\n\tall\u000b"}, []], "ok": ["the statement log itself: the server is set to log statements (log_statement=all), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":37}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pgaudit ", "pgaudit.log": " read "}, []], "ok": ["the statement log itself: the server is set to log statements (pgaudit (pgaudit.log=read)), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":38}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "\u001call"}, []], "ok": ["the statement log itself: the server is set to log statements (log_statement=all), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"inputs","file":"rust/discover-live-postgres-rs/test-inputs.jsonl","line":39}}
+{"fn": "display_target", "args": ["db.example", 5432, "app"], "ok": "postgresql://db.example:5432/app", "post": true,"from":{"source":"tests","test":"tests/test_live_postgres.py::test_display_target_never_shows_a_user","file":"tests/test_live_postgres.py","line":371}}
+{"fn": "display_target", "args": ["/tmp", "5433", "app"], "ok": "postgresql://localhost:5433/app", "post": true,"from":{"source":"tests","test":"tests/test_live_postgres.py::test_display_target_never_shows_a_user","file":"tests/test_live_postgres.py","line":372}}
+{"fn": "display_target", "args": ["::1", 5432, "app"], "ok": "postgresql://[::1]:5432/app", "post": true,"from":{"source":"tests","test":"tests/test_live_postgres.py::test_display_target_never_shows_a_user","file":"tests/test_live_postgres.py","line":373}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "ddl", "log_min_duration_statement": "-1"}, []], "ok": ["a record of who read personal data: the server logs only ddl statements (log_statement) and pgaudit is not set to log reads, so reads of tables leave no trace in its log"], "post": true,"from":{"source":"tests","test":"tests/test_read_failures.py::test_statement_log_notes","file":"tests/test_read_failures.py","line":253}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pg_stat_statements, pgaudit", "pgaudit.log": "read"}, []], "ok": ["the statement log itself: the server is set to log statements (pgaudit (pgaudit.log=read)), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"tests","test":"tests/test_read_failures.py::test_statement_log_notes","file":"tests/test_read_failures.py","line":255}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "all"}, []], "ok": ["the statement log itself: the server is set to log statements (log_statement=all), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"tests","test":"tests/test_read_failures.py::test_statement_log_notes","file":"tests/test_read_failures.py","line":264}}
+{"fn": "statement_log_notes", "args": [{}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true,"from":{"source":"tests","test":"tests/test_read_failures.py::test_statement_log_notes","file":"tests/test_read_failures.py","line":265}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pgaudit", "pgaudit.log": "write, ddl"}, []], "ok": ["a record of who read personal data: the server logs only none statements (log_statement) and pgaudit is not set to log reads, so reads of tables leave no trace in its log"], "post": true,"from":{"source":"tests","test":"tests/test_read_failures.py::test_statement_log_notes","file":"tests/test_read_failures.py","line":268}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pgaudit", "pgaudit.log": "all, -read"}, []], "ok": ["a record of who read personal data: the server logs only none statements (log_statement) and pgaudit is not set to log reads, so reads of tables leave no trace in its log"], "post": true,"from":{"source":"tests","test":"tests/test_read_failures.py::test_statement_log_notes","file":"tests/test_read_failures.py","line":268}}
+{"fn": "display_target", "args": ["db.example", 5432, "app"], "ok": "postgresql://db.example:5432/app", "post": true,"from":{"source":"tests","test":"tests/test_live_postgres.py::test_display_target_never_shows_a_user","file":"tests/test_live_postgres.py","line":371}}
+{"fn": "display_target", "args": ["/tmp", "5433", "app"], "ok": "postgresql://localhost:5433/app", "post": true,"from":{"source":"tests","test":"tests/test_live_postgres.py::test_display_target_never_shows_a_user","file":"tests/test_live_postgres.py","line":372}}
+{"fn": "display_target", "args": ["::1", 5432, "app"], "ok": "postgresql://[::1]:5432/app", "post": true,"from":{"source":"tests","test":"tests/test_live_postgres.py::test_display_target_never_shows_a_user","file":"tests/test_live_postgres.py","line":373}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "ddl", "log_min_duration_statement": "-1"}, []], "ok": ["a record of who read personal data: the server logs only ddl statements (log_statement) and pgaudit is not set to log reads, so reads of tables leave no trace in its log"], "post": true,"from":{"source":"tests","test":"tests/test_read_failures.py::test_statement_log_notes","file":"tests/test_read_failures.py","line":253}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pg_stat_statements, pgaudit", "pgaudit.log": "read"}, []], "ok": ["the statement log itself: the server is set to log statements (pgaudit (pgaudit.log=read)), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"tests","test":"tests/test_read_failures.py::test_statement_log_notes","file":"tests/test_read_failures.py","line":255}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "all"}, []], "ok": ["the statement log itself: the server is set to log statements (log_statement=all), but Evidex reads settings, not logs, so it cannot show the log is kept, protected or reviewed"], "post": true,"from":{"source":"tests","test":"tests/test_read_failures.py::test_statement_log_notes","file":"tests/test_read_failures.py","line":264}}
+{"fn": "statement_log_notes", "args": [{}, []], "ok": ["whether the server logs statements (its settings could not be seen with this role)"], "post": true,"from":{"source":"tests","test":"tests/test_read_failures.py::test_statement_log_notes","file":"tests/test_read_failures.py","line":265}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pgaudit", "pgaudit.log": "write, ddl"}, []], "ok": ["a record of who read personal data: the server logs only none statements (log_statement) and pgaudit is not set to log reads, so reads of tables leave no trace in its log"], "post": true,"from":{"source":"tests","test":"tests/test_read_failures.py::test_statement_log_notes","file":"tests/test_read_failures.py","line":268}}
+{"fn": "statement_log_notes", "args": [{"log_statement": "none", "shared_preload_libraries": "pgaudit", "pgaudit.log": "all, -read"}, []], "ok": ["a record of who read personal data: the server logs only none statements (log_statement) and pgaudit is not set to log reads, so reads of tables leave no trace in its log"], "post": true,"from":{"source":"tests","test":"tests/test_read_failures.py::test_statement_log_notes","file":"tests/test_read_failures.py","line":268}}

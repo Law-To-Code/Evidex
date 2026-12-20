@@ -1,0 +1,91 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/scope/questions.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "scope-questions-rs",
+  "exports": [
+    {
+      "name": "findings_to_confirm",
+      "file": "src/evidex/scope/questions.py",
+      "line": 297,
+      "params": [
+        {
+          "name": "inv",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "finding_statements",
+      "file": "src/evidex/scope/questions.py",
+      "line": 305,
+      "params": [
+        {
+          "name": "inv",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, string>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "guess_statements",
+      "file": "src/evidex/scope/questions.py",
+      "line": 335,
+      "params": [
+        {
+          "name": "inv",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, string>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "questions_document",
+      "file": "src/evidex/scope/questions.py",
+      "line": 346,
+      "params": [
+        {
+          "name": "qs",
+          "ts_type": "Question[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "questions",
+      "file": "src/evidex/scope/questions.py",
+      "line": 18,
+      "reason": "returns list[scope.models.Question] dataclasses the generated PyO3 binding flattens to dicts (cannot match the recorded $object+attrs return), and calls core.data_categories()/notice_items() YAML helpers kept in Python"
+    }
+  ]
+}

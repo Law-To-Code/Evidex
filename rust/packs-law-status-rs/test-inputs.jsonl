@@ -1,0 +1,10 @@
+{"fn": "is_draft", "args": [{"pack": {"law_status": {"status": "draft"}}}]}
+{"fn": "is_draft", "args": [{"pack": {"law_status": {"status": "in_force"}}}]}
+{"fn": "is_draft", "args": [{"pack": {}}]}
+{"fn": "is_draft", "args": [{"pack": {"law_status": null}}]}
+{"fn": "is_draft", "args": [{"pack": {"law_status": {}}}]}
+{"fn": "is_draft", "args": [{"pack": {"law_status": []}}]}
+{"fn": "is_draft", "args": [{"pack": {"law_status": "draft"}}]}
+{"fn": "is_draft", "args": [{"pack": {"law_status": {"status": null}}}]}
+{"fn": "is_draft", "args": [{"pack": {"law_status": {"status": ["draft"]}}}]}
+{"fn": "is_draft", "args": [{}]}

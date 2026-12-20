@@ -1,0 +1,65 @@
+{
+  "unit": "src/evidex/discover/live/postgres.py",
+  "files": 1,
+  "fingerprint": "08d9fcf0b8b2e2a3",
+  "file_sha256": {
+    "src/evidex/discover/live/postgres.py": "384a2ff33c28d1ffca9b23a08315b3d00a1434ed40e16a23c0f1228b9962fcaf"
+  },
+  "closure": 2,
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Asia/Shanghai"
+  },
+  "locale": {
+    "LC_ALL": null,
+    "LC_CTYPE": null,
+    "LC_MESSAGES": null,
+    "LANG": "en_US.UTF-8"
+  },
+  "cases": 498,
+  "cases_hash": "34ebb2c7140077bd",
+  "coverage": {
+    "lines": 268,
+    "reached": 66,
+    "files": [
+      {
+        "file": "src/evidex/discover/live/postgres.py",
+        "lines": 268,
+        "reached": 66,
+        "missed": "126-132, 138-141, 143-146, 150-152, 155, 160-170, 183, 187-192, 204-205, 207-215, 217-219, 222-227, 229-233, 235-236, 238, 242, 244-249, 251-256, 258-269, 272-288, 290-291, 294-302, 304-307, 309-326, 329-332, 335-336, 338, 340-346, 348-350, 352-367, 369-386, 388-397, 400"
+      }
+    ]
+  },
+  "generated": 498,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.14.9"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/discover-live-postgres-rs",
+      "--inputs",
+      "rust/discover-live-postgres-rs/test-inputs.jsonl",
+      "--from-tests",
+      "--",
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_live_postgres.py::test_display_target_never_shows_a_user",
+      "tests/test_read_failures.py::test_statement_log_notes"
+    ],
+    "cwd": "../.."
+  }
+}

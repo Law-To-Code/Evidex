@@ -66,6 +66,8 @@ jobs:
 
   rust:
     runs-on: ubuntu-latest
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -76,11 +78,14 @@ jobs:
           python-version: "3.12"
       - name: Check, lint and test the Rust crates
         # The unit crates are PyO3 abi3 extensions; pycompat is the shared helper crate.
+        # One shared CARGO_TARGET_DIR so dependencies (pyo3, serde) compile once.
         run: |
-          for crate in pycompat canon-rs renames-rs github-issues-rs records-rs inventory-rs files-rs app; do
-            cargo fmt --manifest-path "rust/$crate/Cargo.toml" --check
-            cargo clippy --manifest-path "rust/$crate/Cargo.toml" --all-targets -- -D warnings
-            cargo test --manifest-path "rust/$crate/Cargo.toml"
+          for manifest in rust/*/Cargo.toml; do
+            crate="$(basename "$(dirname "$manifest")")"
+            echo "== $crate"
+            cargo fmt --manifest-path "$manifest" --check
+            cargo clippy --manifest-path "$manifest" --all-targets -- -D warnings
+            cargo test --manifest-path "$manifest"
           done
 
   release-dry-run:

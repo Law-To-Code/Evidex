@@ -1,0 +1,64 @@
+{
+  "unit": "src/evidex/retention.py",
+  "files": 1,
+  "fingerprint": "bc4f9b61820742d5",
+  "file_sha256": {
+    "src/evidex/retention.py": "411e6f95b538b86581bc5a3e87b6bf575efcfb636a2c111d7bb5ddcb029692ed"
+  },
+  "closure": 2,
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Asia/Shanghai"
+  },
+  "locale": {
+    "LC_ALL": null,
+    "LC_CTYPE": null,
+    "LC_MESSAGES": null,
+    "LANG": "en_US.UTF-8"
+  },
+  "cases": 727,
+  "cases_hash": "574b08ad0e555a8d",
+  "coverage": {
+    "lines": 148,
+    "reached": 116,
+    "files": [
+      {
+        "file": "src/evidex/retention.py",
+        "lines": 148,
+        "reached": 116,
+        "missed": "72-100, 103-105"
+      }
+    ]
+  },
+  "generated": 727,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "runtime": {
+    "program": "python3",
+    "version": "Python 3.14.9"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/retention-rs",
+      "--inputs",
+      "rust/retention-rs/test-inputs.jsonl",
+      "--from-tests",
+      "--",
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_retention.py"
+    ],
+    "cwd": "../.."
+  }
+}

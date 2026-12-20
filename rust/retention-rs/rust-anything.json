@@ -1,0 +1,94 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/retention.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "retention-rs",
+  "exports": [
+    {
+      "name": "compare",
+      "file": "src/evidex/retention.py",
+      "line": 121,
+      "params": [
+        {
+          "name": "schedule",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "inv",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "apply_schedule",
+      "file": "src/evidex/retention.py",
+      "line": 207,
+      "params": [
+        {
+          "name": "report",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "schedule",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "inv",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "mutates": [
+        "report"
+      ]
+    },
+    {
+      "name": "summary_lines",
+      "file": "src/evidex/retention.py",
+      "line": 223,
+      "params": [
+        {
+          "name": "rows",
+          "ts_type": "Record<string, unknown>[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "load_schedule",
+      "file": "src/evidex/retention.py",
+      "line": 71,
+      "reason": "calls _records.read_record_file; PyYAML decision pending"
+    }
+  ]
+}

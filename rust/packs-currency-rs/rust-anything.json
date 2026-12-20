@@ -1,0 +1,126 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/evidex/packs/currency.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "packs-currency-rs",
+  "exports": [
+    {
+      "name": "newest_retrieval",
+      "file": "src/evidex/packs/currency.py",
+      "line": 39,
+      "params": [
+        {
+          "name": "pack",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "dt.date | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "max_source_age",
+      "file": "src/evidex/packs/currency.py",
+      "line": 45,
+      "params": [
+        {
+          "name": "pack",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "override",
+          "ts_type": "int | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        }
+      ],
+      "returns": "int",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pack_currency",
+      "file": "src/evidex/packs/currency.py",
+      "line": 56,
+      "params": [
+        {
+          "name": "pack",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "on",
+          "ts_type": "dt.date",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "max_age_days",
+          "ts_type": "int | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "None",
+          "keyword_only": true
+        },
+        {
+          "name": "other_versions",
+          "ts_type": "Record<string, unknown>[] | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "None",
+          "keyword_only": true
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "summary_line",
+      "file": "src/evidex/packs/currency.py",
+      "line": 191,
+      "params": [
+        {
+          "name": "pack_id",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "currency",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "other_versions",
+      "file": "src/evidex/packs/currency.py",
+      "line": 175,
+      "reason": "reads pack files from disk (filesystem)"
+    }
+  ]
+}

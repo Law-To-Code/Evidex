@@ -1,0 +1,7 @@
+{"fn": "tables_by_category", "args": [{"data_categories": [{"id": "b", "evidence": [{"source": "schema", "locator": "x (t.c)"}]}, {"id": "a", "evidence": [{"source": "code", "locator": "y (s.u.d)"}]}]}]}
+{"fn": "tables_by_category", "args": [{}]}
+{"fn": "tables_by_category", "args": [{"data_categories": [{"id": "z", "evidence": [{"source": "ui", "locator": "x (t.c)"}, {"source": "schema", "locator": "no parens"}]}]}]}
+{"fn": "tables_by_category", "args": [{"data_categories": [{"id": "b", "evidence": [{"source": "schema", "locator": "x (T.c)"}]}, {"id": "a", "evidence": [{"source": "schema", "locator": "x (t.c)"}]}, {"id": "c", "evidence": [{"source": "schema", "locator": "x (t.c)"}]}, {"id": "b", "evidence": [{"source": "schema", "locator": "x (t.c)"}]}]}]}
+{"fn": "tables_by_category", "args": [{"data_categories": [{"id": "x", "evidence": [{"source": "schema", "locator": "schema.table.column)"}]}]}]}
+{"fn": "tables_by_category", "args": [{"data_categories": [{"id": "x", "evidence": [{"source": "schema", "locator": "file:1 (public.candidates)"}]}]}]}
+{"fn": "tables_by_category", "args": [{"data_categories": [{"id": "x", "evidence": [{"source": "code", "locator": "a (public.candidates)\n"}]}]}]}
