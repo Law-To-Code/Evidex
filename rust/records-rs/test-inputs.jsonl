@@ -1,0 +1,85 @@
+{"fn": "text", "args": [{}, "title", "doc"]}
+{"fn": "text", "args": [{"title": "  Hello  "}, "title", "doc"]}
+{"fn": "text", "args": [{"title": "   "}, "title", "doc"]}
+{"fn": "text", "args": [{"title": "\t\n "}, "title", "doc"], "kwargs": {"required": false}}
+{"fn": "text", "args": [{"title": ""}, "title", "doc"], "kwargs": {"required": false}}
+{"fn": "text", "args": [{"title": null}, "title", "doc"], "kwargs": {"required": false}}
+{"fn": "text", "args": [{"title": null}, "title", "doc"]}
+{"fn": "text", "args": [{"title": 42}, "title", "doc"]}
+{"fn": "text", "args": [{"title": -7}, "title", "doc"]}
+{"fn": "text", "args": [{"title": 3.5}, "title", "doc"]}
+{"fn": "text", "args": [{"title": 1.0}, "title", "doc"]}
+{"fn": "text", "args": [{"title": 123456789012345678}, "title", "doc"]}
+{"fn": "text", "args": [{"title": true}, "title", "doc"]}
+{"fn": "text", "args": [{"title": false}, "title", "doc"], "kwargs": {"required": false}}
+{"fn": "text", "args": [{"title": [1, 2]}, "title", "doc"]}
+{"fn": "text", "args": [{"title": {"a": 1}}, "title", "doc"]}
+{"fn": "text", "args": [{"title": "  padded value\n"}, "title", "doc"]}
+{"fn": "text", "args": [{"title": "\u00a0hello\u3000"}, "title", "doc"]}
+{"fn": "text", "args": [{"title": "x", "other": 1}, "missing", "doc"]}
+{"fn": "text", "args": ["not a dict", "title", "doc"]}
+{"fn": "date", "args": [{"on": "2026-12-18"}, "on", "doc"]}
+{"fn": "date", "args": [{"on": "20261218"}, "on", "doc"]}
+{"fn": "date", "args": [{"on": "2026-W51-5"}, "on", "doc"]}
+{"fn": "date", "args": [{"on": "2026-W51"}, "on", "doc"]}
+{"fn": "date", "args": [{"on": "2024-02-29"}, "on", "doc"]}
+{"fn": "date", "args": [{"on": "2026-02-29"}, "on", "doc"]}
+{"fn": "date", "args": [{"on": "2026-13-01"}, "on", "doc"]}
+{"fn": "date", "args": [{"on": "0000-01-01"}, "on", "doc"]}
+{"fn": "date", "args": [{"on": "not-a-date"}, "on", "doc"]}
+{"fn": "date", "args": [{"on": " 2026-12-18 "}, "on", "doc"]}
+{"fn": "date", "args": [{"on": "2026-12-18T09:30:00+07:00"}, "on", "doc"]}
+{"fn": "date", "args": [{}, "on", "doc"]}
+{"fn": "date", "args": [{}, "on", "doc"], "kwargs": {"required": false}}
+{"fn": "date", "args": [{"on": null}, "on", "doc"], "kwargs": {"required": false}}
+{"fn": "date", "args": [{"on": ""}, "on", "doc"], "kwargs": {"required": false}}
+{"fn": "date", "args": [{"on": ""}, "on", "doc"]}
+{"fn": "date", "args": [{"on": 20261218}, "on", "doc"]}
+{"fn": "date", "args": [{"on": 2026}, "on", "doc"]}
+{"fn": "date", "args": [{"on": true}, "on", "doc"]}
+{"fn": "date", "args": [{"on": [2026, 12, 18]}, "on", "doc"]}
+{"fn": "date", "args": [{"on": 20261218.0}, "on", "doc"]}
+{"fn": "date", "args": ["not a dict", "on", "doc"]}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00Z"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00+07:00"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "2026-12-18 09:30:00+07:00"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00+0700"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00.123456+07:00"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00.5+07:00"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00,5+07:00"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30+07:00"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "2026-W51-5T09:30:00+07:00"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "20261218T093000+0700"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "2026-12-18T24:00:00+07:00"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00-00:00:30.5"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00+00:00:00.5"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "2026-12-18"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "tomorrow"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "2026-12-18T25:00:00+07:00"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00+24:00"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "2026-12-18t09:30:00z"}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": "2026-12-18T09:30:00ZZ"}, "at", "doc"]}
+{"fn": "moment", "args": [{}, "at", "doc"]}
+{"fn": "moment", "args": [{}, "at", "doc"], "kwargs": {"required": false}}
+{"fn": "moment", "args": [{"at": ""}, "at", "doc"], "kwargs": {"required": false}}
+{"fn": "moment", "args": [{"at": ""}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": 20261218}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": true}, "at", "doc"]}
+{"fn": "moment", "args": [{"at": ["2026-12-18T09:30:00+07:00"]}, "at", "doc"]}
+{"fn": "moment", "args": ["not a dict", "at", "doc"]}
+{"fn": "items", "args": [{}, "rows", "doc"]}
+{"fn": "items", "args": [{"rows": []}, "rows", "doc"]}
+{"fn": "items", "args": [{"rows": [{"id": "a"}, {"id": "b", "n": 1}]}, "rows", "doc"]}
+{"fn": "items", "args": [{"rows": [{}]}, "rows", "doc"]}
+{"fn": "items", "args": [{"rows": [{"id": "a"}, "x"]}, "rows", "doc"]}
+{"fn": "items", "args": [{"rows": [1, 2]}, "rows", "doc"]}
+{"fn": "items", "args": [{"rows": ["x"]}, "rows", "doc"]}
+{"fn": "items", "args": [{"rows": {"a": 1}}, "rows", "doc"]}
+{"fn": "items", "args": [{"rows": {}}, "rows", "doc"]}
+{"fn": "items", "args": [{"rows": 0}, "rows", "doc"]}
+{"fn": "items", "args": [{"rows": ""}, "rows", "doc"]}
+{"fn": "items", "args": [{"rows": false}, "rows", "doc"]}
+{"fn": "items", "args": [{"rows": null}, "rows", "doc"]}
+{"fn": "items", "args": [{"rows": [[1]]}, "rows", "doc"]}
+{"fn": "items", "args": ["not a dict", "rows", "doc"]}

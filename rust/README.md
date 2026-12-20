@@ -1,7 +1,7 @@
-# Rust port of Evidex — wave 0
+# Rust port of Evidex — waves 0–1
 
-Work from the wave plan in `docs/design/rust-migration.md` (commit `2003e4a`): move the five
-wave-0 Python units to Rust with [rust-anything 6.3.0](https://github.com/erkamyaman/rust-anything)
+Work from the wave plan in `docs/design/rust-migration.md` (commit `2003e4a`): move the wave-0
+and wave-1 Python units to Rust with [rust-anything 6.3.0](https://github.com/erkamyaman/rust-anything)
 and start the whole-app front door `rust/app`.
 
 Nothing in `src/evidex/` changed: the Python package is still the source of truth and CI target.
@@ -13,11 +13,13 @@ network, no new services.
 
 | Python unit | Lines | Rust crate | Exports | Recorded cases | `diff` | `gate` |
 | --- | ---: | --- | --- | ---: | --- | --- |
-| `src/evidex/_canon.py` | 28 | `rust/canon-rs` | `canonical_bytes`, `sha256_of`, `legacy_sha256_of` | 54 | 54/54 exact | **passed** all 19 checks (size 47.1x allowed by ADR-001, max 50x) |
-| `src/evidex/renames.py` | 61 | `rust/renames-rs` | `pack_renames`, `rename_errors`, `renames_in`, `warning`, `resolve` | 1,065 | 1065/1065 exact | **passed** all 19 checks (size 16.2x allowed by ADR-002, max 20x) |
+| `src/evidex/_canon.py` | 28 | `rust/canon-rs` | `canonical_bytes`, `sha256_of`, `legacy_sha256_of` | 54 | 54/54 exact | **passed** all 19 checks (size 47.6x allowed by ADR-001, max 50x) |
+| `src/evidex/renames.py` | 61 | `rust/renames-rs` | `pack_renames`, `rename_errors`, `renames_in`, `warning`, `resolve` | 1,065 | 1065/1065 exact | **passed** all 19 checks (size 16.5x allowed by ADR-002, max 20x) |
 | `src/evidex/github_issues.py` | 125 | `rust/github-issues-rs` | `check_repo`, `plan_actions`, `allowed_hosts` | 688 | 688/688 exact | **passed** all 19 checks (size 3.2x, 400 lines) |
 | `src/evidex/_files.py` | 115 | `rust/files-rs` | `load_yaml`, `load_document`, `schema_errors` | 718 | not ported | blocked on dependency decisions (see `rust/research/`) |
 | `src/evidex/offline.py` | 117 | — | — | — | — | bridge refused: every export stays in Python (exception subclasses and context managers) |
+| `src/evidex/_records.py` | 73 | `rust/records-rs` | `text`, `date`, `moment`, `items` | 1,006 | 1006/1006 exact | 18 checks pass, **`size` fails** at 19.7x (1,435 lines: 567 own + 868 pycompat) — ADR-003 requested, max 20x |
+| `src/evidex/inventory/__init__.py` | 42 | `rust/inventory-rs` | `reference_errors` | 236 | 236/236 exact | 18 checks pass, **`size` fails** at 22.5x (947 lines: 79 own + 868 pycompat) — ADR-004 requested, max 23x |
 
 Notes:
 
@@ -26,44 +28,77 @@ Notes:
 - `_files.py` keeps `YamlTooLarge`, `ValidationFailed` and `dump_yaml` in Python (`**kwargs`).
   `rust/files-rs/src/port.rs` is still the generated stub. Its recording (718 cases, 71 % of
   lines) and the dependency research are included so the decision can be made on evidence.
+- `_records.py` keeps `read_record_file` (calls `_files.load_document`; PyYAML decision
+  pending), `known` and `write_yaml` (return nothing) in Python. `date` and `moment` reproduce
+  CPython 3.14's `fromisoformat` grammar and return `$date` / `$datetime` markers; a standalone
+  parity probe over 5,175 ISO forms and mutations found 0 mismatches. Recorded with curated
+  inputs (no `--from-tests`: tests feed `datetime.date` values that record as `$date` marker
+  arguments, which the Python replay driver passes as plain dicts). 100 % of the exported
+  code covered (50/66 lines; the 16 missed lines are the kept functions).
+- `inventory/__init__.py` keeps `validate_inventory` (returns nothing) and `load_inventory`
+  (calls `_files.load_document` + `validate_inventory`; PyYAML pending) in Python.
+  `reference_errors` was recorded with 27 curated inputs plus 2 captured test calls (236 cases,
+  78 % of the file's lines; all `reference_errors` lines covered).
 - `rust/pycompat` is the shared helper crate: tagged-value decoding (`$int`, `$num`/`$float`,
   `$tuple`, `$set`, `$dict`, `$bytes`, `$path`, single-key `$object`, `$utf16`/`$codepoints`,
-  and `$date`/`$datetime`/`$time`), Python `str`/`repr`, float repr, truthiness, equality,
-  item access, iteration and `json.dumps` string quoting, with unit tests (`cargo test` in
-  `rust/pycompat`). `renames-rs` and `canon-rs` use it instead of duplicating ~550 lines each.
+  `$date`/`$datetime`/`$time`), Python `str`/`repr`, float repr, truthiness, equality (including
+  `True == 1 == 1.0`), item access, iteration and `json.dumps` string quoting, with unit tests
+  (`cargo test` in `rust/pycompat`). Every ported crate after `github-issues-rs` uses it.
   The other output-only markers (`$timedelta`, `$decimal`, `$fraction`, `$uuid`, `$complex`,
   `$range`, `$numpy`, `$repr`, `$cycle`) stay plain dicts, as the Python replay driver leaves
   them.
-- `$date`/`$datetime`/`$time` decode to Python's `str()` forms (`2026-12-01`,
-  `2026-01-02 03:04:05.123456`, `03:04:05`), matching what `str()` does to `datetime.date`,
-  `datetime.datetime` and `datetime.time` objects loaded from YAML. The Python replay driver
-  does not decode `$date` in recorded arguments (it only does inside instance snapshots), so
-  the renames recording uses string dates from its own flow plus generated cases; the date
-  decoding is covered by `pycompat` unit tests.
+- `gate` counts a local path dependency's lines in `size` unless it is itself a gated
+  rust-anything crate, so every consumer of `pycompat` counts its 868 lines too (see Decisions).
 - Recorded error text is compared by class only (the recordings were made without
   `record --messages`).
 
-## Fixes from the PR #2 review
+## Wave 1 — blocked units and decisions requested
 
-- `renames-rs`: `$date`/`$datetime`/`$time` markers now decode through `pycompat` so
+`rust/research/wave1-blockers.md` records real bridge/record probes for the units not ported:
+
+- `core/__init__.py` (275 lines): 8 functions exported by the bridge, all read the bundled YAML
+  files in `src/evidex/core/` through `importlib.resources` + `_files.load_yaml`; the 5 loaders
+  return dataclasses the bridge keeps in Python. Blocked on the PyYAML/data-loading decision
+  (or embedding 8 YAML files) and on whether dataclass-returning APIs cross as plain data.
+- `run_settings.py` (190 lines): `load_settings` returns `run_types.RunSettings` (unported
+  dataclass + `live` property) after `yaml.safe_load` and path/logic; recorded return crosses
+  as `{"$object": "RunSettings", "attrs": {...}}`. Blocked on PyYAML + `run_types`.
+- `bundle_keys.py` (122 lines): `load_signing_key` returns an opaque `cryptography` key object
+  (`$repr`), `make_keys` writes files and handles passphrases/TTY; recommended to stay Python
+  this wave (Rust crypto would need `ed25519-dalek` + `pkcs8` + a sign/verify oracle).
+- Leftover wave-0 files: `run_types.py`, `bundle_common.py` and `__init__.py` are
+  classes/constants only — the bridge refuses them (no portable exports); `schemas/` is JSON
+  data that travels with the `jsonschema` decision.
+
+Decisions requested (owner):
+1. **ADR-003**: allow up to 20x for `src/evidex/_records.py` (19.7x counting shared `pycompat`).
+2. **ADR-004**: allow up to 23x for `src/evidex/inventory/__init__.py` (22.5x counting shared `pycompat`).
+3. PyYAML/data loading for `core` / `run_settings` / `_records.read_record_file` /
+   `inventory.load_inventory` (the `rust/research/pyyaml.md` recommendation is to keep PyYAML in
+   Python this wave; if porting, `serde-saphyr` + compatibility layer + a bundling rule for the
+   core YAML files).
+4. Dataclass-returning APIs (`core` loaders, `run_settings.load_settings`): port as plain data
+   or keep in Python for now.
+5. `bundle_keys`: keep Python this wave (recommended) or approve Rust crypto crates.
+
+## Fixes from the PR #2 review (merged in `f6981e8`)
+
+- `renames-rs`: `$date`/`$datetime`/`$time` markers decode through `pycompat` so
   `pack_renames`/`warning` format dates like Python (`2026-12-01`), not as a dict string.
-  Re-recorded without `--from-tests` (its captured call carried the undecoded `{"$date": ...}`
-  argument); 1,065 cases including 20 curated inputs that mirror `tests/test_renames.py`'s
-  flows, line coverage 43/43 (100 %), held-out fresh and perturbed inputs pass.
+  Re-recorded without `--from-tests`; 1,065 cases including 20 curated inputs that mirror
+  `tests/test_renames.py`'s flows, line coverage 43/43 (100 %), held-out fresh and perturbed
+  inputs pass.
 - `canon-rs`: big integer dict keys beyond `i128` sort by their exact value (`int_cmp` on
   normalized decimal strings) and compare exactly against float keys (`int_float_cmp` via
   `num-bigint`); a silent `unwrap_or(0)` is gone. Inputs cover 10^50, `-5`, `7` (written
   `0007`), `10^17+1` vs `1e17` and mixed int/float keys.
 - DEL (`0x7f`) escaping was checked against the repo venv's Python 3.14.9:
   `json.dumps("\x7f", ensure_ascii=True)` is `"\u007f"` (escaped) and with
-  `ensure_ascii=False` it is raw; `canon-rs` already matches both. Inputs with DEL, a
-  non-ASCII character and an emoji now pin this in the recording.
-- Shared helpers moved out of `canon-rs`/`renames-rs` into `rust/pycompat` (ports are now
-  466 and 138 code lines). `gate` counts a local path dependency in `size` unless it is
-  itself a gated rust-anything crate, so the size lines include pycompat's 853 lines; the
-  owner approved ADR-001 (50x) and ADR-002 (20x) to cover that count.
-- CI now has a `rust` job running `cargo fmt --check`, `cargo clippy -- -D warnings` and
-  `cargo test` for every crate under `rust/`.
+  `ensure_ascii=False` it is raw; `canon-rs` matches both and inputs pin it.
+- Shared helpers live in `rust/pycompat`; the owner approved ADR-001 (50x) and ADR-002 (20x)
+  to cover the path-dependency line count.
+- CI has a `rust` job running `cargo fmt --check`, `cargo clippy -- -D warnings` and
+  `cargo test` for every crate under `rust/` (now including `records-rs` and `inventory-rs`).
 
 ## Front door — `rust/app`
 
@@ -73,20 +108,19 @@ the other commands have only failing doc examples so far and are not in the pars
 Against the 346 recorded app cases (46 doc examples, 300 semantic traps; original replays
 346/346) it returns the original's output or exit code in **346/346** cases at 100 %
 fallback. The `rust/app-cases/` recording (346 cases, 1,108 files, 4.6 MB) is left out of
-this PR to keep the diff reviewable; regenerate with `rust-anything app record`.
+the PRs to keep the diff reviewable; regenerate with `rust-anything app record`.
 
 ## Decisions
 
-- `rust/DECISIONS.md` **ADR-001** (approved by the owner; amended from 30x to 50x after
-  the PR #2 review): allows `gate`'s size check up to 50x for `_canon.py`. The port
-  re-implements Python's `json.dumps` float repr, escaping and the tagged value markers
-  because no Rust crate gives the same bytes (serde_json writes `1e21` not `1e+21`,
-  different escaping, no NaN/Infinity tokens). After the shared-helper extraction the check
-  counts `pycompat` too (1,319 lines, 47.1x), which the 50x allowance covers.
-- **ADR-002** (approved by the owner): allows up to 20x for `renames.py` (991 lines, 16.2x
-  counting shared `pycompat`; its own port is 138 lines, 2.3x).
-- Decisions still open from the earlier list: D3 `jsonschema`, D5 `referencing`, and a new
-  PyYAML decision — implications below.
+- `rust/DECISIONS.md` **ADR-001** (owner-approved; amended from 30x to 50x after the PR #2
+  review): allows `gate`'s size check up to 50x for `_canon.py` (currently 1,334 lines =
+  466 own + 868 pycompat, 47.6x).
+- **ADR-002** (owner-approved): allows up to 20x for `renames.py` (currently 1,006 lines =
+  138 own + 868 pycompat, 16.5x).
+- **ADR-003 / ADR-004 requested** (owner decision, not written): `_records.py` max 20x
+  (19.7x), `inventory/__init__.py` max 23x (22.5x).
+- Decisions still open from the earlier list: D3 `jsonschema`, D5 `referencing`, and the
+  PyYAML decision — implications below and in `rust/research/wave1-blockers.md`.
 
 ## Research (for the open decisions)
 
@@ -102,6 +136,8 @@ this PR to keep the diff reviewable; regenerate with `rust-anything app record`.
   values (`YamlTooLarge`), byte-identical `safe_dump` output. Recommendation: do not port
   PyYAML semantics — keep `load_yaml`, `load_document`, `dump_yaml` in Python this wave; if
   a Rust path is mandatory use `serde-saphyr` 3.1.0 with a compatibility layer.
+- `rust/research/wave1-blockers.md` — `core`, `run_settings`, `bundle_keys` and leftover
+  wave-0 files with real bridge/record outcomes and the decisions they need.
 
 ## Reproduce
 
@@ -118,12 +154,14 @@ RA="npx -y --registry=https://registry.npmjs.org rust-anything@6.3.0"
 $RA diff rust/canon-rs && $RA gate rust/canon-rs
 $RA diff rust/renames-rs && $RA gate rust/renames-rs
 $RA diff rust/github-issues-rs && $RA gate rust/github-issues-rs
-for crate in pycompat canon-rs renames-rs github-issues-rs files-rs app; do
+$RA diff rust/records-rs && $RA gate rust/records-rs
+$RA diff rust/inventory-rs && $RA gate rust/inventory-rs
+for crate in pycompat canon-rs renames-rs github-issues-rs records-rs inventory-rs files-rs app; do
   cargo fmt --manifest-path "rust/$crate/Cargo.toml" --check
   cargo clippy --manifest-path "rust/$crate/Cargo.toml" --all-targets -- -D warnings
   cargo test --manifest-path "rust/$crate/Cargo.toml"
 done
 ```
 
-`record` commands are kept in each crate's `recorded-from.json`; the three research docs
-were written from crates.io API and docs.rs data on 2026-12-20 UTC.
+`record` commands are kept in each crate's `recorded-from.json`; the research docs were
+written from crates.io API and docs.rs data on 2026-12-20 UTC.
