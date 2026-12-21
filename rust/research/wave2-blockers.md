@@ -66,7 +66,7 @@ Ported crates and their kept exports are listed in `rust/README.md`. Units with 
 | ---: | --- | --- |
 | 2 | `duties.py` | Bridge exports `load_duties`, `check_duty`, `check_duties`, `apply_duties`; all need `read_record_file` or real `dt.date` args (binding TypeError). With `--keep` for all, bridge refuses (exit 2): every export stays Python. `record --from-tests` varied: 642 probe cases, all threw on `$date` marker args (31 % coverage). |
 | 2 | `signoff.py` | All exports (`file_hash`, `load_signoff`, `status`, `decide`) read/hash files or YAML (`read_record_file`/`write_yaml`/hashlib); `start` returns nothing. `--keep` all refused; stays Python. |
-| 2 | `scope/__init__.py`, `scope/models.py` | No exportable functions/classes only. |
+| 2 | `scope/__init__.py`, `scope/models.py` | No exportable functions; classes only. |
 | 2 | `discover/models.py` | `read_models` uses `ast` + filesystem and returns `Collected`; refused with `--keep`. |
 | 2 | `discover/classify.py` | `Match` dataclass and `Column`/`Collected` args; `by_name` reads YAML-backed `core.data_categories`; refused. |
 | 2 | `discover/build.py` | Calls kept `classify`, `date.today`, `Collected` dataclass; refused. |
@@ -91,7 +91,7 @@ Ported crates and their kept exports are listed in `rust/README.md`. Units with 
 | 5 | `run_compare.py` | Only export `latest_run` reads run-summary/report JSON from disk; `_compare`/`_worse` are private (not exports); stays Python. |
 | 5 | `bundle_checks.py` | Only underscore-private `_check_*`/`_history_problems` helpers; no exportable function; analyze also merges it into `bundle.py`. |
 | 6 | `cli_handlers_b.py` | All 11 handlers underscore-private; bridge refuses "exports no functions". |
-| 6 | `demo.py` | `run_demo` takes `say: Callable` and uses `setup`/`dump_yaml`/filesystem; bridge refuses every export stays Python. |
+| 6 | `demo.py` | `run_demo` takes `say: Callable` and uses `setup`/`dump_yaml`/filesystem; bridge refuses: every export stays Python. |
 | 6 | `run.py` | Exports only private loaders/`_pack_paths`/`_make_folder` needing filesystem/YAML/date; `run`/`_run_in` callables auto-kept; refused with `--keep`. |
 | 6/7 | `cli.py`, `cli_parser.py`, `cli_options_a.py`, `cli_options_b.py`, `cli_handlers_a.py` | Grouped by analyze into one `src/evidex/cli.py` unit whose only export is `read_explanation_rule` (YAML); refusals with `--keep`; see blocker 5. |
 | 8 | `__main__.py` | Entry script only (`from evidex.cli import main`); exports no functions. |

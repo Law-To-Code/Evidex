@@ -4,7 +4,7 @@ Status: proposal for owner decision (wave 0 blocker).
 
 ## Why `offline.py` cannot be bridged
 
-`src/evidex/offline.py` exports `NetworkBlocked(OSError)`, `no_network()`, and `only_to(targets)`. Both context managers monkey-patch Python's `socket.socket.connect`, `socket.socket.connect_ex`, `socket.create_connection`, and `socket.getaddrinfo` in-process. `rust-anything` refuses to bridge `OSError` subclasses and context managers, and a pure-Rust binary has no Python `socket` module to monkey-patch.
+`src/evidex/offline.py` exports `NetworkBlocked(OSError)`, `no_network()`, and `only_to(targets)`. The two functions are context managers, and both monkey-patch Python's `socket.socket.connect`, `socket.socket.connect_ex`, `socket.create_connection`, and `socket.getaddrinfo` in-process. `rust-anything` refuses to bridge `OSError` subclasses and context managers, and a pure-Rust binary has no Python `socket` module to monkey-patch.
 
 ## What the native Rust replacement must keep
 
@@ -19,14 +19,14 @@ Status: proposal for owner decision (wave 0 blocker).
 Instead of global monkey-patching, pass an explicit `NetPolicy` capability into every Rust component that can touch the network:
 
 - `NetPolicy::Offline`: denies all DNS resolution and TCP connections with `NetworkBlocked`.
-- `NetPolicy::OnlyTo(Allowlist)`: holds normalized `(host, port)` pairs. Provides `resolve(host, port)` (checks allowlist, calls `std::net::ToSocketAddrs`, records resolved `(ip, port)` pairs) and `connect(addr)` (verifies `(ip, port)` is in the allowed set before calling `TcpStream::connect`).
+- `NetPolicy::OnlyTo(Allowlist)`: holds normalized `(host, port)` pairs. It provides `resolve(host, port)` (checks the allowlist, calls `std::net::ToSocketAddrs`, records resolved `(ip, port)` pairs) and `connect(addr)` (verifies `(ip, port)` is in the allowed set before calling `TcpStream::connect`).
 - `NetPolicy::Unrestricted`: used only by `evidex get-opa`.
 
 HTTP clients (`--site`, GitHub issue sync) and database drivers (`--postgres`) must take `&NetPolicy` (or a custom connector built from `&NetPolicy`) rather than constructing default clients directly. Offline-only crates (`canon-rs`, `renames-rs`, `records-rs`, `inventory-rs`, rule evaluation) do not depend on any networking crate at all, which enforces the offline invariant at compile time.
 
 ## Optional OS-level defense in depth (post-lift)
 
-After `app lift`, when no Python runtime remains, Linux builds can optionally apply a `seccomp` or `landlock` policy in offline mode to block `socket`/`connect` syscalls even from C/FFI dependencies. That is a follow-up hardening step and is not required to pass wave 0.
+After `app lift`, when no Python runtime remains, Linux builds can optionally apply a `seccomp` or `landlock` policy in offline mode to block `socket`/`connect` syscalls even when called from C/FFI dependencies. That is a follow-up hardening step and is not required to pass wave 0.
 
 ## Open owner decision
 

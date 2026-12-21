@@ -5,12 +5,12 @@ Method: seven independent read-only reviewer agents on branch `bot/rust-wave2` a
 static scans by the maintainer. Reviewers compared each `src/port.rs` with its Python unit and
 ran differential probes against the built extension modules (Python 3.14.9), without editing
 the tree. A second review (Perplexity) checked the fixed branch and its docs; its findings were
-fixed in round 2 below. The full reviewer outputs are in the delegation cache (summaries
+addressed in round 2 below. The full reviewer outputs are in the delegation cache (summaries
 referenced below); this file records dispositions.
 
-Verdicts: all crate groups returned `request_changes` (the recordings replay exactly, but
-edge-case parity, date-argument binding gaps, marker decoding, and docs/recording hygiene
-findings were real). High/critical items were fixed in the follow-up commit; the rest are
+Verdicts: all crate groups returned `request_changes` (the recordings replay exactly, but the
+findings on edge-case parity, date-argument binding gaps, marker decoding, and docs/recording
+hygiene were real). High/critical items were fixed in the follow-up commit; the rest are
 listed below as known limitations or deferred follow-ups.
 
 ## Fixed in the review commit
@@ -45,18 +45,19 @@ listed below as known limitations or deferred follow-ups.
   `NOTICE_ITEMS` ids or stripped inventory/common schemas in `scope-answers-rs` differ from
   `src/evidex/core/notice_items.yaml` and `src/evidex/schemas/`.
 - Absolute `/home/ubuntu/...` paths in 11 new-crate recordings were replaced with
-  repo-relative placeholders and those crates re-recorded from curated inputs without
-  `--from-tests` captures (case counts drop accordingly; diff exact, gates rerun).
+  repo-relative placeholders, and those crates were re-recorded from curated inputs without
+  `--from-tests` captures (case counts drop accordingly; the diff is exact and the gates were
+  rerun).
 - Docs: `canon-rs` ratio corrected to 47.8x (469 own + 868 `pycompat` = 1,337 lines), the PR
   verification list includes `discover-ids-rs`, and the recording count is 11 crates.
 
 ## Verified healthy
 
-- All 26 new crates re-built and re-diffed exactly after fixes (cargo fmt/clippy/test pass;
-  `src/evidex/` and `tests/` untouched; `rust/pycompat` unchanged on the branch).
-- No `unsafe` blocks, network, process, filesystem or env access in new `port.rs` code
-  (`#![forbid(unsafe_code)]`; only build.rs reads `CARGO_CFG_TARGET_OS`); no secrets/tokens in
-  new diff; generated bindings are tool-produced (not hand-edited).
+- All 26 new crates were re-built and re-diffed exactly after the fixes (cargo fmt/clippy/test
+  pass; `src/evidex/` and `tests/` untouched; `rust/pycompat` unchanged on the branch).
+- New `port.rs` code has no `unsafe` blocks and no network, process, filesystem or env access
+  (`#![forbid(unsafe_code)]`; only build.rs reads `CARGO_CFG_TARGET_OS`). The new diff has no
+  secrets or tokens, and the generated bindings are tool-produced (not hand-edited).
 - `rust/app` clap front door replay 346/346 (100 % fallback); Python CI suites pass on the
   branch (`test` 3.10–3.13, `security`, `release-dry-run`, `rust` 34 crates).
 
@@ -64,13 +65,13 @@ listed below as known limitations or deferred follow-ups.
 
 | Area | Finding | Next step |
 | --- | --- | --- |
-| Binding (`pyconv`) | `from_py` has no `datetime.date`/`datetime`/`time` branch; real date objects are rejected anywhere in arguments (top-level or nested), so YAML-loaded docs/plans/packs cannot yet call the ports directly (only string/marker shapes work). | rust-anything binding change (emit `$date`/`$datetime`/`$time`), then re-record with real dates; until then keep date-taking exports Python (`duties`, `signoff`, `pack_currency`, `run_clock`, `readiness`, `law_status`, `new_acceptance`, `overdue`, …). |
+| Binding (`pyconv`) | `from_py` has no `datetime.date`/`datetime`/`time` branch; real date objects are rejected anywhere in arguments (top-level or nested), so YAML-loaded docs/plans/packs cannot yet call the ports directly (only string/marker shapes work). | rust-anything binding change (emit `$date`/`$datetime`/`$time`), then re-record with real dates; until then keep date-taking exports in Python (`duties`, `signoff`, `pack_currency`, `run_clock`, `readiness`, `law_status`, `new_acceptance`, `overdue`, …). |
 | Bridge output | Generated Python binding packages export only bridged functions; kept exports (`allowed_hosts`, `load_*`, `write_yaml`, `questions`, `write_sarif`, `diff_reports`, etc.) remain in the original `evidex` modules. Packages are not drop-in module replacements yet. | Add routing/fallback wrappers in a later cut-over step or extend rust-anything. |
 | Strings | `pycompat::decoded_str` decodes `$utf16` lossily and drops surrogates in `$codepoints`; typed String bindings reject lone surrogates; `py_repr_str` escapes ASCII controls but not all non-printable Unicode. | Needs a lossless Python-string representation / repr predicate; documented limitation. |
 | Canonical JSON copies | `report-ids-rs` and `acceptances-rs` still carry local canonical-serializer copies with gaps (non-empty sets, some markers); `bundle-rs`/`history-rs`/`canon-rs` also implement three variants. | Factor one shared canonical-JSON crate after the binding date/string work. |
-| Object identity | Mutating exports (`apply_imports`, `apply_crosswalk`, `apply_explanations`, `apply_schedule`, `plan.check_plan`, `add_ids`) update the caller via copy-back but return a fresh object; Python returns the same object, and shared references/aliases are not preserved. | Binding protocol change or document; not reachable from current CLI flows except identity checks. |
+| Object identity | Mutating exports (`apply_imports`, `apply_crosswalk`, `apply_explanations`, `apply_schedule`, `plan.check_plan`, `add_ids`) update the caller via copy-back but return a fresh object; Python returns the same object, and shared references/aliases are not preserved. | Binding protocol change or document it; not reachable from current CLI flows except in identity checks. |
 | Errors | Recordings compare error classes only (no `--messages`); some message texts/types remain different (e.g. Python 3.14 `cannot use 'X' as a dict key`, `repr` escaping, some wrong-type messages). | Selective `record --messages` + message fixes. |
 | Recordings | Eleven new-crate recordings (acceptances, bench, bundle, discover-readers-init, eval-facts, eval, packs-rs, plan, report-diff, retention, run-report) originally embedded absolute developer paths under `/home/ubuntu/...`; round 2 scrubbed and re-recorded them from relative inputs. The pre-existing `files-rs` stub still names a dead scratch path. Error messages are still compared by class only. | Add a recording hygiene check; fix `files-rs` when unblocked; selective `record --messages`. |
 | Hardcoded data | `scope-answers-rs` embeds `NOTICE_ITEMS` (12 ids from `notice_items.yaml`) and ~9 KB copies of the inventory/common schemas; CI (`check_scope_answers_embedded.py`) now fails on drift. `report/html.py` (excluded) remains blocked on 22 catalogue literals. | Data-loading decision; remove embedded copies once core YAML/schema loading is available in Rust. |
-| Typecasting contract | Generated bindings use concrete Rust types (`String`, `Vec<String>`, `i64`, `Option<i64>`); Python duck-typed wrong-type arguments change exception classes/results vs the originals (e.g. `crosswalk.article_base(5)`, `discover-ids` non-str, `display_target` falsy non-str). | Accept typed contract or widen hot parameters to `Value` (costly; document for callers). |
+| Typecasting contract | Generated bindings use concrete Rust types (`String`, `Vec<String>`, `i64`, `Option<i64>`); because Python is duck-typed, wrong-type arguments change exception classes or results compared with the originals (e.g. `crosswalk.article_base(5)`, `discover-ids` non-str, `display_target` falsy non-str). | Accept the typed contract or widen hot parameters to `Value` (costly; document it for callers). |
 | Other | `rust/app` now resolves Python at runtime (round 2); generated unused `js.rs` calls `disable_recursion_limit()`; `files-rs` remains a stub; CI actions use mutable tags rather than commit SHAs. | Drop unused `js.rs`; SHA-pin actions in a CI hardening pass. |
