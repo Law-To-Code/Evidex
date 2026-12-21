@@ -36,12 +36,12 @@ and pytest-derived cases captured no calls).
 
 ## What a port must keep
 
-Every middle step keeps the byte contract: `canonical_bytes` hashes (inventory hash,
+Every intermediate step keeps the byte contract: `canonical_bytes` hashes (inventory hash,
 finding ids, bundle manifest, history chain, breach clock), `report.json`/`report.html`/
 SARIF, Ed25519-signed bundles (`evidex verify` on an old bundle), `evidex history verify`
 on an old chain, exit codes (0 done, 1 error, 2 person needed, 3 worse), `--help` text
 checked against `docs/screen-parity.yaml`, the screen page CSP hash, and the wording
-that keeps the tool evidence for a lawyer, not legal advice.
+that keeps the tool as evidence for a lawyer, not legal advice.
 
 ## Route: whole-app front door
 
@@ -52,7 +52,7 @@ that keeps the tool evidence for a lawyer, not legal advice.
 3. Each unit: `bridge` (PyO3) -> `record` -> `build` -> `diff` -> `gate`, then
    `app wire <repo> <unit> --command ...` and the glue in `rust/app/src/units/`.
    `RUST_ANYTHING_UNIT_<NAME>=original` sends a wired unit back to Python.
-4. `app lift` only when replay passes with fallback 0 and every unit passes gate; it
+4. Run `app lift` only when replay passes with fallback 0 and every unit passes gate; it
    checks on a copy and never touches the original source.
 
 ## Waves (from `rust-anything analyze --whole-app`)
@@ -71,8 +71,8 @@ that keeps the tool evidence for a lawyer, not legal advice.
 - wave 8: `__main__.py`
 
 `benchmark/hireflow/` files are test fixtures the tool reads, not code to port.
-Dependencies still to research against primary sources before porting what uses
-them: jsonschema, referencing, PyYAML, cryptography, psycopg, presidio, spaCy,
+Dependencies still to be researched against primary sources before porting the units
+that use them: jsonschema, referencing, PyYAML, cryptography, psycopg, presidio, spaCy,
 tldextract (`rust/research/<name>.md`).
 
 ## Gates for every wave

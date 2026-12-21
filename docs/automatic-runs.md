@@ -18,15 +18,15 @@ Try it on HireFlow, the made-up app that comes with Evidex:
 evidex run --config examples/hireflow-run/evidex.yaml
 ```
 
-The first run exits with status 3: HireFlow has four planted failures, and with no earlier run every failure counts as new. Run it again and it compares with the first run, finds nothing changed and exits with 0.
+The first run exits with status 3: HireFlow has four planted failures, and with no earlier run every failure counts as new. Run it again and it compares with the first run, finds nothing has changed and exits with 0.
 
 ## A run never guesses
 
 A person still decides what the tool cannot know. The run only re-uses answers a person has already given, and only for exactly what that person saw:
 
 - **New questions stay open.** When the system shows something nobody has answered (a new outside service, a new form, a new database), the question goes into `answers-needed.yaml`, the rules that rest on it go to review, and the run exits with status 2.
-- **Confirmations only count as listed.** Answers to `confirm_findings` and `confirm_categories` count only in the listed form, which names every item the person confirmed. A run ignores the short form `confirm_findings: none`, because it would also confirm things found after the answer was written, and says so in the summary.
-- **A changed finding is asked again.** Each listed item says what was found, for example `job:cleanup.run: deletes from cv_files (data: cv_document; after 183 days)`. When the code changes to 400 days, the old item no longer matches, the summary says the answer was not used, and the question is open again. Line numbers are left out, so moving code around does not reopen anything.
+- **Confirmations only count as listed.** Answers to `confirm_findings` and `confirm_categories` count only in the listed form, which names every item the person confirmed. A run ignores the short form `confirm_findings: none` and says so in the summary, because it would also confirm things found after the answer was written.
+- **A changed finding is asked again.** Each listed item says what was found, for example `job:cleanup.run: deletes from cv_files (data: cv_document; after 183 days)`. When the code changes to 400 days, the old item no longer matches. The summary says the answer was not used, and the question is open again. Line numbers are left out, so moving code around does not reopen anything.
 - **A broken answer is skipped, not fatal.** An answer that no longer fits its question is left out with a note, and only that question stays open. The rest of the run goes on.
 
 The listed form looks like this:
@@ -112,7 +112,7 @@ signing:
 
 ### No secrets in the settings
 
-The settings name where a secret is, never the secret. A run refuses a settings file that holds a password, a passphrase, a token or a private key, and a connection string or web address with a password or user name in it. Put each secret in an environment variable (in CI, a secret) and name the variable:
+The settings name where a secret is, never the secret. A run refuses a settings file that holds a password, a passphrase, a token or a private key, or a connection string or web address with a password or user name in it. Put each secret in an environment variable (in CI, a secret) and name the variable:
 
 - the signing key: `signing.key_env`, and `EVIDEX_KEY_PASSPHRASE` for its passphrase;
 - a database: `sources.postgres_env`, or `PGPASSWORD` with a connection string that has no password.
@@ -153,7 +153,7 @@ Each run gets its own folder, `evidex-runs/2026-12-17T031700Z` (the start time, 
 - on every pull request, reading only the files, with no secrets and no signing;
 - when someone starts it by hand.
 
-Each run compares with the newest finished run on `main` (for a pull request, on the branch it goes into), keeps its whole folder as an artifact named `evidex-<date>-run<number>`, shows the findings in the repository's Security tab, and writes the summary on the run's page. The job fails with status 2 when a person needs to answer something and with status 3 when the result got worse.
+Each run compares with the newest finished run on `main` (for a pull request, on the branch it goes into), keeps its whole folder as an artifact named `evidex-<date>-run<number>`, shows the findings in the repository's Security tab, and writes the summary to the run's page. The job fails with status 2 when a person needs to answer something and with status 3 when the result got worse.
 
 ### Secrets to set
 

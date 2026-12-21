@@ -12,11 +12,11 @@ happened on time, not that it was done well.
 |---|---|
 | `on_time` | Every gap between acts, and the time since the last act, is within the period. |
 | `gapped` | The duty is not late now, but at least one gap was longer than the period. |
-| `overdue` | The time since the last act is longer than the period, or the duty has a `since` date more than one period ago and no act that can be counted. |
+| `overdue` | The time since the last act is longer than the period, or no act that can be counted is logged and the duty has a `since` date more than one period ago. |
 | `unknown` | No act that can be counted is logged, and no `since` date shows that one was due, so nothing can be said. |
 
-An act with no person named, or dated after the day of the check, is left out and counted. A
-log cannot look better than its evidence.
+An act with no person named, or dated after the day of the check, is left out of the calculation
+and counted separately. A log cannot look better than its evidence.
 
 ## The file
 
@@ -53,6 +53,6 @@ worked out again from it.
 ## For the lawyer
 
 `every_days` and `basis` come from the company, not from Evidex. The GDPR sets no fixed review
-period for most of these acts. Other laws may: for example, Vietnam's rules on keeping impact
-assessment files up to date. Those periods are **to check** against the current official text
-before they are written into a log or a rule pack.
+period for most of these acts. Other laws may set one: for example, Vietnam's rules on keeping
+impact assessment files up to date. Those periods are **to check** against the current official
+text before they are written into a log or a rule pack.

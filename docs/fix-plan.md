@@ -14,7 +14,7 @@ Run `evidex plan update` after every check with the newest report. It:
 
 - opens an item for each rule that failed or needs review;
 - **closes an item only when a later report shows its rule passed or does not apply**, and records which report closed it;
-- **reopens** an item when the problem comes back, or when someone closed it by editing the file without a report to show for it;
+- **reopens** an item when the problem comes back, or when someone closed it by editing the file with no report to show for it;
 - leaves an item open when its rule is missing from the report (the law was not checked, or the rule was renamed), and says so in its history;
 - refuses a report older than the last one it used.
 
@@ -29,7 +29,7 @@ evidex plan export --format csv -o fix-plan.csv      # for a spreadsheet
 evidex plan export --format github -o issues.json    # what the GitHub issues would say
 ```
 
-Items past their due date are marked overdue (as on `--date`, default today).
+Items past their due date are marked overdue (as of `--date`, which defaults to today).
 
 ## Keep GitHub issues in step
 
@@ -38,4 +38,4 @@ evidex plan sync-github --repo your-org/your-repo               # shows what it 
 GITHUB_TOKEN=... evidex plan sync-github --repo your-org/your-repo --apply
 ```
 
-With `--apply` it creates one issue per item, updates it when the item changes, and closes or reopens it with the item. It finds its own issues by a hidden marker in the issue text and the label `evidex-plan`, so the next run updates the same issue rather than making a new one. The token needs permission to write issues. This is the only command besides `get-opa` and the live readers that uses the network, and it talks only to the GitHub API.
+With `--apply` it creates one issue per item, updates it when the item changes, and closes or reopens it when the item does. It finds its own issues by a hidden marker in the issue text and the label `evidex-plan`, so the next run updates the same issue rather than making a new one. The token needs permission to write issues. This is the only command besides `get-opa` and the live readers that uses the network, and it talks only to the GitHub API.

@@ -1,15 +1,15 @@
 # Live sources: a running database and a running website
 
-> Design note, December 2026. Status: both readers are built and tested, against a local PostgreSQL database and a local HireFlow-style website.
+> Design note, December 2026. Status: both readers are built and tested against a local PostgreSQL database and a local HireFlow-style website.
 
-Until now `evidex` read only files: a database plan, code, Terraform and page templates. A file shows what a system is *meant* to be. A running system can differ: a column added by hand, a table nobody put in the migrations, a cookie the server sets that no template mentions. The live readers look at the running system directly, and keep the same promises as the file readers.
+Until now `evidex` read only files: a database plan, code, Terraform and page templates. A file shows what a system is *meant* to be. A running system can differ: a column added by hand, a table nobody put in the migrations, a cookie the server sets that no template mentions. The live readers look at the running system directly and keep the same promises as the file readers.
 
 This page sets the limits first, because a tool that connects to a company's real systems has to be safe by design, not only by care.
 
 ## The limits, for both readers
 
 1. **It only reads.** Neither reader writes to, changes, or submits anything to the system it looks at.
-2. **It looks only where you point it.** The database you name, or the website address you give. Network connections to any other address stay blocked while `evidex` runs, as they are today. (The PostgreSQL driver makes its connection from compiled code that this block cannot police; `evidex` gives it only the address you named, and its own lookups of that address go through the block.)
+2. **It looks only where you point it.** The database you name, or the website address you give. Network connections to any other address stay blocked while `evidex` runs, as they are today. (The PostgreSQL driver makes its connection from compiled code that this block cannot police; `evidex` gives it only the address you named, and `evidex`'s own lookups of that address go through the block.)
 3. **It keeps no personal data.** What it records is structure (tables, column names and types, settings, headers, cookie names). Values it samples to recognise personal data are looked at in memory and thrown away. They never reach the inventory, the report, the live record, the evidence bundle or any log.
 4. **It keeps no secrets.** Passwords and cookie values are never written anywhere. A connection string with a password in it is refused.
 5. **Everything it saw is evidence.** Each live run writes a *live record*: what was read, from where, when, and as whom. `evidex bundle --live-record` puts it in the evidence bundle with its hash, so a reviewer can see what the live system showed at the time.
@@ -36,13 +36,13 @@ From the database's own catalogue, the same lists any database tool shows:
 - settings that touch security and are visible to an ordinary user: whether the server accepts encrypted connections, whether *this* connection is encrypted (and with which TLS version), how passwords are hashed, whether data checksums are on, and which extensions are installed (such as `pgcrypto` or `pg_tde`);
 - the server version, the database name, the user it connected as, and whether the server is a read-only replica.
 
-The columns go into the inventory exactly as the SQL schema reader's do, so the same data categories come out. Everything else goes into the live record.
+The columns go into the inventory exactly as they do for the SQL schema reader, so the same data categories come out. Everything else goes into the live record.
 
 ### How it stays read-only
 
 - **Read-only transaction.** Every statement runs inside `BEGIN READ ONLY`. PostgreSQL itself refuses any write in such a transaction, whatever the role is allowed to do.
-- **A fixed set of statements.** The reader runs only its own catalogue queries, plus, when sampling is on, `SELECT left(column::text, 2000) FROM table WHERE column IS NOT NULL LIMIT n`. Table and column names are quoted by the driver, never pasted into SQL text.
-- **Short time limits.** Each statement is stopped after 30 seconds, and it waits at most 5 seconds for a lock, so the reader cannot hold up the application. Sampling as a whole stops after 300 seconds; columns not reached are listed as not sampled.
+- **A fixed set of statements.** The reader runs only its own catalogue queries, plus `SELECT left(column::text, 2000) FROM table WHERE column IS NOT NULL LIMIT n` when sampling is on. Table and column names are quoted by the driver, never pasted into SQL text.
+- **Short time limits.** Each statement is stopped after 30 seconds and waits at most 5 seconds for a lock, so the reader cannot hold up the application. Sampling as a whole stops after 300 seconds; columns not reached are listed as not sampled.
 - **No reaching other servers.** Foreign tables (rows that live on another server) are listed but never sampled, so the reader never makes the database connect elsewhere.
 - **Errors without contents.** If PostgreSQL stops the read, the reader says why in general terms (no permission, a query took too long) and does not repeat the server's message, which can quote values.
 - **Recommended: a read-only role.** The safest set-up is a role that can only read. The reader says so in its output when the role it connected as is a superuser or may write to any table. A minimal role:
@@ -95,15 +95,15 @@ On the address you give, and on pages of the same site linked from it (20 pages 
 - **A link to a privacy notice** on each page, and on each page with a form.
 - **Forms that collect personal data**, by their field names, as the template reader does. It never fills in or sends a form. Forms with only search, language or sorting fields are listed on the page, not as collection points, and a form repeated on many pages (a footer sign-up) counts once. A form that sends its data to another site is also listed as a flow to that site.
 - **Security headers**: `Strict-Transport-Security`, `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options` (or `frame-ancestors`), `Referrer-Policy` and `Permissions-Policy`.
-- **Encrypted connections (TLS)**: whether the site answers over HTTPS with a certificate the computer trusts, the TLS version, when the certificate expires, and whether plain HTTP sends visitors to HTTPS (checked when the site is on the usual port, 443). If the certificate is not trusted, no page is read. For a test site with its own certificate authority, give it with `--site-ca FILE`.
+- **Encrypted connections (TLS)**: whether the site answers over HTTPS with a certificate the computer trusts, the TLS version, when the certificate expires, and whether plain HTTP sends visitors to HTTPS (checked when the site is on the usual port, 443). If the certificate is not trusted, no page is read. For a test site with its own certificate authority, point to it with `--site-ca FILE`.
 - **Third-party content**: scripts, frames, images and style sheets loaded from other sites. Each one is listed as a flow to that site: a visitor's browser sends at least their IP address to it. The reader never loads them.
 
 ### How it stays polite and contained
 
 - **Only GET requests**, with no cookies sent back, no logins and no form submissions. Links that may do something when opened on a badly built site (log out, delete, remove, unsubscribe, cancel, confirm, `/api/`) are never followed, and neither are links to files such as PDFs and images.
-- **Only the site you gave.** It follows links and redirects on the same host and port only. A link or redirect to another site, or a link that carries a user name, is recorded, not followed. If the address you give sends visitors to another site, the check says so and reads nothing there: give that address instead. Network connections to any other host stay blocked. It connects directly, not through a proxy set in the environment.
+- **Only the site you gave.** It follows links and redirects only on the same host and port. A link or redirect to another site, or a link that carries a user name, is recorded, not followed. If the address you give sends visitors to another site, the check says so and reads nothing there: give the other site's address instead. Network connections to any other host stay blocked. It connects directly, not through a proxy set in the environment.
 - **It follows `robots.txt`**, as the tool `evidex`. If `robots.txt` answers 401 or 403, gives a server error, or cannot be reached, no page is read (as RFC 9309 asks). A redirect for `robots.txt` on the same site is followed. A `Crawl-delay` is honoured, up to 60 seconds.
-- **Slowly.** One request at a time, one second apart by default (`--site-delay`, from 0.2 to 60), 20 pages at most by default (`--site-pages`, up to 200; pages that fail or redirect count too), each page cut off at 2 MB and 10 seconds in all, however slowly the server sends.
+- **Slowly.** One request at a time, one second apart by default (`--site-delay`, from 0.2 to 60), and 20 pages at most by default (`--site-pages`, up to 200; pages that fail or redirect count too). Each page is cut off at 2 MB and 10 seconds in all, however slowly the server sends.
 - **It says who it is.** Requests carry the user agent `evidex/VERSION (read-only site check)`, so the site's owner can see them in their logs.
 
 ### What it cannot see

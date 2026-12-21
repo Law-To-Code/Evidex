@@ -15,7 +15,7 @@ web page shows the counts in "How much each reader read".
 `coverage.read_failures` lists every file, folder, table or page a reader tried to read and
 could not: a file it was not allowed to open, a Python file that does not parse, a folder it
 could not list, a folder that does not exist, a database table it could not describe, a web page
-that answered with a server error or did not answer, or a site whose certificate could not be
+that returned a server error or did not answer, or a site whose certificate could not be
 checked.
 
 A failure changes results in one direction only:
@@ -24,7 +24,7 @@ A failure changes results in one direction only:
   "a reader could not read part of the system", because the pass could rest on what it missed;
 - a failure **stays a failure**. A failed read never hides a gap.
 
-Which rules a reader's failure touches is written in `src/evidex/core/blind_spots.yaml`
+The rules a reader's failure touches are listed in `src/evidex/core/blind_spots.yaml`
 (`if_it_fails`). For example, a template that cannot be read touches the notice and consent
 checks, not the encryption checks. A reader with no entry touches every check.
 
@@ -43,7 +43,7 @@ The lists in the GDPR pack are marked for the lawyer to confirm.
 
 ## PostgreSQL: is there a record of who read the data?
 
-When Evidex reads a live PostgreSQL database it also reads the logging settings
+When Evidex reads a live PostgreSQL database, it also reads the logging settings
 (`log_statement`, `log_min_duration_statement`, `shared_preload_libraries` and, when present,
 `pgaudit.log`). "What this run did not look at" then says whether reads of tables are logged at
 all. Evidex reads settings, never the logs, so it cannot say that a log is kept, protected or

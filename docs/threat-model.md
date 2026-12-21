@@ -1,12 +1,12 @@
 # Threat model
 
-This page says what Evidex could be tricked into doing, by whom, and what stops it. It is reviewed before every release, and the release notes say that it was. The policy for reporting a problem is in [SECURITY.md](../SECURITY.md).
+This page says what Evidex could be tricked into doing, who might try, and what stops them. It is reviewed before every release, and the release notes say that it was. The policy for reporting a problem is in [SECURITY.md](../SECURITY.md).
 
 Last reviewed: 2026-12-18, for version 0.1.0.dev0 (no release yet).
 
 ## What Evidex is and touches
 
-Evidex runs on the computer of the person checking a system, or in their CI. It reads that system's files (database plans, code, Terraform, page templates), and on request one live PostgreSQL database and one live website. It writes an inventory, a report (JSON, HTML, SARIF), and an evidence bundle that can be signed. It runs OPA to evaluate the rule packs.
+Evidex runs on the computer of the person checking a system, or in their CI. It reads that system's files (database plans, code, Terraform, page templates). On request, it also reads one live PostgreSQL database and one live website. It writes an inventory, a report (JSON, HTML, SARIF), and an evidence bundle that can be signed. It runs OPA to evaluate the rule packs.
 
 What must stay safe:
 
@@ -17,7 +17,7 @@ What must stay safe:
 
 ## Who might attack
 
-- **Content in the checked system.** Anyone who can put text into the repository, the database or the website: a column name, a comment, a page, a cookie, a `robots.txt`. This is the most likely attacker, because Evidex is pointed at systems other people built.
+- **Content in the checked system.** Anyone who can put text into the repository, the database or the website: a column name, a comment, a page, a cookie, a `robots.txt`. This is the most likely source of attack, because Evidex is pointed at systems other people built.
 - **A rule pack author.** A pack is code (YAML and Rego). A pack from someone else could try to reach the network, read secrets or bend results.
 - **Someone who edits evidence after the fact**, to hide a failure or invent a confirmation.
 - **A compromised dependency or release**, at install time.
@@ -30,7 +30,7 @@ Out of scope: someone who can already change the Evidex install, the rule packs 
 
 | Threat | What stops it |
 |---|---|
-| A write to the database | Every statement runs in `BEGIN READ ONLY`; only fixed catalogue queries and one quoted sampling query run. Names are quoted by the driver. |
+| A write to the database | Every statement runs in `BEGIN READ ONLY`. The reader runs only fixed catalogue queries and one quoted sampling query. Names are quoted by the driver. |
 | Holding up the application | 30-second statement limit, 5-second lock wait, 300 seconds for all sampling. |
 | Values leaking into files or errors | Sampled values stay in memory and are dropped. Server error messages, which can quote values, are never repeated. Tests check every output for planted values. |
 | The database being made to reach other servers | Foreign tables are listed, never sampled. |
@@ -55,11 +55,11 @@ YAML is read with the safe loader (no object tags), and a file whose aliases exp
 
 ### 4. Rule packs and OPA
 
-OPA runs as a separate program, with a list of arguments and never a shell, with the network and environment built-in functions switched off. The combine order (when a rule may pass or fail) is fixed in Python, so a pack cannot change it. A pack that is not signed off by a lawyer is marked so on every row.
+OPA runs as a separate program, never through a shell, with an argument list and the network and environment built-in functions switched off. The combine order (when a rule may pass or fail) is fixed in Python, so a pack cannot change it. A pack that is not signed off by a lawyer is marked so on every row.
 
 ### 5. Reports and evidence bundles
 
-Every file in a bundle is listed with its SHA-256 hash, and `evidex verify` refuses a bundle with a changed, missing or extra file. With the signing add-on, the list is signed (Ed25519). Confirmation history is a hash chain, checked at bundle time and by `verify`. The HTML report loads nothing from the internet and runs no script.
+Every file in a bundle is listed with its SHA-256 hash, and `evidex verify` refuses a bundle with a changed, missing or extra file. With the signing add-on, the list is signed (Ed25519). The confirmation history is a hash chain, checked at bundle time and again by `verify`. The HTML report loads nothing from the internet and runs no script.
 
 The remaining risk: an unsigned bundle proves only that it was not changed after it was made, not who made it. Sign bundles that leave your organisation.
 

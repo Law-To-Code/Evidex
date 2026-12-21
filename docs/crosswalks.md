@@ -1,8 +1,8 @@
 # Crosswalks between laws
 
 A crosswalk says how the articles of one law relate to the articles of another, for example
-GDPR Art 13 (information at collection) and the article of another law that asks the same. With
-a crosswalk, each row of a GDPR report also shows its counterparts in the other law.
+GDPR Art 13 (information at collection) and the article of another law that asks for the same
+thing. With a crosswalk, each row of a GDPR report also shows its counterparts in the other law.
 
 One wrong link, or one link read the wrong way round, would mislead every report built on it, so
 a crosswalk file follows four rules.
@@ -23,7 +23,7 @@ Read a link as "<from article> **is** <relationship> <to article>":
 | `no_counterpart` | has nothing like it in the other law (one side only) | `no_counterpart` |
 
 `evidex crosswalk FILE --reverse` reads the file from the other law and turns every relationship
-as above. The confidence of each link goes with it.
+round as above. Each link keeps its confidence.
 
 ## 2. A reviewer and a date for each link
 
@@ -43,7 +43,7 @@ tests load every file in `crosswalks/`, so the build fails.
 evidex evaluate --inventory inventory.yaml --crosswalk crosswalks/eu-gdpr__xx-law.yaml
 ```
 
-adds `counterparts` to each GDPR row and a `crosswalks` summary with how many links a lawyer
+adds `counterparts` to each GDPR row and a `crosswalks` summary showing how many links a lawyer
 checked. The results and counts stay as they were. Add `--crosswalk FILE` to `evidex bundle` to
 keep the file with the evidence.
 
@@ -65,5 +65,5 @@ links:
 
 ## For the lawyer
 
-No real crosswalk ships yet: the GDPR to Vietnam, Thailand and Cambodia links need a lawyer to
-write and check them from the official texts.
+No real crosswalk ships yet: the links from the GDPR to Vietnam, Thailand and Cambodia need a
+lawyer to write and check them against the official texts.

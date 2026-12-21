@@ -13,7 +13,7 @@ evidex accept --report report.json --rule eu-gdpr/A22 \
   --review-by 2027-03-31
 ```
 
-This adds a record to `acceptances.yaml` (or the file given with `-f`). The record copies the row's **facts fingerprint** from the report: a hash of the rule, its result, the facts it used and the answers of its checks.
+This adds a record to `acceptances.yaml` (or the file given with `-f`). The record copies the row's **facts fingerprint** from the report: a hash of the rule, its result, the facts it used and the answers to its checks.
 
 Rules for a record:
 
@@ -55,4 +55,4 @@ Each record ends up in one of these states, shown in the report, the HTML view a
 
 ## For the lawyer
 
-Which laws expect such decisions to be recorded, by whom and how often, has not been checked. The tool only keeps the record and checks that it still matches the facts.
+Which laws expect such decisions to be recorded, by whom, and how often, has not been checked. The tool only keeps the record and checks that it still matches the facts.

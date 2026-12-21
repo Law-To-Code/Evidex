@@ -15,8 +15,8 @@ never changes a result.**
    ```
 
    Run it again after each scan. A finding keeps its id from scan to scan (the tool's own
-   fingerprint when it gives one), so links survive. A finding the newest scan of its tool no
-   longer shows is marked "not in the last scan", and keeps its link for a person to remove.
+   fingerprint when it gives one), so links survive. A finding that the newest scan of its tool
+   no longer shows is marked "not in the last scan", and keeps its link for a person to remove.
 3. A person who knows both the finding and the rule links it:
 
    ```
@@ -37,7 +37,7 @@ never changes a result.**
 
 ## What it never does
 
-- **It never changes a result.** A linked finding shows under its row as "Findings from other
+- **It never changes a result.** A linked finding appears under its row as "Findings from other
   tools linked to this rule". The counts stay the same.
 - **It never links on its own.** Every finding starts as a candidate. A link needs a name, a role
   and a date. A file edited by hand with a link but no person is refused.

@@ -28,15 +28,15 @@ A `ref` is one of the `ref`s in the rule's `citation.quotes`. For a rule with a 
 
 The file is refused, with every reason listed, unless:
 
-1. **Each claim is one sentence.** Sentence ends are read in many scripts: `. ! ?`, the Khmer khan `។` and `៕`, the Devanagari danda `।`, the CJK full stop `。`, the Arabic `؟`. A full stop between digits (`5.1`) or after a short form such as `Art.` or `e.g.` does not end a sentence.
+1. **Each claim is one sentence.** Sentence ends are read in many scripts: `. ! ?`, the Khmer khan `។` and `៕`, the Devanagari danda `।`, the CJK full stop `。`, the Arabic question mark `؟`. A full stop between digits (`5.1`) or after a short form such as `Art.` or `e.g.` does not end a sentence.
 2. **Each claim cites at least one quote.**
-3. **Each cited quote is found, word for word, in the pack's quote for that ref.** A quote from another paragraph does not count, and neither does a quote with words left out (`[...]` or `...`). The quote must start and end on whole words, so "lawful processing" cannot be cut out of "unlawful processing". In scripts written without spaces between words, such as Khmer and Thai, a word's edge cannot be seen from the characters, so this part is not checked there and a person reads the quote.
+3. **Each cited quote is found, word for word, in the pack's quote for that ref.** A quote from another paragraph does not count, and neither does a quote with words left out (`[...]` or `...`). The quote must start and end on whole words, so "lawful processing" cannot be cut out of "unlawful processing". In scripts written without spaces between words, such as Khmer and Thai, where one word ends and the next begins cannot be seen from the characters, so this part is not checked there; a person reads the quote instead.
 4. **Each cited quote is long enough to show what the claim rests on**: at least 12 characters (not counting spaces), or the whole of the pack's quote.
 
-Before comparing, both sides are put in Unicode NFC form, so Vietnamese typed with separate tone marks (NFD) matches the pack. Runs of white space count as one space. The zero-width space, word joiner and byte order mark are ignored, because Khmer text often has zero-width spaces between words. The zero-width joiner and non-joiner are kept, because they change how some scripts are read.
+Before comparing, both sides are put in Unicode NFC form, so Vietnamese typed with separate tone marks (NFD) matches the pack. Runs of white space count as one space. The zero-width space, the word joiner and the byte order mark are ignored, because Khmer text often has zero-width spaces between words. The zero-width joiner and non-joiner are kept, because they change how some scripts are read.
 
 ## What is not checked
 
-Whether a sentence is a fair reading of the words it cites. "You never need consent", citing a real quote, passes the check. The HTML says so under every explanation: Evidex checked the citations; a lawyer has not checked the meaning. An explanation never changes a result.
+It does not check whether a sentence is a fair reading of the words it cites. "You never need consent", citing a real quote, passes the check. The HTML says so under every explanation: Evidex checked the citations; a lawyer has not checked the meaning. An explanation never changes a result.
 
 Compare an explanation with the rule's [card](rule-cards.md), which a lawyer reviews, before relying on it.
