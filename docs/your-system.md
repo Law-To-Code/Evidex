@@ -1,8 +1,8 @@
 # Check your own system
 
-This page runs `evidex` on your own system, in four steps. Try the [Quickstart](quickstart.md) first, so you know what the output looks like.
+This page runs `evidex` on your own system, in four steps. Try the [Quickstart](quickstart.md) first so you know what the output looks like.
 
-`evidex` only reads. It opens databases read-only and sends nothing anywhere. With `--postgres` it connects to the one database you name, and with `--site` to the one website you name, and to nothing else.
+`evidex` only reads. It opens databases read-only and sends nothing anywhere. With `--postgres`, it connects only to the database you name; with `--site`, only to the website you name.
 
 ## 1. Point the tool at your files
 
@@ -19,7 +19,7 @@ Run `evidex discover` with the parts of your system you have. Give at least one:
 | `--ui PATH` | your HTML pages or templates | forms, and whether they link to a privacy notice |
 | `--site URL` | a running website you run (reads pages only; see [Live sources](live-sources.md)) | the same as `--ui`, from the pages a visitor sees, plus cookies set before consent, security headers, HTTPS and content loaded from other sites |
 
-You can repeat an option for more files or folders. For example:
+You can repeat an option to give more files or folders. For example:
 
 ```sh
 evidex discover --name "My HR app" \
@@ -31,12 +31,12 @@ If your SQL file, models and Terraform all describe the same database, add `--st
 
 The tool writes two files:
 
-- `inventory.yaml`: the list of personal data it found, where it goes and why. Each fact says where the tool found it (file and line). A fact with `confirmed_by: null` is something the tool read and nobody has confirmed yet.
-- `questions.yaml`: what only a person at your company can answer.
+- `inventory.yaml`: the personal data it found, where it goes and why. Each fact says where the tool found it (file and line). A fact with `confirmed_by: null` is something the tool read that nobody has confirmed yet.
+- `questions.yaml`: the questions only a person at your company can answer.
 
 ## 2. Answer the questions
 
-Open `questions.yaml`. Each question has an `id`, the question itself, and an `example_answer` that shows the shape of the answer.
+Open `questions.yaml`. Each question has an `id`, the question itself, and an `example_answer` showing the shape of the answer.
 
 Write your answers in a new file, for example `answers.yaml`. Put your name, today's date, and each answer under its question's `id`:
 
@@ -64,7 +64,7 @@ You don't have to answer everything at once. Unanswered questions stay open, and
 
 ## 3. Run discover again with your answers
 
-Run the same command, adding `--answers`:
+Run the same command again, adding `--answers`:
 
 ```sh
 evidex discover --name "My HR app" \
