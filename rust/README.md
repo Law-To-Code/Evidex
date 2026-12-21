@@ -25,8 +25,9 @@ Every crate under `rust/` that has a `Cargo.toml` is checked by CI (fmt, clippy,
 
 ## Waves 2–5 on this branch (new crates)
 
-All crates below have exact `diff` on their whole recording. "Gate" is 19 checks; every crate
-passes every check except `size` unless noted.
+All crates below have exact `diff` on their whole recording. "Gate" is 19 checks; all 26 new
+crates pass all 19 gate checks. Crates without a size allowance pass the default `3x + 50`
+limit; the rest are covered by owner-approved `ADR-005`..`ADR-027` (written 2026-12-21).
 
 | Wave | Python unit | Lines | Crate | Cases | Port lines | Size / allowance |
 | ---: | --- | ---: | --- | ---: | ---: | --- |
@@ -50,7 +51,7 @@ passes every check except `size` unless noted.
 | 3 | `src/evidex/report/diff.py` | 453 | `report-diff-rs` | 1,241 | 539 | **passed 19/19** (3.1x) |
 | 4 | `src/evidex/acceptances.py` | 242 | `acceptances-rs` | 173 | 1,265 | 8.8x → ADR-020 max 9 |
 | 4 | `src/evidex/eval/facts.py` | 303 | `eval-facts-rs` | 237 | 766 | 5.4x → ADR-021 max 6 |
-| 4 | `src/evidex/eval/__init__.py` | 398 | `eval-rs` | 699 | 12 | 19/19 locally at 2.2x while `canon-rs` is gated; 9.2x in a fresh tree → ADR-022 max 10 |
+| 4 | `src/evidex/eval/__init__.py` | 398 | `eval-rs` | 699 | 12 | **passed** 19/19 locally (size 2.2x; ADR-022 max 10 covers the 9.2x fresh tree) |
 | 4 | `src/evidex/plan.py` | 313 | `plan-rs` | 912 | 380 | 4.0x → ADR-023 max 4 |
 | 4 | `src/evidex/run_report.py` | 122 | `run-report-rs` | 246 | 436 | 10.7x → ADR-024 max 11 |
 | 5 | `src/evidex/bench/__init__.py` | 226 | `bench-rs` | 707 | 739 | 7.1x → ADR-025 max 8 |
@@ -212,9 +213,13 @@ Owner-approved and written in `rust/DECISIONS.md` + `rust/obligations-decisions.
 - **ADR-003**: `src/evidex/_records.py` (19.7x).
 - **ADR-004**: `src/evidex/inventory/__init__.py` (22.5x).
 
-Requested (owner decision, not yet written) — see the 23 `ADR-005` .. `ADR-027` maxima in the
-table above. Each covers the shared `pycompat` (868 lines) and, for `imports-rs`/`eval-rs`,
-the path-dependency lines in a fresh tree.
+Also approved on 2026-12-21 and written: **ADR-005**..**ADR-027** for the 23 crates in the
+table above (maxima: breach 4, crosswalk 7, explain 7, retention 8, imports 15, packs-currency 7,
+packs-law-status 15, packs-regime 11, packs 13, scope-answers 9, scope-questions 4,
+discover-findings 5, discover-run 7, discover-readers-init 5, report-ids 33, acceptances 9,
+eval-facts 6, eval 10, plan 4, run-report 11, bench 8, bundle 5, history 9). Each covers the
+shared `pycompat` (868 lines) and, for `imports-rs`/`eval-rs`, the path-dependency lines in a
+fresh tree. With these allowances all 23 pass 19/19.
 
 Open technical decisions:
 
@@ -281,8 +286,8 @@ $RA diff rust/canon-rs && $RA gate rust/canon-rs
 $RA diff rust/records-rs && $RA gate rust/records-rs
 $RA diff rust/discover-live-postgres-rs && $RA gate rust/discover-live-postgres-rs
 $RA diff rust/report-diff-rs && $RA gate rust/report-diff-rs
-# other wave-2..5 crates: diff is exact; gate passes all checks except size until the
-# requested ADR-005..ADR-027 allowances are written.
+# all other wave-2..5 crates: diff is exact and gate passes 19/19 under the ADR-005..ADR-027
+# allowances recorded in rust/DECISIONS.md and rust/obligations-decisions.toml.
 
 for manifest in rust/*/Cargo.toml; do
   cargo fmt --manifest-path "$manifest" --check

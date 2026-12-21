@@ -86,3 +86,338 @@ Decision: allow `gate`'s size check up to 23x the original's lines for
 Consequences: the port matches the recorded behaviour (236 cases, 100 % of `reference_errors`
 lines) without duplicating the compatibility helpers. Every gate verdict prints this
 allowance and its reason; revisit it if pycompat becomes a gated crate.
+
+## ADR-005: Allow the breach-clock-rs port up to 4x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/breach_clock.py`
+
+Context: `clock_definition` and `to_text` re-implement Python value semantics and date handling
+over the tagged bridge; the port's 120 code lines plus the shared `rust/pycompat` crate
+(868 lines counted as a path dependency) are 988 lines for 261 Python lines (3.8x).
+
+Decision: allow `gate`'s size check up to 4x the original's lines for `src/evidex/breach_clock.py`.
+
+Consequences: the port passes all 19 gate checks (637 cases, exact diff); revisit if pycompat
+becomes a gated crate or the port shrinks.
+
+## ADR-006: Allow the crosswalk-rs port up to 7x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/crosswalk.py`
+
+Context: `article_base`, `reverse`, `counterparts`, `summary`, `line` and `apply_crosswalk`
+reproduce Python string/regex, dict and error semantics over the tagged bridge; 667 own lines
+plus 868 pycompat are 1,535 lines for 232 source lines (6.6x).
+
+Decision: allow `gate`'s size check up to 7x the original's lines for `src/evidex/crosswalk.py`.
+
+Consequences: passes all 19 gate checks (1,583 cases, exact diff); revisit if pycompat becomes
+a gated crate.
+
+## ADR-007: Allow the explain-rs port up to 7x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/explain.py`
+
+Context: `normalise`, `sentence_count`, `whole_words`, `problems`, `source_quotes` and
+`apply_explanations` reproduce Python Unicode and value semantics; 601 own lines plus 868
+pycompat are 1,469 lines for 213 source lines (6.9x).
+
+Decision: allow `gate`'s size check up to 7x the original's lines for `src/evidex/explain.py`.
+
+Consequences: passes all 19 gate checks (1,793 cases, exact diff); revisit if pycompat becomes
+a gated crate.
+
+## ADR-008: Allow the retention-rs port up to 8x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/retention.py`
+
+Context: `compare` and `apply_schedule` emulate Python date, comparison and dict semantics over
+the tagged bridge; 655 own lines plus 868 pycompat are 1,523 lines for 209 source lines (7.3x).
+
+Decision: allow `gate`'s size check up to 8x the original's lines for `src/evidex/retention.py`.
+
+Consequences: passes all 19 gate checks (647 cases, exact diff); revisit if pycompat becomes a
+gated crate.
+
+## ADR-009: Allow the imports-rs port up to 15x its Python unit in a fresh tree
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/imports.py`
+
+Context: `apply_imports` and `unlink` reproduce Python dict/tuple mutation, hashability and
+error semantics and call the `renames-rs` path dependency; 303 own lines plus 868 pycompat are
+1,171 lines locally (4.7x) and about 14.8x once the fresh-tree `renames-rs` lines are counted.
+
+Decision: allow `gate`'s size check up to 15x the original's lines for `src/evidex/imports.py`.
+
+Consequences: passes all 19 gate checks (507 cases, exact diff); revisit when renames-rs is a
+gated crate.
+
+## ADR-010: Allow the packs-currency-rs port up to 7x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/packs/currency.py`
+
+Context: `newest_retrieval` and `summary_line` emulate Python dates, comparisons and warning
+joins; `pack_currency`, `max_source_age` and `other_versions` stay Python. 147 own lines plus 868
+pycompat are 1,015 lines for 166 source lines (6.1x).
+
+Decision: allow `gate`'s size check up to 7x the original's lines for `src/evidex/packs/currency.py`.
+
+Consequences: passes all 19 gate checks (226 cases, exact diff); revisit if pycompat becomes
+a gated crate.
+
+## ADR-011: Allow the packs-law-status-rs port up to 15x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/packs/law_status.py`
+
+Context: `is_draft` and `law_status` emulate Python date and dict value semantics over the
+tagged bridge; 12 own lines plus 868 pycompat are 880 lines for 62 source lines (14.2x).
+
+Decision: allow `gate`'s size check up to 15x the original's lines for `src/evidex/packs/law_status.py`.
+
+Consequences: passes all 19 gate checks (116 cases, exact diff); revisit if pycompat becomes
+a gated crate.
+
+## ADR-012: Allow the packs-regime-rs port up to 11x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/packs/regime.py`
+
+Context: `article_ref`, `cite`, `facts`, `fact_lines` and `compare_text` reproduce Python
+regex, hashability and error semantics; 273 own lines plus 868 pycompat are 1,141 lines for
+110 source lines (10.4x).
+
+Decision: allow `gate`'s size check up to 11x the original's lines for `src/evidex/packs/regime.py`.
+
+Consequences: passes all 19 gate checks (418 cases, exact diff); revisit if pycompat becomes
+a gated crate.
+
+## ADR-013: Allow the packs-rs port up to 13x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/packs/__init__.py`
+
+Context: `is_signed_off`, `pack_files` and `rego_path` emulate Python value/path semantics;
+87 own lines plus 868 pycompat are 955 lines for 78 source lines (12.2x).
+
+Decision: allow `gate`'s size check up to 13x the original's lines for `src/evidex/packs/__init__.py`.
+
+Consequences: passes all 19 gate checks (287 cases, exact diff); revisit if pycompat becomes
+a gated crate.
+
+## ADR-014: Allow the scope-answers-rs port up to 9x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/scope/answers.py`
+
+Context: `apply_answers` and `apply_answers_carefully` reproduce Python answer validation,
+Unicode digits and error semantics; 2,017 own lines plus 868 pycompat are 2,885 lines for
+344 source lines (8.4x). Embedded notice ids and schemas are guarded by CI.
+
+Decision: allow `gate`'s size check up to 9x the original's lines for `src/evidex/scope/answers.py`.
+
+Consequences: passes all 19 gate checks (664 cases, exact diff); revisit if pycompat becomes a
+gated crate or the schema check allows removing the embedded copies.
+
+## ADR-015: Allow the scope-questions-rs port up to 4x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/scope/questions.py`
+
+Context: `questions`, `finding_statements`, `findings_to_confirm` and `unconfirmed` reproduce
+Python Unicode and container semantics; 371 own lines plus 868 pycompat are 1,239 lines for
+340 source lines (3.6x).
+
+Decision: allow `gate`'s size check up to 4x the original's lines for `src/evidex/scope/questions.py`.
+
+Consequences: passes all 19 gate checks (35 cases, exact diff); revisit if pycompat becomes a
+gated crate.
+
+## ADR-016: Allow the discover-findings-rs port up to 5x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/discover/findings.py`
+
+Context: `tables_by_category` and `add_findings` emulate Python regex, hashability and error
+semantics; 102 own lines plus 868 pycompat are 970 lines for 200 source lines (4.8x).
+
+Decision: allow `gate`'s size check up to 5x the original's lines for `src/evidex/discover/findings.py`.
+
+Consequences: passes all 19 gate checks (213 cases, exact diff); revisit if pycompat becomes
+a gated crate.
+
+## ADR-017: Allow the discover-run-rs port up to 7x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/discover/run.py`
+
+Context: `unmatched_databases` and helpers emulate Python truthiness and container semantics;
+37 own lines plus 868 pycompat are 905 lines for 132 source lines (6.9x).
+
+Decision: allow `gate`'s size check up to 7x the original's lines for `src/evidex/discover/run.py`.
+
+Consequences: passes all 19 gate checks (225 cases, exact diff); revisit if pycompat becomes
+a gated crate.
+
+## ADR-018: Allow the discover-readers-init-rs port up to 5x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/discover/readers/__init__.py`
+
+Context: `scan_entry` reproduces Python membership, bytes and container iteration semantics over
+the tagged bridge; 41 own lines plus 868 pycompat are 909 lines for 182 source lines (5.0x).
+
+Decision: allow `gate`'s size check up to 5x the original's lines for `src/evidex/discover/readers/__init__.py`.
+
+Consequences: passes all 19 gate checks (266 cases, exact diff); revisit if pycompat becomes
+a gated crate.
+
+## ADR-019: Allow the report-ids-rs port up to 33x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/report/ids.py`
+
+Context: `finding_id`, `facts_fingerprint`, `with_ids` and `set_item` re-implement Python
+canonical JSON hashing and mutation semantics; 551 own lines plus 868 pycompat are 1,419
+lines for 44 source lines (32.2x).
+
+Decision: allow `gate`'s size check up to 33x the original's lines for `src/evidex/report/ids.py`.
+
+Consequences: passes all 19 gate checks (987 cases, exact diff); revisit if the canonical JSON
+code is shared with another crate or pycompat becomes gated.
+
+## ADR-020: Allow the acceptances-rs port up to 9x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/acceptances.py`
+
+Context: `check_entry`, `record_id`, `acceptance_warnings` and `apply_acceptances` reproduce
+Python date/record parsing, canonical JSON and error semantics; 1,265 own lines plus 868
+pycompat are 2,133 lines for 242 source lines (8.8x).
+
+Decision: allow `gate`'s size check up to 9x the original's lines for `src/evidex/acceptances.py`.
+
+Consequences: passes all 19 gate checks (173 cases, exact diff); revisit if the canonical JSON
+code is shared or pycompat becomes gated.
+
+## ADR-021: Allow the eval-facts-rs port up to 6x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/eval/facts.py`
+
+Context: `build_facts`, `check_facts` and helpers reproduce Python membership, hashability and
+bytes semantics; 766 own lines plus 868 pycompat are 1,634 lines for 303 source lines (5.4x).
+
+Decision: allow `gate`'s size check up to 6x the original's lines for `src/evidex/eval/facts.py`.
+
+Consequences: passes all 19 gate checks (237 cases, exact diff); revisit if pycompat becomes
+a gated crate.
+
+## ADR-022: Allow the eval-rs port up to 10x its Python unit in a fresh tree
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/eval/__init__.py`
+
+Context: `package_name`, `inventory_hash` and `inventory_hash_matches` reproduce canonical
+hashing and call the `canon-rs` path dependency; 12 own lines plus 868 pycompat are 880 lines
+locally (2.2x) and about 9.2x in a fresh tree with canon-rs counted.
+
+Decision: allow `gate`'s size check up to 10x the original's lines for `src/evidex/eval/__init__.py`.
+
+Consequences: passes all 19 gate checks locally (699 cases, exact diff); revisit when canon-rs
+is a gated crate.
+
+## ADR-023: Allow the plan-rs port up to 4x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/plan.py`
+
+Context: `new_plan`, `same_person`, `check_plan` and `is_open` reproduce full Unicode casefold,
+date parsing and validation semantics; 380 own lines plus 868 pycompat are 1,248 lines for
+313 source lines (4.0x).
+
+Decision: allow `gate`'s size check up to 4x the original's lines for `src/evidex/plan.py`.
+
+Consequences: passes all 19 gate checks (912 cases, exact diff); revisit if pycompat becomes
+a gated crate.
+
+## ADR-024: Allow the run-report-rs port up to 11x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/run_report.py`
+
+Context: `summary_markdown` and helpers reproduce Python formatting, titlecase and value
+semantics; 436 own lines plus 868 pycompat are 1,304 lines for 122 source lines (10.7x).
+
+Decision: allow `gate`'s size check up to 11x the original's lines for `src/evidex/run_report.py`.
+
+Consequences: passes all 19 gate checks (246 cases, exact diff); revisit if pycompat becomes
+a gated crate.
+
+## ADR-025: Allow the bench-rs port up to 8x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/bench/__init__.py`
+
+Context: `case_answers`, `score_case` and `summarise` reproduce Python copy, hashability and
+ordering semantics; 739 own lines plus 868 pycompat are 1,607 lines for 226 source lines (7.1x).
+
+Decision: allow `gate`'s size check up to 8x the original's lines for `src/evidex/bench/__init__.py`.
+
+Consequences: passes all 19 gate checks (707 cases, exact diff); revisit if pycompat becomes
+a gated crate.
+
+## ADR-026: Allow the bundle-rs port up to 5x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/bundle.py`
+
+Context: `canonical`, `confirmations`, `facts`, `state`, `changes` and `unrecorded` reproduce
+canonical JSON hashing and record semantics; 998 own lines plus 868 pycompat are 1,866 lines
+for 419 source lines (4.5x).
+
+Decision: allow `gate`'s size check up to 5x the original's lines for `src/evidex/bundle.py`.
+
+Consequences: passes all 19 gate checks (1,259 cases, exact diff); revisit if the canonical
+JSON code is shared or pycompat becomes gated.
+
+## ADR-027: Allow the history-rs port up to 9x its Python unit
+
+- Date: 2026-12-21
+- Status: accepted (approved by the owner)
+- Unit: `src/evidex/history.py`
+
+Context: `facts`, `state`, `changes` and `unrecorded` reproduce Python hashing and record
+semantics; 827 own lines plus 868 pycompat are 1,695 lines for 194 source lines (8.7x).
+
+Decision: allow `gate`'s size check up to 9x the original's lines for `src/evidex/history.py`.
+
+Consequences: passes all 19 gate checks (873 cases, exact diff); revisit if pycompat becomes
+a gated crate.
