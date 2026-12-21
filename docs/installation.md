@@ -21,7 +21,7 @@ The repository is private for now, so your GitHub account needs access to it.
 
 ## 2. Install Evidex
 
-Make a separate Python environment for it (a *virtual environment*), then install:
+Create a separate Python environment for it (a *virtual environment*), then install:
 
 ```sh
 python -m venv .venv
@@ -29,13 +29,13 @@ python -m venv .venv
 pip install -e .
 ```
 
-`pip install -e .` installs `evidex` from the folder you copied, so it uses the GDPR rules and the HireFlow demo in that folder, including any change you make to them. A package built from the repository (`pip install .`, or a release file) carries its own copy of both. Each time you open a new terminal, run the `activate` line again before you use `evidex`.
+`pip install -e .` installs `evidex` from the folder you copied, so it uses the GDPR rules and the HireFlow demo in that folder, including any changes you make to them. A package built from the repository (`pip install .`, or a release file) carries its own copy of both. Each time you open a new terminal, run the `activate` line again before you use `evidex`.
 
-This is the only step that uses the internet apart from `evidex get-opa`: pip fetches the few small packages `evidex` needs (about 7 MB in all). After that, `evidex` works offline and blocks network connections while it runs. It collects nothing about you.
+Apart from `evidex get-opa`, this is the only step that uses the internet: pip fetches the small set of packages `evidex` needs (about 7 MB in total). After that, `evidex` works offline and blocks network connections while it runs. It collects nothing about you.
 
 ### Install exactly the tested versions (optional)
 
-`requirements.lock` lists every package `evidex` needs with an exact version and checksum. Installing from it means pip refuses any file that differs from the one that was tested:
+`requirements.lock` lists every package `evidex` needs, with an exact version and checksum. When you install from it, pip refuses any file that differs from the one that was tested:
 
 ```sh
 pip install --require-hashes -r requirements.lock
@@ -44,7 +44,7 @@ pip install --no-deps -e .
 
 ## 3. Get OPA
 
-OPA (Open Policy Agent) is the program that runs the rules. It is one file. This command downloads the version `evidex` is tested with from GitHub, checks it against the checksum OPA publishes, and saves it in `~/.evidex/bin`. It sends nothing about you or your system, and it is the only `evidex` command that connects to the internet:
+OPA (Open Policy Agent) is the program that runs the rules. It is a single file. This command downloads the version `evidex` is tested with from GitHub, checks it against the checksum OPA publishes, and saves it to `~/.evidex/bin`. It sends nothing about you or your system, and it is the only `evidex` command that connects to the internet:
 
 ```sh
 evidex get-opa
@@ -58,7 +58,7 @@ Saved OPA 1.4.2 to /home/you/.evidex/bin/opa and checked its checksum.
 Next: run `evidex doctor`.
 ```
 
-Already have OPA 1.x on your `PATH`? Then you can skip this step. To use a copy somewhere else, pass `--opa PATH` to the commands, or set the `EVIDEX_OPA` environment variable.
+If you already have OPA 1.x on your `PATH`, you can skip this step. To use a copy somewhere else, pass `--opa PATH` to the commands, or set the `EVIDEX_OPA` environment variable.
 
 ## 4. Check that it worked
 
@@ -81,18 +81,18 @@ When everything is ready, it prints:
 All set. Try `evidex demo` next.
 ```
 
-A line marked `missing` says how to fix it. Fix it, then run `evidex doctor` again.
+A line marked `missing` says what is missing and how to fix it. Fix it, then run `evidex doctor` again.
 
 ## Optional: Presidio
 
-Presidio is a Microsoft library that spots personal data, such as names, in database values. `evidex` only needs it if you use `--sample` with `--detector presidio` (see [Discovery](discovery.md#looking-at-values-optional)). It is large (about 280 MB with its libraries, plus 15 MB for the small English model), so it is not installed by default:
+Presidio is a Microsoft library that spots personal data, such as names, in database values. `evidex` only needs it when you use `--sample` with `--detector presidio` (see [Discovery](discovery.md#looking-at-values-optional)). It is large (about 280 MB with its libraries, plus 15 MB for the small English model), so it is not installed by default:
 
 ```sh
 pip install -e ".[presidio]"
 python -m spacy download en_core_web_sm
 ```
 
-The second line downloads a small English language model (about 15 MB). `evidex` uses that small model by default and never downloads a model itself while it runs: if the model is missing, it stops and tells you the command above.
+The second line downloads a small English language model (about 15 MB). `evidex` uses that model by default and never downloads a model itself while it runs: if the model is missing, it stops and tells you to run the command above.
 
 ## Optional: signing evidence bundles
 
