@@ -23,7 +23,7 @@
     "LANG": "en_US.UTF-8"
   },
   "cases": 699,
-  "cases_hash": "a63a256c4e948eb9",
+  "cases_hash": "02eccd6c9f23678d",
   "coverage": {
     "lines": 311,
     "reached": 56,
@@ -50,14 +50,7 @@
       "record",
       "rust/eval-rs",
       "--inputs",
-      "rust/eval-rs/test-inputs.jsonl",
-      "--from-tests",
-      "--",
-      "python",
-      "-m",
-      "pytest",
-      "-q",
-      "tests/test_eval.py"
+      "rust/eval-rs/test-inputs.jsonl"
     ],
     "cwd": "../.."
   }

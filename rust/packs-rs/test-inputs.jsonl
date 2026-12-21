@@ -1,75 +1,75 @@
-{"fn": "is_signed_off", "args": [{"pack": {"sign_off": null}}]}
-{"fn": "is_signed_off", "args": [{"pack": {}}]}
-{"fn": "is_signed_off", "args": [{"pack": {"sign_off": {"approved_by": "A", "approved_on": "2026-12-20"}}}]}
-{"fn": "is_signed_off", "args": [{"pack": {"sign_off": {"approved_by": "A"}}, "rules": []}]}
-{"fn": "is_signed_off", "args": [{"pack": {"sign_off": false}}]}
-{"fn": "is_signed_off", "args": [{"pack": {"sign_off": 0}}]}
-{"fn": "is_signed_off", "args": [{"pack": {"sign_off": ""}}]}
-{"fn": "is_signed_off", "args": [{"pack": {"sign_off": []}}]}
-{"fn": "is_signed_off", "args": [{"pack": {"sign_off": {}}}]}
-{"fn": "is_signed_off", "args": [{"pack": {"sign_off": true}}]}
-{"fn": "is_signed_off", "args": [{"pack": {"sign_off": "signed"}}]}
-{"fn": "is_signed_off", "args": [{"pack": {"id": "xx-example", "sign_off": null}, "rules": [{"id": "xx-example/s4"}]}]}
-{"fn": "is_signed_off", "args": [{"pack": 5}]}
-{"fn": "is_signed_off", "args": [{"pack": null}]}
-{"fn": "is_signed_off", "args": [{"pack": []}]}
-{"fn": "is_signed_off", "args": [{"pack": "text"}]}
-{"fn": "is_signed_off", "args": [{}]}
-{"fn": "is_signed_off", "args": [42]}
-{"fn": "is_signed_off", "args": [null]}
-{"fn": "is_signed_off", "args": [[]]}
-{"fn": "is_signed_off", "args": ["text"]}
-{"fn": "is_signed_off", "args": [true]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "packs/eu-gdpr.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, {"$path": "packs/eu-gdpr.yaml"}]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "eu-gdpr.rego"}}, {"$path": "/home/ubuntu/example/packs/eu-gdpr.yaml"}]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, ""]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "."]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "/"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "//"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "/a/p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "a/b/p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "a/./b/p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "a//b/p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "./a/b.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "a/b/../c.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "//a/p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "///a/p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, {"$path": "a/b/p.yaml"}]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, {"$path": "/a/b/p.yaml"}]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, {"$path": "."}]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, {"$path": ""}]}
-{"fn": "rego_path", "args": [{"pack": {}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": null}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": ""}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": 0}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": false}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": []}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": {}}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "."}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": ".."}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "./x.rego"}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "a/x.rego"}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "a//x.rego"}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "/x.rego"}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x/"}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "a/."}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "../x.rego"}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "..."}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "a\\b.rego"}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": " x.rego "}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "é.rego"}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": 7}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": true}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": ["x.rego"]}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": {"a": 1}}}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, 7]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, true]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, null]}
-{"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, ["p.yaml"]]}
-{"fn": "rego_path", "args": [{}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": 5}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": []}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": null}, "p.yaml"]}
-{"fn": "rego_path", "args": [{"pack": "text"}, "p.yaml"]}
+{"fn":"is_signed_off","args":[{"pack":{"sign_off":null}}]}
+{"fn":"is_signed_off","args":[{"pack":{}}]}
+{"fn":"is_signed_off","args":[{"pack":{"sign_off":{"approved_by":"A","approved_on":"2026-12-20"}}}]}
+{"fn":"is_signed_off","args":[{"pack":{"sign_off":{"approved_by":"A"}},"rules":[]}]}
+{"fn":"is_signed_off","args":[{"pack":{"sign_off":false}}]}
+{"fn":"is_signed_off","args":[{"pack":{"sign_off":0}}]}
+{"fn":"is_signed_off","args":[{"pack":{"sign_off":""}}]}
+{"fn":"is_signed_off","args":[{"pack":{"sign_off":[]}}]}
+{"fn":"is_signed_off","args":[{"pack":{"sign_off":{}}}]}
+{"fn":"is_signed_off","args":[{"pack":{"sign_off":true}}]}
+{"fn":"is_signed_off","args":[{"pack":{"sign_off":"signed"}}]}
+{"fn":"is_signed_off","args":[{"pack":{"id":"xx-example","sign_off":null},"rules":[{"id":"xx-example/s4"}]}]}
+{"fn":"is_signed_off","args":[{"pack":5}]}
+{"fn":"is_signed_off","args":[{"pack":null}]}
+{"fn":"is_signed_off","args":[{"pack":[]}]}
+{"fn":"is_signed_off","args":[{"pack":"text"}]}
+{"fn":"is_signed_off","args":[{}]}
+{"fn":"is_signed_off","args":[42]}
+{"fn":"is_signed_off","args":[null]}
+{"fn":"is_signed_off","args":[[]]}
+{"fn":"is_signed_off","args":["text"]}
+{"fn":"is_signed_off","args":[true]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},"packs/eu-gdpr.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},{"$path":"packs/eu-gdpr.yaml"}]}
+{"fn":"rego_path","args":[{"pack":{"rego":"eu-gdpr.rego"}},{"$path":"example/packs/eu-gdpr.yaml"}]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},""]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},"."]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},"/"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},"//"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},"/a/p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},"a/b/p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},"a/./b/p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},"a//b/p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},"./a/b.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},"a/b/../c.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},"//a/p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},"///a/p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},{"$path":"a/b/p.yaml"}]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},{"$path":"/a/b/p.yaml"}]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},{"$path":"."}]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},{"$path":""}]}
+{"fn":"rego_path","args":[{"pack":{}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":null}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":""}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":0}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":false}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":[]}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":{}}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"."}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":".."}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"./x.rego"}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"a/x.rego"}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"a//x.rego"}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"/x.rego"}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x/"}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"a/."}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"../x.rego"}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"..."}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"a\\b.rego"}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":" x.rego "}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"é.rego"}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":7}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":true}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":["x.rego"]}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":{"a":1}}},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},7]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},true]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},null]}
+{"fn":"rego_path","args":[{"pack":{"rego":"x.rego"}},["p.yaml"]]}
+{"fn":"rego_path","args":[{},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":5},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":[]},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":null},"p.yaml"]}
+{"fn":"rego_path","args":[{"pack":"text"},"p.yaml"]}

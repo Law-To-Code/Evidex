@@ -1,23 +1,23 @@
-{"fn": "scan_entry", "args": ["code-python", "files", [], {"$set": []}, 0]}
-{"fn": "scan_entry", "args": ["iac-terraform", "files", ["a.tf", "b.tf"], {"$set": ["a.tf", "b.tf"]}, 0]}
-{"fn": "scan_entry", "args": ["ui-templates", "files", ["index.html", "base.html", "login.html"], {"$set": ["base.html"]}, 1]}
-{"fn": "scan_entry", "args": ["code-python", "files", ["f01.py", "f02.py", "f03.py", "f04.py", "f05.py", "f06.py", "f07.py", "f08.py", "f09.py", "f10.py", "f11.py", "f12.py", "f13.py", "f14.py", "f15.py", "f16.py", "f17.py", "f18.py", "f19.py", "f20.py", "f21.py", "f22.py", "f23.py", "f24.py", "f25.py"], {"$set": ["f01.py"]}, 2]}
-{"fn": "scan_entry", "args": ["site-live", "pages", ["https://example.org/", "https://example.org/", "https://example.org/about"], {"$set": ["https://example.org/about"]}, 0]}
-{"fn": "scan_entry", "args": ["", "", ["", "é", "日本語", "a😀b"], {"$set": ["é", "日本語"]}, 3]}
-{"fn": "scan_entry", "args": ["ui-templates", "files", ["src/app.py:3: buyer email", "src/app.py:10: contact"], {"$set": ["src/app.py:10: contact"]}, 1]}
-{"fn": "scan_entry", "args": ["code-python", "files", ["tests/test_app.py", "app/settings.py"], {"$set": []}, 0]}
-{"fn": "scan_entry", "args": ["iac-terraform", "files", ["main.tf"], {"$set": ["main.tf", "variables.tf"]}, 0]}
-{"fn": "scan_entry", "args": ["postgres", "tables", ["public.users", "public.orders"], {"$set": ["public.users", "public.orders"]}, 4]}
-{"fn": "scan_entry", "args": ["r", "u", ["a", "b"], {"$bytes": [97, 98]}, 0]}
-{"fn": "scan_entry", "args": ["r", "u", ["a"], {"$path": "/tmp/x"}, 0]}
-{"fn": "scan_entry", "args": ["r", "u", ["a"], 7, 0]}
-{"fn": "scan_entry", "args": ["r", "u", ["a"], null, 0]}
-{"fn": "scan_entry", "args": ["r", "u", ["a"], true, 0]}
-{"fn": "scan_entry", "args": ["r", "u", ["a"], 1.5, 0]}
-{"fn": "scan_entry", "args": ["r", "u", ["a", "b"], {"$object": {"a": 1}}, 0]}
-{"fn": "scan_entry", "args": ["r", "u", ["a", "b"], {"$dict": [[1, "one"], ["a", true]]}, 0]}
-{"fn": "scan_entry", "args": ["r", "u", ["a", "c"], {"$tuple": ["a", "b"]}, 0]}
-{"fn": "scan_entry", "args": ["r", "u", ["ab", "a", "z"], {"$utf16": [97, 98]}, 0]}
-{"fn": "scan_entry", "args": ["r", "u", ["a", "b"], ["a", "b"], 0]}
-{"fn": "scan_entry", "args": ["r", "u", ["a", "b"], {"a": 1}, 0]}
-{"fn": "scan_entry", "args": ["r", "u", ["ab", "z"], "abc", 0]}
+{"fn":"scan_entry","args":["code-python","files",[],{"$set":[]},0]}
+{"fn":"scan_entry","args":["iac-terraform","files",["a.tf","b.tf"],{"$set":["a.tf","b.tf"]},0]}
+{"fn":"scan_entry","args":["ui-templates","files",["index.html","base.html","login.html"],{"$set":["base.html"]},1]}
+{"fn":"scan_entry","args":["code-python","files",["f01.py","f02.py","f03.py","f04.py","f05.py","f06.py","f07.py","f08.py","f09.py","f10.py","f11.py","f12.py","f13.py","f14.py","f15.py","f16.py","f17.py","f18.py","f19.py","f20.py","f21.py","f22.py","f23.py","f24.py","f25.py"],{"$set":["f01.py"]},2]}
+{"fn":"scan_entry","args":["site-live","pages",["https://example.org/","https://example.org/","https://example.org/about"],{"$set":["https://example.org/about"]},0]}
+{"fn":"scan_entry","args":["","",["","é","日本語","a😀b"],{"$set":["é","日本語"]},3]}
+{"fn":"scan_entry","args":["ui-templates","files",["src/app.py:3: buyer email","src/app.py:10: contact"],{"$set":["src/app.py:10: contact"]},1]}
+{"fn":"scan_entry","args":["code-python","files",["tests/test_app.py","app/settings.py"],{"$set":[]},0]}
+{"fn":"scan_entry","args":["iac-terraform","files",["main.tf"],{"$set":["main.tf","variables.tf"]},0]}
+{"fn":"scan_entry","args":["postgres","tables",["public.users","public.orders"],{"$set":["public.users","public.orders"]},4]}
+{"fn":"scan_entry","args":["r","u",["a","b"],{"$bytes":[97,98]},0]}
+{"fn":"scan_entry","args":["r","u",["a"],{"$path":"/tmp/x"},0]}
+{"fn":"scan_entry","args":["r","u",["a"],7,0]}
+{"fn":"scan_entry","args":["r","u",["a"],null,0]}
+{"fn":"scan_entry","args":["r","u",["a"],true,0]}
+{"fn":"scan_entry","args":["r","u",["a"],1.5,0]}
+{"fn":"scan_entry","args":["r","u",["a","b"],{"$object":{"a":1}},0]}
+{"fn":"scan_entry","args":["r","u",["a","b"],{"$dict":[[1,"one"],["a",true]]},0]}
+{"fn":"scan_entry","args":["r","u",["a","c"],{"$tuple":["a","b"]},0]}
+{"fn":"scan_entry","args":["r","u",["ab","a","z"],{"$utf16":[97,98]},0]}
+{"fn":"scan_entry","args":["r","u",["a","b"],["a","b"],0]}
+{"fn":"scan_entry","args":["r","u",["a","b"],{"a":1},0]}
+{"fn":"scan_entry","args":["r","u",["ab","z"],"abc",0]}

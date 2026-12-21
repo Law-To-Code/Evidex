@@ -1,56 +1,55 @@
 use std::ffi::OsString;
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, ExitCode, ExitStatus};
 
 const ROOT: &str = match option_env!("RUST_ANYTHING_REPO") {
     Some(root) => root,
     None => concat!(env!("CARGO_MANIFEST_DIR"), "/../.."),
 };
-const RUN: &[&str] = &[
-    "/home/ubuntu/projects/lawtocode/Evidex/.venv/bin/python-evx",
-    "-m",
-    "evidex",
-];
 const FALLBACK_LOG: &str = "RUST_ANYTHING_FALLBACK_LOG";
-const ORIGINAL_BASE: &str = "RUST_ANYTHING_ORIGINAL_BASE";
 
-/// Where an installed package finds `node_modules/...`: the folder its launcher resolved the
-/// original from, else the nearest one above this binary while it sits inside `node_modules`.
-fn installed(word: &str) -> Option<OsString> {
-    if !word.starts_with("node_modules/") {
-        return None;
-    }
-    if let Some(base) = std::env::var_os(ORIGINAL_BASE) {
-        let path = Path::new(&base).join(word);
-        if path.exists() {
-            return Some(path.into_os_string());
+/// Returns Python interpreters to try, in order: an explicit environment override, the checkouts
+/// virtualenv under `ROOT`, then `python3`/`python` from `PATH`. Nothing is hard-coded to a
+/// developer machine.
+fn python_candidates() -> Vec<OsString> {
+    let mut out = Vec::new();
+    for var in ["EVIDEX_PYTHON", "PYO3_PYTHON"] {
+        if let Some(path) = std::env::var_os(var)
+            && !path.is_empty()
+        {
+            out.push(path);
         }
     }
-    let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
-    if !exe.components().any(|c| c.as_os_str() == "node_modules") {
-        return None;
+    for relative in [
+        ".venv/bin/python-evx",
+        ".venv/bin/python",
+        "venv/bin/python",
+        "venv/bin/python3",
+    ] {
+        let path = Path::new(ROOT).join(relative);
+        if path.is_file() {
+            out.push(path.into_os_string());
+        }
     }
-    exe.ancestors()
-        .skip(1)
-        .map(|dir| dir.join(word))
-        .find(|path| path.exists())
-        .map(PathBuf::into_os_string)
-}
-
-fn resolve(word: &str) -> OsString {
-    if word.starts_with('-') {
-        return word.into();
+    if let Some(paths) = std::env::var_os("PATH") {
+        for dir in std::env::split_paths(&paths) {
+            for name in ["python3", "python"] {
+                let candidate = dir.join(name);
+                if candidate.is_file() {
+                    out.push(candidate.into_os_string());
+                }
+                #[cfg(windows)]
+                {
+                    let exe = dir.join(format!("{name}.exe"));
+                    if exe.is_file() {
+                        out.push(exe.into_os_string());
+                    }
+                }
+            }
+        }
     }
-    if let Some(path) = installed(word) {
-        return path;
-    }
-    let path = Path::new(ROOT).join(word);
-    let looks_like_path = word.contains('/') || word.contains('\\') || path.is_file();
-    if looks_like_path && path.exists() {
-        return std::path::absolute(&path).unwrap_or(path).into_os_string();
-    }
-    word.into()
+    out
 }
 
 fn log() -> Option<std::fs::File> {
@@ -94,48 +93,56 @@ fn run_with(args: &[OsString], input: Option<&[u8]>) -> ExitCode {
 }
 
 fn run_original(args: &[OsString], input: Option<&[u8]>) -> u8 {
-    let Some((program, rest)) = RUN.split_first() else {
-        return 127;
-    };
-    let mut command = Command::new(resolve(program));
-    command.args(rest.iter().map(|w| resolve(w))).args(args);
-    // The original never sees the variable the front door consumed: it could journal into the same file.
-    command.env_remove(journal::ENV);
-    #[cfg(windows)]
-    if Path::new(program)
-        .file_stem()
-        .and_then(|name| name.to_str())
-        .is_some_and(|name| {
-            ["python", "python3", "py"]
-                .iter()
-                .any(|candidate| name.eq_ignore_ascii_case(candidate))
-        })
-        && std::env::var_os("PYTHONIOENCODING").is_none()
-    {
-        command.env("PYTHONIOENCODING", "utf-8");
-    }
-    let status = match input {
-        None => command.status(),
-        Some(input) => command
-            .stdin(std::process::Stdio::piped())
-            .spawn()
-            .and_then(|mut child| {
-                if let Some(mut pipe) = child.stdin.take() {
-                    let _ = pipe.write_all(input);
-                }
-                child.wait()
-            }),
-    };
-    match status {
-        Ok(status) => exit_code(status),
-        Err(e) => {
-            eprintln!(
-                "front door: cannot run the original `{}`: {e}",
-                RUN.join(" ")
-            );
-            127
+    let mut last_error: Option<(OsString, std::io::Error)> = None;
+    for program in python_candidates() {
+        let mut command = Command::new(&program);
+        command.arg("-m").arg("evidex").args(args);
+        // The original never sees the variable the front door consumed: it could journal into the same file.
+        command.env_remove(journal::ENV);
+        #[cfg(windows)]
+        if Path::new(&program)
+            .file_stem()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| {
+                ["python", "python3", "py"]
+                    .iter()
+                    .any(|candidate| name.eq_ignore_ascii_case(candidate))
+            })
+            && std::env::var_os("PYTHONIOENCODING").is_none()
+        {
+            command.env("PYTHONIOENCODING", "utf-8");
+        }
+        let status = match input {
+            None => command.status(),
+            Some(input) => command
+                .stdin(std::process::Stdio::piped())
+                .spawn()
+                .and_then(|mut child| {
+                    if let Some(mut pipe) = child.stdin.take() {
+                        let _ = pipe.write_all(input);
+                    }
+                    child.wait()
+                }),
+        };
+        match status {
+            Ok(status) => return exit_code(status),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                last_error = Some((program, error));
+            }
+            Err(error) => {
+                last_error = Some((program, error));
+                break;
+            }
         }
     }
+    match last_error {
+        Some((program, error)) => eprintln!(
+            "front door: cannot run the original `{} -m evidex`: {error}",
+            program.to_string_lossy()
+        ),
+        None => eprintln!("front door: cannot find a Python interpreter to run `evidex`"),
+    }
+    127
 }
 
 fn exit_code(status: ExitStatus) -> u8 {

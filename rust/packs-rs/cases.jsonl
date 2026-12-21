@@ -234,7 +234,7 @@
 {"fn": "is_signed_off", "args": [true], "error": "TypeError: 'bool' object is not subscriptable", "post": true,"from":{"source":"inputs","line":22,"file":"rust/packs-rs/test-inputs.jsonl"}}
 {"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "packs/eu-gdpr.yaml"], "ok": {"$path": "packs/x.rego"}, "post": true,"from":{"source":"inputs","line":23,"file":"rust/packs-rs/test-inputs.jsonl"}}
 {"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, {"$path": "packs/eu-gdpr.yaml"}], "ok": {"$path": "packs/x.rego"}, "post": true,"from":{"source":"inputs","line":24,"file":"rust/packs-rs/test-inputs.jsonl"}}
-{"fn": "rego_path", "args": [{"pack": {"rego": "eu-gdpr.rego"}}, {"$path": "/home/ubuntu/example/packs/eu-gdpr.yaml"}], "ok": {"$path": "/home/ubuntu/example/packs/eu-gdpr.rego"}, "post": true,"from":{"source":"inputs","line":25,"file":"rust/packs-rs/test-inputs.jsonl"}}
+{"fn": "rego_path", "args": [{"pack": {"rego": "eu-gdpr.rego"}}, {"$path": "example/packs/eu-gdpr.yaml"}], "ok": {"$path": "example/packs/eu-gdpr.rego"}, "post": true,"from":{"source":"inputs","line":25,"file":"rust/packs-rs/test-inputs.jsonl"}}
 {"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "p.yaml"], "ok": {"$path": "x.rego"}, "post": true,"from":{"source":"inputs","line":26,"file":"rust/packs-rs/test-inputs.jsonl"}}
 {"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, ""], "ok": {"$path": "x.rego"}, "post": true,"from":{"source":"inputs","line":27,"file":"rust/packs-rs/test-inputs.jsonl"}}
 {"fn": "rego_path", "args": [{"pack": {"rego": "x.rego"}}, "."], "ok": {"$path": "x.rego"}, "post": true,"from":{"source":"inputs","line":28,"file":"rust/packs-rs/test-inputs.jsonl"}}

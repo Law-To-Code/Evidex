@@ -14,7 +14,7 @@ Rust crate reproduces those bytes: serde_json writes different float text (`1e21
 lines; after the PR #2 review the shared Python-value helpers moved to `rust/pycompat` (one
 source of truth for marker decoding, float repr and string rules). `gate` counts a local
 path dependency's lines in `size` unless it is itself a gated rust-anything crate, so the
-check counts 466 own + 868 pycompat = 1,334 lines for this 28-line unit (47.6x; pycompat grew
+check counts 469 own + 868 pycompat = 1,337 lines for this 28-line unit (47.8x; pycompat grew
 from 853 to 868 lines when `bool`/`int` equality was added in wave 1 — the 50x allowance still
 covers it).
 

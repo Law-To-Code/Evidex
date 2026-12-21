@@ -51,11 +51,12 @@ was observed by running the tool (bridge/record/gate) in scratch copies; no unit
 9. **String edge cases.** `pycompat::decoded_str` is lossy for lone surrogates (`from_utf16_lossy`
    / dropping surrogate code points); typed String bindings reject lone-surrogate `str`; `py_repr`
    lacks Python's full non-printable escaping. Deferred (needs lossless string representation).
-10. **Recording hygiene.** Several new crates' `test-inputs.jsonl`/`cases.jsonl` contain absolute
-    `/home/ubuntu/...` scratch paths (pure strings, replay still exact); recordings compare error
-    classes only (messages unchecked). `scope-answers-rs` embeds `notice_items.yaml` and
-    inventory/common schema copies. Full list and all deferred medium/low parity items are in
-    `rust/research/deep-review.md`.
+10. **Recording hygiene and embedded data.** 11 new-crate recordings previously embedded absolute
+    `/home/ubuntu/...` paths; they were scrubbed and re-recorded from relative inputs in review
+    round 2. Recordings still compare error classes only (messages unchecked).
+    `scope-answers-rs` embeds `notice_items.yaml` ids and stripped inventory/common schema copies;
+    CI `.github/scripts/check_scope_answers_embedded.py` fails on drift. Full list and all
+    deferred medium/low parity items are in `rust/research/deep-review.md`.
 
 ## Per-unit outcomes (waves 2–8)
 
