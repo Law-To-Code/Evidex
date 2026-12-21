@@ -25,3 +25,164 @@ date = "2026-12-20"
 reason = "re-implements Python dict/list semantics and repr error texts; size counts the shared pycompat path dependency (79 + 868 lines)"
 unit = "src/evidex/inventory/__init__.py"
 max = 23
+
+[[size]]
+adr = "ADR-005"
+date = "2026-12-21"
+reason = "re-implements Python value/date semantics and error texts; size counts the shared pycompat path dependency (120 + 868 lines)"
+unit = "src/evidex/breach_clock.py"
+max = 4
+
+[[size]]
+adr = "ADR-006"
+date = "2026-12-21"
+reason = "re-implements Python string/dict/mutation semantics and error texts; size counts the shared pycompat path dependency (667 + 868 lines)"
+unit = "src/evidex/crosswalk.py"
+max = 7
+
+[[size]]
+adr = "ADR-007"
+date = "2026-12-21"
+reason = "re-implements Python Unicode/value semantics and error texts; size counts the shared pycompat path dependency (601 + 868 lines)"
+unit = "src/evidex/explain.py"
+max = 7
+
+[[size]]
+adr = "ADR-008"
+date = "2026-12-21"
+reason = "re-implements Python date/comparison semantics and error texts; size counts the shared pycompat path dependency (655 + 868 lines)"
+unit = "src/evidex/retention.py"
+max = 8
+
+[[size]]
+adr = "ADR-009"
+date = "2026-12-21"
+reason = "re-implements Python dict/tuple mutation and hashability; fresh-tree count includes renames-rs path dependency and pycompat (303 + 868 locally; 14.8x fresh)"
+unit = "src/evidex/imports.py"
+max = 15
+
+[[size]]
+adr = "ADR-010"
+date = "2026-12-21"
+reason = "re-implements Python date/comparison and warning join semantics; size counts the shared pycompat path dependency (147 + 868 lines)"
+unit = "src/evidex/packs/currency.py"
+max = 7
+
+[[size]]
+adr = "ADR-011"
+date = "2026-12-21"
+reason = "re-implements Python date/dict semantics; size counts the shared pycompat path dependency (12 + 868 lines)"
+unit = "src/evidex/packs/law_status.py"
+max = 15
+
+[[size]]
+adr = "ADR-012"
+date = "2026-12-21"
+reason = "re-implements Python regex/hashability/error semantics; size counts the shared pycompat path dependency (273 + 868 lines)"
+unit = "src/evidex/packs/regime.py"
+max = 11
+
+[[size]]
+adr = "ADR-013"
+date = "2026-12-21"
+reason = "re-implements Python value/path semantics; size counts the shared pycompat path dependency (87 + 868 lines)"
+unit = "src/evidex/packs/__init__.py"
+max = 13
+
+[[size]]
+adr = "ADR-014"
+date = "2026-12-21"
+reason = "re-implements Python validation/Unicode/error semantics; size counts the shared pycompat path dependency (2017 + 868 lines)"
+unit = "src/evidex/scope/answers.py"
+max = 9
+
+[[size]]
+adr = "ADR-015"
+date = "2026-12-21"
+reason = "re-implements Python Unicode/container semantics; size counts the shared pycompat path dependency (371 + 868 lines)"
+unit = "src/evidex/scope/questions.py"
+max = 4
+
+[[size]]
+adr = "ADR-016"
+date = "2026-12-21"
+reason = "re-implements Python regex/hashability semantics; size counts the shared pycompat path dependency (102 + 868 lines)"
+unit = "src/evidex/discover/findings.py"
+max = 5
+
+[[size]]
+adr = "ADR-017"
+date = "2026-12-21"
+reason = "re-implements Python container truthiness semantics; size counts the shared pycompat path dependency (37 + 868 lines)"
+unit = "src/evidex/discover/run.py"
+max = 7
+
+[[size]]
+adr = "ADR-018"
+date = "2026-12-21"
+reason = "re-implements Python membership/bytes semantics; size counts the shared pycompat path dependency (41 + 868 lines)"
+unit = "src/evidex/discover/readers/__init__.py"
+max = 5
+
+[[size]]
+adr = "ADR-019"
+date = "2026-12-21"
+reason = "re-implements Python canonical JSON hashing and mutation; size counts the shared pycompat path dependency (551 + 868 lines)"
+unit = "src/evidex/report/ids.py"
+max = 33
+
+[[size]]
+adr = "ADR-020"
+date = "2026-12-21"
+reason = "re-implements Python record/date parsing and canonical JSON; size counts the shared pycompat path dependency (1265 + 868 lines)"
+unit = "src/evidex/acceptances.py"
+max = 9
+
+[[size]]
+adr = "ADR-021"
+date = "2026-12-21"
+reason = "re-implements Python membership/hashability/bytes semantics; size counts the shared pycompat path dependency (766 + 868 lines)"
+unit = "src/evidex/eval/facts.py"
+max = 6
+
+[[size]]
+adr = "ADR-022"
+date = "2026-12-21"
+reason = "re-implements canonical inventory hashing; fresh-tree count includes canon-rs path dependency and pycompat (12 + 868 locally; 9.2x fresh)"
+unit = "src/evidex/eval/__init__.py"
+max = 10
+
+[[size]]
+adr = "ADR-023"
+date = "2026-12-21"
+reason = "re-implements Unicode casefold/date/validation semantics; size counts the shared pycompat path dependency (380 + 868 lines)"
+unit = "src/evidex/plan.py"
+max = 4
+
+[[size]]
+adr = "ADR-024"
+date = "2026-12-21"
+reason = "re-implements Python formatting/titlecase/value semantics; size counts the shared pycompat path dependency (436 + 868 lines)"
+unit = "src/evidex/run_report.py"
+max = 11
+
+[[size]]
+adr = "ADR-025"
+date = "2026-12-21"
+reason = "re-implements Python copy/hashability/ordering semantics; size counts the shared pycompat path dependency (739 + 868 lines)"
+unit = "src/evidex/bench/__init__.py"
+max = 8
+
+[[size]]
+adr = "ADR-026"
+date = "2026-12-21"
+reason = "re-implements Python canonical hashing and record semantics; size counts the shared pycompat path dependency (998 + 868 lines)"
+unit = "src/evidex/bundle.py"
+max = 5
+
+[[size]]
+adr = "ADR-027"
+date = "2026-12-21"
+reason = "re-implements Python hashing and record semantics; size counts the shared pycompat path dependency (827 + 868 lines)"
+unit = "src/evidex/history.py"
+max = 9
