@@ -8,19 +8,19 @@
 
 ## Summary
 
-This document designs an open-source Python tool that a company runs on its own software system. The tool reports which GDPR obligations the system meets, which it fails, and which need a lawyer's judgement. The first and only rule pack is the GDPR (Regulation (EU) 2016/679). The core stays jurisdiction-neutral, so that a later pack can be added without new code, but this repository covers GDPR alone.
+This document sets out the design of an open-source Python tool that a company runs on its own software system. The tool reports which GDPR obligations the system meets, which it fails, and which need a lawyer's judgement. The first and only rule pack is for the GDPR (Regulation (EU) 2016/679). The core stays jurisdiction-neutral, so that a later pack can be added without new code, but this repository covers GDPR alone.
 
 The design rests on five decisions.
 
 - **Three results, never yes/no.** Each rule ends as *passed* (with the evidence), *failed* (with the article and the exact gap) or *needs review* (with the question for a lawyer). A *not applicable* result records why a rule does not apply. The tool never returns *passed* where the law's condition needs a legal judgement, such as a balancing test, "unlikely to result in a risk" or whether a ground is adequate.
-- **One neutral core, one pack.** A jurisdiction-neutral core defines 15 obligation types by what a system must show. The GDPR pack binds those types to its own articles, deadlines, thresholds and exemptions. The legal content lives in the pack, not in the code.
+- **One neutral core, one pack.** A jurisdiction-neutral core defines 15 obligation types by what a system must show. The GDPR pack binds those types to GDPR articles, deadlines, thresholds and exemptions. The legal content lives in the pack, not in the code.
 - **Facts carry their source.** Every item in the data inventory records where it came from (file and line, table and column, network trace, screenshot or the user's answer) and whether a person confirmed it. A rule can only pass on facts the tool saw or the user confirmed.
 - **Citations carry their status.** Each rule cites the exact clause and records how that text was checked: official text, unofficial translation, text extraction, or unverified. The report shows this status beside every finding.
 - **Validation does not rely on the builder.** A benchmark of reference systems with planted violations measures precision and recall per rule, and lawyers label results independently.
 
 The HR worked example shows the GDPR results on a real case. GDPR sets no fixed retention period, so a system that keeps rejected CVs with no deletion path gets *needs review* under Art 5(1)(e), with the missing deletion job reported as a gap.
 
-What stayed unverified is listed in the last section. In short, the GDPR articles the design relies on were read in the official text, and the articles marked "not checked" in Part 3 still need reading. Working files (schemas and the excerpt pack) are in the project folder under `law-to-code-tool/`.
+What stayed unverified is listed in the last section. In short, the GDPR articles the design relies on were checked against the official text, and the articles marked "not checked" in Part 3 still need to be read. Working files (schemas and the excerpt pack) are in the project folder under `law-to-code-tool/`.
 
 ## Architecture overview
 
@@ -35,7 +35,7 @@ flowchart LR
 
 The tool runs in six stages. Scoping asks whether GDPR is in play, in which role, and for which people. Discovery reads the company's own artifacts and writes what it finds into a data inventory, where every fact keeps its source. The evaluator loads the core obligation types and the GDPR pack, decides which rules apply, runs each rule's checks against the inventory, and writes the report.
 
-**Why Rego is the runtime.** Open Policy Agent's docs describe Rego as "inspired by Datalog" and extended "to support structured document models such as JSON" (openpolicyagent.org, read 2026-12-14). The inventory is a JSON document, so each rule's `applies_when`, `passed_if` and `failed_if` are Rego queries over it, and OPA can be called from Python. Two other formats sit beside Rego. LegalRuleML is an OASIS Standard (30 August 2021) whose deontic operators are Obligation, Permission, Prohibition and Right, and each rule's `modality` uses those four words so packs can be exported to it. Catala is "a domain-specific language for deriving faithful-by-construction algorithms from legislative texts" with default logic for exceptions (its GitHub README, Apache 2.0). It suits rules that compute a number, such as a deadline with exceptions. The README read does not list a Python backend, so Catala is an optional layer and not the runtime until that is checked.
+**Why Rego is the runtime.** Open Policy Agent's docs describe Rego as "inspired by Datalog" and extended "to support structured document models such as JSON" (openpolicyagent.org, read 2026-12-14). The inventory is a JSON document, so each rule's `applies_when`, `passed_if` and `failed_if` are Rego queries over it, and OPA can be called from Python. Two other formats sit beside Rego. LegalRuleML is an OASIS Standard (30 August 2021) whose deontic operators are Obligation, Permission, Prohibition and Right, and each rule's `modality` uses those four words so packs can be exported to it. Catala is "a domain-specific language for deriving faithful-by-construction algorithms from legislative texts" with default logic for exceptions (its GitHub README, Apache 2.0). It suits rules that compute a number, such as a deadline with exceptions. The README does not list a Python backend, so Catala is an optional layer, not the runtime, until that is confirmed.
 
 **Modules.** `evidex.scope` (questionnaire), `evidex.discover.*` (one collector per artifact type), `evidex.inventory` (schema, merge, provenance), `evidex.packs` (loader, version and effective-date selection, citation status), `evidex.eval` (OPA calls, result combiner), `evidex.report` (JSON, HTML, SARIF for code findings). The combiner applies one fixed order: *not applicable* if `applies_when` is false; *failed* if any `failed_if` holds on confirmed facts; *needs review* if any judgement predicate holds or a needed fact is missing; *passed* only if `passed_if` holds and nothing above fired.
 
@@ -59,13 +59,13 @@ The tool also proposes answers from discovery, for example data-subject countrie
 |---|---|---|---|
 | GDPR | Art 3(1) establishment in the Union; Art 3(2)(a) offering goods or services to data subjects in the Union; Art 3(2)(b) "monitoring of their behaviour as far as their behaviour takes place within the Union"; Art 27(1) representative where Art 3(2) applies | `applies` if an EU establishment processes the data; `needs_review` if EU-located subjects are targeted or monitored; Art 27 rule activates on the Art 3(2) path | Official text (EUR-Lex) |
 
-**Thresholds and exemptions** are also scoping facts. GDPR Art 30(5) frees organisations with fewer than 250 persons from records of processing unless the processing is likely to result in a risk, is not occasional, or includes special categories or criminal data (official text).
+**Thresholds and exemptions** are also scoping facts. GDPR Art 30(5) frees organisations with fewer than 250 persons from keeping records of processing unless the processing is likely to result in a risk, is not occasional, or includes special categories or criminal data (official text).
 
 The pack selects its text by date: each pack file carries `effective_from` and `effective_to`, and a run on a given date loads the version in force that day. Old versions stay in the repository so a past report can be reproduced.
 
 ## Part 2: System discovery and the data inventory
 
-Discovery builds the data inventory from the company's real artifacts. Each collector writes facts, and each fact keeps where it came from, which collector found it, a confidence level, and whether a person confirmed it.
+Discovery builds the data inventory from the company's real artifacts. Each collector writes facts, and each fact records where it came from, which collector found it, a confidence level, and whether a person confirmed it.
 
 | Artifact | Collector | What it finds | Automatic or confirmed |
 |---|---|---|---|
@@ -113,7 +113,7 @@ The `sensitive` flag is set by the pack's mapping, not by the collector. A backg
 
 ## Part 3: Common core, rule-pack format and the GDPR pack
 
-**How the core was built.** A core type is defined by a question and the kinds of evidence that can answer it, never by one law's wording. The GDPR pack maps each type onto its articles and carries the specific parameters (deadlines, thresholds, exemptions). Keeping the types neutral means the legal content stays in the pack, where a lawyer can review it.
+**How the core was built.** A core type is defined by a question and the kinds of evidence that can answer it, never by one law's wording. The GDPR pack maps each type onto GDPR articles and carries the specific parameters (deadlines, thresholds, exemptions). Keeping the types neutral means the legal content stays in the pack, where a lawyer can review it.
 
 | Core type | Question the system must answer | GDPR |
 |---|---|---|
@@ -153,13 +153,13 @@ The `sensitive` flag is set by the pack's mapping, not by the collector. A backg
   dpv: https://w3id.org/dpv/legal/eu/gdpr#A22-1
 ```
 
-The pack header names the instrument, the Official Journal reference, `effective_from` and `effective_to`, each source URL with a hash of the text read, and a `sign_off` block that stays empty until a lawyer signs. A pack without sign-off can run, but every finding it produces carries the label "pack not signed off".
+The pack header names the instrument and the Official Journal reference, gives `effective_from` and `effective_to`, lists each source URL with a hash of the text read, and includes a `sign_off` block that stays empty until a lawyer signs. A pack without sign-off can run, but every finding it produces carries the label "pack not signed off".
 
 **The excerpt pack.** An excerpt pack covering the HR example is in `law-to-code-tool/packs/eu-gdpr.yaml`. It holds only the rules the example needs, not the full Regulation.
 
 ## Part 4: Checks per obligation type
 
-A check is a small, named test that turns artifacts into evidence. Checks know nothing about the law. A rule in the pack lists the checks it needs and says how their results combine, and passes the parameters (for example a deadline) that the check needs.
+A check is a small, named test that turns artifacts into evidence. Checks know nothing about the law. A rule in the pack lists the checks it uses and says how their results combine, and passes each check the parameters it needs (for example a deadline).
 
 Each check returns one of four values: `found` (evidence that the control exists), `missing` (evidence that it does not, such as a store with no TTL and old rows), `unclear` (some evidence, not enough), or `not_run` (the collector could not reach the artifact). Only `found` and `missing` can drive *passed* or *failed*. `unclear` and `not_run` always lead to *needs review*, and the report says why.
 
@@ -202,7 +202,7 @@ The rule above is a design sketch; it has not been run. Pattern names such as `s
 
 ## Report format
 
-The report has one section for the GDPR pack and one row per rule. Every row shows the result, the article, the evidence or the gap, the question for a lawyer where there is one, and how the cited text was checked. The full schema is in `schemas/report-format.yaml`. The tool writes JSON as the source of truth, an HTML view for people, and SARIF for code-level findings, so that findings appear in a developer's normal code-scanning view.
+The report has one section for the GDPR pack, with one row per rule. Every row shows the result, the article, the evidence or the gap, the question for a lawyer where there is one, and how the cited text was checked. The full schema is in `schemas/report-format.yaml`. The tool writes JSON as the source of truth, an HTML view for people, and SARIF for code-level findings, so that findings appear in a developer's normal code-scanning view.
 
 ```yaml
 report:
@@ -247,7 +247,7 @@ Three reading rules are printed at the top of every report:
 | Background checks | **Needs review.** Art 10 allows criminal data processing only "under the control of official authority or when ... authorised by Union or Member State law". Question: "Which law authorises this check for this role?" |
 | Transfer to a vendor outside the EEA | **Needs review**: data leaves for the US vendor; no transfer ground recorded, so the gap is reported, but the choice of ground is for review. |
 
-The example shows the main design claim. One inventory and one set of neutral checks produce article-linked results, and each *failed* or *needs review* traces to the clause that caused it.
+The example shows the main design claim. One inventory and one set of neutral checks produce article-linked results, and each *failed* or *needs review* result traces to the clause that caused it.
 
 ## Part 6: Validation that does not rely on the builder
 
@@ -267,7 +267,7 @@ The people who write the rules cannot be the only ones who judge them. Validatio
 
 The gate numbers are proposals for the project to set; they are not drawn from any standard.
 
-**3. Lawyer sign-off.** Two lawyers or DPOs qualified in EU data protection law label a sample of findings without seeing the tool's result. Agreement between them is measured (for example with Cohen's kappa) before their labels are compared with the tool's. Each reviewer also checks every `citation.quote` against the official text and changes its `verified` status. The pack's `sign_off` block records who signed, their role, the date and the scope. In the HR example, the retention variant must give *needs review* under GDPR; a *failed* would mean the rule reads a fixed period into Art 5(1)(e) that the text does not contain.
+**3. Lawyer sign-off.** Two lawyers or DPOs qualified in EU data protection law label a sample of findings without seeing the tool's result. Agreement between them is measured (for example with Cohen's kappa) before their labels are compared with the tool's. Each reviewer also checks every `citation.quote` against the official text and changes its `verified` status. The pack's `sign_off` block records who signed, their role, the date and the scope. In the HR example, the retention variant must give *needs review* under GDPR; a *failed* result would mean the rule reads a fixed period into Art 5(1)(e) that the text does not contain.
 
 **Regression.** Every confirmed false result becomes a new variant in the benchmark, so it stays fixed. When the law changes, the old pack version stays in the repository and the benchmark runs against both versions to show what changed.
 

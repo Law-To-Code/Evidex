@@ -2,7 +2,7 @@
 
 A finding that rests on "Dara confirmed this on 3 March" is only as strong as the proof that
 nobody changed that confirmation later. Answer files can be edited between runs. The
-confirmation history is a file that cannot be edited without it showing.
+confirmation history is a file that cannot be edited without the change showing.
 
 Each time you record, Evidex compares the confirmations in the inventory with the history and
 appends one entry for each fact that is new (`confirmed`), different (`changed`) or no longer
@@ -18,7 +18,7 @@ evidex history show confirmations.jsonl --fact stores/s3_cvs/confirmed
 
 `verify` checks every link of the chain: an entry changed, removed, moved or added in the
 middle breaks it. With `--inventory`, it also checks that the inventory's confirmations are the
-ones the history holds now, so a confirmation edited without being recorded shows.
+ones the history holds now, so a confirmation edited without being recorded shows up.
 
 ## In a bundle
 

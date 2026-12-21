@@ -6,7 +6,7 @@ You see the result in three places:
 
 - **`evidex doctor`** has a line "GDPR rule pack up to date". A warning or a note there does not make `doctor` fail.
 - **`evidex evaluate`** prints a line for each pack that is not current, and writes the result into the report under `run.packs[].currency`.
-- **The HTML report** shows a box at the top for a pack that may be out of date or has something to check, and the "Laws checked" table has a "Pack up to date?" column.
+- **The HTML report** shows a box at the top for any pack that may be out of date or that has something to check, and the "Laws checked" table has a "Pack up to date?" column.
 
 SARIF output copies the same `currency` block into its run properties.
 
@@ -49,7 +49,7 @@ known_changes:
     checked_on: 2026-12-16    # when someone last checked its status
 ```
 
-The shipped GDPR pack lists the Digital Omnibus proposal, which would change the breach reporting rule in Article 33. It is not law yet, so `doctor` and every report show a note, not a warning. When it is adopted, change `status` to `adopted` and add `effective_from`; from that date the pack shows as out of date until its rules are updated.
+The shipped GDPR pack lists the Digital Omnibus proposal, which would change the breach reporting rule in Article 33. It is not law yet, so `doctor` and every report show a note, not a warning. When it is adopted, change `status` to `adopted` and add `effective_from`; from that date the pack will show as out of date until its rules are updated.
 
 ## What to do about a warning
 

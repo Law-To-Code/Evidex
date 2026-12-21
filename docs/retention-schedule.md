@@ -14,9 +14,9 @@ discovery saw on the stores that hold the category:
 
 A lock matters for erasure requests (Article 17). While a lock holds, the data cannot be deleted,
 even when a person asks. A lock longer than the period, or a legal hold, is shown as an erasure
-conflict. If the schedule names an exception for that category, the report says a lawyer checks
-that it covers the lock. If it names none, the report says an erasure request could not be met
-in time.
+conflict. If the schedule names an exception for that category, the report says that a lawyer
+should check that it covers the lock. If it names none, the report says that an erasure request
+could not be met in time.
 
 The comparison never changes a result. It adds notes to the storage limitation row and a table
 to the report.
@@ -62,7 +62,7 @@ schedule must carry the schedule file, with the same periods.
 | `not_scheduled` | The inventory holds the category, but the schedule has no period for it. |
 | `not_in_inventory` | The schedule names a category the inventory does not hold. |
 
-Beside each state, the lock is `within_period`, `longer_than_period`, `legal_hold` or `length_unknown` (a lock was found but its length could not be read, for example a variable with no value; a person checks it).
+Beside each state, the lock is one of `within_period`, `longer_than_period`, `legal_hold` or `length_unknown` (a lock was found but its length could not be read, for example a variable with no value; a person checks it).
 
 ## For the lawyer
 

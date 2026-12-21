@@ -4,7 +4,7 @@ Records outside the report refer to rules by id: accepted risks, the fix plan, i
 
 1. **An id is stable.** A rule keeps its id when its wording, its checks or its citation change. Ids are `PACK/ARTICLE` (for example `eu-gdpr/A13`) and only change when the rule itself is split, merged or moved to another article.
 2. **A renamed id keeps working, with a warning.** The pack lists the old id under `renamed_rules`. For at least two releases, and until the next time the pack is signed off, every record that uses the old id is matched to the new rule and the output says to update it.
-3. **An old id is never reused.** Once listed under `renamed_rules`, the old id may not name a rule again. `evidex validate pack` refuses a pack where it does.
+3. **An old id is never reused.** Once listed under `renamed_rules`, the old id may not name a rule again. `evidex validate pack` refuses a pack that does so.
 
 ## How to rename a rule
 
@@ -23,7 +23,7 @@ renamed_rules:
 | Record | What Evidex does |
 |---|---|
 | Accepted risk | It covers the new rule's row. The facts are compared under the old id, so an unchanged row stays accepted. The report and the run's output say to update the record. |
-| Fix plan item | The item moves to the new rule, keeping its owner, due date and history, with a line in its history. If the new rule already has an item, the old one stays as it is and says why. |
+| Fix plan item | The item moves to the new rule and keeps its owner, due date and history, with a line added to the history. If the new rule already has an item, the old one stays as it is and says why. |
 | Imported finding | It is shown with the new rule's row, and the report counts it under `linked_to_renamed_rule` until it is linked again. |
 | `evidex diff` | The old and new rows are compared as one rule, with a note. |
 

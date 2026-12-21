@@ -11,7 +11,7 @@ A release is built by [the release workflow](../.github/workflows/release.yml) o
 7. makes a **draft** GitHub release with all the files, for a person to check and publish;
 8. uploads to PyPI only when the repository variable `PUBLISH_TO_PYPI` is `true`, using PyPI trusted publishing, so no password or token is stored anywhere.
 
-Step 6 waits for a public repository because GitHub attestations need one on most plans, and a Sigstore signature goes into a public log that shows the repository name and tag. While the repository is private, a release still has checksums and an SBOM.
+Step 6 waits for a public repository because GitHub attestations need a public repository on most plans, and a Sigstore signature goes into a public log that shows the repository name and tag. While the repository is private, a release still has checksums and an SBOM.
 
 To try a build without releasing anything, open **Actions > Release > Run workflow**. The files appear as a download on the run's page.
 

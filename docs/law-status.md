@@ -13,19 +13,19 @@ pack:
 ```
 
 The report shows it in plain words in the "Laws checked" table: for example "In force and
-applying since 2018-05-25", or "Adopted on …, but it applies only from …" when you check a date
-before the law applies.
+applying since 2018-05-25", or "Adopted on …, but it applies only from …" when the date you
+check is before the law applies.
 
 ## A pack built on a draft law
 
 Several data protection laws in Southeast Asia have been drafts for a long time, and a team may
-want to see where it stands before the law is final. A pack can be built on a draft
+want to see where the law stands before it is final. A pack can be built on a draft
 (`status: draft`). Then:
 
 - **nothing passes.** A row that would pass becomes "needs review", because the text can change
   before it is adopted;
-- **a failure says it is against the draft:** its gap starts with "Against the draft text:";
-- every row carries `against_draft: true`, and the web page shows a warning on it.
+- **a failure says it is against the draft:** the gap starts with "Against the draft text:";
+- every row carries `against_draft: true`, and the web page shows a warning on the row.
 
 A draft has no `adopted_on` date, and a repealed law needs `repealed_on`; the pack is refused
 otherwise.

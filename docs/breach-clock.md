@@ -28,20 +28,20 @@ evidex breach-clock incident.yaml                       # as of now
 evidex breach-clock incident.yaml --as-of 2026-12-19T12:00:00+07:00 --format json
 ```
 
-For each notice (to the regulator, to the people affected) the clock reports one of four states. It never guesses:
+For each notice (to the regulator, to the people affected), the clock reports one of four states. It never guesses:
 
 | State | What it means |
 |---|---|
-| computed | The hours could be counted: when the clock started, the deadline, the hours passed, and whether the notice was in time or how many hours are left. |
+| computed | The hours could be counted: the start time, the deadline, the hours passed, and whether the notice was in time or how many hours are left. |
 | events_unresolved | An event the clock needs has no time yet, or is recorded twice with different times. |
 | events_reversed | The events are in an impossible order, such as becoming aware before the breach was detected, or a notice before the start. |
-| source_incomplete | The file or the pack lacks what the clock needs: no start event, nobody recorded as confirming it, or no deadline in hours in the pack. |
+| source_incomplete | The file or the pack lacks what the clock needs: no start event, nobody recorded as confirming it, or no deadline in hours. |
 
 The clock starts at the event the rule pack names (`clock_starts`); for the GDPR pack that is `aware`. The start event needs `confirmed_by`, because the start decides everything else. Each result carries a hash of how the clock was counted (start, stop, hours, citation), so two results can be compared.
 
 The GDPR pack has 72 hours for the regulator and no fixed hours for people (Art 34 says "without undue delay"), so the clock for people reports `source_incomplete` and says why.
 
-`readiness` reports whether a contact is named, the runbook exists next to the incident file, and the last test is recent.
+`readiness` reports whether a contact is named, whether the runbook exists next to the incident file, and whether the last test is recent.
 
 ## For the lawyer
 
