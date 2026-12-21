@@ -14,7 +14,7 @@ Please include:
 
 ## What happens next
 
-The maintainers aim to confirm they have your report within 7 days, and to agree a fix and a date to disclose it with you. Evidex is an early test version kept by a small team, so this is a goal, not a promise. Once a fix is released, the advisory names you unless you ask not to be named.
+The maintainers aim to confirm they have your report within 7 days, and to agree a fix and a disclosure date with you. Evidex is an early test version kept by a small team, so this is a goal, not a promise. Once a fix is released, the advisory names you unless you ask not to be named.
 
 ## Supported versions
 
@@ -31,8 +31,8 @@ Problems in Evidex itself, for example:
 - `evidex verify` accepting a bundle that was changed, or a signature it should refuse;
 - a release file that does not match its signature, checksum or build record.
 
-Not in scope: a wrong legal result (please open a normal issue, since a rule pack is reviewed in the open), problems in a dependency that are already public (report them to that project), and problems that need someone who can already change your Evidex install or your rule packs.
+Not in scope: a wrong legal result (please open a normal issue, since a rule pack is reviewed in the open); problems in a dependency that are already public (report them to that project); and problems that need someone who can already change your Evidex install or your rule packs.
 
 ## How releases are protected
 
-Releases are built by the public workflow in `.github/workflows/release.yml`, from a tag, on GitHub's own machines. Each release comes with SHA-256 checksums and a software bill of materials, and, once the repository is public, a Sigstore signature and a GitHub build record (attestation) for each file. [docs/releasing.md](docs/releasing.md) says how to check them.
+Releases are built on GitHub's own machines by the public workflow in `.github/workflows/release.yml`, from a tag. Each release comes with SHA-256 checksums and a software bill of materials. Once the repository is public, it will also come with a Sigstore signature and a GitHub build record (attestation) for each file. [docs/releasing.md](docs/releasing.md) says how to check them.

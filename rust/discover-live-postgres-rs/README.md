@@ -9,9 +9,9 @@ Rust port of `src/evidex/discover/live/postgres.py`, bridged with PyO3. Generate
 
 ## Kept in Python
 
-- `check_conninfo` (`src/evidex/discover/live/postgres.py:135`): parses libpq connection strings with psycopg.conninfo.conninfo_to_dict (psycopg decision pending) and raises the kept LiveSourceError
+- `check_conninfo` (`src/evidex/discover/live/postgres.py:135`): parses libpq connection strings with psycopg.conninfo.conninfo_to_dict (psycopg decision pending) and raises LiveSourceError, which is kept in Python
 - `network_targets` (`src/evidex/discover/live/postgres.py:158`): reads the environment (`os.environ`): the recording would hold this machine's value
-- `read_postgres` (`src/evidex/discover/live/postgres.py:195`): connects through psycopg and the offline only_to network block, samples with ValueDetector and returns Collected; the driver and detector stay in Python
+- `read_postgres` (`src/evidex/discover/live/postgres.py:195`): connects through psycopg and the offline only_to network block, samples with ValueDetector, and returns Collected; the driver and detector stay in Python
 
 ## Loop
 

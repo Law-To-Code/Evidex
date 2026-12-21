@@ -1,6 +1,6 @@
 # Rust dependency research: `jsonschema` (Python)
 
-Research date: **2026-12-20 UTC**. Python requirements: `pyproject.toml:15` (`jsonschema>=4.18`), pinned to `jsonschema==4.26.0` at `requirements.lock:7`. Crates.io metadata was fetched from the crates.io API (`https://crates.io/api/v1/crates/<name>` and `/versions`); crate API/docs from `https://docs.rs/<name>/<version>/`. Downloads are crates.io totals (`recent` = the API's `recent_downloads`, 90-day window).
+Research date: **2026-12-20 UTC**. Python requirements: `pyproject.toml:15` (`jsonschema>=4.18`), pinned to `jsonschema==4.26.0` at `requirements.lock:7`. Crates.io metadata was fetched from the crates.io API (`https://crates.io/api/v1/crates/<name>` and `/versions`), and crate API and docs came from `https://docs.rs/<name>/<version>/`. Downloads are crates.io totals (`recent` = the API's `recent_downloads`, 90-day window).
 
 ## What Evidex needs
 
@@ -8,14 +8,14 @@ Research date: **2026-12-20 UTC**. Python requirements: `pyproject.toml:15` (`js
 
 - Builds `Draft202012Validator(_schema(name), registry=_registry(), format_checker=FormatChecker())` (`_files.py:156-158`).
 - Calls `validator.iter_errors(document)` and sorts errors by `list(e.absolute_path)` (`_files.py:159`).
-- Returns `f"{'/'.join(str(p) for p in e.absolute_path) or '(root)'}: {e.message}"` for each error (`_files.py:160`). The list of exact strings is the public return value of `schema_errors` and is compared as data by the port, so Rust error formatting is behavioural output, not just diagnostics.
+- Returns `f"{'/'.join(str(p) for p in e.absolute_path) or '(root)'}: {e.message}"` for each error (`_files.py:160`). The exact list of strings is the public return value of `schema_errors`, and the port compares it as data, so Rust error formatting is behavioural output, not just diagnostics.
 
 Callers that turn schema errors into user-facing CLI failures:
 
 - `src/evidex/inventory/__init__.py:11,41-46` (`validate_inventory` → `schema_errors("inventory", inv)`).
 - `src/evidex/report/__init__.py:8,20-28` (`validate_report` → `schema_errors("report", report)`).
 - `src/evidex/packs/__init__.py:12,67-73` (`validate_pack` → `schema_errors("rule-pack", pack)`).
-- `ValidationFailed` formats `"{kind}: {len} problem(s)"` plus `"  - {error}"` lines (`_files.py:120-126`); the CLI prints `f"{path}: {exc}"` to stderr (`src/evidex/cli_handlers_a.py:63-64`, also `:118`, `:189`, `:370`, `:436`, etc.). Tests assert path substrings such as `reading_rules` (`tests/test_report.py:21`) and `blind_spots` (`tests/test_blind_spots.py:71`), which come from the schema error paths.
+- `ValidationFailed` formats `"{kind}: {len} problem(s)"` plus `"  - {error}"` lines (`_files.py:120-126`). The CLI prints `f"{path}: {exc}"` to stderr (`src/evidex/cli_handlers_a.py:63-64`, also `:118`, `:189`, `:370`, `:436`, etc.). Tests assert path substrings such as `reading_rules` (`tests/test_report.py:21`) and `blind_spots` (`tests/test_blind_spots.py:71`), both taken from the schema error paths.
 
 Schemas are loaded by name from package resources (`_files.py:136-141`) and registered under `SCHEMA_IDS` (`_files.py:112-117`):
 
@@ -51,32 +51,32 @@ Verified from `https://docs.rs/jsonschema/0.66.1/jsonschema/` and crate metadata
 
 - Supported drafts: Draft 4, 6, 7, 2019-09, 2020-12; all Evidex schema files declare `https://json-schema.org/draft/2020-12/schema` at line 2, and `Draft::Draft202012` exists in the API.
 - Covers every keyword actually used: type arrays, `$ref` (local + registry), `$defs`, `enum`, `const`, `pattern` (uses `fancy-regex`), `format`, `minLength`, `minItems`, `minimum`, `properties`/`required`/`items`, boolean and schema `additionalProperties`, `uniqueItems`, `allOf`, `if`/`then`, `oneOf`, `not`.
-- Error API exposes `ValidationError::kind()` (structured operands, e.g. `ValidationErrorKind::Minimum { limit }`), `instance_path()`, `absolute_keyword_location()`, and `Display`. The crate's own Display examples are not identical in wording to Python's `e.message` (`"name" is a required property` vs Python's same for required, but Rust's minimum example is `/n: 1 is less than the minimum of 5`). Rust can render Python-compatible strings from `kind()` + `instance_path()`, but this requires an explicit formatter per keyword and golden tests against the recorded `schema_errors` strings; don't assume Display parity.
-- Python sorts by `list(e.absolute_path)`; Rust must reproduce this ordering (lexicographic by path components, integer components before string components when compared, root first) and the `(root)`/`/`-joined path rendering.
-- Format gap: drafts 2019-09/2020-12 treat `format` as annotation by default; enabling `should_validate_formats(true)` validates *all* known formats, and the crate's `known_formats` includes `date`, `uri`, `iri` (docs show `.known_formats(Draft::Draft202012).contains(&"iri")`). That would reject bad `uri`/`iri` values that Python Evidex currently accepts. Options include pre-processing the four bundled schemas to remove/neutralise `format` on `uri`/`iri` or registering only the desired checks; this needs a deliberate compatibility decision.
-- Default features include `resolve-http`, `resolve-file`, `tls-aws-lc-rs`, `idna` (Cargo metadata via crates.io). Evidex loads all resource schemas from package data and needs no network retrieval, so `default-features = false` is the candidate configuration (must be build-verified; `idna` is only needed for `idn-email`/`idn-hostname`, neither used by Evidex).
+- Error API exposes `ValidationError::kind()` (structured operands, e.g. `ValidationErrorKind::Minimum { limit }`), `instance_path()`, `absolute_keyword_location()`, and `Display`. The crate's own Display examples do not all match Python's `e.message` wording: `"name" is a required property` matches Python's message for a required property, but Rust's minimum example is `/n: 1 is less than the minimum of 5`. Rust can render Python-compatible strings from `kind()` and `instance_path()`, but that needs an explicit formatter per keyword and golden tests against the recorded `schema_errors` strings. Do not assume Display parity.
+- Python sorts by `list(e.absolute_path)`. Rust must reproduce this ordering (lexicographic by path components, with integer components sorting before string components and the root first) and the path rendering (`(root)` at the root, otherwise components joined by `/`).
+- Format gap: drafts 2019-09/2020-12 treat `format` as annotation by default. Enabling `should_validate_formats(true)` validates *all* known formats, and the crate's `known_formats` includes `date`, `uri`, `iri` (docs show `.known_formats(Draft::Draft202012).contains(&"iri")`). That would reject bad `uri`/`iri` values that Python Evidex currently accepts. Options include pre-processing the four bundled schemas to remove/neutralise `format` on `uri`/`iri`, or registering only the desired checks. This needs a deliberate compatibility decision.
+- Default features include `resolve-http`, `resolve-file`, `tls-aws-lc-rs`, `idna` (Cargo metadata via crates.io). Evidex loads all resource schemas from package data and needs no network retrieval, so `default-features = false` is the candidate configuration (must be build-verified; `idna` is only needed for `idn-email`/`idn-hostname`, neither of which Evidex uses).
 - Unknown schema name: Python `resources.files("evidex.schemas").joinpath(f"{name}.schema.json")` raises `FileNotFoundError` with a filesystem path (`_files.py:140`). Any Rust implementation must decide how to surface that (recorded cases include 221 such calls, see below).
 
 ### `boon` 0.6.1 — coverage and gaps
 
-- Supports 2020-12 per docs.rs crate root; has custom format registration and JSON Schema output formats.
+- Supports 2020-12 per the docs.rs crate root. It has custom format registration and JSON Schema output formats.
 - Does not use the `referencing` crate registry API: it compiles schema files/strings with `Compiler`/`Schemas`, loading `$ref` targets through `UrlLoader` (HTTP/file loaders built in). Cross-file refs to `https://evidex.local/schemas/common.schema.json` would need a custom loader or in-memory wiring, plus custom `$defs` resolution.
-- Error Display is a tree (`jsonschema validation failed with ... at '/billing_address': missing properties ...`), not Python's per-error `e.message`; matching Evidex's exact list of strings would mean rewriting error rendering from `ValidationError.causes`/`ErrorKind`.
+- Error Display is a tree (`jsonschema validation failed with ... at '/billing_address': missing properties ...`), not Python's per-error `e.message`. Matching Evidex's exact list of strings would mean rewriting error rendering from `ValidationError.causes`/`ErrorKind`.
 - Maintenance: latest release 2025-01-07, ~23 months before 2026-12-20. Higher integration and parity risk than `jsonschema`.
 
 ### `valico` 4.0.0 — rejected
 
-- Docs.rs `SchemaVersion` enum exposes only `Draft7` and `Draft2019_09`; no 2020-12 support. Evidex's schemas are all 2020-12, so valico cannot be the validator without redesigning/rewriting the schemas. Last release 2023-05-13.
+- Docs.rs `SchemaVersion` enum exposes only `Draft7` and `Draft2019_09`; no 2020-12 support. Evidex's schemas are all 2020-12, so valico cannot serve as the validator unless the schemas are redesigned or rewritten. Last release 2023-05-13.
 
 ## Integration effort (using `jsonschema` + `referencing`)
 
-1. Add `jsonschema = { version = "0.66.1", default-features = false }` (plus `referencing` via the re-export or `referencing = "0.66.1"`; both are the same release from the same repository). Embed the four schema JSON files with `include_str!`/`serde_json` (they live in `src/evidex/schemas/*.schema.json` and are small: 1,392 / 21,753 / 23,014 / 17,398 bytes).
-2. Build the registry once from the four `$id`/`SCHEMA_IDS` pairs (`_files.py:112-117`) and compile the requested validator once; cache per schema name like Python's `@cache` (`_files.py:136-151`).
-3. Implement `schema_errors` formatting: validate, collect all errors, sort by `absolute_path` as Python does, render `(root)` or slash-joined path plus a Python-compatible message; render `ValidationFailed` elsewhere in Python (it is `js_only` in `rust/files-rs/rust-anything.json`).
-4. Handle formats to match Python 4.26.0: assert `date` (strict `YYYY-MM-DD`) but continue to ignore `uri`/`iri` unless the user decides to tighten behaviour. Cover the 42 non-throwing recorded `schema_errors` cases and the validator happy paths from tests.
-5. Map unknown-schema and invalid-input failures to the same Python exception classes/messages where recorded; error message parity is only needed under `--messages`, but class parity is part of the default diff.
+1. Add `jsonschema = { version = "0.66.1", default-features = false }` (plus `referencing` via the re-export or `referencing = "0.66.1"`; both refer to the same release from the same repository). Embed the four schema JSON files with `include_str!`/`serde_json` (they live in `src/evidex/schemas/*.schema.json` and are small: 1,392 / 21,753 / 23,014 / 17,398 bytes).
+2. Build the registry once from the four `$id`/`SCHEMA_IDS` pairs (`_files.py:112-117`), compile the requested validator once, and cache it per schema name like Python's `@cache` (`_files.py:136-151`).
+3. Implement `schema_errors` formatting: validate, collect all errors, sort by `absolute_path` as Python does, render `(root)` or slash-joined path plus a Python-compatible message. Leave `ValidationFailed` rendering to Python elsewhere (it is `js_only` in `rust/files-rs/rust-anything.json`).
+4. Handle formats to match Python 4.26.0: assert `date` (strict `YYYY-MM-DD`) but continue to ignore `uri`/`iri` unless the user decides to tighten behaviour. Cover the 42 non-throwing recorded `schema_errors` cases and the validator happy paths from the tests.
+5. Map unknown-schema and invalid-input failures to the same Python exception classes/messages where recorded. Error message parity is only needed under `--messages`, but class parity is part of the default diff.
 
-Estimated effort: moderate (1–2 days) for the validator wiring and happy path; the main risk is exact Python error-string parity and the `format` behaviour decision, both testable against recorded cases (263 `schema_errors` cases recorded in `rust/files-rs/cases.jsonl`: 221 `FileNotFoundError` from generated bad names, 42 from tests returning real error lists).
+Estimated effort: moderate (1–2 days) for the validator wiring and the happy path. The main risk is exact Python error-string parity and the `format` behaviour decision; both are testable against recorded cases (263 `schema_errors` cases recorded in `rust/files-rs/cases.jsonl`: 221 `FileNotFoundError` from generated bad names, 42 from tests returning real error lists).
 
 ## Sources (accessed 2026-12-20 UTC)
 
@@ -87,4 +87,4 @@ Estimated effort: moderate (1–2 days) for the validator wiring and happy path;
 
 ## Recommendation
 
-**Recommendation (for decision): use `jsonschema` 0.66.1 (MIT, released 2026-12-14) with default features disabled and an explicit Python-compatible error formatter and date-only format policy; reject `valico` 4.0.0 (no 2020-12) and avoid `boon` 0.6.1 (stale since 2025-01-07, no `referencing` registry, different error model).**
+**Recommendation (for decision): use `jsonschema` 0.66.1 (MIT, released 2026-12-14) with default features disabled, an explicit Python-compatible error formatter, and a date-only format policy; reject `valico` 4.0.0 (no 2020-12) and avoid `boon` 0.6.1 (stale since 2025-01-07, no `referencing` registry, different error model).**

@@ -1,6 +1,6 @@
 # Rust dependency research: `referencing` (Python)
 
-Research date: **2026-12-20 UTC**. Python requirement `referencing>=0.30` (`pyproject.toml:16`), pinned to `referencing==0.37.0` (`requirements.lock:92`), together with `jsonschema==4.26.0` (`requirements.lock:7`). Crates.io metadata fetched from `https://crates.io/api/v1/crates/<name>` and `/versions`; API documentation from `https://docs.rs/referencing/0.66.1/referencing/`.
+Research date: **2026-12-20 UTC**. Python requires `referencing>=0.30` (`pyproject.toml:16`), pinned to `referencing==0.37.0` (`requirements.lock:92`), together with `jsonschema==4.26.0` (`requirements.lock:7`). Crates.io metadata was fetched from `https://crates.io/api/v1/crates/<name>` and `/versions`; API documentation came from `https://docs.rs/referencing/0.66.1/referencing/`.
 
 ## What Evidex needs
 
@@ -53,13 +53,13 @@ Verified from docs.rs `referencing` 0.66.1 and its `resource.rs` source:
 
 ## Known gaps and integration effort
 
-- **Different API shape, no semantic gap for this use.** Python `with_resources(pairs)` is Rust `Registry::new().add(uri, resource)?.…prepare()?`; there is no `with_resources` helper. All draft/pointer/anchor logic needed by Evidex (2020-12, `$defs`, relative file refs) is present.
+- **Different API shape, no semantic gap for this use.** Python `with_resources(pairs)` corresponds to Rust `Registry::new().add(uri, resource)?.…prepare()?`; there is no `with_resources` helper. All draft/pointer/anchor logic needed by Evidex (2020-12, `$defs`, relative file refs) is present.
 - **Lifetimes.** `ValidationOptions::with_registry(&'i Registry)` borrows the registry while building a validator, and `Registry::resolver` borrows it too. Keep the prepared registry in a `OnceLock`/`static` and build validators against it once, mirroring Python's `@cache` (`_files.py:136-151`). No external retrieval or async feature is needed (`default-features = false`).
 - **Error types.** Python `referencing` raises Python exceptions on bad URIs/unresolvable refs; Rust returns `referencing::Error`/`UriError`, which must be mapped to the bridge's error strings if invalid schemas/refs are ever exercised. The bundled schemas are all valid and registered, so this path is unlikely in normal use (not covered by current tests).
 - **No `$anchor`/dynamic-ref usage.** The crate supports those generally; Evidex does not need them.
 - **Registry keys must match `$id`.** `_registry()` registers every `SCHEMA_IDS` entry unconditionally; the Rust port must embed all four schema files and register all four IDs so the relative `common.schema.json#...` refs resolve without filesystem/network access. Unknown schema name still raises `FileNotFoundError` in Python (`_files.py:140`), which is outside referencing itself.
 
-Effort: small (a few hours) — add the dependency or use `jsonschema`'s re-export, embed the four schemas, build one prepared registry offline, pass it to the validator options.
+Effort: small (a few hours) — add the dependency or use `jsonschema`'s re-export, embed the four schemas, build one prepared registry offline, and pass it to the validator options.
 
 ## Sources (accessed 2026-12-20 UTC)
 
@@ -70,4 +70,4 @@ Effort: small (a few hours) — add the dependency or use `jsonschema`'s re-expo
 
 ## Recommendation
 
-**Recommendation (for decision): accept `referencing` 0.66.1 (MIT, released 2026-12-14) through `jsonschema` 0.66.1's re-export rather than as a separate direct dependency, building one offline prepared registry from the four embedded schemas; it covers all 52 `$ref` occurrences with low integration effort and no network retrieval.**
+**Recommendation (for decision): accept `referencing` 0.66.1 (MIT, released 2026-12-14) through `jsonschema` 0.66.1's re-export rather than as a separate direct dependency, and build one offline prepared registry from the four embedded schemas. This covers all 52 `$ref` occurrences with low integration effort and no network retrieval.**
