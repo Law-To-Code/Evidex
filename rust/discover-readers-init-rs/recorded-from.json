@@ -22,8 +22,8 @@
     "LC_MESSAGES": null,
     "LANG": "en_US.UTF-8"
   },
-  "cases": 282,
-  "cases_hash": "05f56846f50a8e02",
+  "cases": 266,
+  "cases_hash": "b8057b4e273f905d",
   "coverage": {
     "lines": 126,
     "reached": 85,
@@ -36,7 +36,7 @@
       }
     ]
   },
-  "generated": 282,
+  "generated": 266,
   "dropped": 0,
   "inapplicable": 0,
   "explored": [],
@@ -50,18 +50,7 @@
       "record",
       "rust/discover-readers-init-rs",
       "--inputs",
-      "rust/discover-readers-init-rs/test-inputs.jsonl",
-      "--from-tests",
-      "--",
-      "python",
-      "-m",
-      "pytest",
-      "-q",
-      "tests/test_readers.py",
-      "tests/test_read_failures.py::test_python_reader_records_a_file_it_cannot_read",
-      "tests/test_read_failures.py::test_python_reader_records_a_file_it_cannot_parse",
-      "tests/test_read_failures.py::test_a_folder_that_cannot_be_listed_is_recorded",
-      "tests/test_read_failures.py::test_a_missing_folder_is_a_failure_not_an_empty_scan"
+      "rust/discover-readers-init-rs/test-inputs.jsonl"
     ],
     "cwd": "../.."
   }

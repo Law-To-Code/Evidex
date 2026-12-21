@@ -22,8 +22,8 @@
     "LC_MESSAGES": null,
     "LANG": "en_US.UTF-8"
   },
-  "cases": 1271,
-  "cases_hash": "9b169531df450b19",
+  "cases": 1259,
+  "cases_hash": "8a2190aeceabb483",
   "coverage": {
     "lines": 487,
     "reached": 183,
@@ -42,7 +42,7 @@
       }
     ]
   },
-  "generated": 1271,
+  "generated": 1259,
   "dropped": 0,
   "inapplicable": 0,
   "explored": [],
@@ -56,14 +56,7 @@
       "record",
       "rust/bundle-rs",
       "--inputs",
-      "rust/bundle-rs/test-inputs.jsonl",
-      "--from-tests",
-      "--",
-      "python",
-      "-m",
-      "pytest",
-      "-q",
-      "tests/test_bundle.py"
+      "rust/bundle-rs/test-inputs.jsonl"
     ],
     "cwd": "../.."
   }

@@ -76,6 +76,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Check scope-answers-rs embedded copies match src/evidex data
+        run: python .github/scripts/check_scope_answers_embedded.py
       - name: Check, lint and test the Rust crates
         # The unit crates are PyO3 abi3 extensions; pycompat is the shared helper crate.
         # One shared CARGO_TARGET_DIR so dependencies (pyo3, serde) compile once.

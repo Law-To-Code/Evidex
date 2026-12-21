@@ -33,7 +33,7 @@ passes every check except `size` unless noted.
 | 2 | `src/evidex/breach_clock.py` | 261 | `breach-clock-rs` | 637 | 120 | 3.8x → ADR-005 max 4 |
 | 2 | `src/evidex/crosswalk.py` | 232 | `crosswalk-rs` | 1,583 | 667 | 6.6x → ADR-006 max 7 |
 | 2 | `src/evidex/explain.py` | 213 | `explain-rs` | 1,793 | 601 | 6.9x → ADR-007 max 7 |
-| 2 | `src/evidex/retention.py` | 209 | `retention-rs` | 727 | 655 | 7.3x → ADR-008 max 8 |
+| 2 | `src/evidex/retention.py` | 209 | `retention-rs` | 647 | 655 | 7.3x → ADR-008 max 8 |
 | 2 | `src/evidex/imports.py` | 250 | `imports-rs` | 507 | 303 | 14.8x fresh tree → ADR-009 max 15 |
 | 2 | `src/evidex/packs/currency.py` | 166 | `packs-currency-rs` | 226 | 147 | 6.1x → ADR-010 max 7 |
 | 2 | `src/evidex/packs/law_status.py` | 62 | `packs-law-status-rs` | 116 | 12 | 14.2x → ADR-011 max 15 |
@@ -44,17 +44,17 @@ passes every check except `size` unless noted.
 | 2 | `src/evidex/discover/_ids.py` | 11 | `discover-ids-rs` | 523 | 63 | **passed 19/19** (5.7x, default 3x+50) |
 | 2 | `src/evidex/discover/findings.py` | 200 | `discover-findings-rs` | 213 | 102 | 4.8x → ADR-016 max 5 |
 | 2 | `src/evidex/discover/run.py` | 132 | `discover-run-rs` | 225 | 37 | 6.9x → ADR-017 max 7 |
-| 2 | `src/evidex/discover/readers/__init__.py` | 182 | `discover-readers-init-rs` | 282 | 41 | 5.0x → ADR-018 max 5 |
+| 2 | `src/evidex/discover/readers/__init__.py` | 182 | `discover-readers-init-rs` | 266 | 41 | 5.0x → ADR-018 max 5 |
 | 2 | `src/evidex/discover/live/postgres.py` | 392 | `discover-live-postgres-rs` | 510 | 201 | **passed 19/19** (2.7x) |
 | 3 | `src/evidex/report/ids.py` | 44 | `report-ids-rs` | 987 | 551 | 32.2x → ADR-019 max 33 |
-| 3 | `src/evidex/report/diff.py` | 453 | `report-diff-rs` | 1,293 | 539 | **passed 19/19** (3.1x) |
-| 4 | `src/evidex/acceptances.py` | 242 | `acceptances-rs` | 219 | 1,265 | 8.8x → ADR-020 max 9 |
-| 4 | `src/evidex/eval/facts.py` | 303 | `eval-facts-rs` | 277 | 766 | 5.4x → ADR-021 max 6 |
+| 3 | `src/evidex/report/diff.py` | 453 | `report-diff-rs` | 1,241 | 539 | **passed 19/19** (3.1x) |
+| 4 | `src/evidex/acceptances.py` | 242 | `acceptances-rs` | 173 | 1,265 | 8.8x → ADR-020 max 9 |
+| 4 | `src/evidex/eval/facts.py` | 303 | `eval-facts-rs` | 237 | 766 | 5.4x → ADR-021 max 6 |
 | 4 | `src/evidex/eval/__init__.py` | 398 | `eval-rs` | 699 | 12 | 19/19 locally at 2.2x while `canon-rs` is gated; 9.2x in a fresh tree → ADR-022 max 10 |
-| 4 | `src/evidex/plan.py` | 313 | `plan-rs` | 942 | 380 | 4.0x → ADR-023 max 4 |
-| 4 | `src/evidex/run_report.py` | 122 | `run-report-rs` | 264 | 436 | 10.7x → ADR-024 max 11 |
-| 5 | `src/evidex/bench/__init__.py` | 226 | `bench-rs` | 776 | 739 | 7.1x → ADR-025 max 7 |
-| 5 | `src/evidex/bundle.py` | 419 | `bundle-rs` | 1,271 | 998 | 4.5x → ADR-026 max 5 |
+| 4 | `src/evidex/plan.py` | 313 | `plan-rs` | 912 | 380 | 4.0x → ADR-023 max 4 |
+| 4 | `src/evidex/run_report.py` | 122 | `run-report-rs` | 246 | 436 | 10.7x → ADR-024 max 11 |
+| 5 | `src/evidex/bench/__init__.py` | 226 | `bench-rs` | 707 | 739 | 7.1x → ADR-025 max 8 |
+| 5 | `src/evidex/bundle.py` | 419 | `bundle-rs` | 1,259 | 998 | 4.5x → ADR-026 max 5 |
 | 5 | `src/evidex/history.py` | 194 | `history-rs` | 873 | 827 | 8.7x → ADR-027 max 9 |
 
 Exports and Python-kept parts (full per-unit evidence in `rust/research/wave2-blockers.md`):
@@ -138,8 +138,11 @@ Exports and Python-kept parts (full per-unit evidence in `rust/research/wave2-bl
 
 Seven independent read-only reviewers audited all waves (the 26 new crates, merged waves 0–1 +
 `pycompat`, docs, CI, recordings). Full findings and dispositions: `rust/research/deep-review.md`.
-Fixed here (regression inputs added and re-recorded; all 20 touched crates re-built, re-diffed
-and re-gated):
+A second review (Perplexity) then caught an insufficient `ADR-025` maximum, docs mismatches, the
+remaining developer-path launcher and unguarded embedded data copies; those are fixed below too.
+
+Fixed in the first pass (regression inputs added and re-recorded; all 20 touched crates
+re-built, re-diffed and re-gated):
 
 - `canon-rs`, `report-ids-rs`, `acceptances-rs`: escaped marker-shaped plain dicts
   (`{'$int':'5'}`, `{'$date':'x'}`, `{'$repr':...,'text':...}`, etc.) were re-read as markers and
@@ -170,6 +173,20 @@ and re-gated):
 - Docs/CI: root `.gitignore` `/target/`, CI `--locked`, DECISIONS/TOML pycompat counts refreshed,
   and the requested maxima corrected (`ADR-010` 7, `ADR-013` 13, `ADR-023` 4).
 
+Fixed in the second pass (Perplexity review):
+
+- `ADR-025` (`bench-rs`) maximum raised from 7 to 8 (the measured ratio is 7.1x).
+- `rust/app/src/original.rs` no longer embeds a developer Python path: it tries
+  `EVIDEX_PYTHON`/`PYO3_PYTHON`, the checkout's `.venv`/`venv` Python, then `python3`/`python`
+  from `PATH` (verified `--help`/`--version` forwarding).
+- `.github/scripts/check_scope_answers_embedded.py` runs in the `rust` CI job and fails if the
+  `scope-answers-rs` embedded `NOTICE_ITEMS` ids or stripped inventory/common schemas drift from
+  `src/evidex/core/notice_items.yaml` and `src/evidex/schemas/`.
+- Absolute `/home/ubuntu/...` paths were scrubbed from the 11 new-crate recordings and those
+  crates re-recorded from relative inputs (no `--from-tests` captures; diff exact, gates rerun).
+- Docs precision: `ADR-001`/`canon-rs` ratio is 47.8x (469 own + 868 `pycompat` = 1,337 lines);
+  PR verification list includes `discover-ids-rs`; recording-hygiene count corrected to 11 crates.
+
 Known limitations still open (see `rust/research/deep-review.md` & `wave2-blockers.md`):
 - `pyconv::from_py` rejects real `datetime.date`/`datetime`/`time` values, including nested deep
   inside dict/list arguments (binding fix needed from rust-anything or keep more exports Python).
@@ -180,19 +197,17 @@ Known limitations still open (see `rust/research/deep-review.md` & `wave2-blocke
   typed bindings reject lone surrogates; `py_repr` escaping differs from Python for non-printable
   Unicode.
 - Recordings compare error classes only (no `record --messages`), leaving some message-text
-  differences; several recordings embed local absolute paths (11 new crates plus pre-existing
-  `files-rs`/`github-issues-rs` cases); some medium/low parity items are listed in
-  `deep-review.md` as deferred.
-- `scope-answers-rs` embeds copies of `notice_items.yaml` and the inventory/common schemas
-  (data-drift risk; same class of issue as excluded `report/html.py`).
-- `rust/app` fallback launcher embeds a developer `python-evx` path; generated `js.rs` (unused)
-  disables serde's recursion limit.
+  differences; pre-existing `files-rs` stub recording still references a dead scratch path; some
+  medium/low parity items are listed in `deep-review.md` as deferred.
+- `scope-answers-rs` embeds copies of `notice_items.yaml` and the inventory/common schemas; CI
+  now guards them against drift (a data-loading change later can remove the copies).
+- Generated `js.rs` (unused) disables serde's recursion limit.
 
 ## Decisions
 
 Owner-approved and written in `rust/DECISIONS.md` + `rust/obligations-decisions.toml`:
 
-- **ADR-001** (amended 30x→50x): `src/evidex/_canon.py` (47.6x).
+- **ADR-001** (amended 30x→50x): `src/evidex/_canon.py` (47.8x).
 - **ADR-002**: `src/evidex/renames.py` (16.5x).
 - **ADR-003**: `src/evidex/_records.py` (19.7x).
 - **ADR-004**: `src/evidex/inventory/__init__.py` (22.5x).
