@@ -1,17 +1,17 @@
 # Evidex
 
-`evidex` checks a software system against data protection law and writes a report of what it found. You run it on your own system, on your own computer. For now it covers one law: the EU General Data Protection Regulation (GDPR).
+`evidex` checks a software system against data protection law and writes a report of what it found. It runs entirely on your own computer. For now it covers one law: the EU General Data Protection Regulation (GDPR).
 
 > [!IMPORTANT]
 > **Evidence, not legal advice.** The report is evidence for a lawyer or data protection officer to assess. A *passed* result means the tool found evidence that a control is in place. It does not mean the system complies with any law, and nothing the tool produces is legal advice. See [DISCLAIMER.md](DISCLAIMER.md).
 
 ## What it does
 
-1. **Reads your system's files.** The tool reads your database plan (SQL files or a SQLite database), Python code, Terraform cloud settings and HTML pages. It can also read a running PostgreSQL database, read-only, and check what a running website shows a first-time visitor ([Live sources](docs/live-sources.md)). From them it lists the personal data the system holds, where that data goes, and what decides things about people. This list is called the *inventory*.
-2. **Asks what it cannot see.** Some facts are not in any file, such as how long you keep CVs, or which country an outside service works from. The tool writes these as short questions for a person at your company to answer.
-3. **Checks the GDPR rules.** The tool checks five GDPR rules and gives each one of four results: *failed*, *needs review*, *passed* or *does not apply*. It never gives a plain yes or no where the law needs a person's judgement.
-4. **Writes a report.** The report is a web page (and a JSON file for other programs). Each finding says what is wrong or missing, where the tool found it, and who confirmed it.
-5. **Keeps the evidence together.** `evidex bundle` puts the report and the files it rests on in one folder with a hash for each file, and can sign it. `evidex verify` shows whether anything changed since. `--sarif` writes findings for code scanning tools.
+1. **Reads your system's files.** The tool reads your database plan (SQL files or a SQLite database), Python code, Terraform cloud settings and HTML pages. It can also read a running PostgreSQL database, read-only, and check what a live website shows a first-time visitor ([Live sources](docs/live-sources.md)). From these sources it lists the personal data the system holds, where that data goes, and what decides things about people. This list is called the *inventory*.
+2. **Asks what it cannot see.** Some facts are in no file: for example, how long you keep CVs, or which country an outside service works from. The tool turns these into short questions for a person at your company to answer.
+3. **Checks the GDPR rules.** The tool checks five GDPR rules and gives each one of four results: *failed*, *needs review*, *passed* or *does not apply*. Where the law needs a person's judgement, it never gives a plain yes or no.
+4. **Writes a report.** The report is a web page, plus a JSON file for other programs. Each finding says what is wrong or missing, where the tool found it, and who confirmed it.
+5. **Keeps the evidence together.** `evidex bundle` puts the report and the files it rests on in one folder, with a hash for each file, and can sign it. `evidex verify` shows whether anything has changed since. `--sarif` writes findings for code scanning tools.
 6. **Shows what changed.** `evidex diff` compares two reports and can fail a CI job when a rule starts failing ([guide](docs/diff.md)). Every report also warns when a rule pack may be out of date ([guide](docs/pack-currency.md)).
 7. **Runs on its own.** `evidex run` does the whole check in one command from a settings file, for a schedule or a CI job. It never guesses: anything new that needs a person's answer stops the job and is listed for them. A ready-made GitHub Actions job runs it weekly and on every change ([guide](docs/automatic-runs.md)).
 
@@ -20,7 +20,7 @@
 - **Developers** who build or run a system that handles personal data, such as a recruitment platform.
 - **Privacy officers and lawyers** who need evidence about a system to review.
 
-You don't need a legal or technical background to read the report. Each result says what it means in plain words, and the report ends with a short list of the terms it uses.
+You don't need a legal or technical background to read the report. Each result is explained in plain words, and the report ends with a short list of the terms it uses.
 
 ## What it does not do
 
@@ -33,7 +33,7 @@ You don't need a legal or technical background to read the report. Each result s
 ## Privacy: Evidex collects nothing
 
 - **No telemetry.** `evidex` has no analytics, crash reports, usage counts or update checks, and it never sends anything about you or your system to anyone.
-- **It works offline.** Every command except `evidex get-opa` blocks network connections while it runs. With `--postgres` or `--site`, the block opens for the one database or website you name and nothing else. If anything inside `evidex`, or an add-on it uses, tries to connect, the command stops with a message instead.
+- **It works offline.** Every command except `evidex get-opa` blocks network connections while it runs. With `--postgres` or `--site`, the block opens only for the one database or website you name. If anything inside `evidex`, or an add-on it uses, tries to connect, the command stops with a message instead.
 - **The rules cannot reach the network.** `evidex` runs the rules in OPA with network calls and environment-variable reads switched off, so a rule pack cannot send data out or read your secrets.
 - **One download, only when you ask.** `evidex get-opa` downloads OPA from GitHub when you run it, checks its checksum, and sends nothing about you. You can skip it and use a copy of OPA you already have.
 - **Installing uses the internet once.** `pip install` fetches the packages `evidex` needs from PyPI, as any Python install does. `evidex` itself adds nothing to that.
@@ -48,10 +48,10 @@ The optional Presidio add-on needs a language model that you install yourself; `
 - **The report is safe to open.** It escapes everything it shows, and it tells your browser to run no scripts and load nothing from the internet.
 - **The rules run boxed in.** OPA runs the rules without network calls or access to environment variables.
 - **The OPA download is checked twice.** `evidex get-opa` accepts OPA only if it matches both the checksum published with it and the checksum recorded in `evidex` itself.
-- **Few, pinned dependencies.** `requirements.lock` pins each one to an exact version and checksum, so you can install exactly what was tested (see [Installation](docs/installation.md#install-exactly-the-tested-versions-optional)).
+- **Few, pinned dependencies.** `requirements.lock` pins each dependency to an exact version and checksum, so you can install exactly what was tested (see [Installation](docs/installation.md#install-exactly-the-tested-versions-optional)).
 - **Checked on every change.** CI runs `bandit` (a code security scanner), `pip-audit` (known flaws in dependencies) and the demo with the network switched off.
 
-To report a security problem, see [SECURITY.md](SECURITY.md). Releases are built by a public workflow, signed with Sigstore and come with a software bill of materials ([Releasing](docs/releasing.md)).
+To report a security problem, see [SECURITY.md](SECURITY.md). Releases are built by a public workflow, signed with Sigstore, and come with a software bill of materials ([Releasing](docs/releasing.md)).
 
 ## Quick start
 
@@ -83,7 +83,7 @@ Then open `evidex-demo/report.html` in your web browser.
 | **Passed** | The tool found evidence that the control is in place, and lists it. This is not proof of compliance. |
 | **Does not apply** | The rule is not relevant to this system, for the reason given. |
 
-A rule fails only when a person at the company has confirmed the facts it rests on. Until then, the tool treats what it read in files as a lead, and the finding goes to review.
+A rule fails only when a person at the company has confirmed the facts it rests on. Until then, what the tool read in files is only a lead, and the finding goes to review.
 
 ## Status
 
