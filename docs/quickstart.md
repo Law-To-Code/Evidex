@@ -4,7 +4,7 @@ This page runs `evidex` once on a made-up app and shows how to read the report. 
 
 ## Run the demo
 
-HireFlow is a made-up recruitment platform in `benchmark/hireflow`. It was built with five GDPR problems on purpose, so you can see what the tool finds. Run:
+HireFlow is a made-up recruitment platform in `benchmark/hireflow`. It has five GDPR problems built in on purpose, so you can see what the tool finds. Run:
 
 ```sh
 evidex demo
@@ -62,13 +62,13 @@ Three options make the result match the demo:
 
 ## Read the report
 
-Open `evidex-demo/report.html` in your web browser. From top to bottom it shows:
+Open `evidex-demo/report.html` in your web browser. From top to bottom, it shows:
 
 1. **How to read this report.** Four short rules. The most important one: the report is evidence for a person to review, not legal advice.
 2. **Laws checked.** Which law, which version of its text, whether a lawyer has checked the rules, and whether the law applies to this system and why. HireFlow has its head office in Germany, so the GDPR applies.
 3. **Results.** How many rules failed, need review, passed or do not apply.
 4. **Findings, one per rule.** The most serious come first.
-5. **What this run did not look at.** Read this part too. Finding nothing never proves that nothing is there.
+5. **What this run did not look at.** Read this part too. Finding nothing does not prove there is nothing to find.
 6. **Words used in this report.** Short explanations of the terms.
 
 Each finding has these parts:
