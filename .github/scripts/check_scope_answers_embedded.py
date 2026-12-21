@@ -27,11 +27,7 @@ IGNORED_KEYS = {"description", "title", "$schema", "$id", "examples", "default"}
 
 def strip_prose(value: object) -> object:
     if isinstance(value, dict):
-        return {
-            key: strip_prose(item)
-            for key, item in value.items()
-            if key not in IGNORED_KEYS
-        }
+        return {key: strip_prose(item) for key, item in value.items() if key not in IGNORED_KEYS}
     if isinstance(value, list):
         return [strip_prose(item) for item in value]
     return value
@@ -53,9 +49,7 @@ def main() -> int:
         failures.append(f"{PORT}: missing const NOTICE_ITEMS")
     else:
         embedded_ids = re.findall(r'"([^"]+)"', match.group(1))
-        source_ids = re.findall(
-            r"^\s*-\s*\{id:\s*([^,}\s]+)", NOTICE_YAML.read_text(encoding="utf-8"), re.M
-        )
+        source_ids = re.findall(r"^\s*-\s*\{id:\s*([^,}\s]+)", NOTICE_YAML.read_text(encoding="utf-8"), re.M)
         if embedded_ids != source_ids:
             failures.append(
                 "NOTICE_ITEMS differs from src/evidex/core/notice_items.yaml ids\n"
@@ -71,8 +65,7 @@ def main() -> int:
         source = strip_prose(json.loads(path.read_text(encoding="utf-8")))
         if embedded != source:
             failures.append(
-                f"{name} differs from {path.relative_to(ROOT)} after stripping "
-                f"{sorted(IGNORED_KEYS)}"
+                f"{name} differs from {path.relative_to(ROOT)} after stripping {sorted(IGNORED_KEYS)}"
             )
 
     if failures:
