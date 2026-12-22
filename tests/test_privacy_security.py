@@ -170,12 +170,17 @@ def test_html_report_forbids_scripts_and_outside_requests():
         "findings": [],
         "coverage": {"open_questions": [], "not_seen": []},
     }
-    try:
-        page = render_html(report)
-    except KeyError:
-        pytest.skip("report shape changed")
+    page = render_html(report)
     assert "Content-Security-Policy" in page and "default-src 'none'" in page
+    assert "base-uri 'none'" in page and "form-action 'none'" in page
     assert "<script>" not in page and "<b>1</b>" not in page
+
+    from evidex.screen import render_screen
+
+    screen_page = render_screen(report, [])
+    assert "Content-Security-Policy" in screen_page and "default-src 'none'" in screen_page
+    assert "base-uri 'none'" in screen_page and "form-action 'none'" in screen_page
+    assert "<script>alert(1)</script>" not in screen_page and "<b>1</b>" not in screen_page
 
 
 def test_opa_in_the_current_folder_is_not_picked_up(monkeypatch, tmp_path):

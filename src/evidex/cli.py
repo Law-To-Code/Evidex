@@ -97,7 +97,7 @@ def main(argv: list[str] | None = None) -> int:
         "explain": _explain,
     }
     if args.command == "get-opa":
-        return _get_opa(args)  # the only command that uses the network on its own, to download OPA
+        return _get_opa(args)  # downloads OPA from GitHub (see also sync-github --apply below)
     if args.command == "plan" and args.plan_command == "sync-github" and args.apply:
         return _plan(args)  # opens connections to the GitHub API alone (see _sync_github)
     import yaml

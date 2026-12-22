@@ -154,7 +154,7 @@ def _cookie(header: str, host: str) -> dict[str, Any] | None:
     if "max-age" in attrs:
         try:
             days = int(attrs["max-age"]) / 86400
-        except ValueError:
+        except (ValueError, OverflowError):
             days = None
     elif "expires" in attrs:
         from email.utils import parsedate_to_datetime
@@ -162,7 +162,7 @@ def _cookie(header: str, host: str) -> dict[str, Any] | None:
         try:
             when = parsedate_to_datetime(attrs["expires"])
             days = (when.timestamp() - time.time()) / 86400
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError, OSError):
             days = None
     if days is None:
         lifetime = "until the browser closes" if not ({"max-age", "expires"} & set(attrs)) else "unknown"
@@ -189,7 +189,13 @@ def _sends_to_https(location: str, host: str) -> bool:
     """Whether a redirect goes to HTTPS on the same host (not to a host that only starts the same)."""
     try:
         moved = urlsplit(location)
-        return moved.scheme == "https" and (moved.hostname or "").lower() == host and not moved.username
+        port = moved.port
+        return (
+            moved.scheme == "https"
+            and (moved.hostname or "").lower() == host.lower()
+            and "@" not in moved.netloc
+            and port in (None, 443)
+        )
     except ValueError:
         return False
 
@@ -229,7 +235,7 @@ def _tls(origin: _Origin, context: ssl.SSLContext, timeout: float) -> dict[str, 
 
 def _headers(headers: Any, https: bool) -> dict[str, Any]:
     out: dict[str, Any] = {}
-    csp = headers.get("Content-Security-Policy") or "" if headers else ""
+    csp = (headers.get("Content-Security-Policy") or "").lower() if headers else ""
     for name in SECURITY_HEADERS:
         value = headers.get(name) if headers else None
         if name == "Strict-Transport-Security" and not https:

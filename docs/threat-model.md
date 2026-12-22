@@ -69,7 +69,7 @@ Dependencies are pinned with hashes in `requirements.lock` and scanned on every 
 
 ## Network use
 
-None while reading and evaluating, except the one database and one website you name. No telemetry, no update checks. `evidex get-opa` downloads OPA from GitHub only when you run it.
+None while reading and evaluating, except the one database or website you name. `evidex get-opa` downloads OPA from GitHub only when you run it, and `evidex plan sync-github --apply` connects only to the GitHub API (and any HTTPS proxy configured in the environment). No telemetry, no update checks. Python's `offline.py` guard patches `socket` connect calls and `getaddrinfo` only; C extensions such as `libpq`, UDP `sendto`, and subprocesses are outside those hooks (OPA uses `--capabilities`).
 
 ## Review before each release
 

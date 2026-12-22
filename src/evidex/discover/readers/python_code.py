@@ -249,11 +249,26 @@ def _days(node: ast.AST, consts: dict[str, ast.AST]) -> int | None:
         return _days(consts[node.id], consts)
     if isinstance(node, ast.Call) and _dotted(node.func)[-1:] == ["timedelta"]:
         for kw in node.keywords:
-            if kw.arg == "days" and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, int):
+            if (
+                kw.arg == "days"
+                and isinstance(kw.value, ast.Constant)
+                and isinstance(kw.value.value, int)
+                and not isinstance(kw.value.value, bool)
+            ):
                 return kw.value.value
-            if kw.arg == "weeks" and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, int):
+            if (
+                kw.arg == "weeks"
+                and isinstance(kw.value, ast.Constant)
+                and isinstance(kw.value.value, int)
+                and not isinstance(kw.value.value, bool)
+            ):
                 return 7 * kw.value.value
-        if node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, int):
+        if (
+            node.args
+            and isinstance(node.args[0], ast.Constant)
+            and isinstance(node.args[0].value, int)
+            and not isinstance(node.args[0].value, bool)
+        ):
             return node.args[0].value
     return None
 

@@ -29,6 +29,7 @@ import time
 import urllib.error
 import urllib.request
 import urllib.robotparser
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -163,7 +164,10 @@ def _robots(reader: _Reader) -> tuple[urllib.robotparser.RobotFileParser, str]:
         got = reader.get(url)
         if got.status is None or not 300 <= got.status < 400:
             break
-        nxt = _page_url(urljoin(url, (got.headers or {}).get("Location", "")))
+        loc = (got.headers or {}).get("Location", "").strip()
+        if not loc:
+            break
+        nxt = _page_url(urljoin(url, loc))
         if not reader.origin.same(nxt):
             break
         url = nxt
@@ -246,11 +250,13 @@ def read_site(
                 reader.delay = max(reader.delay, min(float(asked), 60.0))
             except (TypeError, ValueError):
                 pass
-        queue: list[str] = [start]
+        queue: deque[str] = deque([start])
         queued = {start}
+        max_queued = max(max_pages * 20, 500)
+        queue_capped = False
         tried = 0  # every page asked for counts, also one that fails or redirects
         while queue:
-            page = queue.pop(0)
+            page = queue.popleft()
             if tried >= max_pages:
                 not_read.append({"page": page, "why": f"page limit of {max_pages} reached"})
                 continue
@@ -269,8 +275,14 @@ def read_site(
                 target = _page_url(urljoin(page, (got.headers or {}).get("Location", "")))
                 if origin.same(target):
                     if target not in queued:
-                        queued.add(target)
-                        queue.append(target)
+                        if len(queued) < max_queued:
+                            queued.add(target)
+                            queue.append(target)
+                        elif not queue_capped:
+                            queue_capped = True
+                            not_read.append(
+                                {"page": target, "why": f"queued link limit of {max_queued} reached"}
+                            )
                 else:
                     left_site.append({"from": page, "to": _host_of(target) or target})
                     if page == start:
@@ -305,6 +317,11 @@ def read_site(
                 )
             pages.append(entry)
             for link in entry.pop("_links"):
+                if len(queued) >= max_queued:
+                    if not queue_capped:
+                        queue_capped = True
+                        not_read.append({"page": page, "why": f"queued link limit of {max_queued} reached"})
+                    break
                 target = _page_url(urljoin(page, link))
                 if target in queued or not target.startswith(("http://", "https://")):
                     continue
@@ -316,7 +333,8 @@ def read_site(
                 queued.add(target)
                 queue.append(target)
         if probe_http and robots.can_fetch(ROBOTS_AGENT, origin.text + "/"):
-            plain = reader.get(f"http://{origin.host}/")
+            probe_host = f"[{origin.host}]" if ":" in origin.host else origin.host
+            plain = reader.get(f"http://{probe_host}/")
             location = (plain.headers.get("Location") or "") if plain.headers else ""
             to_https = _sends_to_https(location, origin.host)
             check["http_redirects_to_https"] = (

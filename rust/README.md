@@ -23,7 +23,7 @@ Every crate under `rust/` that has a `Cargo.toml` is checked by CI (fmt, clippy,
 | `src/evidex/_files.py` | 115 | `files-rs` | recorded only (`load_yaml`, `load_document`, `schema_errors`) | 718 | not ported | blocked on dependency decisions |
 | `src/evidex/offline.py` | 117 | — | — | — | — | stays Python: bridge refused (exceptions/context managers) |
 
-## Waves 2–5 on this branch (new crates)
+## Merged on main (waves 2–5)
 
 All crates below have exact `diff` on their whole recording. "Gate" is 19 checks; all 26 new
 crates pass all 19 gate checks. Crates without a size allowance pass the default `3x + 50`
@@ -159,7 +159,7 @@ re-built, re-diffed and re-gated):
   finding was checked against CPython 3.14.9: `date.fromisoformat('20260102ZZ')` returns
   2026-01-02, so the lenient parser is kept); `run-report-rs`: restored
   curated inputs covering open-question `Question` markers, acceptance notes, unused answers,
-  titlecase `capitalize`; report count 264; `report-diff-rs`: float/big-int sum in headline.
+  titlecase `capitalize`; report count 246; `report-diff-rs`: float/big-int sum in headline.
 - `plan-rs`: full Unicode casefold via pinned `caseless =0.2.2` (`µ`/`μ`, `ᾈ`/`ἀι`, `ﬔ`/`մե`);
   `bundle-rs`/`history-rs`: Unicode Nd dates in `who_on`, Python whitespace set, recursive tuple
   hashability, withdrawn-unhashable pop on empty state, `$utf16` dict keys; `bench-rs`:

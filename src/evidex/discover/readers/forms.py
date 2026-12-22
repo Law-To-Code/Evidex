@@ -18,7 +18,11 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 from evidex.discover._ids import slug
-from evidex.discover.readers import Findings, FormFinding, finish_files, problem, walk
+from evidex.discover.readers import Findings, FormFinding, finish_files, inside, problem, walk
+
+MAX_INCLUDE_DEPTH = 16
+MAX_INCLUDE_FILES = 64
+MAX_TEMPLATE_BYTES = 2_000_000
 
 TEMPLATE_SUFFIXES = (
     ".html",
@@ -99,54 +103,125 @@ def _privacy_link(page: _Page) -> str | None:
     return None
 
 
+def _read_template(path: Path) -> str | None:
+    try:
+        if path.stat().st_size > MAX_TEMPLATE_BYTES:
+            return None
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+
+def _has_symlink_component(root: Path, candidate: Path) -> bool:
+    cur = root
+    try:
+        rel = candidate.relative_to(root)
+    except ValueError:
+        return True
+    for part in rel.parts:
+        cur = cur / part
+        if cur.is_symlink():
+            return True
+    return False
+
+
 def _find(ref: str, roots: list[Path]) -> Path | None:
+    if Path(ref).is_absolute():
+        return None
     for root in roots:
         candidate = root / ref
-        if candidate.is_file():
-            return candidate
+        try:
+            resolved = candidate.resolve()
+        except OSError:
+            continue
+        if inside(root, resolved) and resolved.is_file() and not _has_symlink_component(root, candidate):
+            return resolved
     return None
 
 
-def _related(path: Path, roots: list[Path], seen: set[Path]) -> tuple[list[_Page], bool]:
-    """Pages this template extends or includes, recursively, and whether all were found."""
-    pages: list[_Page] = []
+def _related(
+    refs: list[str],
+    roots: list[Path],
+    seen: set[Path],
+    parsed: dict[Path, tuple[str | None, list[str]] | None],
+    reported_bad: set[Path],
+    not_seen: list[str],
+    depth: int = 0,
+) -> tuple[list[str | None], bool]:
+    """Privacy links found in included templates (recursively) and whether all were read."""
+    if not refs:
+        return [], True
+    if depth >= MAX_INCLUDE_DEPTH:
+        return [], False
+    links: list[str | None] = []
     complete = True
-    for ref in INCLUDE.findall(path.read_text(encoding="utf-8", errors="replace")):
+    for ref in refs:
         other = _find(ref, roots)
         if other is None:
             complete = False
             continue
         if other in seen:
             continue
+        if len(seen) >= MAX_INCLUDE_FILES:
+            return links, False
         seen.add(other)
-        pages.append(_parse(other.read_text(encoding="utf-8", errors="replace")))
-        more, ok = _related(other, roots, seen)
-        pages += more
+        if other not in parsed:
+            other_text = _read_template(other)
+            if other_text is None:
+                parsed[other] = None
+            else:
+                try:
+                    other_page = _parse(other_text)
+                    parsed[other] = (_privacy_link(other_page), INCLUDE.findall(other_text))
+                except (AssertionError, RecursionError):
+                    parsed[other] = None
+        entry = parsed[other]
+        if entry is None:
+            if other not in reported_bad:
+                reported_bad.add(other)
+                not_seen.append(f"included template {other}: too large or could not be parsed")
+            complete = False
+            continue
+        other_link, other_refs = entry
+        if other_link:
+            links.append(other_link)
+        more, ok = _related(other_refs, roots, seen, parsed, reported_bad, not_seen, depth + 1)
+        links += more
         complete = complete and ok
-    return pages, complete
+    return links, complete
 
 
 def read_forms(root: str | Path) -> Findings:
     """Read every template under root for forms and privacy links."""
     found = Findings(readers_run=["ui-templates"])
-    base = Path(root) if Path(root).is_dir() else Path(root).parent
-    roots = [base, *base.parents[:2]]
+    root_path = Path(root)
+    base = (root_path if root_path.is_dir() else root_path.parent).resolve()
+    roots = [base]
     errors: list[str] = []
     paths = walk(root, TEMPLATE_SUFFIXES, errors)
     bad: list[tuple[Path, Exception]] = []
+    parsed: dict[Path, tuple[str | None, list[str]] | None] = {}
+    reported_bad: set[Path] = set()
     for path in paths:
         found.files_read += 1
         try:
-            page = _parse(path.read_text(encoding="utf-8"))
-        except (UnicodeDecodeError, AssertionError, OSError) as exc:
+            if path.stat().st_size > MAX_TEMPLATE_BYTES:
+                raise OSError(f"larger than {MAX_TEMPLATE_BYTES} bytes")
+            text = path.read_text(encoding="utf-8")
+            page = _parse(text)
+        except (UnicodeDecodeError, AssertionError, RecursionError, OSError) as exc:
             found.unreadable.append(f"{path}: {problem(exc) if isinstance(exc, OSError) else exc}")
             bad.append((path, exc))
             continue
         forms = [f for f in page.forms if f["fields"]]
         if not forms:
             continue
-        related, complete = _related(path, roots, {path})
-        link = _privacy_link(page) or next((x for x in map(_privacy_link, related) if x), None)
+        resolved = path.resolve()
+        page_link = _privacy_link(page)
+        refs = INCLUDE.findall(text)
+        parsed[resolved] = (page_link, refs)
+        related_links, complete = _related(refs, roots, {resolved}, parsed, reported_bad, found.not_seen)
+        link = page_link or next((x for x in related_links if x), None)
         for i, form in enumerate(forms):
             name = form["name"] or (path.stem if len(forms) == 1 else f"{path.stem}_{i + 1}")
             found.forms.append(

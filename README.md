@@ -33,7 +33,7 @@ You don't need a legal or technical background to read the report. Each result i
 ## Privacy: Evidex collects nothing
 
 - **No telemetry.** `evidex` has no analytics, crash reports, usage counts or update checks, and it never sends anything about you or your system to anyone.
-- **It works offline.** Every command except `evidex get-opa` blocks network connections while it runs. With `--postgres` or `--site`, the block opens only for the one database or website you name. If anything inside `evidex`, or an add-on it uses, tries to connect, the command stops with a message instead.
+- **It works offline.** Every command except `evidex get-opa` and `evidex plan sync-github --apply` blocks Python `socket` connections and `getaddrinfo` lookups while it runs. With `--postgres` or `--site`, the block opens only for the one database or website you name (note: C extensions such as `libpq` are outside Python's `socket` hooks; use a container or network namespace for hard isolation). With `plan sync-github --apply`, it opens only for the GitHub API and any HTTPS proxy set in the environment. If anything inside `evidex`, or an add-on it uses, tries to connect, the command stops with a message instead.
 - **The rules cannot reach the network.** `evidex` runs the rules in OPA with network calls and environment-variable reads switched off, so a rule pack cannot send data out or read your secrets.
 - **One download, only when you ask.** `evidex get-opa` downloads OPA from GitHub when you run it, checks its checksum, and sends nothing about you. You can skip it and use a copy of OPA you already have.
 - **Installing uses the internet once.** `pip install` fetches the packages `evidex` needs from PyPI, as any Python install does. `evidex` itself adds nothing to that.
@@ -93,11 +93,13 @@ Early test version (pre-alpha). The tool checks five GDPR rules: keeping data no
 
 ```
 src/evidex/       the Python package (the `evidex` command)
-packs/         the GDPR rules: eu-gdpr.yaml (rules and quotes) and eu-gdpr.rego (logic)
-benchmark/     HireFlow, a made-up recruitment app with planted problems, used to test the tool
-examples/      an example inventory
-docs/          guides, reference pages and the design document
-tests/         automated tests
+packs/            the GDPR rules: eu-gdpr.yaml (rules and quotes) and eu-gdpr.rego (logic)
+crosswalks/       mappings between laws (see docs/crosswalks.md)
+benchmark/        HireFlow, a made-up recruitment app with planted problems, used to test the tool
+examples/         an example inventory
+docs/             guides, reference pages and the design document
+tests/            automated tests
+rust/             additive shadow Rust ports (not yet imported by src/evidex/)
 ```
 
 ## Licensing

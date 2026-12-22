@@ -87,6 +87,7 @@ def load_acceptances(paths: list[str | Path]) -> list[dict[str, Any]]:
     """Read and check every acceptances file. Two records for the same rule are refused."""
     out: list[dict[str, Any]] = []
     seen: dict[str, str] = {}
+    seen_ids: dict[str, str] = {}
     for path in paths:
         doc = read_record_file(path, FMT_KEY, FORMAT)
         known(doc, (FMT_KEY, "acceptances"), str(path))
@@ -97,7 +98,13 @@ def load_acceptances(paths: list[str | Path]) -> list[dict[str, Any]]:
                     f"{path}: acceptances[{n}]: {entry['rule']} already has an acceptance in "
                     f"{seen[entry['rule']]}; keep one record per rule"
                 )
+            if entry["id"] in seen_ids:
+                raise RecordError(
+                    f"{path}: acceptances[{n}]: id {entry['id']} is already used in "
+                    f"{seen_ids[entry['id']]}; each acceptance needs a unique id"
+                )
             seen[entry["rule"]] = str(path)
+            seen_ids[entry["id"]] = str(path)
             entry["file"] = str(path)
             out.append(entry)
     return out

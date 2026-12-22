@@ -31,7 +31,7 @@ pip install -e .
 
 `pip install -e .` installs `evidex` from the folder you copied, so it uses the GDPR rules and the HireFlow demo in that folder, including any changes you make to them. A package built from the repository (`pip install .`, or a release file) carries its own copy of both. Each time you open a new terminal, run the `activate` line again before you use `evidex`.
 
-Apart from `evidex get-opa`, this is the only step that uses the internet: pip fetches the small set of packages `evidex` needs (about 7 MB in total). After that, `evidex` works offline and blocks network connections while it runs. It collects nothing about you.
+Apart from `evidex get-opa` (and optional live readers or `evidex plan sync-github --apply`), this is the only step that uses the internet: pip fetches the small set of packages `evidex` needs (about 7 MB in total). After that, `evidex` works offline and blocks Python `socket` connections and `getaddrinfo` lookups while it runs. It collects nothing about you.
 
 ### Install exactly the tested versions (optional)
 
@@ -44,7 +44,7 @@ pip install --no-deps -e .
 
 ## 3. Get OPA
 
-OPA (Open Policy Agent) is the program that runs the rules. It is a single file. This command downloads the version `evidex` is tested with from GitHub, checks it against the checksum OPA publishes, and saves it to `~/.evidex/bin`. It sends nothing about you or your system, and it is the only `evidex` command that connects to the internet:
+OPA (Open Policy Agent) is the program that runs the rules. It is a single file. This command downloads the version `evidex` is tested with from GitHub, checks it against both the checksum OPA publishes and the checksum recorded in `evidex`, and saves it to `~/.evidex/bin`. It sends nothing about you or your system:
 
 ```sh
 evidex get-opa

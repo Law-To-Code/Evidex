@@ -62,24 +62,26 @@ _SETTINGS = (
 
 _TABLES = """
 SELECT c.oid, n.nspname, c.relname, c.relkind, c.relrowsecurity, c.relforcerowsecurity,
-       pg_get_userbyid(c.relowner), obj_description(c.oid, 'pg_class'),
-       has_table_privilege(c.oid, 'SELECT'),
-       has_table_privilege(c.oid, 'INSERT') OR has_table_privilege(c.oid, 'UPDATE')
-         OR has_table_privilege(c.oid, 'DELETE') OR has_table_privilege(c.oid, 'TRUNCATE')
-FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+       pg_catalog.pg_get_userbyid(c.relowner), pg_catalog.obj_description(c.oid, 'pg_class'),
+       pg_catalog.has_table_privilege(c.oid, 'SELECT'),
+       pg_catalog.has_table_privilege(c.oid, 'INSERT')
+         OR pg_catalog.has_table_privilege(c.oid, 'UPDATE')
+         OR pg_catalog.has_table_privilege(c.oid, 'DELETE')
+         OR pg_catalog.has_table_privilege(c.oid, 'TRUNCATE')
+FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
 WHERE c.relkind IN ('r', 'p', 'm', 'f', 'v') AND NOT c.relispartition
   AND n.nspname NOT IN ('pg_catalog', 'information_schema')
   AND n.nspname NOT LIKE 'pg\\_toast%' AND n.nspname NOT LIKE 'pg\\_temp\\_%'
 ORDER BY n.nspname, c.relname
 """
 _COLUMNS = """
-SELECT c.oid, a.attnum, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull,
-       col_description(c.oid, a.attnum), t.typcategory, t.typname,
-       has_column_privilege(c.oid, a.attnum, 'SELECT')
-FROM pg_attribute a
-JOIN pg_class c ON c.oid = a.attrelid
-JOIN pg_namespace n ON n.oid = c.relnamespace
-JOIN pg_type t ON t.oid = a.atttypid
+SELECT c.oid, a.attnum, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod), a.attnotnull,
+       pg_catalog.col_description(c.oid, a.attnum), t.typcategory, t.typname,
+       pg_catalog.has_column_privilege(c.oid, a.attnum, 'SELECT')
+FROM pg_catalog.pg_attribute a
+JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+JOIN pg_catalog.pg_type t ON t.oid = a.atttypid
 WHERE a.attnum > 0 AND NOT a.attisdropped
   AND c.relkind IN ('r', 'p', 'm', 'f', 'v') AND NOT c.relispartition
   AND n.nspname NOT IN ('pg_catalog', 'information_schema')
@@ -87,20 +89,22 @@ WHERE a.attnum > 0 AND NOT a.attisdropped
 ORDER BY c.oid, a.attnum
 """
 _CONSTRAINT_ROWS = """
-SELECT con.conrelid, con.conname, con.contype, pg_get_constraintdef(con.oid)
-FROM pg_constraint con
-JOIN pg_class c ON c.oid = con.conrelid
-JOIN pg_namespace n ON n.oid = c.relnamespace
+SELECT con.conrelid, con.conname, con.contype, pg_catalog.pg_get_constraintdef(con.oid)
+FROM pg_catalog.pg_constraint con
+JOIN pg_catalog.pg_class c ON c.oid = con.conrelid
+JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
 WHERE con.contype IN ('p', 'f', 'u')
   AND n.nspname NOT IN ('pg_catalog', 'information_schema')
   AND n.nspname NOT LIKE 'pg\\_toast%' AND n.nspname NOT LIKE 'pg\\_temp\\_%'
 ORDER BY con.conrelid, con.conname
 """
 _GRANTS = """
-SELECT c.oid, CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END, a.privilege_type
-FROM pg_class c
-JOIN pg_namespace n ON n.oid = c.relnamespace
-CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) a
+SELECT c.oid,
+       CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE pg_catalog.pg_get_userbyid(a.grantee) END,
+       a.privilege_type
+FROM pg_catalog.pg_class c
+JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+CROSS JOIN LATERAL pg_catalog.aclexplode(COALESCE(c.relacl, pg_catalog.acldefault('r', c.relowner))) a
 WHERE c.relkind IN ('r', 'p', 'm', 'f', 'v') AND NOT c.relispartition
   AND n.nspname NOT IN ('pg_catalog', 'information_schema')
   AND n.nspname NOT LIKE 'pg\\_toast%' AND n.nspname NOT LIKE 'pg\\_temp\\_%'
@@ -108,18 +112,18 @@ ORDER BY c.oid, 2, 3
 """
 _ROLES = """
 SELECT rolname, rolsuper, rolbypassrls, rolcanlogin
-FROM pg_roles
+FROM pg_catalog.pg_roles
 WHERE (rolsuper OR rolbypassrls) AND rolname NOT LIKE 'pg\\_%'
 ORDER BY rolname
 """
 _ME = """
-SELECT current_user, current_database(), current_setting('server_version'), pg_is_in_recovery(),
-       r.rolsuper, r.rolbypassrls
-FROM pg_roles r WHERE r.rolname = current_user
+SELECT current_user, pg_catalog.current_database(), pg_catalog.current_setting('server_version'),
+       pg_catalog.pg_is_in_recovery(), r.rolsuper, r.rolbypassrls
+FROM pg_catalog.pg_roles r WHERE r.rolname = current_user
 """
-_MY_TLS = "SELECT ssl, version FROM pg_stat_ssl WHERE pid = pg_backend_pid()"
-_SETTINGS_SQL = "SELECT name, setting FROM pg_settings WHERE name = ANY(%s) ORDER BY name"
-_EXTENSIONS = "SELECT extname, extversion FROM pg_extension ORDER BY extname"
+_MY_TLS = "SELECT ssl, version FROM pg_catalog.pg_stat_ssl WHERE pid = pg_catalog.pg_backend_pid()"
+_SETTINGS_SQL = "SELECT name, setting FROM pg_catalog.pg_settings WHERE name = ANY(%s) ORDER BY name"
+_EXTENSIONS = "SELECT extname, extversion FROM pg_catalog.pg_extension ORDER BY extname"
 
 
 def _psycopg() -> Any:
@@ -161,8 +165,13 @@ def network_targets(params: dict[str, str]) -> list[tuple[str, int]]:
     addrs = (params.get("hostaddr") or os.environ.get("PGHOSTADDR") or "").split(",")
     ports = (params.get("port") or os.environ.get("PGPORT") or "5432").split(",")
     out = []
-    for i, host in enumerate(hosts):
-        port = int((ports[i] if i < len(ports) else ports[-1]) or 5432)
+    for i in range(max(len(hosts), len(addrs))):
+        host = hosts[i] if i < len(hosts) else ""
+        raw_port = (ports[i] if i < len(ports) else ports[-1]) or "5432"
+        try:
+            port = int(raw_port)
+        except ValueError as exc:
+            raise LiveSourceError(f"invalid PostgreSQL port {raw_port!r}") from exc
         if host and not host.startswith("/") and not host.startswith("@"):
             out.append((host, port))
         if i < len(addrs) and addrs[i]:

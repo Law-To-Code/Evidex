@@ -100,7 +100,8 @@ def render_html(report: dict[str, Any]) -> str:
         '<html lang="en"><head><meta charset="utf-8">',
         # The report runs no scripts and loads nothing from the internet, even if a value
         # in it slipped past escaping.
-        "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">",
+        '<meta http-equiv="Content-Security-Policy" '
+        "content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">",
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         f"<title>{_e(title)}</title><style>{_CSS}</style></head><body>",
         f"<h1>{_e(title)}</h1>",
@@ -446,7 +447,7 @@ def _site_section(site: dict) -> list[str]:
             f'<li>{_e(c["name"])} <span class="muted">({_e(c["domain"])}, kept {_e(c.get("lifetime", "unknown"))}'
             + (", Secure" if c.get("secure") else "")
             + (", HttpOnly" if c.get("http_only") else "")
-            + "</span></li>"
+            + ")</span></li>"
             for c in cookies
         )
         out.append(f"<dt>Cookies set before any choice was made</dt><dd><ul>{rows}</ul></dd>")

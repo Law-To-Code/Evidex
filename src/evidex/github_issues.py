@@ -40,11 +40,14 @@ def check_repo(repo: str) -> str:
     return repo
 
 
+MAX_RESPONSE_BYTES = 10_000_000
+
+
 def _call(opener: Callable, method: str, url: str, token: str, body: dict | None = None) -> Any:
-    data = json.dumps(body).encode("utf-8") if body is not None else None
-    req = urllib.request.Request(url, data=data, method=method)  # noqa: S310 - https only, checked below
     if urlsplit(url).scheme != "https":
         raise SyncError("the GitHub API address must start with https://")
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    req = urllib.request.Request(url, data=data, method=method)  # noqa: S310 - https only, checked above
     req.add_header("Accept", "application/vnd.github+json")
     req.add_header("Authorization", f"Bearer {token}")
     req.add_header("X-GitHub-Api-Version", "2022-11-28")
@@ -53,11 +56,13 @@ def _call(opener: Callable, method: str, url: str, token: str, body: dict | None
         req.add_header("Content-Type", "application/json")
     try:
         with opener(req, timeout=30) as resp:  # nosec B310 - the scheme is checked above
-            raw = resp.read()
+            raw = resp.read(MAX_RESPONSE_BYTES + 1)
     except OSError as exc:
         code = getattr(exc, "code", None)
         why = f"GitHub answered {code}" if code else f"could not reach GitHub ({type(exc).__name__})"
         raise SyncError(f"{method} {urlsplit(url).path}: {why}") from None
+    if len(raw) > MAX_RESPONSE_BYTES:
+        raise SyncError(f"{method} {urlsplit(url).path}: GitHub response exceeded {MAX_RESPONSE_BYTES} bytes")
     return json.loads(raw) if raw else None
 
 

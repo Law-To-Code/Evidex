@@ -203,23 +203,27 @@ a13_failed_on contains "notice.items_present" if {
 a13_gaps contains "No privacy notice was found." if {
 	facts.notice == null
 	outcome("notice.items_present") == "missing"
+	not already_informed
 }
 
 a13_gaps contains "The privacy notice is not shown before people send their data." if {
 	facts.notice != null
 	outcome("notice.shown_before_submit") == "missing"
 	not checks["notice.shown_before_submit"].detail.forms
+	not already_informed
 }
 
 a13_gaps contains sprintf("The privacy notice is not shown before people send their data. These form pages have no link to it: %s.", [join(forms)]) if {
 	outcome("notice.shown_before_submit") == "missing"
 	forms := {f | some f in checks["notice.shown_before_submit"].detail.forms}
 	count(forms) > 0
+	not already_informed
 }
 
 a13_gaps contains sprintf("The privacy notice does not tell people: %s.", [concat("; ", sort([name(i) | some i in a13_missing]))]) if {
 	outcome("notice.items_present") == "found"
 	count(a13_missing) > 0
+	not already_informed
 }
 
 a13_review contains "The company says people already have this information (Art 13(4)). A person has to judge whether that is true." if already_informed

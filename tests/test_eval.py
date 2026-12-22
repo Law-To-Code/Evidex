@@ -230,7 +230,9 @@ def test_unconfirmed_notice_failure_goes_to_review(run):
 def test_already_informed_goes_to_review(run):
     inv = base()
     inv["documents"][0].update(items_present=[], already_informed=True)
-    assert row(run(inv), "eu-gdpr/A13")["result"] == "needs_review"
+    f = row(run(inv), "eu-gdpr/A13")
+    assert f["result"] == "needs_review"
+    assert not f.get("gap")
 
 
 def test_dpo_contact_required_when_dpo_appointed(run):

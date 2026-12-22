@@ -204,7 +204,12 @@ fn int_from_value(value: &Value) -> Option<i128> {
             .or_else(|| {
                 number
                     .as_f64()
-                    .filter(|f| f.fract() == 0.0)
+                    .filter(|f| {
+                        f.is_finite()
+                            && f.fract() == 0.0
+                            && *f >= i128::MIN as f64
+                            && *f < 170_141_183_460_469_231_731_687_303_715_884_105_728.0
+                    })
                     .map(|f| f as i128)
             }),
         Value::String(text) => text.parse::<i128>().ok(),
@@ -222,7 +227,7 @@ fn int_text_from_value(value: &Value) -> Option<String> {
     }
     match value {
         Value::String(text) => Some(text.clone()),
-        Value::Object(map) => match map.get("$int") {
+        Value::Object(map) if map.len() == 1 => match map.get("$int") {
             Some(Value::String(text)) => Some(text.clone()),
             _ => None,
         },
@@ -256,22 +261,22 @@ fn fraction_text(inner: &Value) -> Result<String, String> {
     if items.len() != 2 {
         return Err("invalid $fraction value".to_string());
     }
-    let mut num = int_from_value(&items[0]).ok_or_else(|| "invalid numerator".to_string())?;
-    let mut den = int_from_value(&items[1]).ok_or_else(|| "invalid denominator".to_string())?;
+    let num = int_from_value(&items[0]).ok_or_else(|| "invalid numerator".to_string())?;
+    let den = int_from_value(&items[1]).ok_or_else(|| "invalid denominator".to_string())?;
     if den == 0 {
         return Err("ZeroDivisionError: Fraction(1, 0)".to_string());
     }
-    if den < 0 {
-        num = -num;
-        den = -den;
-    }
-    let g = gcd(num.unsigned_abs(), den.unsigned_abs()) as i128;
-    num /= g;
-    den /= g;
-    if den == 1 {
-        Ok(num.to_string())
+    let negative = (num < 0) ^ (den < 0);
+    let num_abs = num.unsigned_abs();
+    let den_abs = den.unsigned_abs();
+    let g = gcd(num_abs, den_abs);
+    let rnum = num_abs / g;
+    let rden = den_abs / g;
+    let sign = if negative && rnum != 0 { "-" } else { "" };
+    if rden == 1 {
+        Ok(format!("{sign}{rnum}"))
     } else {
-        Ok(format!("{num}/{den}"))
+        Ok(format!("{sign}{rnum}/{rden}"))
     }
 }
 
@@ -510,9 +515,30 @@ fn dict_text(inner: &Value) -> Result<String, String> {
     } else if kinds.1 {
         entries.sort_by(|a, b| match (&a.key, &b.key) {
             (DictKey::Int(x), DictKey::Int(y)) => int_cmp(x, y),
-            (DictKey::Int(x), DictKey::Float(y)) => int_float_cmp(x, *y),
-            (DictKey::Float(x), DictKey::Int(y)) => int_float_cmp(y, *x).reverse(),
-            (DictKey::Float(x), DictKey::Float(y)) => x.total_cmp(y),
+            (DictKey::Int(x), DictKey::Float(y)) => {
+                if y.is_nan() {
+                    std::cmp::Ordering::Less
+                } else {
+                    int_float_cmp(x, *y)
+                }
+            }
+            (DictKey::Float(x), DictKey::Int(y)) => {
+                if x.is_nan() {
+                    std::cmp::Ordering::Greater
+                } else {
+                    int_float_cmp(y, *x).reverse()
+                }
+            }
+            (DictKey::Float(x), DictKey::Float(y)) => match (x.is_nan(), y.is_nan()) {
+                (true, true) => std::cmp::Ordering::Equal,
+                (true, false) => std::cmp::Ordering::Greater,
+                (false, true) => std::cmp::Ordering::Less,
+                (false, false) => {
+                    let nx = if *x == 0.0 { 0.0 } else { *x };
+                    let ny = if *y == 0.0 { 0.0 } else { *y };
+                    nx.total_cmp(&ny)
+                }
+            },
             _ => std::cmp::Ordering::Equal,
         });
     }

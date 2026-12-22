@@ -557,20 +557,36 @@ fn compare_keys(left: &Value, right: &Value) -> Result<Ordering, String> {
             &int_text(left).unwrap_or_default(),
             &int_text(right).unwrap_or_default(),
         )),
-        (Kind::Int, Kind::Float) => Ok(int_float_cmp(
-            &int_text(left).unwrap_or_default(),
-            float_value(right).unwrap_or(f64::NAN),
-        )),
-        (Kind::Float, Kind::Int) => Ok(int_float_cmp(
-            &int_text(right).unwrap_or_default(),
-            float_value(left).unwrap_or(f64::NAN),
-        )
-        .reverse()),
+        (Kind::Int, Kind::Float) => {
+            let f = float_value(right).unwrap_or(f64::NAN);
+            Ok(if f.is_nan() {
+                Ordering::Less
+            } else {
+                int_float_cmp(&int_text(left).unwrap_or_default(), f)
+            })
+        }
+        (Kind::Float, Kind::Int) => {
+            let f = float_value(left).unwrap_or(f64::NAN);
+            Ok(if f.is_nan() {
+                Ordering::Greater
+            } else {
+                int_float_cmp(&int_text(right).unwrap_or_default(), f).reverse()
+            })
+        }
         (Kind::Float, Kind::Float)
         | (Kind::Bool, Kind::Int | Kind::Float)
         | (Kind::Int | Kind::Float, Kind::Bool)
         | (Kind::Bool, Kind::Bool) => match (numeric_key(left), numeric_key(right)) {
-            (Some(a), Some(b)) => Ok(a.partial_cmp(&b).unwrap_or(Ordering::Equal)),
+            (Some(a), Some(b)) => Ok(match (a.is_nan(), b.is_nan()) {
+                (true, true) => Ordering::Equal,
+                (true, false) => Ordering::Greater,
+                (false, true) => Ordering::Less,
+                (false, false) => {
+                    let na = if a == 0.0 { 0.0 } else { a };
+                    let nb = if b == 0.0 { 0.0 } else { b };
+                    na.total_cmp(&nb)
+                }
+            }),
             _ => Err(format!(
                 "TypeError: '<' not supported between instances of '{}' and '{}'",
                 type_name(left),

@@ -15,13 +15,13 @@ jobs:
       matrix:
         python-version: ["3.10", "3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install
         run: python -m pip install -e ".[dev]"
-      - uses: open-policy-agent/setup-opa@v2
+      - uses: open-policy-agent/setup-opa@34a30e8a924d1b03ce2cf7abe97250bbb1f332b5 # v2
         with:
           version: 1.4.2
       - name: Lint
@@ -69,11 +69,11 @@ jobs:
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}/target
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: rustfmt, clippy
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - name: Check scope-answers-rs embedded copies match src/evidex data
@@ -95,11 +95,11 @@ jobs:
     # upload. A release must not be the first time this code runs.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
-      - uses: open-policy-agent/setup-opa@v2
+      - uses: open-policy-agent/setup-opa@34a30e8a924d1b03ce2cf7abe97250bbb1f332b5 # v2
         with:
           version: 1.4.2
       - name: Install the release tools
@@ -107,14 +107,16 @@ jobs:
         run: python -m pip install build==1.6.1 cyclonedx-bom==9.0.2
       - name: Build and check the release files
         run: .github/scripts/build-release.sh
-      - name: Check the two workflows use the same tool pins
-        run: grep -q "build==1.6.1 cyclonedx-bom==9.0.2" .github/workflows/release.yml
+      - name: Check the two workflows use the same tool and OPA pins
+        run: |
+          grep -q "build==1.6.1 cyclonedx-bom==9.0.2" .github/workflows/release.yml
+          test "$(grep -c 'version: 1.4.2' .github/workflows/release.yml)" -ge 1
 
   security:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - name: Install the locked, hash-checked dependencies
@@ -125,8 +127,10 @@ jobs:
       - name: Scan the code (bandit)
         run: |
           python -m pip install bandit==1.9.4
-          bandit -r src -q
+          bandit -r src .github/scripts -q
       - name: Scan the dependencies for known flaws (pip-audit)
         run: |
           python -m pip install pip-audit==2.10.1
           pip-audit --require-hashes --disable-pip -r requirements.lock
+      - name: Check signing tool pin in release workflow
+        run: grep -q "sigstore==4.6.0" .github/workflows/release.yml
