@@ -63,8 +63,14 @@ def _check_signoffs(rep: dict[str, Any], files: list[Path], pack_hashes: set[str
         if so is None:
             raise BundleError(f"sign-off {s['title']!r}: no sign-off record in the bundle covers it")
         again = status(so, subject_path=Path("/nonexistent"))
-        if (again["decided"], again["people"]) != (s["decided"], s["people"]):
+        if (again["decided"], again["steps"], again["people"]) != (
+            s["decided"],
+            s.get("steps", again["steps"]),
+            s["people"],
+        ):
             raise BundleError(f"sign-off {s['title']!r} differs between its record and the report")
+        if again["state"] in ("rejected", "not_approved", "in_progress") and s["state"] != again["state"]:
+            raise BundleError(f"sign-off {s['title']!r} state differs between its record and the report")
         if s["state"] == "approved" and s["kind"] == "rule_pack" and s["subject_sha256"] not in pack_hashes:
             raise BundleError(
                 f"sign-off {s['title']!r} approves another version of the pack than the one in this bundle"

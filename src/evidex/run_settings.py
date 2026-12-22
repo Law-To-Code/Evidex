@@ -28,12 +28,14 @@ def load_settings(path: str | Path) -> RunSettings:
     """Read and check a run settings file. Every path in it is relative to the file's folder,
     except the sources, which are relative to `root`."""
     path = Path(path)
+    from evidex._files import YamlTooLarge, load_yaml
+
     try:
         text = path.read_text(encoding="utf-8")
-        doc = yaml.safe_load(text)
+        doc = load_yaml(text)
     except OSError as exc:
         raise RunError(f"{path}: cannot read the run settings ({exc.strerror or exc})") from exc
-    except yaml.YAMLError as exc:
+    except (yaml.YAMLError, YamlTooLarge) as exc:
         raise RunError(f"{path}: not valid YAML ({exc})") from exc
     if not isinstance(doc, dict):
         raise RunError(f"{path}: the run settings must be a mapping; see docs/automatic-runs.md")
@@ -77,7 +79,13 @@ def load_settings(path: str | Path) -> RunSettings:
     if sources["detector"] not in ("patterns", "presidio"):
         raise RunError(f"{where}: sources.detector: use patterns or presidio")
     sources["spacy_model"] = raw.get("spacy_model")
-    sources["site_delay"] = float(raw.get("site_delay", 1.0))
+    raw_delay = raw.get("site_delay", 1.0)
+    if isinstance(raw_delay, bool):
+        raise RunError(f"{where}: sources.site_delay: give a number of seconds from 0.2 to 60")
+    try:
+        sources["site_delay"] = float(raw_delay)
+    except (TypeError, ValueError) as exc:
+        raise RunError(f"{where}: sources.site_delay: give a number of seconds from 0.2 to 60") from exc
     if not 0.2 <= sources["site_delay"] <= 60:
         raise RunError(f"{where}: sources.site_delay: give a number of seconds from 0.2 to 60")
     sources["site_pages"] = _int(raw.get("site_pages", 20), f"{where}: sources.site_pages", 1, 200)

@@ -314,12 +314,21 @@ fn py_cmp(a: &Value, b: &Value) -> Result<Ordering, String> {
                         float_value(a).unwrap_or(f64::NAN),
                         float_value(b).unwrap_or(f64::NAN),
                     );
-                    Ok(x.partial_cmp(&y).unwrap_or(Ordering::Equal))
+                    Ok(match (x.is_nan(), y.is_nan()) {
+                        (true, true) => Ordering::Equal,
+                        (true, false) => Ordering::Greater,
+                        (false, true) => Ordering::Less,
+                        (false, false) => {
+                            let nx = if x == 0.0 { 0.0 } else { x };
+                            let ny = if y == 0.0 { 0.0 } else { y };
+                            nx.total_cmp(&ny)
+                        }
+                    })
                 }
                 (false, true) => {
                     let y = float_value(b).unwrap_or(f64::NAN);
                     if y.is_nan() {
-                        Ok(Ordering::Equal)
+                        Ok(Ordering::Less)
                     } else {
                         Ok(int_float_cmp(&intish_text(a).unwrap_or_default(), y))
                     }
@@ -327,7 +336,7 @@ fn py_cmp(a: &Value, b: &Value) -> Result<Ordering, String> {
                 (true, false) => {
                     let x = float_value(a).unwrap_or(f64::NAN);
                     if x.is_nan() {
-                        Ok(Ordering::Equal)
+                        Ok(Ordering::Greater)
                     } else {
                         Ok(int_float_cmp(&intish_text(b).unwrap_or_default(), x).reverse())
                     }

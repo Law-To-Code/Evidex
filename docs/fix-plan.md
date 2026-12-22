@@ -38,4 +38,4 @@ evidex plan sync-github --repo your-org/your-repo               # shows what it 
 GITHUB_TOKEN=... evidex plan sync-github --repo your-org/your-repo --apply
 ```
 
-With `--apply` it creates one issue per item, updates it when the item changes, and closes or reopens it when the item does. It finds its own issues by a hidden marker in the issue text and the label `evidex-plan`, so the next run updates the same issue rather than making a new one. The token needs permission to write issues. This is the only command besides `get-opa` and the live readers that uses the network, and it talks only to the GitHub API.
+With `--apply` it creates one issue per item, updates it when the item changes, and closes or reopens it when the item does. It finds its own issues by a hidden marker in the issue text and the label `evidex-plan`, so the next run updates the same issue rather than making a new one. The token needs permission to write issues. This is the only command besides `get-opa` and the live readers that uses the network, and it talks only to the GitHub API (and any HTTPS proxy configured in the environment).

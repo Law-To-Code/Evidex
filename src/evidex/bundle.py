@@ -369,12 +369,21 @@ def _manifest_problem(manifest: Any) -> str | None:
     return None
 
 
+def _reject_constant(token: str) -> Any:
+    raise ValueError(f"non-standard JSON constant {token}")
+
+
 def verify_bundle(folder: str | Path, public_key: str | Path | None = None) -> Verification:
     """Check every file's hash, look for files added or removed, and check the signature."""
     root = Path(folder).resolve()
     v = Verification()
+    manifest_path = root / MANIFEST
+    sig_path = root / SIGNATURE
+    if manifest_path.is_symlink() or sig_path.is_symlink():
+        v.fail(f"{MANIFEST} or {SIGNATURE} is a symlink, not a file in the bundle")
+        return v
     try:
-        manifest = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"), parse_constant=_reject_constant)
     except (OSError, ValueError) as exc:
         v.fail(f"cannot read {MANIFEST}: {exc}")
         return v
@@ -396,16 +405,21 @@ def verify_bundle(folder: str | Path, public_key: str | Path | None = None) -> V
     for entry in files:
         name = entry["name"]
         path = root / name
+        raw_parts = name.split("/")
+        posix_name = PurePosixPath(name).as_posix()
         if (
             entry.get("role") not in ROLES
             or not path.resolve().is_relative_to(root)
             or PurePosixPath(name).parts[:1] != (entry.get("role"),)
-            or any(part in ("..", ".") for part in PurePosixPath(name).parts)
+            or any(part in ("..", ".", "") for part in raw_parts)
             or "\\" in name
         ):
             v.fail(f"{name}: not a file this bundle may list")
             continue
-        listed.add(PurePosixPath(name).as_posix())
+        if posix_name in listed:
+            v.fail(f"{name}: listed more than once in {MANIFEST}")
+            continue
+        listed.add(posix_name)
         if path.is_symlink():
             v.fail(f"{name}: is a link to another file, not a file in the bundle")
         elif not path.is_file():

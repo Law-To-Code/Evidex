@@ -161,8 +161,13 @@ def network_targets(params: dict[str, str]) -> list[tuple[str, int]]:
     addrs = (params.get("hostaddr") or os.environ.get("PGHOSTADDR") or "").split(",")
     ports = (params.get("port") or os.environ.get("PGPORT") or "5432").split(",")
     out = []
-    for i, host in enumerate(hosts):
-        port = int((ports[i] if i < len(ports) else ports[-1]) or 5432)
+    for i in range(max(len(hosts), len(addrs))):
+        host = hosts[i] if i < len(hosts) else ""
+        raw_port = (ports[i] if i < len(ports) else ports[-1]) or "5432"
+        try:
+            port = int(raw_port)
+        except ValueError as exc:
+            raise LiveSourceError(f"invalid PostgreSQL port {raw_port!r}") from exc
         if host and not host.startswith("/") and not host.startswith("@"):
             out.append((host, port))
         if i < len(addrs) and addrs[i]:
@@ -245,6 +250,7 @@ def _read(conn, psycopg, sql, store_id, sample, detector) -> tuple[Collected, di
     cur.execute("SHOW transaction_read_only")
     if cur.fetchone()[0] != "on":
         raise LiveSourceError("the database did not start a read-only transaction; nothing was read")
+    cur.execute("SET LOCAL search_path = pg_catalog")
     cur.execute(f"SET LOCAL statement_timeout = '{STATEMENT_TIMEOUT}'")
     cur.execute(f"SET LOCAL lock_timeout = '{LOCK_TIMEOUT}'")
 

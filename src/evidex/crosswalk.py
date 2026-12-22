@@ -191,7 +191,10 @@ def _bases(article: str) -> list[str]:
         part = part.strip()
         m = _RANGE.match(part)
         if m:
-            out += [str(n) for n in range(int(m.group(1)), int(m.group(2)) + 1)]
+            low, high = int(m.group(1)), int(m.group(2))
+            if low > high or high - low > 2000:
+                continue
+            out += [str(n) for n in range(low, high + 1)]
         elif part:
             try:
                 out.append(article_base(part))

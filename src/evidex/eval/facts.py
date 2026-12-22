@@ -119,10 +119,12 @@ def build_facts(inv: dict[str, Any]) -> dict[str, Any]:
         ret = c.get("retention") or {}
         deleted_by = str(ret.get("deleted_by", "")).strip().lower() if ret else ""
         by_job = [j for j in jobs if c["id"] in j["categories"]]
+        raw_period = ret.get("period", "")
         categories.append(
             {
                 "id": c["id"],
-                "has_period": str(ret.get("period", "")).strip().lower() not in _NONE_WORDS,
+                "has_period": not isinstance(raw_period, bool)
+                and str(raw_period).strip().lower() not in _NONE_WORDS,
                 "deletion_named": bool(ret) and "deleted_by" in ret and deleted_by not in _NONE_WORDS,
                 # a reader can show that something deletes a category, never that nothing does
                 "deletion_found": [j["locator"] for j in by_job],
@@ -205,7 +207,9 @@ def run_checks(facts: dict[str, Any], classes: dict[str, list[str]]) -> dict[str
         named = [c for c in cats if c["deletion_named"] or c["deletion_found"]]
         if absent:
             ev = [_ev(c, f"retention.{c['id']}") for c in absent]
-            out["retention.deletion_job"] = _result(MISSING, True, ev, lacking=[c["id"] for c in absent])
+            out["retention.deletion_job"] = _result(
+                MISSING, all(c["confirmed"] for c in absent), ev, lacking=[c["id"] for c in absent]
+            )
         elif named and len(named) == len(cats):
             ev = [_ev(c, f"retention.{c['id']}") for c in named if c["deletion_named"]]
             ev += [

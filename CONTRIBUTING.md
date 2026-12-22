@@ -24,3 +24,5 @@ pip install -e ".[dev]"
 ruff check . && ruff format --check .
 pytest
 ```
+
+The additive shadow Rust ports live under `rust/` (see [rust/README.md](rust/README.md)); they are not yet imported by `src/evidex/`. CI checks every `rust/*/Cargo.toml` with `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, and `cargo test --locked`.

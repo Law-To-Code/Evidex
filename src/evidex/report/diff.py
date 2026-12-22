@@ -450,12 +450,28 @@ def _counts(c: dict[str, int] | None) -> str:
     return f"{c['failed']} / {c['needs_review']} / {c['passed']} / {c['not_applicable']}"
 
 
+def _code_md(text: Any) -> str:
+    """Wrap text in a CommonMark code span that cannot be broken by embedded backticks."""
+    s = str(text).replace("\r", " ").replace("\n", " ")
+    longest = 0
+    run = 0
+    for ch in s:
+        if ch == "`":
+            run += 1
+            longest = max(longest, run)
+        else:
+            run = 0
+    fence = "`" * (longest + 1)
+    pad = " " if s.startswith("`") or s.endswith("`") else ""
+    return f"{fence}{pad}{s}{pad}{fence}"
+
+
 def _md(text: Any) -> str:
     """Make a value safe to put in Markdown: no HTML, no table breaks, no links."""
     s = str(text)
-    for ch in ("\\", "`", "*", "_", "[", "]", "<", "|", "#"):
+    for ch in ("\\", "`", "*", "_", "[", "]", "<", ">", "|", "#"):
         s = s.replace(ch, "\\" + ch)
-    return s.replace("\n", " ")
+    return s.replace("\r", " ").replace("\n", " ")
 
 
 def to_markdown(diff: dict[str, Any]) -> str:
@@ -473,9 +489,9 @@ def to_markdown(diff: dict[str, Any]) -> str:
         lines.append(f"> **Note:** {_md(note)}")
     for p in diff["packs"]:
         if p["changes"]:
-            lines.append(f"- Law `{_md(p['id'])}`: {_md('; '.join(p['changes']))}")
+            lines.append(f"- Law {_code_md(p['id'])}: {_md('; '.join(p['changes']))}")
     for s in diff["scope_changes"]:
-        lines.append(f"- Law `{_md(s['pack'])}` applies: {_md(s['old'])} → {_md(s['new'])}")
+        lines.append(f"- Law {_code_md(s['pack'])} applies: {_md(s['old'])} → {_md(s['new'])}")
     for kind, title in _SECTIONS:
         rows = [c for c in diff["findings"] if c["change"] == kind]
         if not rows:

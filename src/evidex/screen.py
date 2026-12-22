@@ -152,7 +152,10 @@ def render_screen(report: dict[str, Any] | None, questions: list[dict[str, Any]]
         page = render_html(report)
         body = page.split("<body>", 1)[1].rsplit("</body>", 1)[0]
     digest = base64.b64encode(hashlib.sha256(_SCRIPT.encode("utf-8")).digest()).decode("ascii")
-    csp = f"default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-{digest}'; img-src blob:"
+    csp = (
+        f"default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-{digest}'; "
+        "img-src blob:; base-uri 'none'; form-action 'none'"
+    )
     nav = ['<nav class="muted">']
     if report is not None:
         nav.append('<a href="#report">The report</a>')

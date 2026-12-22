@@ -118,16 +118,22 @@ def _remove_quietly(path: str) -> None:
         os.remove(path)
 
 
-def run_rego(rego: Path, package: str, data: dict[str, Any], opa: str) -> dict[str, Any]:
+def run_rego(
+    rego: Path, package: str, data: dict[str, Any], opa: str, *, timeout: float | None = 60
+) -> dict[str, Any]:
     query = f"data.{package}.result"
     args = [opa, "eval", "--format", "json", "--stdin-input", "--capabilities", _capabilities(opa)]
-    proc = subprocess.run(  # nosec B603 - list of arguments, no shell; the input goes through stdin
-        [*args, "--data", str(rego.resolve()), query],
-        input=json.dumps(data),
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    try:
+        proc = subprocess.run(  # nosec B603 - list of arguments, no shell; the input goes through stdin
+            [*args, "--data", str(rego.resolve()), query],
+            input=json.dumps(data),
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise EvaluationError(f"OPA timed out after {timeout}s on {rego}") from exc
     if proc.returncode != 0:
         raise EvaluationError(f"OPA failed on {rego}: {proc.stderr.strip() or proc.stdout.strip()}")
     out = json.loads(proc.stdout)

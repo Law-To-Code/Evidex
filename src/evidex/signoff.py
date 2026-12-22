@@ -57,11 +57,17 @@ STATES = ("approved", "rejected", "not_approved", "in_progress", "subject_change
 
 
 def file_hash(path: Path) -> str:
-    return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return "sha256:" + h.hexdigest()
 
 
 def _person(name: str) -> str:
-    return " ".join(name.split()).casefold()
+    import unicodedata
+
+    return " ".join(unicodedata.normalize("NFC", name).split()).casefold()
 
 
 def load_signoff(path: str | Path) -> dict[str, Any]:
@@ -225,12 +231,22 @@ def decide(path: Path, step: str, by: str, role: str, decision: str, on: dt.date
         {"step": step, "by": by, "role": role, "decision": decision, "date": on.isoformat()}
         | ({"note": note} if note else {})
     )
-    tmp = path.with_name(path.name + ".new")
-    write_yaml(tmp, raw, header=HEADER)
+    import contextlib
+    import tempfile
+
+    fd, tmp_name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
+    os.close(fd)
+    tmp = Path(tmp_name)
     try:
+        write_yaml(tmp, raw, header=HEADER)
         so = load_signoff(tmp)
+        tmp.replace(path)
     except RecordError as exc:
-        tmp.unlink()
+        with contextlib.suppress(OSError):
+            tmp.unlink()
         raise RecordError(str(exc).replace(str(tmp), str(path))) from None
-    tmp.replace(path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            tmp.unlink()
+        raise
     return so

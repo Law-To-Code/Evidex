@@ -33,23 +33,36 @@ class YamlTooLarge(ValueError):
 def _expanded_size(data: Any) -> int:
     """How many values the data holds once every alias is expanded, counted cheaply."""
     sizes: dict[int, int] = {}
-
-    def size(node: Any) -> int:
+    in_progress: set[int] = set()
+    stack: list[tuple[Any, bool]] = [(data, False)]
+    while stack:
+        node, done = stack.pop()
         if not isinstance(node, (dict, list)):
-            return 1
+            continue
         key = id(node)
-        if key not in sizes:
-            sizes[key] = 0  # a loop of aliases counts as empty instead of recursing forever
-            children = node.items() if isinstance(node, dict) else ((None, v) for v in node)
+        if key in sizes:
+            continue
+        if done:
+            in_progress.discard(key)
             total = 1
+            children = node.items() if isinstance(node, dict) else ((None, v) for v in node)
             for k, v in children:
-                total += size(k) + size(v)
+                total += sizes.get(id(k), 1) if isinstance(k, (dict, list)) else 1
+                total += sizes.get(id(v), 1) if isinstance(v, (dict, list)) else 1
                 if total > MAX_YAML_VALUES:
-                    break
+                    sizes[key] = total
+                    return total
             sizes[key] = total
-        return sizes[key]
-
-    return size(data)
+        elif key not in in_progress:
+            in_progress.add(key)
+            stack.append((node, True))
+            children = node.items() if isinstance(node, dict) else ((None, v) for v in node)
+            for k, v in children:
+                if isinstance(k, (dict, list)) and id(k) not in sizes and id(k) not in in_progress:
+                    stack.append((k, False))
+                if isinstance(v, (dict, list)) and id(v) not in sizes and id(v) not in in_progress:
+                    stack.append((v, False))
+    return sizes.get(id(data), 1) if isinstance(data, (dict, list)) else 1
 
 
 def load_yaml(text: str) -> Any:
@@ -126,10 +139,16 @@ class ValidationFailed(ValueError):
         super().__init__(f"{kind}: {len(errors)} problem(s)\n" + "\n".join(f"  - {e}" for e in errors))
 
 
+MAX_DOCUMENT_BYTES = 20_000_000
+
+
 def load_document(path: str | Path) -> Any:
     """Load YAML or JSON. Dates become ISO strings so documents validate as JSON."""
-    text = Path(path).read_text(encoding="utf-8")
-    data = json.loads(text) if str(path).endswith(".json") else load_yaml(text)
+    p = Path(path)
+    if p.stat().st_size > MAX_DOCUMENT_BYTES:
+        raise YamlTooLarge(f"{p}: file is larger than {MAX_DOCUMENT_BYTES:,} bytes")
+    text = p.read_text(encoding="utf-8")
+    data = json.loads(text) if str(p).endswith(".json") else load_yaml(text)
     return json.loads(json.dumps(data, default=str))
 
 

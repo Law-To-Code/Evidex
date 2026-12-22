@@ -10,18 +10,25 @@ OPA, which runs the rules, is a separate program. It runs with the built-in func
 can reach the network or read environment variables switched off (see evidex.eval), so a rule
 pack cannot send data anywhere either.
 
-The one command that uses the network on its own is `evidex get-opa`, which you run yourself to
-download OPA from GitHub. It sends nothing about you or your system.
+The commands that use the network on their own are `evidex get-opa` (downloads OPA from GitHub)
+and `evidex plan sync-github --apply` (talks to the GitHub API, or an HTTPS proxy from the
+environment, via `only_to()`).
 
 The live readers (`evidex discover --postgres` and `--site`) need to reach the one database or
 website you name. `only_to()` opens the block for those host and port pairs alone, inside
 `no_network()`, for as long as the reader runs: a lookup or connection to any other address is
 still refused.
+
+This guard patches Python's `socket` TCP connection and `getaddrinfo` calls. It does not intercept
+C extensions that open sockets directly (such as PostgreSQL's `libpq`), UDP `sendto`, or separate
+subprocesses (OPA uses `--capabilities` instead). For hard isolation against C libraries, run in an
+isolated network namespace or container.
 """
 
 from __future__ import annotations
 
 import socket
+import threading
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from typing import Any
@@ -33,6 +40,7 @@ _REAL = (
     socket.create_connection,
     socket.getaddrinfo,
 )
+_LOCK = threading.RLock()
 
 
 class NetworkBlocked(OSError):
@@ -50,25 +58,27 @@ def _refuse(*args: Any, **kwargs: Any) -> Any:
 @contextmanager
 def no_network() -> Iterator[None]:
     """Block new network connections and name lookups in this process while the block runs."""
-    saved = (
-        socket.socket.connect,
-        socket.socket.connect_ex,
-        socket.create_connection,
-        socket.getaddrinfo,
-    )
-    socket.socket.connect = _refuse  # type: ignore[method-assign]
-    socket.socket.connect_ex = _refuse  # type: ignore[method-assign]
-    socket.create_connection = _refuse  # type: ignore[assignment]
-    socket.getaddrinfo = _refuse  # type: ignore[assignment]
-    try:
-        yield
-    finally:
-        (
+    with _LOCK:
+        saved = (
             socket.socket.connect,
             socket.socket.connect_ex,
             socket.create_connection,
             socket.getaddrinfo,
-        ) = saved
+        )
+        socket.socket.connect = _refuse  # type: ignore[method-assign]
+        socket.socket.connect_ex = _refuse  # type: ignore[method-assign]
+        socket.create_connection = _refuse  # type: ignore[assignment]
+        socket.getaddrinfo = _refuse  # type: ignore[assignment]
+    try:
+        yield
+    finally:
+        with _LOCK:
+            (
+                socket.socket.connect,
+                socket.socket.connect_ex,
+                socket.create_connection,
+                socket.getaddrinfo,
+            ) = saved
 
 
 def _norm(host: str) -> str:
@@ -87,9 +97,11 @@ def only_to(targets: Iterable[tuple[str, int]]) -> Iterator[None]:
     names = {(_norm(h), int(p)) for h, p in targets}
     addrs: set[tuple[str, int]] = set(names)
 
-    def allowed(host: Any, port: Any) -> bool:
+    def allowed(address: Any) -> bool:
+        if not isinstance(address, tuple) or len(address) < 2:
+            return False
         try:
-            return (_norm(str(host)), int(port)) in addrs
+            return (_norm(str(address[0])), int(address[1])) in addrs
         except (TypeError, ValueError):
             return False
 
@@ -98,43 +110,46 @@ def only_to(targets: Iterable[tuple[str, int]]) -> Iterator[None]:
             _refuse()
         found = real_getaddrinfo(host, port, *args, **kwargs)
         for *_, sockaddr in found:
-            addrs.add((_norm(str(sockaddr[0])), int(sockaddr[1])))
+            if isinstance(sockaddr, tuple) and len(sockaddr) >= 2:
+                addrs.add((_norm(str(sockaddr[0])), int(sockaddr[1])))
         return found
 
     def connect(self: socket.socket, address: Any) -> Any:
-        if not (isinstance(address, tuple) and allowed(address[0], address[1])):
+        if not allowed(address):
             _refuse()
         return real_connect(self, address)
 
     def connect_ex(self: socket.socket, address: Any) -> Any:
-        if not (isinstance(address, tuple) and allowed(address[0], address[1])):
+        if not allowed(address):
             _refuse()
         return real_connect_ex(self, address)
 
     def create_connection(address: Any, *args: Any, **kwargs: Any) -> Any:
-        if not (isinstance(address, tuple) and allowed(address[0], address[1])):
+        if not allowed(address):
             _refuse()
         return real_create(address, *args, **kwargs)
 
-    saved = (
-        socket.socket.connect,
-        socket.socket.connect_ex,
-        socket.create_connection,
-        socket.getaddrinfo,
-    )
-    socket.socket.connect = connect  # type: ignore[method-assign]
-    socket.socket.connect_ex = connect_ex  # type: ignore[method-assign]
-    socket.create_connection = create_connection  # type: ignore[assignment]
-    socket.getaddrinfo = getaddrinfo  # type: ignore[assignment]
-    try:
-        yield
-    finally:
-        (
+    with _LOCK:
+        saved = (
             socket.socket.connect,
             socket.socket.connect_ex,
             socket.create_connection,
             socket.getaddrinfo,
-        ) = saved
+        )
+        socket.socket.connect = connect  # type: ignore[method-assign]
+        socket.socket.connect_ex = connect_ex  # type: ignore[method-assign]
+        socket.create_connection = create_connection  # type: ignore[assignment]
+        socket.getaddrinfo = getaddrinfo  # type: ignore[assignment]
+    try:
+        yield
+    finally:
+        with _LOCK:
+            (
+                socket.socket.connect,
+                socket.socket.connect_ex,
+                socket.create_connection,
+                socket.getaddrinfo,
+            ) = saved
 
 
 def _port(port: Any) -> int:

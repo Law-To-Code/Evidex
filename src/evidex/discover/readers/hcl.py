@@ -115,14 +115,20 @@ def _tokens(text: str) -> list[tuple[str, Any, int]]:
     return out
 
 
+_ESCAPES = {"\\\\": "\\", '\\"': '"', "\\n": "\n", "\\t": "\t", "\\r": "\r"}
+_ESCAPE_RE = re.compile(r'\\[\\"ntr]')
+MAX_DEPTH = 64
+
+
 def _unescape(s: str) -> str:
-    return s.replace('\\"', '"').replace("\\n", "\n").replace("\\\\", "\\")
+    return _ESCAPE_RE.sub(lambda m: _ESCAPES[m.group(0)], s)
 
 
 class _Parser:
     def __init__(self, text: str):
         self.toks = _tokens(text)
         self.i = 0
+        self.depth = 0
 
     def peek(self, skip_nl: bool = False) -> tuple[str, Any, int]:
         j = self.i
@@ -140,6 +146,15 @@ class _Parser:
             self.i += 1
 
     def body(self, closing: str | None) -> tuple[dict[str, Any], list[Block]]:
+        self.depth += 1
+        if self.depth > MAX_DEPTH:
+            raise HclError("nesting is too deep")
+        try:
+            return self._body(closing)
+        finally:
+            self.depth -= 1
+
+    def _body(self, closing: str | None) -> tuple[dict[str, Any], list[Block]]:
         attrs: dict[str, Any] = {}
         blocks: list[Block] = []
         while True:
@@ -174,6 +189,15 @@ class _Parser:
 
     def expr(self) -> Any:
         """Parse one value; anything it does not model comes back as Expr(source text)."""
+        self.depth += 1
+        if self.depth > MAX_DEPTH:
+            raise HclError("nesting is too deep")
+        try:
+            return self._expr()
+        finally:
+            self.depth -= 1
+
+    def _expr(self) -> Any:
         self.skip_nl()
         kind, val, line = self.peek()
         if kind == "punct" and val == "[":

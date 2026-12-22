@@ -14,8 +14,10 @@ use serde_json::{Value, json};
 use unicode_general_category::{GeneralCategory, get_general_category};
 
 const MANAGED: &str = "overdue";
-const NON_DICT: &str =
-    "$tuple $set $bytes $path $int $num $float $date $datetime $time $undefined $utf16 $codepoints";
+const NON_DICT: &str = concat!(
+    "$tuple $set $bytes $path $int $num $float $date $datetime $time $undefined ",
+    "$utf16 $codepoints $range $fraction $timedelta $complex $decimal $uuid $repr $cycle $numpy"
+);
 
 /// Port of `check_repo` (`src/evidex/github_issues.py:37`).
 pub fn check_repo(repo: String) -> Result<String, String> {
@@ -178,6 +180,10 @@ fn number(v: &Value) -> Option<Num> {
         Value::Number(n) => n.as_f64().map(Num::Float),
         Value::Object(_) => {
             if let Some(Value::String(s)) = marker(v, "$int") {
+                let digits = s.strip_prefix('-').unwrap_or(s);
+                if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+                    return None;
+                }
                 return s.parse::<BigInt>().ok().map(|n| Num::Int(n.to_string()));
             }
             let s = marker(v, "$num")
@@ -415,15 +421,59 @@ fn py_str(v: &Value) -> String {
 }
 
 fn py_float(x: f64) -> String {
-    match (x.is_nan(), x.is_infinite(), x < 0.0) {
-        (true, _, _) => "nan".into(),
-        (_, true, true) => "-inf".into(),
-        (_, true, false) => "inf".into(),
-        _ => match format!("{x:?}").split_once('e') {
-            Some((m, e)) => format!("{m}e{:+03}", e.parse::<i32>().unwrap_or(0)),
-            None => format!("{x:?}"),
-        },
+    if x.is_nan() {
+        return "nan".into();
     }
+    if x.is_infinite() {
+        return if x.is_sign_negative() { "-inf" } else { "inf" }.into();
+    }
+    let negative = x.is_sign_negative();
+    let abs = x.abs();
+    let repr = format!("{abs:e}");
+    let (coeff, exp_text) = repr.split_once('e').unwrap_or((&repr, "0"));
+    let exp10: i32 = exp_text.parse().unwrap_or(0);
+    let mut digits: Vec<u8> = coeff.bytes().filter(u8::is_ascii_digit).collect();
+    while digits.len() > 1 && digits.last() == Some(&b'0') {
+        digits.pop();
+    }
+    if abs == 0.0 {
+        return if negative { "-0.0" } else { "0.0" }.into();
+    }
+    let digits = String::from_utf8(digits).unwrap_or_default();
+    let mut out = String::new();
+    if negative {
+        out.push('-');
+    }
+    if !(-4..16).contains(&exp10) {
+        out.push(digits.as_bytes()[0] as char);
+        if digits.len() > 1 {
+            out.push('.');
+            out.push_str(&digits[1..]);
+        }
+        let sign = if exp10 < 0 { '-' } else { '+' };
+        let _ = write!(out, "e{sign}{:02}", exp10.unsigned_abs());
+    } else {
+        let decpt = exp10 + 1;
+        if decpt <= 0 {
+            out.push_str("0.");
+            for _ in 0..(-decpt) {
+                out.push('0');
+            }
+            out.push_str(&digits);
+        } else if decpt as usize >= digits.len() {
+            out.push_str(&digits);
+            for _ in 0..(decpt as usize - digits.len()) {
+                out.push('0');
+            }
+            out.push_str(".0");
+        } else {
+            let at = decpt as usize;
+            out.push_str(&digits[..at]);
+            out.push('.');
+            out.push_str(&digits[at..]);
+        }
+    }
+    out
 }
 
 fn is_printable(c: char) -> bool {

@@ -136,7 +136,7 @@ def read_history(path: str | Path) -> list[dict[str, Any]]:
             raise HistoryError(f"{path}: line {n} is not a JSON entry") from exc
         if not isinstance(e, dict) or set(e) != set(ENTRY_KEYS):
             raise HistoryError(f"{path}: line {n} does not have the keys of a history entry")
-        if e["seq"] != n:
+        if isinstance(e["seq"], bool) or not isinstance(e["seq"], int) or e["seq"] != n:
             raise HistoryError(f"{path}: line {n} has number {e['seq']}; an entry was removed or moved")
         if e["action"] not in ACTIONS:
             raise HistoryError(f"{path}: line {n}: unknown action {e['action']!r}")

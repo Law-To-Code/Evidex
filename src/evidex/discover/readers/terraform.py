@@ -175,7 +175,10 @@ def _aws_lock(mod: _Module, b: Block, label: str, f: StoreFinding) -> None:
         for d in rule.children("default_retention"):
             mode = mod.resolve(d.get("mode"))
             days, years = mod.resolve(d.get("days")), mod.resolve(d.get("years"))
-            days, years = (int(v) if isinstance(v, str) and v.strip().isdigit() else v for v in (days, years))
+            days, years = (
+                int(v) if isinstance(v, str) and v.strip().isascii() and v.strip().isdigit() else v
+                for v in (days, years)
+            )
             n = (
                 days
                 if isinstance(days, int) and not isinstance(days, bool)
@@ -201,7 +204,7 @@ def _gcs_lock(mod: _Module, b: Block, f: StoreFinding) -> None:
     """A Cloud Storage retention policy (locked or not), and a default event-based hold."""
     for rp in b.children("retention_policy"):
         secs = mod.resolve(rp.get("retention_period"))
-        if isinstance(secs, str) and secs.strip().isdigit():
+        if isinstance(secs, str) and secs.strip().isascii() and secs.strip().isdigit():
             secs = int(secs)
         locked = mod.resolve(rp.get("is_locked")) is True
         # A policy whose length cannot be read is still a lock: it is kept with no days, so the
