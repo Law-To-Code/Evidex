@@ -164,7 +164,7 @@ def _robots(reader: _Reader) -> tuple[urllib.robotparser.RobotFileParser, str]:
         got = reader.get(url)
         if got.status is None or not 300 <= got.status < 400:
             break
-        loc = (got.headers or {}).get("Location", "")
+        loc = (got.headers or {}).get("Location", "").strip()
         if not loc:
             break
         nxt = _page_url(urljoin(url, loc))
@@ -253,6 +253,7 @@ def read_site(
         queue: deque[str] = deque([start])
         queued = {start}
         max_queued = max(max_pages * 20, 500)
+        queue_capped = False
         tried = 0  # every page asked for counts, also one that fails or redirects
         while queue:
             page = queue.popleft()
@@ -273,9 +274,15 @@ def read_site(
             if got.status is not None and 300 <= got.status < 400:
                 target = _page_url(urljoin(page, (got.headers or {}).get("Location", "")))
                 if origin.same(target):
-                    if target not in queued and len(queued) < max_queued:
-                        queued.add(target)
-                        queue.append(target)
+                    if target not in queued:
+                        if len(queued) < max_queued:
+                            queued.add(target)
+                            queue.append(target)
+                        elif not queue_capped:
+                            queue_capped = True
+                            not_read.append(
+                                {"page": target, "why": f"queued link limit of {max_queued} reached"}
+                            )
                 else:
                     left_site.append({"from": page, "to": _host_of(target) or target})
                     if page == start:
@@ -311,6 +318,9 @@ def read_site(
             pages.append(entry)
             for link in entry.pop("_links"):
                 if len(queued) >= max_queued:
+                    if not queue_capped:
+                        queue_capped = True
+                        not_read.append({"page": page, "why": f"queued link limit of {max_queued} reached"})
                     break
                 target = _page_url(urljoin(page, link))
                 if target in queued or not target.startswith(("http://", "https://")):

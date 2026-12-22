@@ -28,9 +28,11 @@ def load_settings(path: str | Path) -> RunSettings:
     """Read and check a run settings file. Every path in it is relative to the file's folder,
     except the sources, which are relative to `root`."""
     path = Path(path)
-    from evidex._files import YamlTooLarge, load_yaml
+    from evidex._files import MAX_DOCUMENT_BYTES, YamlTooLarge, load_yaml
 
     try:
+        if path.stat().st_size > MAX_DOCUMENT_BYTES:
+            raise RunError(f"{path}: file is larger than {MAX_DOCUMENT_BYTES:,} bytes")
         text = path.read_text(encoding="utf-8")
         doc = load_yaml(text)
     except OSError as exc:
@@ -84,7 +86,7 @@ def load_settings(path: str | Path) -> RunSettings:
         raise RunError(f"{where}: sources.site_delay: give a number of seconds from 0.2 to 60")
     try:
         sources["site_delay"] = float(raw_delay)
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, OverflowError) as exc:
         raise RunError(f"{where}: sources.site_delay: give a number of seconds from 0.2 to 60") from exc
     if not 0.2 <= sources["site_delay"] <= 60:
         raise RunError(f"{where}: sources.site_delay: give a number of seconds from 0.2 to 60")

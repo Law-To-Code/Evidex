@@ -162,7 +162,7 @@ def _cookie(header: str, host: str) -> dict[str, Any] | None:
         try:
             when = parsedate_to_datetime(attrs["expires"])
             days = (when.timestamp() - time.time()) / 86400
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError, OSError):
             days = None
     if days is None:
         lifetime = "until the browser closes" if not ({"max-age", "expires"} & set(attrs)) else "unknown"
@@ -192,8 +192,8 @@ def _sends_to_https(location: str, host: str) -> bool:
         port = moved.port
         return (
             moved.scheme == "https"
-            and (moved.hostname or "").lower() == host
-            and not (moved.username or moved.password)
+            and (moved.hostname or "").lower() == host.lower()
+            and "@" not in moved.netloc
             and port in (None, 443)
         )
     except ValueError:

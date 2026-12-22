@@ -208,7 +208,7 @@ def run_checks(facts: dict[str, Any], classes: dict[str, list[str]]) -> dict[str
         if absent:
             ev = [_ev(c, f"retention.{c['id']}") for c in absent]
             out["retention.deletion_job"] = _result(
-                MISSING, all(c["confirmed"] for c in absent), ev, lacking=[c["id"] for c in absent]
+                MISSING, any(c["confirmed"] for c in absent), ev, lacking=[c["id"] for c in absent]
             )
         elif named and len(named) == len(cats):
             ev = [_ev(c, f"retention.{c['id']}") for c in named if c["deletion_named"]]

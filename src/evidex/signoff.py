@@ -232,21 +232,33 @@ def decide(path: Path, step: str, by: str, role: str, decision: str, on: dt.date
         | ({"note": note} if note else {})
     )
     import contextlib
+    import stat
     import tempfile
 
+    from evidex._files import dump_yaml
+
+    mode = stat.S_IMODE(path.stat().st_mode)
     fd, tmp_name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
-    os.close(fd)
     tmp = Path(tmp_name)
     try:
-        write_yaml(tmp, raw, header=HEADER)
+        os.fchmod(fd, mode)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fd = -1
+            fh.write(HEADER + dump_yaml(raw, sort_keys=False, allow_unicode=True, width=100))
+            fh.flush()
+            os.fsync(fh.fileno())
         so = load_signoff(tmp)
         tmp.replace(path)
     except RecordError as exc:
         with contextlib.suppress(OSError):
+            if fd != -1:
+                os.close(fd)
             tmp.unlink()
         raise RecordError(str(exc).replace(str(tmp), str(path))) from None
     except BaseException:
         with contextlib.suppress(OSError):
+            if fd != -1:
+                os.close(fd)
             tmp.unlink()
         raise
     return so

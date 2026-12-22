@@ -453,6 +453,8 @@ def _counts(c: dict[str, int] | None) -> str:
 def _code_md(text: Any) -> str:
     """Wrap text in a CommonMark code span that cannot be broken by embedded backticks."""
     s = str(text).replace("\r", " ").replace("\n", " ")
+    if not s:
+        return ""
     longest = 0
     run = 0
     for ch in s:
@@ -462,7 +464,7 @@ def _code_md(text: Any) -> str:
         else:
             run = 0
     fence = "`" * (longest + 1)
-    pad = " " if s.startswith("`") or s.endswith("`") else ""
+    pad = " " if s.startswith(("`", " ")) or s.endswith(("`", " ")) else ""
     return f"{fence}{pad}{s}{pad}{fence}"
 
 

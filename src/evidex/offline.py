@@ -41,6 +41,8 @@ _REAL = (
     socket.getaddrinfo,
 )
 _LOCK = threading.RLock()
+_GLOBAL_GUARDS: list[tuple[int, Any]] = []
+_THREAD_GUARDS: dict[int, list[Any]] = {}
 
 
 class NetworkBlocked(OSError):
@@ -55,30 +57,142 @@ def _refuse(*args: Any, **kwargs: Any) -> Any:
     )
 
 
-@contextmanager
-def no_network() -> Iterator[None]:
-    """Block new network connections and name lookups in this process while the block runs."""
+def _active_policy() -> Any | None:
+    tid = threading.get_ident()
     with _LOCK:
-        saved = (
-            socket.socket.connect,
-            socket.socket.connect_ex,
-            socket.create_connection,
-            socket.getaddrinfo,
-        )
-        socket.socket.connect = _refuse  # type: ignore[method-assign]
-        socket.socket.connect_ex = _refuse  # type: ignore[method-assign]
-        socket.create_connection = _refuse  # type: ignore[assignment]
-        socket.getaddrinfo = _refuse  # type: ignore[assignment]
+        own = _THREAD_GUARDS.get(tid)
+        if own:
+            return own[-1]
+        if _GLOBAL_GUARDS:
+            return _GLOBAL_GUARDS[-1][1]
+        return None
+
+
+def _dispatch_getaddrinfo(host: Any, port: Any, *args: Any, **kwargs: Any) -> Any:
+    policy = _active_policy()
+    if policy is None:
+        return _REAL[3](host, port, *args, **kwargs)
+    return policy.getaddrinfo(host, port, *args, **kwargs)
+
+
+def _dispatch_connect(self: socket.socket, address: Any) -> Any:
+    policy = _active_policy()
+    if policy is None:
+        return _REAL[0](self, address)
+    return policy.connect(self, address)
+
+
+def _dispatch_connect_ex(self: socket.socket, address: Any) -> Any:
+    policy = _active_policy()
+    if policy is None:
+        return _REAL[1](self, address)
+    return policy.connect_ex(self, address)
+
+
+def _dispatch_create_connection(address: Any, *args: Any, **kwargs: Any) -> Any:
+    policy = _active_policy()
+    if policy is None:
+        return _REAL[2](address, *args, **kwargs)
+    return policy.create_connection(address, *args, **kwargs)
+
+
+class _DenyAll:
+    def getaddrinfo(self, host: Any, port: Any, *args: Any, **kwargs: Any) -> Any:
+        _refuse()
+
+    def connect(self, sock: socket.socket, address: Any) -> Any:
+        _refuse()
+
+    def connect_ex(self, sock: socket.socket, address: Any) -> Any:
+        _refuse()
+
+    def create_connection(self, address: Any, *args: Any, **kwargs: Any) -> Any:
+        _refuse()
+
+
+class _OnlyTo:
+    def __init__(self, targets: Iterable[tuple[str, int]]) -> None:
+        self.names = {(_norm(h), int(p)) for h, p in targets}
+        self.addrs: set[tuple[str, int]] = set(self.names)
+
+    def _allowed(self, address: Any) -> bool:
+        if not isinstance(address, tuple) or len(address) < 2:
+            return False
+        try:
+            return (_norm(str(address[0])), int(address[1])) in self.addrs
+        except (TypeError, ValueError):
+            return False
+
+    def getaddrinfo(self, host: Any, port: Any, *args: Any, **kwargs: Any) -> Any:
+        if host is None or port is None or (_norm(str(host)), _port(port)) not in self.names:
+            _refuse()
+        found = _REAL[3](host, port, *args, **kwargs)
+        with _LOCK:
+            for *_, sockaddr in found:
+                if isinstance(sockaddr, tuple) and len(sockaddr) >= 2:
+                    self.addrs.add((_norm(str(sockaddr[0])), int(sockaddr[1])))
+        return found
+
+    def connect(self, sock: socket.socket, address: Any) -> Any:
+        if not self._allowed(address):
+            _refuse()
+        return _REAL[0](sock, address)
+
+    def connect_ex(self, sock: socket.socket, address: Any) -> Any:
+        if not self._allowed(address):
+            _refuse()
+        return _REAL[1](sock, address)
+
+    def create_connection(self, address: Any, *args: Any, **kwargs: Any) -> Any:
+        if not self._allowed(address):
+            _refuse()
+        return _REAL[2](address, *args, **kwargs)
+
+
+_DENY_ALL = _DenyAll()
+
+
+@contextmanager
+def _push_policy(policy: Any) -> Iterator[None]:
+    tid = threading.get_ident()
+    with _LOCK:
+        if not _GLOBAL_GUARDS:
+            socket.socket.connect = _dispatch_connect  # type: ignore[method-assign]
+            socket.socket.connect_ex = _dispatch_connect_ex  # type: ignore[method-assign]
+            socket.create_connection = _dispatch_create_connection  # type: ignore[assignment]
+            socket.getaddrinfo = _dispatch_getaddrinfo  # type: ignore[assignment]
+        _GLOBAL_GUARDS.append((tid, policy))
+        _THREAD_GUARDS.setdefault(tid, []).append(policy)
     try:
         yield
     finally:
         with _LOCK:
-            (
-                socket.socket.connect,
-                socket.socket.connect_ex,
-                socket.create_connection,
-                socket.getaddrinfo,
-            ) = saved
+            stack = _THREAD_GUARDS.get(tid)
+            if stack:
+                for i in range(len(stack) - 1, -1, -1):
+                    if stack[i] is policy:
+                        stack.pop(i)
+                        break
+                if not stack:
+                    _THREAD_GUARDS.pop(tid, None)
+            for i in range(len(_GLOBAL_GUARDS) - 1, -1, -1):
+                if _GLOBAL_GUARDS[i][0] == tid and _GLOBAL_GUARDS[i][1] is policy:
+                    _GLOBAL_GUARDS.pop(i)
+                    break
+            if not _GLOBAL_GUARDS:
+                (
+                    socket.socket.connect,
+                    socket.socket.connect_ex,
+                    socket.create_connection,
+                    socket.getaddrinfo,
+                ) = _REAL
+
+
+@contextmanager
+def no_network() -> Iterator[None]:
+    """Block new network connections and name lookups in this process while the block runs."""
+    with _push_policy(_DENY_ALL):
+        yield
 
 
 def _norm(host: str) -> str:
@@ -93,67 +207,15 @@ def only_to(targets: Iterable[tuple[str, int]]) -> Iterator[None]:
     allowed name (or was given as an address). Everything else still raises `NetworkBlocked`.
     The block in force before this context (if any) comes back when it ends.
     """
-    real_connect, real_connect_ex, real_create, real_getaddrinfo = _REAL
-    names = {(_norm(h), int(p)) for h, p in targets}
-    addrs: set[tuple[str, int]] = set(names)
-
-    def allowed(address: Any) -> bool:
-        if not isinstance(address, tuple) or len(address) < 2:
-            return False
-        try:
-            return (_norm(str(address[0])), int(address[1])) in addrs
-        except (TypeError, ValueError):
-            return False
-
-    def getaddrinfo(host: Any, port: Any, *args: Any, **kwargs: Any) -> Any:
-        if host is None or port is None or (_norm(str(host)), _port(port)) not in names:
-            _refuse()
-        found = real_getaddrinfo(host, port, *args, **kwargs)
-        for *_, sockaddr in found:
-            if isinstance(sockaddr, tuple) and len(sockaddr) >= 2:
-                addrs.add((_norm(str(sockaddr[0])), int(sockaddr[1])))
-        return found
-
-    def connect(self: socket.socket, address: Any) -> Any:
-        if not allowed(address):
-            _refuse()
-        return real_connect(self, address)
-
-    def connect_ex(self: socket.socket, address: Any) -> Any:
-        if not allowed(address):
-            _refuse()
-        return real_connect_ex(self, address)
-
-    def create_connection(address: Any, *args: Any, **kwargs: Any) -> Any:
-        if not allowed(address):
-            _refuse()
-        return real_create(address, *args, **kwargs)
-
-    with _LOCK:
-        saved = (
-            socket.socket.connect,
-            socket.socket.connect_ex,
-            socket.create_connection,
-            socket.getaddrinfo,
-        )
-        socket.socket.connect = connect  # type: ignore[method-assign]
-        socket.socket.connect_ex = connect_ex  # type: ignore[method-assign]
-        socket.create_connection = create_connection  # type: ignore[assignment]
-        socket.getaddrinfo = getaddrinfo  # type: ignore[assignment]
-    try:
+    with _push_policy(_OnlyTo(targets)):
         yield
-    finally:
-        with _LOCK:
-            (
-                socket.socket.connect,
-                socket.socket.connect_ex,
-                socket.create_connection,
-                socket.getaddrinfo,
-            ) = saved
 
 
 def _port(port: Any) -> int:
     try:
         return int(port)
     except (TypeError, ValueError):
-        return socket.getservbyname(str(port), "tcp")
+        try:
+            return socket.getservbyname(str(port), "tcp")
+        except OSError:
+            return _refuse()

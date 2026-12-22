@@ -131,6 +131,7 @@ fn run_original(args: &[OsString], input: Option<&[u8]>) -> u8 {
             }
             Err(error) => {
                 last_error = Some((program, error));
+                break;
             }
         }
     }

@@ -112,6 +112,19 @@ def _read_template(path: Path) -> str | None:
         return None
 
 
+def _has_symlink_component(root: Path, candidate: Path) -> bool:
+    cur = root
+    try:
+        rel = candidate.relative_to(root)
+    except ValueError:
+        return True
+    for part in rel.parts:
+        cur = cur / part
+        if cur.is_symlink():
+            return True
+    return False
+
+
 def _find(ref: str, roots: list[Path]) -> Path | None:
     if Path(ref).is_absolute():
         return None
@@ -121,49 +134,61 @@ def _find(ref: str, roots: list[Path]) -> Path | None:
             resolved = candidate.resolve()
         except OSError:
             continue
-        if inside(root, resolved) and resolved.is_file() and not candidate.is_symlink():
+        if inside(root, resolved) and resolved.is_file() and not _has_symlink_component(root, candidate):
             return resolved
     return None
 
 
 def _related(
-    text: str,
+    refs: list[str],
     roots: list[Path],
     seen: set[Path],
-    parsed: dict[Path, tuple[_Page, str]],
+    parsed: dict[Path, tuple[str | None, list[str]] | None],
+    reported_bad: set[Path],
+    not_seen: list[str],
     depth: int = 0,
-) -> tuple[list[_Page], bool]:
-    """Pages this template extends or includes, recursively, and whether all were found."""
+) -> tuple[list[str | None], bool]:
+    """Privacy links found in included templates (recursively) and whether all were read."""
+    if not refs:
+        return [], True
     if depth >= MAX_INCLUDE_DEPTH:
         return [], False
-    pages: list[_Page] = []
+    links: list[str | None] = []
     complete = True
-    for ref in INCLUDE.findall(text):
-        if len(seen) >= MAX_INCLUDE_FILES:
-            return pages, False
+    for ref in refs:
         other = _find(ref, roots)
         if other is None:
             complete = False
             continue
         if other in seen:
             continue
+        if len(seen) >= MAX_INCLUDE_FILES:
+            return links, False
         seen.add(other)
         if other not in parsed:
             other_text = _read_template(other)
             if other_text is None:
-                complete = False
-                continue
-            try:
-                parsed[other] = (_parse(other_text), other_text)
-            except (AssertionError, RecursionError):
-                complete = False
-                continue
-        page, other_text = parsed[other]
-        pages.append(page)
-        more, ok = _related(other_text, roots, seen, parsed, depth + 1)
-        pages += more
+                parsed[other] = None
+            else:
+                try:
+                    other_page = _parse(other_text)
+                    parsed[other] = (_privacy_link(other_page), INCLUDE.findall(other_text))
+                except (AssertionError, RecursionError):
+                    parsed[other] = None
+        entry = parsed[other]
+        if entry is None:
+            if other not in reported_bad:
+                reported_bad.add(other)
+                not_seen.append(f"included template {other}: too large or could not be parsed")
+            complete = False
+            continue
+        other_link, other_refs = entry
+        if other_link:
+            links.append(other_link)
+        more, ok = _related(other_refs, roots, seen, parsed, reported_bad, not_seen, depth + 1)
+        links += more
         complete = complete and ok
-    return pages, complete
+    return links, complete
 
 
 def read_forms(root: str | Path) -> Findings:
@@ -175,10 +200,13 @@ def read_forms(root: str | Path) -> Findings:
     errors: list[str] = []
     paths = walk(root, TEMPLATE_SUFFIXES, errors)
     bad: list[tuple[Path, Exception]] = []
-    parsed: dict[Path, tuple[_Page, str]] = {}
+    parsed: dict[Path, tuple[str | None, list[str]] | None] = {}
+    reported_bad: set[Path] = set()
     for path in paths:
         found.files_read += 1
         try:
+            if path.stat().st_size > MAX_TEMPLATE_BYTES:
+                raise OSError(f"larger than {MAX_TEMPLATE_BYTES} bytes")
             text = path.read_text(encoding="utf-8")
             page = _parse(text)
         except (UnicodeDecodeError, AssertionError, RecursionError, OSError) as exc:
@@ -189,9 +217,11 @@ def read_forms(root: str | Path) -> Findings:
         if not forms:
             continue
         resolved = path.resolve()
-        parsed[resolved] = (page, text)
-        related, complete = _related(text, roots, {resolved}, parsed)
-        link = _privacy_link(page) or next((x for x in map(_privacy_link, related) if x), None)
+        page_link = _privacy_link(page)
+        refs = INCLUDE.findall(text)
+        parsed[resolved] = (page_link, refs)
+        related_links, complete = _related(refs, roots, {resolved}, parsed, reported_bad, found.not_seen)
+        link = page_link or next((x for x in related_links if x), None)
         for i, form in enumerate(forms):
             name = form["name"] or (path.stem if len(forms) == 1 else f"{path.stem}_{i + 1}")
             found.forms.append(

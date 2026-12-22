@@ -26,7 +26,7 @@ HTTP clients (`--site`, `github_issues.py`) and database drivers (`--postgres`) 
 
 - `--postgres` must also specify how local **Unix domain sockets** are allowed or restricted.
 - `--site` must re-validate every **HTTP redirect** hop against `NetPolicy` (or refuse off-allowlist redirects).
-- `github_issues.py` supports **`HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY`** from the environment; any Rust port must decide whether to allow the resolved proxy host explicitly in `NetPolicy::OnlyTo` or disable env proxies.
+- `github_issues.py` supports an HTTPS proxy from the environment (`urllib.request.getproxies().get("https")`, i.e., `HTTPS_PROXY` / `https_proxy` or OS HTTPS proxy settings — not `HTTP_PROXY` or `ALL_PROXY`); any Rust port must decide whether to allow the resolved proxy host explicitly in `NetPolicy::OnlyTo` or disable env proxies.
 - **No false compile-time claim:** Rust's `std::net` (`TcpStream`, `UdpSocket`, `ToSocketAddrs`) requires no Cargo dependency. Enforcing that offline crates stay offline requires static policy checks (e.g., Clippy `disallowed_types` / `disallowed_methods` and crate audits), not merely omitting networking crates from `Cargo.toml`.
 
 ## Optional OS-level defense in depth (post-lift)
