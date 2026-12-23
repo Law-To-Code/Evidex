@@ -59,20 +59,54 @@ SARIF_CONTRACT: dict[str, Any] = {
 }
 
 
+def _d(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _lst(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
+
+
+def _safe_system(inv: dict[str, Any]) -> dict[str, Any]:
+    """Allowlist safe system metadata; never copy scan_scope paths, DSNs, or extra keys."""
+    sys_info = _d(inv.get("system"))
+    out: dict[str, Any] = {}
+    for key in ("name", "version", "scanned_at"):
+        if sys_info.get(key) is not None:
+            out[key] = sys_info[key]
+    return out
+
+
 def _collect_locators(inv: dict[str, Any]) -> list[str]:
     locs: list[str] = []
-    for c in inv.get("data_categories") or []:
-        for ev in c.get("evidence") or []:
-            if ev.get("locator"):
-                locs.append(str(ev["locator"]))
-        ret_loc = ((c.get("retention") or {}).get("provenance") or {}).get("locator")
-        if ret_loc:
-            locs.append(str(ret_loc))
-    for key in ("stores", "flows", "automated_decisions", "deletion_jobs", "collection_points"):
-        for item in inv.get(key) or []:
-            loc = (item.get("provenance") or {}).get("locator")
+    for raw in _lst(inv.get("data_categories")):
+        c = _d(raw)
+        for ev in _lst(c.get("evidence")):
+            loc = _d(ev).get("locator")
             if loc:
                 locs.append(str(loc))
+        ret_loc = _d(_d(c.get("retention")).get("provenance")).get("locator")
+        if ret_loc:
+            locs.append(str(ret_loc))
+    for key in (
+        "stores",
+        "flows",
+        "automated_decisions",
+        "deletion_jobs",
+        "collection_points",
+        "documents",
+        "consents",
+    ):
+        for raw in _lst(inv.get(key)):
+            item = _d(raw)
+            for meta in (_d(item.get("provenance")), _d(item.get("confirmed"))):
+                loc = meta.get("locator")
+                if loc:
+                    locs.append(str(loc))
+            if key == "stores":
+                for found in _d(item.get("found_fields")).values():
+                    if isinstance(found, str) and found:
+                        locs.append(found.partition(": ")[0])
     return locs
 
 
@@ -80,84 +114,137 @@ def _inventory_summary(inv: dict[str, Any]) -> dict[str, Any]:
     return {
         "data_categories": [
             {
-                "id": c["id"],
-                "stores": list(c.get("stores") or []),
-                "retention_period": (c.get("retention") or {}).get("period"),
-                "deleted_by": (c.get("retention") or {}).get("deleted_by"),
-                "confirmed": bool(((c.get("retention") or {}).get("provenance") or {}).get("confirmed_by")),
+                "id": c.get("id"),
+                "stores": _lst(c.get("stores")),
+                "retention_period": _d(c.get("retention")).get("period"),
+                "deleted_by": _d(c.get("retention")).get("deleted_by"),
+                "confirmed": bool(_d(_d(c.get("retention")).get("provenance")).get("confirmed_by")),
             }
-            for c in inv.get("data_categories") or []
+            for c in (_d(x) for x in _lst(inv.get("data_categories")))
+            if c.get("id")
         ],
         "stores": [
             {
-                "id": s["id"],
+                "id": s.get("id"),
                 "type": s.get("type"),
                 "country": s.get("country"),
                 "public": s.get("public"),
                 "encryption_at_rest": s.get("encryption_at_rest"),
                 "ttl_days": s.get("ttl_days"),
+                "erasure_lock": s.get("erasure_lock"),
                 "holds_personal_data": s.get("holds_personal_data"),
-                "locator": (s.get("provenance") or s.get("confirmed") or {}).get("locator"),
+                "locator": _d(s.get("provenance")).get("locator") or _d(s.get("confirmed")).get("locator"),
+                "found_fields": sorted(_d(s.get("found_fields")).keys()),
             }
-            for s in inv.get("stores") or []
+            for s in (_d(x) for x in _lst(inv.get("stores")))
+            if s.get("id")
         ],
         "flows": [
             {
-                "id": f["id"],
+                "id": f.get("id"),
                 "from": f.get("from"),
                 "to": f.get("to"),
                 "destination_country": f.get("destination_country"),
-                "data_categories": list(f.get("data_categories") or []),
+                "data_categories": _lst(f.get("data_categories")),
                 "mechanism": f.get("mechanism"),
-                "locator": (f.get("provenance") or {}).get("locator"),
+                "locator": _d(f.get("provenance")).get("locator"),
             }
-            for f in inv.get("flows") or []
+            for f in (_d(x) for x in _lst(inv.get("flows")))
+            if f.get("id")
+        ],
+        "purposes": [
+            {
+                "id": p.get("id"),
+                "data_categories": _lst(p.get("data_categories")),
+                "lawful_basis_claimed": p.get("lawful_basis_claimed"),
+            }
+            for p in (_d(x) for x in _lst(inv.get("purposes")))
+            if p.get("id")
+        ],
+        "consents": [
+            {
+                "purpose": c.get("purpose"),
+                "capture_point": c.get("capture_point"),
+                "record_table": c.get("record_table"),
+                "locator": _d(c.get("provenance")).get("locator"),
+            }
+            for c in (_d(x) for x in _lst(inv.get("consents")))
+        ],
+        "documents": [
+            {
+                "kind": d.get("kind"),
+                "path_or_url": d.get("path_or_url"),
+                "version": d.get("version"),
+                "shown_before_submit": d.get("shown_before_submit"),
+                "items_present": _lst(d.get("items_present")),
+                "locator": _d(d.get("provenance")).get("locator"),
+            }
+            for d in (_d(x) for x in _lst(inv.get("documents")))
         ],
         "automated_decisions": [
             {
-                "id": d["id"],
+                "id": d.get("id"),
                 "component": d.get("component"),
-                "inputs": list(d.get("inputs") or []),
+                "inputs": _lst(d.get("inputs")),
                 "human_review_step": d.get("human_review_step"),
                 "contest_channel": d.get("contest_channel"),
-                "locator": (d.get("provenance") or {}).get("locator"),
+                "locator": _d(d.get("provenance")).get("locator"),
             }
-            for d in inv.get("automated_decisions") or []
+            for d in (_d(x) for x in _lst(inv.get("automated_decisions")))
+            if d.get("id")
         ],
         "deletion_jobs": [
             {
-                "id": j["id"],
-                "data_categories": list(j.get("data_categories") or []),
+                "id": j.get("id"),
+                "deletes": _lst(j.get("deletes")),
+                "data_categories": _lst(j.get("data_categories")),
                 "after_days": j.get("after_days"),
-                "locator": (j.get("provenance") or {}).get("locator"),
+                "locator": _d(j.get("provenance")).get("locator"),
             }
-            for j in inv.get("deletion_jobs") or []
+            for j in (_d(x) for x in _lst(inv.get("deletion_jobs")))
+            if j.get("id")
         ],
         "collection_points": [
             {
-                "id": p["id"],
+                "id": p.get("id"),
                 "kind": p.get("kind"),
-                "fields": list(p.get("fields") or []),
+                "fields": _lst(p.get("fields")),
+                "notice_link": p.get("notice_link"),
                 "notice_link_seen": p.get("notice_link_seen"),
-                "locator": (p.get("provenance") or {}).get("locator"),
+                "locator": _d(p.get("provenance")).get("locator"),
             }
-            for p in inv.get("collection_points") or []
+            for p in (_d(x) for x in _lst(inv.get("collection_points")))
+            if p.get("id")
         ],
     }
 
 
 def _pack_rules(pack: dict[str, Any]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
-    for r in pack.get("rules") or []:
-        citation = r.get("citation") or {}
-        quotes = citation.get("quotes") or []
+    for raw in _lst(pack.get("rules")):
+        r = _d(raw)
+        if not r.get("id"):
+            continue
+        citation = _d(r.get("citation"))
+        raw_quotes = _lst(citation.get("quotes"))
+        if raw_quotes:
+            quotes = [
+                {"ref": q.get("ref"), "text": q.get("text")}
+                for q in (_d(x) for x in raw_quotes)
+                if q.get("text")
+            ]
+        elif isinstance(citation.get("quote"), str) and citation["quote"].strip():
+            quotes = [{"ref": citation.get("article"), "text": citation["quote"]}]
+        else:
+            quotes = []
+        ev = _d(r.get("evaluate"))
         out.append(
             {
                 "id": r["id"],
                 "article": citation.get("article"),
-                "obligation_type": r.get("obligation_type"),
-                "checks": list(r.get("checks") or []),
-                "review_question": r.get("review_question"),
+                "obligation_type": r.get("core_obligation"),
+                "checks": _lst(r.get("checks")),
+                "review_question": ev.get("review_question"),
                 "quotes": quotes,
             }
         )
@@ -172,10 +259,14 @@ def build_review_pack(
     with_git: bool = False,
 ) -> dict[str, Any]:
     """Assemble a strictly offline review pack with no sampled values."""
-    cov = inventory.get("coverage") or {}
-    readers = list(cov.get("collectors_run") or [])
+    if with_git and source_root is None:
+        raise ValueError("with_git=True requires source_root")
+    cov = _d(inventory.get("coverage"))
+    readers = [str(r) for r in _lst(cov.get("collectors_run"))]
     pack_rules = _pack_rules(pack) if pack is not None else []
-    wanted_checks = {cid for r in pack_rules for cid in r["checks"]} or None
+    wanted_checks: set[str] | None = (
+        {str(cid) for r in pack_rules for cid in r["checks"]} if pack is not None else None
+    )
     all_checks = checks()
     selected_checks = [
         {
@@ -187,6 +278,20 @@ def build_review_pack(
         for c in all_checks.values()
         if wanted_checks is None or c.id in wanted_checks or c.id == "dsr.deletion_reaches_all_stores"
     ]
+    scans = [
+        {
+            "reader": s.get("reader"),
+            "unit": s.get("unit"),
+            "read": s.get("read"),
+            "held_nothing": s.get("held_nothing"),
+            "failed": s.get("failed"),
+        }
+        for s in (_d(x) for x in _lst(cov.get("scans")))
+    ]
+    read_failures = [
+        {"reader": f.get("reader"), "target": f.get("target"), "problem": f.get("problem")}
+        for f in (_d(x) for x in _lst(cov.get("read_failures")))
+    ]
     out: dict[str, Any] = {
         "evidex_review_pack": FORMAT,
         "notice": (
@@ -194,13 +299,15 @@ def build_review_pack(
             "Any external agent output is a candidate lead for human review, never legal advice "
             "and never a pass/fail verdict."
         ),
-        "system": inventory.get("system") or {},
+        "system": _safe_system(inventory),
         "inventory_hash": inventory_hash(inventory),
         "inventory_summary": _inventory_summary(inventory),
         "coverage": {
-            "not_seen": list(cov.get("not_seen") or []),
-            "unclassified_columns": list(cov.get("unclassified_columns") or []),
-            "open_questions": list(cov.get("open_questions") or []),
+            "not_seen": _lst(cov.get("not_seen")),
+            "unclassified_columns": _lst(cov.get("unclassified_columns")),
+            "open_questions": _lst(cov.get("open_questions")),
+            "scans": scans,
+            "read_failures": read_failures,
             "blind_spots": blind_spots_for(readers),
         },
         "checks": selected_checks,

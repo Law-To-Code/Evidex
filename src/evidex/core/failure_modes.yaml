@@ -38,13 +38,13 @@ failure_modes:
     how_it_fails: "A bucket, table, or log store was added for a feature and never wired into the retention schedule or TTL configuration."
     evidence_to_look_for:
       - "Store holding personal data with no ttl_days, lifecycle rule, or matching deletion job"
-      - "Recent schema/IaC additions referencing user or candidate identifiers"
+      - "Recent schema/IaC additions referencing user or subject identifiers"
     skeptic_checks:
       - "Check whether expiry is enforced by an account-level policy or external infrastructure module outside this repo"
       - "Verify whether the store actually receives personal data in production"
     question: "What enforces expiry on this store if it has no TTL or lifecycle rule in the scanned files?"
 
-  - id: fm.retention.downstream_delete_swallowed
+  - id: fm.dsr.downstream_delete_swallowed
     check_id: dsr.deletion_reaches_all_stores
     obligation_type: data_subject_rights
     title: "Downstream delete propagation error is dropped"
@@ -57,11 +57,11 @@ failure_modes:
       - "Verify whether the downstream service never received identifying fields"
     question: "If deleting from a downstream store or vendor fails, is it retried until it succeeds or dropped?"
 
-  - id: fm.retention.lock_blocks_erasure
-    check_id: retention.period_documented
+  - id: fm.retention.lock_blocks_deletion
+    check_id: retention.deletion_job
     obligation_type: retention
     title: "Immutability lock or legal hold blocks required deletion"
-    how_it_fails: "Object lock, WORM retention, or an un-expired legal hold prevents deletion past the documented keeping period."
+    how_it_fails: "Object lock, WORM retention, or an un-expired legal hold prevents a deletion job from removing data past its documented keeping period."
     evidence_to_look_for:
       - "Object lock mode/duration longer than the documented retention period"
       - "Default legal hold enabled with no documented release workflow"
@@ -81,7 +81,7 @@ failure_modes:
     skeptic_checks:
       - "Check whether a background anonymizer or separate DSR orchestration service covers the missing store"
       - "Verify whether backups rotate out on a documented schedule"
-    question: "Which exact stores, backups, logs, and derived copies count as deleted when a person asks for erasure?"
+    question: "Which exact stores, backups, logs, and derived copies are removed when a person asks for deletion?"
 
   - id: fm.dsr.no_retry_or_dlq
     check_id: dsr.workflow_sla
@@ -101,7 +101,7 @@ failure_modes:
     title: "Cached consent flag stays active after withdrawal"
     how_it_fails: "A person withdraws consent, but cached flags, background jobs, or downstream services keep processing under the old value."
     evidence_to_look_for:
-      - "Consent state cached in memory, Redis, session tokens, or CDN without invalidation on withdraw"
+      - "Consent state cached in memory, key-value stores, session tokens, or CDN without invalidation on withdraw"
       - "Batch/cron jobs reading stale snapshots without re-checking current consent"
     skeptic_checks:
       - "Confirm cache TTL and whether withdrawal publishes an invalidation event read by all consumers"
@@ -134,14 +134,14 @@ failure_modes:
   - id: fm.notice.drift_from_flows
     check_id: notice.items_present
     obligation_type: notice
-    title: "Privacy notice lags behind actual recipients or processing"
+    title: "Privacy notice lags behind actual destinations or processing"
     how_it_fails: "Code added a new outside vendor, data category, or automated decision without updating the published privacy notice."
     evidence_to_look_for:
       - "Discovered flows or automated decisions not reflected in notice items_present"
       - "Recently added HTTP clients or SDK dependencies"
     skeptic_checks:
       - "Check whether the notice covers vendor categories generally and whether the flow is active in production"
-    question: "Does the published notice reflect every current recipient, purpose, and automated decision?"
+    question: "Does the published notice reflect every current external service, purpose, and automated decision?"
 
   - id: fm.adm.review_timeout_auto_reject
     check_id: adm.human_review_step
@@ -161,22 +161,34 @@ failure_modes:
     title: "Automated model consumes sensitive data or direct proxies"
     how_it_fails: "Scoring logic pulls sensitive fields or free-text fields carrying sensitive attributes without filtering them."
     evidence_to_look_for:
-      - "Feature builders passing full profile dicts, raw CVs, or health/disability flags into scoring"
+      - "Feature builders passing full profile records, uploaded documents, or health/disability flags into scoring"
     skeptic_checks:
       - "Trace the exact allowlist of fields actually serialized to the scoring function or model"
     question: "Exactly which fields enter the scoring logic, and are sensitive fields excluded or justified?"
 
-  - id: fm.sec.fallback_to_unencrypted_or_public
+  - id: fm.sec.fallback_to_public_access
     check_id: sec.public_buckets
     obligation_type: security
-    title: "Default or fallback config leaves storage public or unencrypted"
-    how_it_fails: "Missing environment variables, optional Terraform flags, or misconfigured ACLs fall back to public read or plaintext transport/storage."
+    title: "Default or fallback config leaves storage publicly readable"
+    how_it_fails: "Omitted infrastructure flags, permissive ACLs, or wildcard bucket policies expose stored personal data without authentication."
     evidence_to_look_for:
-      - "http:// defaults, disabled TLS verification (verify=False), or omitted public-access blocks"
-      - "S3/GCS/Azure policies granting wildcard principals"
+      - "Omitted public-access blocks or wildcard principal grants in storage policies"
+      - "Container/object ACLs defaulting to public read"
     skeptic_checks:
       - "Check org-level cloud guardrails, account public-access blocks, or VPC boundaries that override resource settings"
-    question: "Do account-level or network controls block public access or unencrypted fallback if a resource omits the setting?"
+    question: "Do account-level or network controls block public access if a resource omits the setting?"
+
+  - id: fm.sec.fallback_to_unencrypted
+    check_id: sec.encryption_at_rest
+    obligation_type: security
+    title: "Default or fallback config leaves stored data or transport unencrypted"
+    how_it_fails: "Missing environment variables, optional infrastructure flags, or client defaults fall back to plaintext storage or transport."
+    evidence_to_look_for:
+      - "Plaintext protocol defaults, disabled certificate verification, or encryption-at-rest disabled by default"
+      - "Storage resources omitting server-side encryption settings"
+    skeptic_checks:
+      - "Check org-level encryption defaults, service-mesh TLS, or managed storage defaults that override resource settings"
+    question: "Are encryption at rest and verified TLS strictly enforced even when optional config values are unset?"
 
   - id: fm.sec.overbroad_role_or_signed_url
     check_id: sec.access_policy
@@ -195,19 +207,20 @@ failure_modes:
     title: "Environment variable or config redirects data to an unreviewed host"
     how_it_fails: "An outbound client reads its endpoint or region from runtime config, allowing traffic to route to a different country or vendor than documented."
     evidence_to_look_for:
-      - "os.getenv(...) base URLs with no allowlist or region assertion"
+      - "Environment-driven base URLs with no allowlist or region assertion"
       - "Multi-region SDK clients without pinned regional endpoints"
     skeptic_checks:
       - "Verify deployed production configuration and egress firewall rules"
     question: "Can runtime config route outbound personal data to a host or region outside the documented list?"
 
   - id: fm.xfer.sdk_telemetry_default_on
-    check_id: xfer.observed_destinations
+    check_id: xfer.vendor_country
     obligation_type: cross_border_transfer
     title: "Third-party SDK sends telemetry or error payloads abroad by default"
     how_it_fails: "Crash reporters, analytics, or client SDKs transmit request bodies, emails, or user IDs to external regions unless explicitly scrubbed and pinned."
     evidence_to_look_for:
-      - "Error-tracking or analytics SDK initialization without send_default_pii=False or field scrubbing"
+      - "Error-tracking or analytics SDK initialization without default-PII collection disabled or field scrubbing"
+      - "SDK endpoints pointing to unreviewed external regions"
     skeptic_checks:
       - "Check egress logs, SDK scrubbing hooks, and documented regional residency settings"
     question: "Do any SDKs, crash reporters, or monitoring agents send personal data outside the expected region?"

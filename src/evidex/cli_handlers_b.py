@@ -326,6 +326,8 @@ def _review_pack(args: argparse.Namespace) -> int:
     try:
         if args.git and not args.source_root:
             raise ValueError("--git requires --source-root")
+        if args.source_root and not args.git:
+            print("review-pack: note: --source-root has no effect without --git", file=sys.stderr)
         inv = load_inventory(args.inventory)
         pack = load_pack(args.pack) if args.pack else None
         data = build_review_pack(inv, pack=pack, source_root=args.source_root, with_git=args.git)
@@ -339,6 +341,6 @@ def _review_pack(args: argparse.Namespace) -> int:
         else:
             sys.stdout.write(out)
         return 0
-    except (ValidationFailed, OSError, ValueError) as exc:
+    except (ValidationFailed, OSError, ValueError, KeyError, TypeError) as exc:
         print(f"review-pack: {exc}", file=sys.stderr)
         return 1

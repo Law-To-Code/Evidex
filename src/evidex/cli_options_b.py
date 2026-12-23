@@ -300,6 +300,7 @@ def add_options_b(sub: argparse._SubParsersAction) -> None:
     )
     scr.add_argument("--report", help="the report from `evidex evaluate` (JSON)")
     scr.add_argument("--questions", help="the questions file from `evidex discover --questions`")
+    scr.add_argument("--review-pack", help="the offline review pack from `evidex review-pack` (JSON)")
     scr.add_argument("-o", "--out", default="evidex-screen.html", help="where to write the page")
 
     rp = sub.add_parser(

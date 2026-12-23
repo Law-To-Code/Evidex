@@ -32,18 +32,20 @@ def _explain(args: argparse.Namespace) -> int:
 
 def _screen(args: argparse.Namespace) -> int:
     from evidex.report import load_report
-    from evidex.screen import ScreenError, load_questions, render_screen
+    from evidex.screen import ScreenError, load_questions, load_review_pack, render_screen
 
-    if not args.report and not args.questions:
-        print("screen: give --report, --questions or both", file=sys.stderr)
+    if not args.report and not args.questions and not args.review_pack:
+        print("screen: give --report, --questions, --review-pack or more than one", file=sys.stderr)
         return 2
     try:
-        report = questions = None
+        report = questions = review_pack = None
         if args.report:
             report = load_report(args.report)
         if args.questions:
             questions = load_questions(args.questions)
-        page = render_screen(report, questions)
+        if args.review_pack:
+            review_pack = load_review_pack(args.review_pack)
+        page = render_screen(report, questions, review_pack)
     except (OSError, ValueError, ScreenError) as exc:
         print(f"screen: {exc}", file=sys.stderr)
         return 1

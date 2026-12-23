@@ -20,17 +20,23 @@ an external agent, skeptical disproof before humans see candidates, and explicit
    ```
 
    The pack contains:
-   - `inventory_summary`: structure only — **never** sampled data values.
-   - `coverage`: open questions, unreadable/unseen items, unclassified columns, and reader blind spots.
+   - `inventory_summary`: structure only — **never** sampled data values (includes categories, stores
+     with `erasure_lock`, flows, purposes, consents, documents, automated decisions, deletion jobs
+     with `deletes`, and collection points).
+   - `coverage`: open questions, unreadable/unseen items, unclassified columns, `scans`,
+     `read_failures`, and reader blind spots.
    - `checks`: core check definitions (always including `dsr.deletion_reaches_all_stores`).
    - `failure_modes`: law-neutral failure patterns from `src/evidex/core/failure_modes.yaml`, each
      with `evidence_to_look_for`, `skeptic_checks`, and a plain review question.
-   - `pack_rules`: verbatim rule quotes from `--pack` (when provided).
+   - `pack_rules`: rule metadata (`core_obligation`, `evaluate.review_question`) and verbatim quotes
+     from `--pack` when provided (rules without quotes in the pack emit `[]`).
    - `git_commits`: optional deterministic local `git blame` metadata for `file:line` locators
-     (only when both `--git` and `--source-root` are passed).
+     (only when both `--git` and `--source-root` are passed; shallow boundary commits are omitted).
    - `prompts`: four stage prompts (`testable_definitions`, `control_map`, `failure_mode_hunt`,
      `skeptic_disproof`).
    - `sarif_contract`: rules the external agent must follow when emitting SARIF 2.1.
+
+   To read a generated pack without a terminal, pass it to `evidex screen --review-pack review-pack.json`.
 
 2. **Run your external agent against the pack and repository**
 
@@ -44,9 +50,9 @@ an external agent, skeptical disproof before humans see candidates, and explicit
    Emit surviving candidates as a **SARIF 2.1.0** file. Optionally attach three non-authoritative
    properties to each SARIF result:
 
-   - `failure_mode` (e.g. `fm.dsr.partial_store_coverage`)
-   - `introducing_commit` (e.g. short commit hash from `git_commits`)
-   - `skeptic_note` (brief summary of what the skeptic pass checked and why the lead survived)
+   - `failure_mode` (string, max 120 chars, e.g. `fm.dsr.partial_store_coverage`)
+   - `introducing_commit` (string, max 64 chars, e.g. short commit hash from `git_commits`)
+   - `skeptic_note` (string, max 500 chars, summary of what the skeptic pass checked)
 
    Do **not** set `tool.driver.name` to anything starting with `Evidex`, and do **not** add any
    result property whose key starts with `evidex`.
@@ -64,7 +70,7 @@ an external agent, skeptical disproof before humans see candidates, and explicit
 
    ```sh
    evidex import-findings link imp-0123456789abcdef \
-     --rule eu-gdpr/A17 \
+     --rule eu-gdpr/A32 \
      --by "Sam Lee" \
      --role "Privacy engineer" \
      --note "Verified backup bucket lacks lifecycle expiry" \
@@ -72,7 +78,8 @@ an external agent, skeptical disproof before humans see candidates, and explicit
    ```
 
    Pass `--imports imports.yaml` to `evidex evaluate` (and `evidex bundle`) to display the linked
-   findings alongside their rule rows in the JSON and HTML reports.
+   findings alongside their rule rows in the JSON and HTML reports. Bundle verification checks that
+   every displayed field matches the bundled `imports.yaml`.
 
 ## What this bridge never does
 

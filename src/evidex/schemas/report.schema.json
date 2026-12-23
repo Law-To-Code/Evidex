@@ -384,6 +384,7 @@
     "imported_finding": {
       "type": "object",
       "required": ["id", "tool", "tool_rule", "linked_by", "role", "linked_on", "in_last_import"],
+      "additionalProperties": false,
       "properties": {
         "id": {"type": "string", "pattern": "^imp-[0-9a-f]{16}$"},
         "tool": {"type": "string"},
@@ -395,9 +396,9 @@
         "role": {"type": "string"},
         "linked_on": {"type": "string", "format": "date"},
         "note": {"type": "string"},
-        "failure_mode": {"type": "string"},
-        "introducing_commit": {"type": "string"},
-        "skeptic_note": {"type": "string"},
+        "failure_mode": {"type": "string", "maxLength": 120},
+        "introducing_commit": {"type": "string", "maxLength": 64},
+        "skeptic_note": {"type": "string", "maxLength": 500},
         "in_last_import": {"type": "boolean", "description": "False when the tool's newest scan no longer shows this finding."}
       }
     },

@@ -305,8 +305,19 @@ def failure_modes() -> dict[str, FailureMode]:
             raise ValueError(f"failure mode {fid}: unknown check {item['check_id']!r}")
         if item["obligation_type"] not in known_types:
             raise ValueError(f"failure mode {fid}: unknown obligation type {item['obligation_type']!r}")
-        if not item.get("evidence_to_look_for") or not item.get("skeptic_checks"):
-            raise ValueError(f"failure mode {fid}: needs evidence_to_look_for and skeptic_checks")
+        if item["obligation_type"] != known_checks[item["check_id"]].obligation_type:
+            raise ValueError(
+                f"failure mode {fid}: obligation_type {item['obligation_type']!r} does not match "
+                f"check {item['check_id']!r} ({known_checks[item['check_id']].obligation_type!r})"
+            )
+        for field_name in ("evidence_to_look_for", "skeptic_checks"):
+            vals = item.get(field_name)
+            if (
+                not isinstance(vals, list)
+                or not vals
+                or not all(isinstance(v, str) and v.strip() for v in vals)
+            ):
+                raise ValueError(f"failure mode {fid}: {field_name} must be a non-empty list of strings")
         out[fid] = FailureMode(
             id=fid,
             check_id=item["check_id"],

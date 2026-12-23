@@ -43,5 +43,11 @@ never changes a result.**
   and a date. A file edited by hand with a link but no person is refused.
 - **It never imports Evidex's own SARIF**, so a report cannot support itself. Fields in a SARIF
   result that start with `evidex` are left out, with a note.
-- Text from the other tool is cut to 500 characters and stripped of control characters, and the
-  web page escapes it.
+- Text from the other tool is stripped of control and Unicode bidi characters and cut to 500
+  characters (`failure_mode` to 120, `introducing_commit` to 64, `skeptic_note` to 500); the web
+  page escapes it. Re-imports keep existing optional review metadata when omitted and update it
+  when supplied.
+- `evidex bundle` checks that every displayed field in the report matches the bundled
+  `imports.yaml`.
+
+See also [AI-assisted review](ai-assisted-review.md) for using SARIF with an external agent.
