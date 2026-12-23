@@ -1,0 +1,88 @@
+# AI-assisted review (offline bridge)
+
+Evidex makes **zero AI/LLM calls** and sends nothing over the network. When you want an external
+coding or security agent to hunt for deeper privacy failure modes that deterministic checks cannot
+settle, use the four-stage offline bridge below. It follows the separation of duties used in
+large-scale AI-assisted privacy reviews: deterministic grounding first, hypothesis generation in
+an external agent, skeptical disproof before humans see candidates, and explicit human sign-off.
+
+## The four stages
+
+1. **Generate an offline review pack (`evidex review-pack`)**
+
+   ```sh
+   evidex review-pack \
+     --inventory inventory.yaml \
+     --pack packs/eu-gdpr.yaml \
+     --source-root . \
+     --git \
+     -o review-pack.json
+   ```
+
+   The pack contains:
+   - `inventory_summary`: structure only — **never** sampled data values.
+   - `coverage`: open questions, unreadable/unseen items, unclassified columns, and reader blind spots.
+   - `checks`: core check definitions (always including `dsr.deletion_reaches_all_stores`).
+   - `failure_modes`: law-neutral failure patterns from `src/evidex/core/failure_modes.yaml`, each
+     with `evidence_to_look_for`, `skeptic_checks`, and a plain review question.
+   - `pack_rules`: verbatim rule quotes from `--pack` (when provided).
+   - `git_commits`: optional deterministic local `git blame` metadata for `file:line` locators
+     (only when both `--git` and `--source-root` are passed).
+   - `prompts`: four stage prompts (`testable_definitions`, `control_map`, `failure_mode_hunt`,
+     `skeptic_disproof`).
+   - `sarif_contract`: rules the external agent must follow when emitting SARIF 2.1.
+
+2. **Run your external agent against the pack and repository**
+
+   Have the agent follow the four `prompts` in order:
+   1. `testable_definitions` — turn rules and open questions into concrete system-specific checks.
+   2. `control_map` — map existing and missing upstream/downstream controls as hypotheses.
+   3. `failure_mode_hunt` — search the codebase using `failure_modes` and record `file:line` hits.
+   4. `skeptic_disproof` — try to disprove every candidate using compensating controls, defaults,
+      reachability, and tests; record a concise `skeptic_note` on each surviving lead.
+
+   Emit surviving candidates as a **SARIF 2.1.0** file. Optionally attach three non-authoritative
+   properties to each SARIF result:
+
+   - `failure_mode` (e.g. `fm.dsr.partial_store_coverage`)
+   - `introducing_commit` (e.g. short commit hash from `git_commits`)
+   - `skeptic_note` (brief summary of what the skeptic pass checked and why the lead survived)
+
+   Do **not** set `tool.driver.name` to anything starting with `Evidex`, and do **not** add any
+   result property whose key starts with `evidex`.
+
+3. **Import candidates (`evidex import-findings add`)**
+
+   ```sh
+   evidex import-findings add agent-review.sarif --imports imports.yaml
+   ```
+
+   Every imported item starts as `candidate`. Any `evidex*` property is stripped with a warning,
+   and Evidex refuses SARIF whose tool name starts with `Evidex`.
+
+4. **Human review and linking (`evidex import-findings link`)**
+
+   ```sh
+   evidex import-findings link imp-0123456789abcdef \
+     --rule eu-gdpr/A17 \
+     --by "Sam Lee" \
+     --role "Privacy engineer" \
+     --note "Verified backup bucket lacks lifecycle expiry" \
+     --imports imports.yaml
+   ```
+
+   Pass `--imports imports.yaml` to `evidex evaluate` (and `evidex bundle`) to display the linked
+   findings alongside their rule rows in the JSON and HTML reports.
+
+## What this bridge never does
+
+- **Evidex never calls a model or sends code anywhere.** Choosing, running, and trusting an
+  external agent is completely outside Evidex.
+- **Imported findings never change a result.** A failing row still fails and a passing row still
+  passes; linked findings (including `failure_mode`, `introducing_commit`, and `skeptic_note`)
+  are displayed as supporting context for human reviewers only.
+- **No AI output is treated as legal advice or proof of compliance.** Absence of agent findings
+  never marks a rule compliant.
+
+See also [Findings from other tools](imported-findings.md) and
+[Checked explanations](explanations.md).

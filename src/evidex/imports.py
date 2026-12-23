@@ -65,6 +65,9 @@ ITEM_KEYS = (
     "first_seen_on",
     "last_seen_on",
     "in_last_import",
+    "failure_mode",
+    "introducing_commit",
+    "skeptic_note",
 )
 MAX_TEXT = 500
 LEVELS = ("error", "warning", "note", "none")
@@ -126,7 +129,7 @@ def read_sarif(path: str | Path) -> tuple[list[dict[str, Any]], list[str]]:
             fid = "imp-" + sha256_of({"tool": tool, "rule": rule, "key": key}).split(":", 1)[1][:16]
             if fid in found:
                 continue
-            found[fid] = {
+            item = {
                 "id": fid,
                 "tool": tool,
                 "tool_rule": rule,
@@ -134,6 +137,13 @@ def read_sarif(path: str | Path) -> tuple[list[dict[str, Any]], list[str]]:
                 "location": location,
                 "level": level,
             }
+            for key, limit in (("failure_mode", 120), ("introducing_commit", 64), ("skeptic_note", MAX_TEXT)):
+                val = props.get(key)
+                if isinstance(val, (str, int)) and not isinstance(val, bool):
+                    cleaned = _clean(val, limit)
+                    if cleaned:
+                        item[key] = cleaned
+            found[fid] = item
     return list(found.values()), warnings
 
 
@@ -198,6 +208,9 @@ def merge(doc: dict[str, Any], found: list[dict[str, Any]], on: dt.date) -> dict
             counts["new"] += 1
         else:
             item.update({k: f[k] for k in ("message", "location", "level")})
+            for k in ("failure_mode", "introducing_commit", "skeptic_note"):
+                if f.get(k) is not None:
+                    item[k] = f[k]
             counts["seen_again"] += 1
         item["last_seen_on"] = on.isoformat()
         item["in_last_import"] = True
@@ -240,7 +253,21 @@ def save(path: str | Path, doc: dict[str, Any]) -> None:
     )
 
 
-SHOWN = ("id", "tool", "tool_rule", "message", "location", "level", "linked_by", "role", "linked_on", "note")
+SHOWN = (
+    "id",
+    "tool",
+    "tool_rule",
+    "message",
+    "location",
+    "level",
+    "linked_by",
+    "role",
+    "linked_on",
+    "note",
+    "failure_mode",
+    "introducing_commit",
+    "skeptic_note",
+)
 
 
 def apply_imports(report: dict[str, Any], doc: dict[str, Any]) -> dict[str, Any]:

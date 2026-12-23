@@ -395,6 +395,9 @@
         "role": {"type": "string"},
         "linked_on": {"type": "string", "format": "date"},
         "note": {"type": "string"},
+        "failure_mode": {"type": "string"},
+        "introducing_commit": {"type": "string"},
+        "skeptic_note": {"type": "string"},
         "in_last_import": {"type": "boolean", "description": "False when the tool's newest scan no longer shows this finding."}
       }
     },

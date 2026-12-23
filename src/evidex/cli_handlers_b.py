@@ -313,3 +313,32 @@ def _signoff(args: argparse.Namespace) -> int:
         return 1
     print(f"{path}: {st['text']} ({st['decided']} of {st['steps']} steps decided)")
     return 0 if args.signoff_command != "check" or st["state"] in ("approved", "in_progress") else 1
+
+
+def _review_pack(args: argparse.Namespace) -> int:
+    import json
+
+    from evidex._files import ValidationFailed
+    from evidex.inventory import load_inventory
+    from evidex.packs import load_pack
+    from evidex.review_pack import build_review_pack
+
+    try:
+        if args.git and not args.source_root:
+            raise ValueError("--git requires --source-root")
+        inv = load_inventory(args.inventory)
+        pack = load_pack(args.pack) if args.pack else None
+        data = build_review_pack(inv, pack=pack, source_root=args.source_root, with_git=args.git)
+        out = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+        if args.out:
+            Path(args.out).write_text(out, encoding="utf-8")
+            print(
+                f"{args.out}: wrote review pack ({len(data['checks'])} check(s), "
+                f"{len(data['failure_modes'])} failure mode(s))"
+            )
+        else:
+            sys.stdout.write(out)
+        return 0
+    except (ValidationFailed, OSError, ValueError) as exc:
+        print(f"review-pack: {exc}", file=sys.stderr)
+        return 1

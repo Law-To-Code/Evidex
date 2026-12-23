@@ -273,3 +273,70 @@ def not_assessed_items() -> dict[str, str]:
             raise ValueError(f"duplicate id in not_assessed.yaml: {item['id']}")
         out[item["id"]] = item["text"]
     return out
+
+
+@dataclass(frozen=True)
+class FailureMode:
+    """A law-neutral way a technical control can fail, tied to one core check."""
+
+    id: str
+    check_id: str
+    obligation_type: str
+    title: str
+    how_it_fails: str
+    evidence_to_look_for: tuple[str, ...]
+    skeptic_checks: tuple[str, ...]
+    question: str
+
+
+@lru_cache(maxsize=1)
+def failure_modes() -> dict[str, FailureMode]:
+    """Load the law-neutral failure-mode library bundled with the package."""
+    raw = _resource_text("evidex.core", "failure_modes.yaml")
+    data = load_yaml(raw)
+    known_checks = checks()
+    known_types = obligation_types()
+    out: dict[str, FailureMode] = {}
+    for item in data["failure_modes"]:
+        fid = item["id"]
+        if fid in out:
+            raise ValueError(f"duplicate failure mode: {fid}")
+        if item["check_id"] not in known_checks:
+            raise ValueError(f"failure mode {fid}: unknown check {item['check_id']!r}")
+        if item["obligation_type"] not in known_types:
+            raise ValueError(f"failure mode {fid}: unknown obligation type {item['obligation_type']!r}")
+        if not item.get("evidence_to_look_for") or not item.get("skeptic_checks"):
+            raise ValueError(f"failure mode {fid}: needs evidence_to_look_for and skeptic_checks")
+        out[fid] = FailureMode(
+            id=fid,
+            check_id=item["check_id"],
+            obligation_type=item["obligation_type"],
+            title=item["title"],
+            how_it_fails=item["how_it_fails"],
+            evidence_to_look_for=tuple(item["evidence_to_look_for"]),
+            skeptic_checks=tuple(item["skeptic_checks"]),
+            question=item.get("question", ""),
+        )
+    return out
+
+
+def failure_modes_for(check_ids: set[str] | list[str] | tuple[str, ...] | None = None) -> list[dict]:
+    """Return failure modes as plain dicts, optionally filtered to a set of check ids."""
+    wanted = set(check_ids) if check_ids is not None else None
+    out: list[dict] = []
+    for fm in failure_modes().values():
+        if wanted is not None and fm.check_id not in wanted:
+            continue
+        out.append(
+            {
+                "id": fm.id,
+                "check_id": fm.check_id,
+                "obligation_type": fm.obligation_type,
+                "title": fm.title,
+                "how_it_fails": fm.how_it_fails,
+                "evidence_to_look_for": list(fm.evidence_to_look_for),
+                "skeptic_checks": list(fm.skeptic_checks),
+                "question": fm.question,
+            }
+        )
+    return out

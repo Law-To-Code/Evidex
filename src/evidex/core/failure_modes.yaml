@@ -1,0 +1,224 @@
+# Law-neutral privacy failure modes (v0.1, 2026-12-23).
+# Each entry names a concrete way a technical control can fail, tied to a core check
+# and obligation type without naming any specific law.
+# Used for deterministic rule design, discovery questions, benchmark cases, and
+# optional offline review packs for external agents (Evidex itself calls no AI).
+version: 0.1
+failure_modes:
+  - id: fm.retention.silent_fail_open
+    check_id: retention.deletion_job
+    obligation_type: retention
+    title: "Deletion job fails open silently"
+    how_it_fails: "A cleanup job catches and ignores errors, exits zero, or stops running without alerting anyone, leaving expired data in place."
+    evidence_to_look_for:
+      - "Broad try/except blocks around delete/purge calls with no re-raise or alert"
+      - "Scheduled job with no dead-man switch, retry policy, or failure metric"
+    skeptic_checks:
+      - "Check whether an outer scheduler, wrapper, or queue retry handles exceptions and alerts on repeated failure"
+      - "Verify monitoring or periodic duty logs confirm recent successful runs"
+    question: "If the deletion job fails or stops running, does it alert someone and retry, or fail silently?"
+
+  - id: fm.retention.partial_modality_delete
+    check_id: retention.deletion_job
+    obligation_type: retention
+    title: "Deletes database rows but misses files or derived copies"
+    how_it_fails: "A purge removes primary table rows while leaving uploaded files, thumbnails, exports, search indexes, or caches holding the same data."
+    evidence_to_look_for:
+      - "DELETE/TRUNCATE on a SQL table whose category also lists an object store, cache, or search index"
+      - "No corresponding object-store delete call or lifecycle expiry rule"
+    skeptic_checks:
+      - "Check whether an object lifecycle rule (TTL), trigger, or separate sweep job removes the secondary copy"
+      - "Confirm whether the secondary copy contains only anonymized/irreversibly scrubbed data"
+    question: "When this data is deleted, are uploaded files, search indexes, caches, and derived copies deleted too?"
+
+  - id: fm.retention.unwired_store
+    check_id: retention.ttl_configured
+    obligation_type: retention
+    title: "New store holds personal data without expiry or deletion wiring"
+    how_it_fails: "A bucket, table, or log store was added for a feature and never wired into the retention schedule or TTL configuration."
+    evidence_to_look_for:
+      - "Store holding personal data with no ttl_days, lifecycle rule, or matching deletion job"
+      - "Recent schema/IaC additions referencing user or candidate identifiers"
+    skeptic_checks:
+      - "Check whether expiry is enforced by an account-level policy or external infrastructure module outside this repo"
+      - "Verify whether the store actually receives personal data in production"
+    question: "What enforces expiry on this store if it has no TTL or lifecycle rule in the scanned files?"
+
+  - id: fm.retention.downstream_delete_swallowed
+    check_id: dsr.deletion_reaches_all_stores
+    obligation_type: data_subject_rights
+    title: "Downstream delete propagation error is dropped"
+    how_it_fails: "Primary deletion succeeds, then a downstream call to a replica, queue, or vendor fails and is logged-only or ignored without retry."
+    evidence_to_look_for:
+      - "Best-effort HTTP/RPC delete calls to third-party services or sibling services"
+      - "Missing idempotency, retry queue, or reconciliation job for failed downstream deletes"
+    skeptic_checks:
+      - "Look for an outbox table, dead-letter queue, or periodic reconciliation job that retries failed deletes"
+      - "Verify whether the downstream service never received identifying fields"
+    question: "If deleting from a downstream store or vendor fails, is it retried until it succeeds or dropped?"
+
+  - id: fm.retention.lock_blocks_erasure
+    check_id: retention.period_documented
+    obligation_type: retention
+    title: "Immutability lock or legal hold blocks required deletion"
+    how_it_fails: "Object lock, WORM retention, or an un-expired legal hold prevents deletion past the documented keeping period."
+    evidence_to_look_for:
+      - "Object lock mode/duration longer than the documented retention period"
+      - "Default legal hold enabled with no documented release workflow"
+    skeptic_checks:
+      - "Check whether a documented legal exception applies to this specific category"
+      - "Verify whether personal data is stored separately from immutable audit records"
+    question: "If an immutability lock or backup keeps data past its stated period, is there a documented reason?"
+
+  - id: fm.dsr.partial_store_coverage
+    check_id: dsr.deletion_reaches_all_stores
+    obligation_type: data_subject_rights
+    title: "Deletion request skips one or more stores"
+    how_it_fails: "The deletion endpoint or workflow deletes from the main database but leaves copies in analytics, backups, object storage, or logs."
+    evidence_to_look_for:
+      - "Category mapped to multiple stores where at least one store has no TTL and no deletion job"
+      - "Soft-delete flag updates with no scheduled hard-delete step"
+    skeptic_checks:
+      - "Check whether a background anonymizer or separate DSR orchestration service covers the missing store"
+      - "Verify whether backups rotate out on a documented schedule"
+    question: "Which exact stores, backups, logs, and derived copies count as deleted when a person asks for erasure?"
+
+  - id: fm.dsr.no_retry_or_dlq
+    check_id: dsr.workflow_sla
+    obligation_type: data_subject_rights
+    title: "Deletion or access request stuck without deadline tracking"
+    how_it_fails: "Async DSR jobs have no SLA tracking, retry, or escalation when a step stalls or fails."
+    evidence_to_look_for:
+      - "Fire-and-forget async task or ticket creation with no completion tracking or alert"
+      - "No status state machine covering partial failures"
+    skeptic_checks:
+      - "Check whether an external ticketing system enforces SLAs and alerts on stalled requests"
+    question: "How do you notice and finish a person's data request if a step stalls before the deadline?"
+
+  - id: fm.consent.stale_cache_after_withdraw
+    check_id: consent.withdraw_path
+    obligation_type: consent
+    title: "Cached consent flag stays active after withdrawal"
+    how_it_fails: "A person withdraws consent, but cached flags, background jobs, or downstream services keep processing under the old value."
+    evidence_to_look_for:
+      - "Consent state cached in memory, Redis, session tokens, or CDN without invalidation on withdraw"
+      - "Batch/cron jobs reading stale snapshots without re-checking current consent"
+    skeptic_checks:
+      - "Confirm cache TTL and whether withdrawal publishes an invalidation event read by all consumers"
+    question: "After someone withdraws consent, how quickly do caches, background jobs, and outside services stop using it?"
+
+  - id: fm.consent.preticked_or_default_on
+    check_id: consent.not_preticked
+    obligation_type: consent
+    title: "Optional consent or tracking defaults to enabled"
+    how_it_fails: "UI checkboxes, feature flags, or client SDKs turn on optional tracking before any affirmative choice is recorded."
+    evidence_to_look_for:
+      - "checked attribute on consent inputs or truthy default state in form/component code"
+      - "Analytics or advertising SDK initialized before consent state is checked"
+    skeptic_checks:
+      - "Verify whether server-side rendering or a consent manager blocks loading until opt-in"
+    question: "Are optional consent boxes and tracking scripts strictly off until the user opts in?"
+
+  - id: fm.notice.js_only_or_post_submit
+    check_id: notice.shown_before_submit
+    obligation_type: notice
+    title: "Privacy notice is hidden, broken, or shown only after submission"
+    how_it_fails: "A form collects personal data with no visible notice link before submit, a dead link, or text rendered only after the request is sent."
+    evidence_to_look_for:
+      - "Forms missing a privacy link in both the template and its layout"
+      - "Client-side code attaching the notice only on confirmation pages"
+    skeptic_checks:
+      - "Check shared layout templates, reverse-proxy injections, or rendered browser flows"
+    question: "Does every entry point that collects data show or link to the notice before data is sent?"
+
+  - id: fm.notice.drift_from_flows
+    check_id: notice.items_present
+    obligation_type: notice
+    title: "Privacy notice lags behind actual recipients or processing"
+    how_it_fails: "Code added a new outside vendor, data category, or automated decision without updating the published privacy notice."
+    evidence_to_look_for:
+      - "Discovered flows or automated decisions not reflected in notice items_present"
+      - "Recently added HTTP clients or SDK dependencies"
+    skeptic_checks:
+      - "Check whether the notice covers vendor categories generally and whether the flow is active in production"
+    question: "Does the published notice reflect every current recipient, purpose, and automated decision?"
+
+  - id: fm.adm.review_timeout_auto_reject
+    check_id: adm.human_review_step
+    obligation_type: automated_decision_making
+    title: "Human review step times out or falls back to automated outcome"
+    how_it_fails: "A workflow claims human review, but queue timeouts, missing reviewers, or exception branches still auto-reject or auto-decide."
+    evidence_to_look_for:
+      - "Conditional branches mentioning review that default to rejected/declined on None or timeout"
+      - "Batch job finalizing pending items automatically without a human decision record"
+    skeptic_checks:
+      - "Confirm whether timeout escalates to a manager queue rather than committing the automated decision"
+    question: "If no human reviews an item in time, does it stay pending or fall back to an automated decision?"
+
+  - id: fm.adm.proxy_feature_sensitive_input
+    check_id: adm.special_category_inputs
+    obligation_type: automated_decision_making
+    title: "Automated model consumes sensitive data or direct proxies"
+    how_it_fails: "Scoring logic pulls sensitive fields or free-text fields carrying sensitive attributes without filtering them."
+    evidence_to_look_for:
+      - "Feature builders passing full profile dicts, raw CVs, or health/disability flags into scoring"
+    skeptic_checks:
+      - "Trace the exact allowlist of fields actually serialized to the scoring function or model"
+    question: "Exactly which fields enter the scoring logic, and are sensitive fields excluded or justified?"
+
+  - id: fm.sec.fallback_to_unencrypted_or_public
+    check_id: sec.public_buckets
+    obligation_type: security
+    title: "Default or fallback config leaves storage public or unencrypted"
+    how_it_fails: "Missing environment variables, optional Terraform flags, or misconfigured ACLs fall back to public read or plaintext transport/storage."
+    evidence_to_look_for:
+      - "http:// defaults, disabled TLS verification (verify=False), or omitted public-access blocks"
+      - "S3/GCS/Azure policies granting wildcard principals"
+    skeptic_checks:
+      - "Check org-level cloud guardrails, account public-access blocks, or VPC boundaries that override resource settings"
+    question: "Do account-level or network controls block public access or unencrypted fallback if a resource omits the setting?"
+
+  - id: fm.sec.overbroad_role_or_signed_url
+    check_id: sec.access_policy
+    obligation_type: security
+    title: "Overbroad access grants or long-lived shareable URLs"
+    how_it_fails: "Application roles carry superuser/bypass-RLS/write permissions they do not need, or presigned download links remain valid indefinitely without auth."
+    evidence_to_look_for:
+      - "GRANT ALL / PUBLIC grants, superuser app roles, or long presigned URL expirations"
+    skeptic_checks:
+      - "Confirm whether the role is used only for migrations or admin tooling and whether URLs are scoped to one object"
+    question: "Does the runtime role hold only the minimum permissions needed, and do download links expire quickly?"
+
+  - id: fm.xfer.env_override_destination
+    check_id: xfer.vendor_country
+    obligation_type: cross_border_transfer
+    title: "Environment variable or config redirects data to an unreviewed host"
+    how_it_fails: "An outbound client reads its endpoint or region from runtime config, allowing traffic to route to a different country or vendor than documented."
+    evidence_to_look_for:
+      - "os.getenv(...) base URLs with no allowlist or region assertion"
+      - "Multi-region SDK clients without pinned regional endpoints"
+    skeptic_checks:
+      - "Verify deployed production configuration and egress firewall rules"
+    question: "Can runtime config route outbound personal data to a host or region outside the documented list?"
+
+  - id: fm.xfer.sdk_telemetry_default_on
+    check_id: xfer.observed_destinations
+    obligation_type: cross_border_transfer
+    title: "Third-party SDK sends telemetry or error payloads abroad by default"
+    how_it_fails: "Crash reporters, analytics, or client SDKs transmit request bodies, emails, or user IDs to external regions unless explicitly scrubbed and pinned."
+    evidence_to_look_for:
+      - "Error-tracking or analytics SDK initialization without send_default_pii=False or field scrubbing"
+    skeptic_checks:
+      - "Check egress logs, SDK scrubbing hooks, and documented regional residency settings"
+    question: "Do any SDKs, crash reporters, or monitoring agents send personal data outside the expected region?"
+
+  - id: fm.breach.alert_sink_unmonitored
+    check_id: breach.alerting_wired
+    obligation_type: breach_notification
+    title: "Security or breach alert sink is unmonitored or misrouted"
+    how_it_fails: "Detection alerts write to a log, defunct webhook, or unstaffed inbox so the breach clock starts before anyone notices."
+    evidence_to_look_for:
+      - "Alert channels referencing placeholder addresses, suppressed severities, or disabled rules"
+    skeptic_checks:
+      - "Verify on-call routing and recent tabletop or test-alert delivery records"
+    question: "When a high-severity access or export alert fires, who receives it and how is delivery tested?"

@@ -301,3 +301,25 @@ def add_options_b(sub: argparse._SubParsersAction) -> None:
     scr.add_argument("--report", help="the report from `evidex evaluate` (JSON)")
     scr.add_argument("--questions", help="the questions file from `evidex discover --questions`")
     scr.add_argument("-o", "--out", default="evidex-screen.html", help="where to write the page")
+
+    rp = sub.add_parser(
+        "review-pack",
+        help="write an offline JSON pack for an external privacy-review agent (no AI calls)",
+        description=(
+            "Build a JSON review pack with inventory structure (never sampled values), coverage "
+            "gaps, core checks, law-neutral failure modes, optional pack quotes, optional local "
+            "git blame metadata, prompt templates, and the SARIF 2.1 import contract. Evidex "
+            "calls no AI and never sends anything over the network."
+        ),
+    )
+    rp.add_argument(
+        "--inventory", required=True, metavar="FILE", help="inventory.yaml from `evidex discover`"
+    )
+    rp.add_argument(
+        "--pack", metavar="FILE", help="rule pack YAML to filter checks and include verbatim quotes"
+    )
+    rp.add_argument("--source-root", metavar="DIR", help="local repo root for optional --git blame lookups")
+    rp.add_argument(
+        "--git", action="store_true", help="include local git blame metadata for file:line locators"
+    )
+    rp.add_argument("-o", "--out", metavar="FILE", help="write JSON here (prints to stdout if omitted)")
