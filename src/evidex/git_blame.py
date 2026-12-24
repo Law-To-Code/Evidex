@@ -15,7 +15,8 @@ from evidex.discover.readers import inside
 
 _LOCATOR = re.compile(r"^(?P<path>.+?):(?P<line>[1-9][0-9]{0,8})$")
 _COL_SUFFIX = re.compile(r":[0-9]+$")
-_SHA = re.compile(r"^[0-9a-f]{40}$")
+_SHA = re.compile(r"^[0-9a-f]{40}(?:[0-9a-f]{24})?$")
+_ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 _UNSAFE = re.compile(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]")
 MAX_LOCATORS = 100
 TOTAL_TIMEOUT = 15.0
@@ -34,7 +35,7 @@ def _git_on_path() -> str | None:
 
 
 def _clean_text(value: str, limit: int = 160) -> str:
-    cleaned = _UNSAFE.sub(" ", value).strip()
+    cleaned = _UNSAFE.sub(" ", _ANSI.sub("", value)).strip()
     return cleaned if len(cleaned) <= limit else cleaned[: limit - 1] + "…"
 
 
@@ -75,8 +76,10 @@ def _is_shallow_repo(git: str, root: Path, timeout: float) -> bool:
             env=_safe_env(),
         )
     except (OSError, subprocess.TimeoutExpired):
-        return False
-    return proc.returncode == 0 and proc.stdout.strip() == "true"
+        return True
+    if proc.returncode != 0:
+        return True
+    return proc.stdout.strip() != "false"
 
 
 def parse_locator(locator: str) -> tuple[str, int] | None:
@@ -159,7 +162,7 @@ def blame_locator(
         return None
     lines = proc.stdout.split("\n")
     sha = lines[0].split(" ", 1)[0]
-    if not _SHA.match(sha) or sha == "0" * 40:
+    if not _SHA.match(sha) or set(sha) == {"0"}:
         return None
     summary = ""
     author_date = ""

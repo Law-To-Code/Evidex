@@ -124,7 +124,7 @@ def build_facts(inv: dict[str, Any]) -> dict[str, Any]:
         categories.append(
             {
                 "id": c["id"],
-                "stores": list(c.get("stores") or []),
+                "stores": list(dict.fromkeys(c.get("stores") or [])),
                 "has_period": not isinstance(raw_period, bool)
                 and str(raw_period).strip().lower() not in _NONE_WORDS,
                 "deletion_named": bool(ret) and "deleted_by" in ret and deleted_by not in _NONE_WORDS,

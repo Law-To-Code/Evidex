@@ -207,12 +207,12 @@ def test_deletion_reaches_all_stores_found_and_conservative_confirmation():
     assert jn["outcome"] == CheckOutcome.FOUND.value
     assert jn["confirmed"] is False
 
-    # Single-store category with confirmed named deletion only -> FOUND & confirmed.
+    # Single-store category with duplicate store id still resolves as single-store FOUND & confirmed.
     inv_named = _base_inv(
         categories=[
             {
                 "id": "logs",
-                "stores": ["pg"],
+                "stores": ["pg", "pg"],
                 "retention": {
                     "period": "30 days",
                     "deleted_by": "nightly cron",
@@ -347,7 +347,7 @@ def test_blame_locator_hardening_in_temp_git_repo(tmp_path: Path):
     assert len(info["commit"]) == 12
     assert info["file"] == "app/delete.py"
     assert info["line"] == 1
-    assert "\x1b" not in info["summary"] and "\u2028" not in info["summary"]
+    assert "\x1b" not in info["summary"] and "[31m" not in info["summary"] and "\u2028" not in info["summary"]
     assert "date" in info
 
     # Spoofed \u2028summary inside source line does not overwrite real commit summary.
