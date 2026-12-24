@@ -144,9 +144,53 @@ def _form(questions: list[dict[str, Any]]) -> list[str]:
     return parts
 
 
-def render_screen(report: dict[str, Any] | None, questions: list[dict[str, Any]] | None) -> str:
-    if report is None and questions is None:
-        raise ScreenError("nothing to show: give a report, questions or both")
+def load_review_pack(path: str | Path) -> dict[str, Any]:
+    doc = load_document(path)
+    if not isinstance(doc, dict) or doc.get("evidex_review_pack") != 1:
+        raise ScreenError(f"{path}: not a review pack from `evidex review-pack`")
+    return doc
+
+
+def _review_pack_section(pack: dict[str, Any]) -> list[str]:
+    e = escape
+    sys_info = pack.get("system") if isinstance(pack.get("system"), dict) else {}
+    cov = pack.get("coverage") if isinstance(pack.get("coverage"), dict) else {}
+    modes = pack.get("failure_modes") if isinstance(pack.get("failure_modes"), list) else []
+    prompts = pack.get("prompts") if isinstance(pack.get("prompts"), dict) else {}
+    read_failures = cov.get("read_failures") if isinstance(cov.get("read_failures"), list) else []
+    parts = [
+        '<section id="review-pack">',
+        "<h2>Offline review pack</h2>",
+        f'<p class="muted">{e(str(pack.get("notice") or ""))}</p>',
+        f"<p>System: <strong>{e(str(sys_info.get('name') or 'unknown'))}</strong> · "
+        f"{len(pack.get('checks') or [])} check(s) · {len(modes)} failure mode(s) · "
+        f"{len(read_failures)} read failure(s)</p>",
+    ]
+    if modes:
+        parts.append("<h3>Failure modes</h3><ul>")
+        for m in modes:
+            if isinstance(m, dict):
+                parts.append(
+                    f"<li><code>{e(str(m.get('id') or ''))}</code> "
+                    f"({e(str(m.get('check_id') or ''))}): {e(str(m.get('title') or ''))}</li>"
+                )
+        parts.append("</ul>")
+    if prompts:
+        parts.append("<h3>Stage prompts</h3><dl>")
+        for name, text in prompts.items():
+            parts.append(f"<dt><code>{e(str(name))}</code></dt><dd>{e(str(text))}</dd>")
+        parts.append("</dl>")
+    parts.append("</section>")
+    return parts
+
+
+def render_screen(
+    report: dict[str, Any] | None,
+    questions: list[dict[str, Any]] | None,
+    review_pack: dict[str, Any] | None = None,
+) -> str:
+    if report is None and questions is None and review_pack is None:
+        raise ScreenError("nothing to show: give a report, questions, a review pack or more than one")
     body = ""
     if report is not None:
         page = render_html(report)
@@ -161,6 +205,8 @@ def render_screen(report: dict[str, Any] | None, questions: list[dict[str, Any]]
         nav.append('<a href="#report">The report</a>')
     if questions:
         nav.append(f'<a href="#questions">Open questions ({len(questions)})</a>')
+    if review_pack is not None:
+        nav.append('<a href="#review-pack">Review pack</a>')
     nav.append("</nav>")
     parts = [
         "<!DOCTYPE html>",
@@ -177,5 +223,7 @@ def render_screen(report: dict[str, Any] | None, questions: list[dict[str, Any]]
             parts.extend(_form(questions))
         else:
             parts.append('<h2 id="questions">No open questions</h2>')
+    if review_pack is not None:
+        parts.extend(_review_pack_section(review_pack))
     parts.append(f"<script>{_SCRIPT}</script></body></html>")
     return "".join(parts)

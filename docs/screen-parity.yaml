@@ -45,3 +45,4 @@ commands:
   benchmark: {screen: none, note: "Developer task."}
   explain: {screen: partly, note: "The page shows checked explanations in the report; checking a file stays a command."}
   screen: {screen: full, note: "Writes the page itself."}
+  review-pack: {screen: partly, note: "The page shows the review pack summary; generating it stays a command."}

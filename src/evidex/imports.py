@@ -40,6 +40,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -65,16 +66,30 @@ ITEM_KEYS = (
     "first_seen_on",
     "last_seen_on",
     "in_last_import",
+    "failure_mode",
+    "introducing_commit",
+    "skeptic_note",
 )
 MAX_TEXT = 500
+META_LIMITS = (("failure_mode", 120), ("introducing_commit", 64), ("skeptic_note", MAX_TEXT))
 LEVELS = ("error", "warning", "note", "none")
-_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]")
 _RULE = re.compile(r"^[a-z]{2}-[a-z0-9-]+/[A-Za-z0-9._-]+$")
+_HOMOGLYPHS = str.maketrans(
+    {"а": "a", "е": "e", "і": "i", "о": "o", "у": "y", "р": "p", "с": "c", "х": "x", "д": "d"}
+)
 
 
 def _clean(value: Any, limit: int = MAX_TEXT) -> str:
-    out = _CONTROL.sub(" ", str(value or "")).strip()
+    raw = "" if value is None else str(value)
+    out = _CONTROL.sub(" ", raw).strip()
     return out if len(out) <= limit else out[: limit - 1] + "…"
+
+
+def _is_evidex_name(value: Any) -> bool:
+    norm = unicodedata.normalize("NFKC", "" if value is None else str(value))
+    stripped = _CONTROL.sub("", norm).strip().lower().translate(_HOMOGLYPHS)
+    return stripped.startswith("evidex")
 
 
 def _d(value: Any) -> dict[str, Any]:
@@ -98,7 +113,7 @@ def read_sarif(path: str | Path) -> tuple[list[dict[str, Any]], list[str]]:
     for r, run in enumerate(doc["runs"]):
         driver = _d(_d(_d(run).get("tool")).get("driver"))
         tool = _clean(driver.get("name"), 100) or "unknown tool"
-        if tool.lower().startswith("evidex"):
+        if _is_evidex_name(tool):
             raise RecordError(
                 f"{path}: run {r} is Evidex's own output; import findings from other tools only, "
                 "so a report never supports itself"
@@ -109,7 +124,7 @@ def read_sarif(path: str | Path) -> tuple[list[dict[str, Any]], list[str]]:
                 continue
             where = f"run {r} result {i}"
             props = _d(res.get("properties"))
-            own = sorted(k for k in props if str(k).lower().startswith("evidex"))
+            own = sorted(str(k) for k in props if _is_evidex_name(k))
             if own:
                 warnings.append(
                     f"{where}: left out field(s) that would set Evidex's own data: {', '.join(own)}"
@@ -124,9 +139,18 @@ def read_sarif(path: str | Path) -> tuple[list[dict[str, Any]], list[str]]:
             else:
                 key = [rule, location, message]
             fid = "imp-" + sha256_of({"tool": tool, "rule": rule, "key": key}).split(":", 1)[1][:16]
+            meta: dict[str, str] = {}
+            for prop, limit in META_LIMITS:
+                val = props.get(prop)
+                if isinstance(val, str):
+                    cleaned = _clean(val, limit)
+                    if cleaned:
+                        meta[prop] = cleaned
             if fid in found:
+                for prop, val in meta.items():
+                    found[fid].setdefault(prop, val)
                 continue
-            found[fid] = {
+            item = {
                 "id": fid,
                 "tool": tool,
                 "tool_rule": rule,
@@ -134,6 +158,8 @@ def read_sarif(path: str | Path) -> tuple[list[dict[str, Any]], list[str]]:
                 "location": location,
                 "level": level,
             }
+            item.update(meta)
+            found[fid] = item
     return list(found.values()), warnings
 
 
@@ -168,6 +194,17 @@ def load_imports(path: str | Path) -> dict[str, Any]:
         if item["id"] in seen:
             raise RecordError(f"{where}: id {item['id']} is listed twice")
         seen.add(item["id"])
+        for prop, limit in META_LIMITS:
+            val = raw.get(prop)
+            if val is None:
+                continue
+            if not isinstance(val, str):
+                raise RecordError(f"{where}: {prop}: must be text")
+            if _CONTROL.search(val):
+                raise RecordError(f"{where}: {prop}: control or bidi characters are not allowed")
+            if len(val) > limit:
+                raise RecordError(f"{where}: {prop}: must be at most {limit} characters")
+            item[prop] = val.strip() or None
         if item["status"] not in ("candidate", "linked"):
             raise RecordError(f"{where}: status: use candidate or linked")
         if item["status"] == "linked":
@@ -198,6 +235,9 @@ def merge(doc: dict[str, Any], found: list[dict[str, Any]], on: dt.date) -> dict
             counts["new"] += 1
         else:
             item.update({k: f[k] for k in ("message", "location", "level")})
+            for k in ("failure_mode", "introducing_commit", "skeptic_note"):
+                if f.get(k) is not None:
+                    item[k] = f[k]
             counts["seen_again"] += 1
         item["last_seen_on"] = on.isoformat()
         item["in_last_import"] = True
@@ -240,7 +280,21 @@ def save(path: str | Path, doc: dict[str, Any]) -> None:
     )
 
 
-SHOWN = ("id", "tool", "tool_rule", "message", "location", "level", "linked_by", "role", "linked_on", "note")
+SHOWN = (
+    "id",
+    "tool",
+    "tool_rule",
+    "message",
+    "location",
+    "level",
+    "linked_by",
+    "role",
+    "linked_on",
+    "note",
+    "failure_mode",
+    "introducing_commit",
+    "skeptic_note",
+)
 
 
 def apply_imports(report: dict[str, Any], doc: dict[str, Any]) -> dict[str, Any]:

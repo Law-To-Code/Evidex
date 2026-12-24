@@ -206,6 +206,13 @@ def render_html(report: dict[str, Any]) -> str:
             rows = "".join(
                 f"<li>{_e(i['tool'])}: <code>{_e(i['tool_rule'])}</code> {_e(i.get('message'))}"
                 + (f" at <code>{_e(i['location'])}</code>" if i.get("location") else "")
+                + (f" · failure mode <code>{_e(i['failure_mode'])}</code>" if i.get("failure_mode") else "")
+                + (
+                    f" · commit <code>{_e(i['introducing_commit'])}</code>"
+                    if i.get("introducing_commit")
+                    else ""
+                )
+                + (f" · skeptic note: {_e(i['skeptic_note'])}" if i.get("skeptic_note") else "")
                 + f' <span class="muted">· linked by {_e(i["linked_by"])} ({_e(i["role"])}) on '
                 f"{_e(i['linked_on'])}"
                 + ("" if i["in_last_import"] else "; not in the tool's last scan")

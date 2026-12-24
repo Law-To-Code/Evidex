@@ -68,6 +68,7 @@ def build_facts(inv: dict[str, Any]) -> dict[str, Any]:
             "country": s.get("country"),
             "public": s.get("public"),
             "encryption_at_rest": s.get("encryption_at_rest"),
+            "ttl_days": s.get("ttl_days"),
             "holds_personal_data": s.get("holds_personal_data", s["id"] in store_ids_with_data),
             "confirmed": _confirmed(s.get("confirmed")) or _confirmed(s.get("provenance")),
             # the file the store was found in, not the answer that confirmed it
@@ -123,6 +124,7 @@ def build_facts(inv: dict[str, Any]) -> dict[str, Any]:
         categories.append(
             {
                 "id": c["id"],
+                "stores": list(dict.fromkeys(c.get("stores") or [])),
                 "has_period": not isinstance(raw_period, bool)
                 and str(raw_period).strip().lower() not in _NONE_WORDS,
                 "deletion_named": bool(ret) and "deleted_by" in ret and deleted_by not in _NONE_WORDS,
@@ -225,6 +227,77 @@ def run_checks(facts: dict[str, Any], classes: dict[str, list[str]]) -> dict[str
             out["retention.deletion_job"] = _result(
                 UNCLEAR, lacking=[c["id"] for c in cats if c not in named]
             )
+        # Cross-store deletion coverage (can_settle: false — always guides human review).
+        # Only per-store evidence (a positive ttl_days, or a single-store category with a
+        # deletion job / named deletion) counts as covering a store; multi-store categories
+        # with only category-level deletion metadata stay UNCLEAR so secondary stores are
+        # never assumed deleted.
+        store_map = {s["id"]: s for s in stores}
+        pairs = [(c, sid) for c in cats for sid in c.get("stores", [])]
+        if pairs:
+            covered_ev: list[dict[str, Any]] = []
+            missing_pairs: list[str] = []
+            missing_ev: list[dict[str, Any]] = []
+            missing_confirmed = False
+            unclear_pairs: list[str] = []
+            unclear_ev: list[dict[str, Any]] = []
+            seen_ev: set[tuple[str, str, str | None]] = set()
+            all_conf = True
+
+            def _add_ev(bucket: list[dict[str, Any]], entry: dict[str, Any]) -> None:
+                key = (
+                    str(entry.get("fact_id") or ""),
+                    str(entry.get("locator") or ""),
+                    entry.get("confirmed_by"),
+                )
+                if key not in seen_ev:
+                    seen_ev.add(key)
+                    bucket.append(entry)
+
+            for c, sid in pairs:
+                st = store_map.get(sid)
+                if st is None:
+                    unclear_pairs.append(f"{c['id']}@{sid}")
+                    _add_ev(unclear_ev, _ev(c, f"retention.{c['id']}"))
+                    continue
+                ttl = st.get("ttl_days")
+                has_ttl = isinstance(ttl, int) and not isinstance(ttl, bool) and ttl > 0
+                single_store = len(c.get("stores", [])) == 1
+                has_job = single_store and bool(c["deletion_found"])
+                has_named = single_store and c["deletion_named"]
+                if has_ttl or has_job or has_named:
+                    pair_conf = True
+                    if has_ttl:
+                        _add_ev(covered_ev, _ev(st, f"store.{sid}"))
+                        pair_conf = pair_conf and st["confirmed"]
+                    if has_job:
+                        for loc in c["deletion_found"]:
+                            _add_ev(covered_ev, {"locator": loc, "fact_id": f"deletion.{c['id']}"})
+                        pair_conf = pair_conf and c["deletion_found_confirmed"]
+                    if has_named:
+                        _add_ev(covered_ev, _ev(c, f"retention.{c['id']}"))
+                        pair_conf = pair_conf and c["confirmed"]
+                    all_conf = all_conf and pair_conf
+                elif c["deletion_absent"]:
+                    missing_pairs.append(f"{c['id']}@{sid}")
+                    _add_ev(missing_ev, _ev(c, f"retention.{c['id']}"))
+                    missing_confirmed = missing_confirmed or c["confirmed"]
+                else:
+                    unclear_pairs.append(f"{c['id']}@{sid}")
+                    _add_ev(unclear_ev, _ev(c, f"retention.{c['id']}"))
+            if missing_pairs:
+                out["dsr.deletion_reaches_all_stores"] = _result(
+                    MISSING,
+                    missing_confirmed,
+                    missing_ev + unclear_ev,
+                    uncovered=missing_pairs + unclear_pairs,
+                )
+            elif unclear_pairs:
+                out["dsr.deletion_reaches_all_stores"] = _result(
+                    UNCLEAR, False, unclear_ev, uncovered=unclear_pairs
+                )
+            else:
+                out["dsr.deletion_reaches_all_stores"] = _result(FOUND, all_conf, covered_ev)
 
     # notice
     n = facts["notice"]

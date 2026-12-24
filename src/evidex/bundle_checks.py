@@ -140,13 +140,9 @@ def _check_retention(rep: dict[str, Any], files: list[Path]) -> None:
 def _check_imports(rep: dict[str, Any], files: list[Path]) -> None:
     """Linked findings the report shows must come from the imports file in the bundle, as linked."""
     from evidex._records import RecordError
-    from evidex.imports import load_imports
+    from evidex.imports import SHOWN, load_imports
 
-    shown = {
-        i["id"]: (f["rule_id"], i["linked_by"])
-        for f in rep.get("findings") or []
-        for i in f.get("supporting_imports") or []
-    }
+    shown = [(f["rule_id"], i) for f in rep.get("findings") or [] for i in f.get("supporting_imports") or []]
     if not shown:
         return
     if not files:
@@ -154,17 +150,27 @@ def _check_imports(rep: dict[str, Any], files: list[Path]) -> None:
             "the report shows findings imported from other tools; add the imports file they came "
             "from (--imports), so the bundle shows who linked them"
         )
-    have: dict[str, tuple[str, str]] = {}
+    have: dict[str, dict[str, Any]] = {}
     try:
         for p in files:
             for i in load_imports(p)["items"]:
                 if i["status"] == "linked":
-                    have[i["id"]] = (i["linked_to"], i["linked_by"])
+                    have[i["id"]] = i
     except RecordError as exc:
         raise BundleError(str(exc)) from exc
-    wrong = sorted(k for k, v in shown.items() if have.get(k) != v)
+    wrong: list[str] = []
+    for rule_id, entry in shown:
+        fid = entry["id"]
+        src = have.get(fid)
+        if src is None or src["linked_to"] != rule_id:
+            wrong.append(fid)
+            continue
+        expected = {k: src[k] for k in SHOWN if src.get(k) is not None}
+        expected["in_last_import"] = src.get("in_last_import") is not False
+        if entry != expected:
+            wrong.append(fid)
     if wrong:
         raise BundleError(
-            f"imported finding(s) {', '.join(wrong)} are not linked that way in the imports file given; "
-            "give the file the report was made with"
+            f"imported finding(s) {', '.join(sorted(set(wrong)))} are not linked that way in the "
+            "imports file given; give the file the report was made with"
         )

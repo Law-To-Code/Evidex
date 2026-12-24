@@ -1,5 +1,6 @@
 """Command line: `evidex get-opa`, `doctor`, `demo`, `discover`, `evaluate`, `run`, `diff`, `laws`,
-`sarif`, `bundle`, `verify`, `keygen`, `accept`, `plan`, `breach-clock`, `validate` and `benchmark`."""
+`sarif`, `bundle`, `verify`, `keygen`, `accept`, `plan`, `breach-clock`, `validate`, `benchmark`
+and `review-pack`."""
 
 from __future__ import annotations
 
@@ -34,6 +35,7 @@ from evidex.cli_handlers_b import _import_findings as _import_findings
 from evidex.cli_handlers_b import _keygen as _keygen
 from evidex.cli_handlers_b import _laws as _laws
 from evidex.cli_handlers_b import _packs as _packs
+from evidex.cli_handlers_b import _review_pack as _review_pack
 from evidex.cli_handlers_b import _signoff as _signoff
 from evidex.cli_parser import DESCRIPTION as DESCRIPTION
 from evidex.cli_parser import EPILOG as EPILOG
@@ -95,6 +97,7 @@ def main(argv: list[str] | None = None) -> int:
         "signoff": _signoff,
         "screen": _screen,
         "explain": _explain,
+        "review-pack": _review_pack,
     }
     if args.command == "get-opa":
         return _get_opa(args)  # downloads OPA from GitHub (see also sync-github --apply below)
