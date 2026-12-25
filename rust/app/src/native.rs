@@ -620,12 +620,19 @@ mod tests {
         assert!(parse_diff_args(&args(&["a.json", "b.json", "--", "-x"])).is_none());
 
         assert!(parse_history_args(&args(&["record", "h.jsonl"])).is_none());
-        assert!(parse_history_args(&args(&["verify", "h.jsonl", "--inventory", "i.yaml"])).is_none());
+        assert!(
+            parse_history_args(&args(&["verify", "h.jsonl", "--inventory", "i.yaml"])).is_none()
+        );
         assert!(parse_history_args(&args(&["verify", "--help"])).is_none());
         assert!(parse_history_args(&args(&["show", "h.jsonl", "--fact", "-x"])).is_none());
-        assert!(parse_history_args(&args(&["show", "h.jsonl", "--fact", "a", "--fact", "b"])).is_none());
+        assert!(
+            parse_history_args(&args(&["show", "h.jsonl", "--fact", "a", "--fact", "b"])).is_none()
+        );
         assert!(parse_history_args(&args(&["verify", "h.jsonl"])).is_some());
-        assert!(parse_history_args(&args(&["show", "h.jsonl", "--fact", "stores/s3/confirmed"])).is_some());
+        assert!(
+            parse_history_args(&args(&["show", "h.jsonl", "--fact", "stores/s3/confirmed"]))
+                .is_some()
+        );
 
         let ok_sarif = parse_sarif_args(&args(&[
             "r.json",
