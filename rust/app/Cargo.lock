@@ -155,6 +155,7 @@ dependencies = [
  "clap",
  "core-data-rs",
  "diff-rs",
+ "history-rs",
  "sarif-rs",
  "serde_json",
 ]
@@ -180,6 +181,14 @@ name = "hashbrown"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
+
+[[package]]
+name = "history-rs"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "sha2",
+]
 
 [[package]]
 name = "indexmap"

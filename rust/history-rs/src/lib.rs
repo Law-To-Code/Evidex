@@ -1,514 +1,309 @@
-//! Python bindings for `src/evidex/history.py`: generated from the signatures in `port.rs` by rust-anything.
-//! Regenerate with `rust-anything refresh` after changing them.
+#![forbid(unsafe_code)]
+//! Pure-Rust confirmation history chain verifier and formatter mirroring `src/evidex/history.py`.
 
-#![allow(clippy::too_many_arguments)]
-// Without the module (a front door links the crate as a plain library) nothing calls these.
-#![cfg_attr(not(feature = "python-module"), allow(dead_code, unused_imports))]
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
 
-use pyo3::prelude::*;
+use serde_json::{Map, Value};
+use sha2::{Digest, Sha256};
 
-pub mod js;
-pub mod port;
+pub const ACTIONS: &[&str] = &["confirmed", "changed", "withdrawn"];
 
-/// mimalloc: faster than the system allocator per call, and batches on all cores do not
-/// serialize on it.
-#[cfg(feature = "global-allocator")]
-#[global_allocator]
-static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+pub const ENTRY_KEYS: &[&str] = &[
+    "seq",
+    "at",
+    "action",
+    "fact",
+    "value_sha256",
+    "confirmed_by",
+    "confirmed_on",
+    "recorded_by",
+    "prev",
+    "hash",
+];
 
-pub mod pyconv;
-pub mod pynum;
-
-#[allow(unused_imports)]
-use pynum::Num;
-
-/// The subclass that prints the message, made once per original class and kept, so every raise
-/// of the class gives the same type. It pickles through `_unpickled_error`, since pickle looks the
-/// name up and finds the original.
-fn printing<'py>(
-    py: Python<'py>,
-    class: &Bound<'py, pyo3::types::PyType>,
-) -> Option<Bound<'py, pyo3::types::PyType>> {
-    static MADE: pyo3::sync::PyOnceLock<Py<pyo3::types::PyDict>> = pyo3::sync::PyOnceLock::new();
-    let made = MADE
-        .get_or_init(py, || pyo3::types::PyDict::new(py).unbind())
-        .bind(py);
-    if let Ok(Some(found)) = made.get_item(class) {
-        return found.cast_into().ok();
+fn sort_value(v: &Value) -> Value {
+    match v {
+        Value::Object(map) => {
+            let sorted: BTreeMap<&String, Value> =
+                map.iter().map(|(k, val)| (k, sort_value(val))).collect();
+            let mut out = Map::with_capacity(sorted.len());
+            for (k, val) in sorted {
+                out.insert(k.clone(), val);
+            }
+            Value::Object(out)
+        }
+        Value::Array(arr) => Value::Array(arr.iter().map(sort_value).collect()),
+        other => other.clone(),
     }
-    let attrs = pyo3::types::PyDict::new(py);
-    for key in ["__module__", "__qualname__", "__doc__"] {
-        attrs.set_item(key, class.getattr(key).ok()?).ok()?;
-    }
-    // A bypassed initializer may leave the original __str__ without
-    // fields it needs. Keep the recorded rendering independent of args.
-    let globals = pyo3::types::PyDict::new(py);
-    globals.set_item("native", NATIVE.get(py)?.bind(py)).ok()?;
-    py.run(
-        cr"
-def render(self):
-    state = BaseException.__dict__['__dict__'].__get__(self)
-    if '_rust_anything_message' in state:
-        return state['_rust_anything_message']
-    return BaseException.__str__(self)
+}
 
-def reduce(self):
-    state = BaseException.__dict__['__dict__'].__get__(self)
-    if '_rust_anything_payload' in state:
-        return (native._replay_error, (state['_rust_anything_payload'],), state)
-    kind = f'{type(self).__module__}.{type(self).__name__}'
-    return (native._unpickled_error, (kind, str(self)), state)
-",
-        Some(&globals),
-        None,
+/// Mirror `evidex._canon.canonical_bytes`: sorted keys, compact separators, UTF-8.
+pub fn canonical_bytes(data: &Value) -> Vec<u8> {
+    let sorted = sort_value(data);
+    serde_json::to_vec(&sorted).expect("serde_json::Value serialization cannot fail")
+}
+
+/// Mirror `evidex._canon.sha256_of`: `"sha256:"` + lowercase hex SHA-256 of canonical bytes.
+pub fn sha256_of(data: &Value) -> String {
+    let digest = Sha256::digest(canonical_bytes(data));
+    let mut hex = String::with_capacity(7 + 64);
+    hex.push_str("sha256:");
+    for byte in digest {
+        use std::fmt::Write as _;
+        let _ = write!(hex, "{byte:02x}");
+    }
+    hex
+}
+
+fn py_str(v: &Value) -> String {
+    match v {
+        Value::Null => "None".to_string(),
+        Value::Bool(true) => "True".to_string(),
+        Value::Bool(false) => "False".to_string(),
+        Value::String(s) => s.clone(),
+        Value::Number(n) => n.to_string(),
+        other => other.to_string(),
+    }
+}
+
+fn has_exact_entry_keys(map: &Map<String, Value>) -> bool {
+    map.len() == ENTRY_KEYS.len() && ENTRY_KEYS.iter().all(|k| map.contains_key(*k))
+}
+
+/// Read and verify every link in a confirmation history JSONL file.
+/// A missing file returns an empty list, matching `evidex.history.read_history`.
+pub fn read_history(path: &Path) -> Result<Vec<Value>, String> {
+    let display = path.display();
+    if !path.exists() {
+        return Ok(Vec::new());
+    }
+    let text = fs::read_to_string(path).map_err(|e| format!("{display}: cannot be read ({e})"))?;
+    let mut entries = Vec::new();
+    let mut prev = Value::Null;
+
+    for (idx, raw_line) in text.lines().enumerate() {
+        let n = idx + 1;
+        let line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
+        if line.trim().is_empty() {
+            return Err(format!(
+                "{display}: line {n} is empty; an entry was removed or the file was edited"
+            ));
+        }
+        let val: Value = serde_json::from_str(line)
+            .map_err(|_| format!("{display}: line {n} is not a JSON entry"))?;
+        let Some(obj) = val.as_object() else {
+            return Err(format!(
+                "{display}: line {n} does not have the keys of a history entry"
+            ));
+        };
+        if !has_exact_entry_keys(obj) {
+            return Err(format!(
+                "{display}: line {n} does not have the keys of a history entry"
+            ));
+        }
+        let seq_val = &obj["seq"];
+        if seq_val.is_boolean() || seq_val.as_u64() != Some(n as u64) {
+            return Err(format!(
+                "{display}: line {n} has number {}; an entry was removed or moved",
+                py_str(seq_val)
+            ));
+        }
+        let action_val = &obj["action"];
+        if !action_val.as_str().is_some_and(|a| ACTIONS.contains(&a)) {
+            return Err(format!(
+                "{display}: line {n}: unknown action {}",
+                action_val
+            ));
+        }
+        if obj["prev"] != prev {
+            return Err(format!(
+                "{display}: line {n} does not follow the entry before it; the chain is broken"
+            ));
+        }
+        let mut body = Map::with_capacity(obj.len() - 1);
+        for (k, v) in obj {
+            if k != "hash" {
+                body.insert(k.clone(), v.clone());
+            }
+        }
+        let expected_hash = sha256_of(&Value::Object(body));
+        if obj["hash"].as_str() != Some(expected_hash.as_str()) {
+            return Err(format!(
+                "{display}: line {n} was changed after it was written"
+            ));
+        }
+        prev = obj["hash"].clone();
+        entries.push(val);
+    }
+    Ok(entries)
+}
+
+/// Format the summary line printed by `evidex history verify`.
+pub fn format_verify(path_display: &str, entries: &[Value]) -> String {
+    let tail = entries
+        .last()
+        .and_then(|e| e.get("hash"))
+        .and_then(Value::as_str)
+        .unwrap_or("none");
+    let word = if entries.len() == 1 {
+        "entry"
+    } else {
+        "entries"
+    };
+    format!(
+        "{path_display}: {} {word}, chain unbroken; last hash {tail}",
+        entries.len()
     )
-    .ok()?;
-    attrs
-        .set_item("__str__", globals.get_item("render").ok()??)
-        .ok()?;
-    attrs
-        .set_item("__reduce__", globals.get_item("reduce").ok()??)
-        .ok()?;
-    let built = py
-        .import("builtins")
-        .ok()?
-        .getattr("type")
-        .ok()?
-        .call1((class.name().ok()?, (class,), attrs))
-        .ok()?;
-    let kept = made
-        .call_method1("setdefault", (class, &built))
-        .unwrap_or(built);
-    kept.cast_into().ok()
 }
 
-/// A `$error` message: `{"$error": {"type": "...", "message": ..., "args": [...]}}`. The
-/// message is plain text or the lone-surrogate markers (`$utf16`, `$codepoints`), and `args`,
-/// when recorded, are the original exception's constructor arguments, so the port raises the
-/// class exactly as the original did (`ValueError("negative", -2)`, not one string).
-fn encoded_error(message: &str) -> Option<PyErr> {
-    let value: serde_json::Value = serde_json::from_str(message).ok()?;
-    let error = value.get("$error")?;
-    let kind = error.get("type")?.as_str()?;
-    let encoded = error.get("message")?;
-    let recorded_args = error.get("args").filter(|args| args.is_array());
-    Python::attach(|py| {
-        use pyo3::types::{PyList, PyString, PyType};
-
-        const IMPORTED_MODULES: &[&str] = &[
-            "datetime",
-            "evidex._canon",
-            "evidex.bundle",
-            "json",
-            "pathlib",
-            "typing",
-        ];
-        const ORIGINAL_PACKAGES: &[&str] = &["evidex"];
-        let builtins = py.import("builtins").ok()?;
-        let text = pyconv::to_py(py, encoded)
-            .ok()?
-            .into_bound(py)
-            .cast_into::<PyString>()
-            .ok()?;
-        let class = match kind.rsplit_once('.') {
-            Some((module, name)) => {
-                let loaded = py.import("sys").ok()?.getattr("modules").ok()?;
-                let top = module.split('.').next().unwrap_or(module);
-                let target = match loaded.get_item(module) {
-                    Ok(module) => module,
-                    Err(_)
-                        if ORIGINAL_PACKAGES.contains(&top)
-                            || IMPORTED_MODULES.contains(&module) =>
-                    {
-                        py.import(module).ok()?.into_any()
-                    }
-                    Err(_) => return None,
-                };
-                target.getattr(name).ok()?.cast_into::<PyType>().ok()?
-            }
-            // The recorder qualifies every non-builtin class, even if the
-            // source module also defines a TypeError or KeyError.
-            None => builtins.getattr(kind).ok()?.cast_into::<PyType>().ok()?,
-        };
-        if !class
-            .is_subclass_of::<pyo3::exceptions::PyException>()
-            .ok()?
+/// Format the lines printed by `evidex history show`.
+pub fn format_show(entries: &[Value], fact_filter: Option<&str>) -> Vec<String> {
+    let mut lines = Vec::new();
+    for e in entries {
+        let fact = e.get("fact").map(py_str).unwrap_or_default();
+        if let Some(target) = fact_filter
+            && fact != target
         {
-            return None;
+            continue;
         }
-        let value = if let Some(args) = recorded_args {
-            let list = PyList::empty(py);
-            for argument in args.as_array()? {
-                list.append(pyconv::to_py(py, argument).ok()?).ok()?;
-            }
-            let tuple = pyo3::types::PyTuple::new(py, list.iter()).ok()?;
-            // BaseException.args can contain *more* than __init__ accepts.
-            // Preserve normal construction (including any extra fields) when
-            // possible, else allocate the original class without its initializer.
-            let value = match class.call1(&tuple) {
-                Ok(value) if value.get_type().is(&class) => value,
-                _ => {
-                    let base = builtins.getattr("BaseException").ok()?;
-                    let needs_text = !class
-                        .getattr("__str__")
-                        .ok()?
-                        .is(&base.getattr("__str__").ok()?);
-                    let target = if needs_text {
-                        printing(py, &class)?
-                    } else {
-                        class.clone()
-                    };
-                    let value = base
-                        .call_method1("__new__", (&target,))
-                        .or_else(|_| target.call_method1("__new__", (&target,)))
-                        .ok()?;
-                    if !value.get_type().is(&target) {
-                        return None;
-                    }
-                    if needs_text {
-                        let state = base
-                            .getattr("__dict__")
-                            .ok()?
-                            .get_item("__dict__")
-                            .ok()?
-                            .call_method1("__get__", (&value,))
-                            .ok()?;
-                        state.set_item("_rust_anything_message", &text).ok()?;
-                        state.set_item("_rust_anything_payload", message).ok()?;
-                    }
-                    value
-                }
-            };
-            builtins
-                .getattr("BaseException")
-                .ok()?
-                .getattr("args")
-                .ok()?
-                .call_method1("__set__", (&value, &tuple))
-                .ok()?;
-            if value.is_instance_of::<pyo3::exceptions::PyOSError>() {
-                for key in ["filename", "filename2", "winerror"] {
-                    if let Some(v) = error.get(key) {
-                        // Resolve the actual field without running getters or
-                        // __setattr__. A subclass may override a slot with a property.
-                        let lookup = py.import("inspect").ok()?.getattr("getattr_static").ok()?;
-                        let field = lookup.call1((value.get_type(), key, py.None())).ok()?;
-                        let setter = lookup
-                            .call1((field.get_type(), "__set__", py.None()))
-                            .ok()?;
-                        let restored = pyconv::to_py(py, v).ok()?;
-                        if setter.is_none() {
-                            // On Unix, winerror can be an ordinary instance attribute.
-                            builtins
-                                .getattr("BaseException")
-                                .ok()?
-                                .getattr("__dict__")
-                                .ok()?
-                                .get_item("__dict__")
-                                .ok()?
-                                .call_method1("__get__", (&value,))
-                                .ok()?
-                                .set_item(key, restored)
-                                .ok()?;
-                        } else {
-                            setter.call1((&field, &value, restored)).ok()?;
-                        }
-                    }
-                }
-            }
-            value
-        } else if class.is(&builtins.getattr("KeyError").ok()?) {
-            let key = py
-                .import("ast")
-                .ok()?
-                .call_method1("literal_eval", (&text,))
-                .ok()?;
-            class.call1((key,)).ok()?
-        } else {
-            match class.call1((&text,)) {
-                Ok(value) if value.is_instance(&class).ok()? => value,
-                _ => {
-                    let value = class.call_method1("__new__", (&class, &text)).ok()?;
-                    if !value.is_instance(&class).ok()? {
-                        return None;
-                    }
-                    builtins
-                        .getattr("BaseException")
-                        .ok()?
-                        .getattr("args")
-                        .ok()?
-                        .call_method1("__set__", (&value, (&text,)))
-                        .ok()?;
-                    value
-                }
-            }
+        let seq = e.get("seq").map(py_str).unwrap_or_default();
+        let at = e.get("at").map(py_str).unwrap_or_default();
+        let action = e.get("action").map(py_str).unwrap_or_default();
+        let cb = e.get("confirmed_by");
+        let has_cb = match cb {
+            None | Some(Value::Null) => false,
+            Some(Value::String(s)) => !s.is_empty(),
+            Some(Value::Bool(b)) => *b,
+            _ => true,
         };
-        Some(PyErr::from_value(value))
-    })
+        let who = if has_cb {
+            let who_str = cb.map(py_str).unwrap_or_default();
+            let on_str = e
+                .get("confirmed_on")
+                .map(py_str)
+                .unwrap_or_else(|| "None".to_string());
+            format!(" by {who_str} ({on_str})")
+        } else {
+            String::new()
+        };
+        lines.push(format!("{seq:>4}  {at}  {action:<9}  {fact}{who}"));
+    }
+    lines
 }
 
-fn error(message: String) -> PyErr {
-    if let Some(error) = encoded_error(&message) {
-        return error;
-    }
-    use pyo3::exceptions as e;
-    const IMPORTED_MODULES: &[&str] = &[
-        "datetime",
-        "evidex._canon",
-        "evidex.bundle",
-        "json",
-        "pathlib",
-        "typing",
-    ];
-    const ORIGINAL_PACKAGES: &[&str] = &["evidex"];
-    /// The class made without running its `__init__`, for a constructor that takes other arguments
-    /// than the message (or none): `__new__` keeps the message as the exception's `args`. A class
-    /// whose own `__str__` reads what its `__init__` would have set is raised through a subclass of
-    /// the same name and module that prints the message, so `except` on the class still catches it.
-    fn without_init<'py>(
-        py: Python<'py>,
-        class: &Bound<'py, pyo3::types::PyType>,
-        text: &str,
-    ) -> Option<Bound<'py, PyAny>> {
-        let builtins = py.import("builtins").ok()?;
-        let base_str = builtins
-            .getattr("BaseException")
-            .ok()?
-            .getattr("__str__")
-            .ok()?;
-        let target = if class.getattr("__str__").ok()?.is(&base_str) {
-            class.clone()
-        } else {
-            printing(py, class)?
-        };
-        let value = target.call_method1("__new__", (&target, text)).ok()?;
-        // A `__new__` of the class's own may hand back another object: leave that one alone.
-        if !value.is_instance(class).ok()? {
-            return None;
-        }
-        // It may also drop its arguments: the message goes in `args` either way, through
-        // `BaseException.args` itself, since the class may override `__setattr__`.
-        builtins
-            .getattr("BaseException")
-            .ok()?
-            .getattr("args")
-            .ok()?
-            .call_method1("__set__", (&value, (text,)))
-            .ok()?;
-        Some(value)
-    }
-    /// `Err("Kind: text")` for a `Kind` the match below does not know: a built-in exception's name or
-    /// `package.module.Class`, called with the text, or made without its `__init__` when that takes
-    /// other arguments. None when it names no `Exception` subclass or no instance can be made.
-    fn named_error(kind: &str, text: &str) -> Option<PyErr> {
-        Python::attach(|py| {
-            // Each dotted part must be a Python identifier, by Python's own rules (`str.isidentifier`).
-            let identifier = |part: &str| {
-                pyo3::types::PyString::new(py, part)
-                    .call_method0("isidentifier")
-                    .and_then(|ok| ok.extract::<bool>())
-                    .unwrap_or(false)
-            };
-            if !kind.split('.').all(identifier) {
-                return None;
-            }
-            let (module, name) = kind.rsplit_once('.').unwrap_or(("builtins", kind));
-            let target_mod = if module == "builtins" {
-                py.import("builtins").ok()?.into_any()
-            } else {
-                let sys_modules = py.import("sys").ok()?.getattr("modules").ok()?;
-                let top = module.split('.').next().unwrap_or(module);
-                match sys_modules.get_item(module) {
-                    Ok(loaded) => loaded,
-                    Err(_)
-                        if ORIGINAL_PACKAGES.contains(&top)
-                            || IMPORTED_MODULES.contains(&module) =>
-                    {
-                        py.import(module).ok()?.into_any()
-                    }
-                    Err(_) => return None,
-                }
-            };
-            let class = target_mod.getattr(name).ok()?;
-            let class = class.cast_into::<pyo3::types::PyType>().ok()?;
-            if !class
-                .is_subclass_of::<pyo3::exceptions::PyException>()
-                .ok()?
-            {
-                return None;
-            }
-            let value = match class.call1((text,)) {
-                Ok(value) if value.is_instance(&class).ok()? => value,
-                _ => without_init(py, &class, text)?,
-            };
-            Some(PyErr::from_value(value))
-        })
-    }
-    let (kind, text) = message.split_once(": ").unwrap_or(("", message.as_str()));
-    let text = text.to_string();
-    match kind {
-        "TypeError" => e::PyTypeError::new_err(text),
-        "KeyError" => key_error(text),
-        "IndexError" => e::PyIndexError::new_err(text),
-        "OverflowError" => e::PyOverflowError::new_err(text),
-        "ZeroDivisionError" => e::PyZeroDivisionError::new_err(text),
-        "AttributeError" => e::PyAttributeError::new_err(text),
-        "RuntimeError" => e::PyRuntimeError::new_err(text),
-        "NotImplementedError" => e::PyNotImplementedError::new_err(text),
-        "LookupError" => e::PyLookupError::new_err(text),
-        "ArithmeticError" => e::PyArithmeticError::new_err(text),
-        "UnicodeError" => e::PyUnicodeError::new_err(text),
-        "ValueError" => e::PyValueError::new_err(text),
-        _ => named_error(kind, &text).unwrap_or_else(|| e::PyValueError::new_err(message)),
-    }
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use std::env;
 
-fn key_error(text: String) -> PyErr {
-    if text.is_empty() {
-        return pyo3::exceptions::PyKeyError::new_err(());
-    }
-    let key = Python::attach(|py| {
-        let literal = py
-            .import("ast")
-            .ok()?
-            .call_method1("literal_eval", (&text,))
-            .ok()
-            .filter(|key| {
-                key.repr()
-                    .and_then(|r| r.extract::<String>())
-                    .is_ok_and(|r| r == text)
-            });
-        if let Some(key) = literal {
-            return Some(key.unbind());
-        }
-        static PRINTED: pyo3::sync::PyOnceLock<Option<Py<PyAny>>> = pyo3::sync::PyOnceLock::new();
-        let printed = PRINTED.get_or_init(py, || {
-            let globals = pyo3::types::PyDict::new(py);
-            py.run(
-                cr"
-class KeyText(str):
-    __slots__ = ()
-    def __repr__(self):
-        return str.__str__(self)
-    def __reduce__(self):
-        return (str, (str.__str__(self),))
-",
-                Some(&globals),
-                None,
-            )
-            .ok()?;
-            Some(globals.get_item("KeyText").ok()??.unbind())
+    fn make_entry(
+        seq: u64,
+        at: &str,
+        action: &str,
+        fact: &str,
+        confirmed_by: Value,
+        confirmed_on: Value,
+        prev: Value,
+    ) -> Value {
+        let mut body = json!({
+            "seq": seq,
+            "at": at,
+            "action": action,
+            "fact": fact,
+            "value_sha256": "sha256:abc",
+            "confirmed_by": confirmed_by,
+            "confirmed_on": confirmed_on,
+            "recorded_by": "Sam",
+            "prev": prev,
         });
-        Some(printed.as_ref()?.bind(py).call1((&text,)).ok()?.unbind())
-    });
-    match key {
-        Some(key) => pyo3::exceptions::PyKeyError::new_err((key,)),
-        None => pyo3::exceptions::PyKeyError::new_err(text),
+        let h = sha256_of(&body);
+        body.as_object_mut()
+            .unwrap()
+            .insert("hash".to_string(), Value::String(h));
+        body
     }
-}
 
-/// Batch verification needs the exception the scalar binding actually raises.
-#[pyfunction]
-#[pyo3(name = "_replay_error")]
-fn replay_error(py: Python<'_>, payload: String) -> Py<PyAny> {
-    error(payload).into_value(py).into_any()
-}
+    #[test]
+    fn canonical_bytes_sorts_keys_and_preserves_utf8() {
+        let v = json!({"b": 1, "a": "café"});
+        assert_eq!(
+            String::from_utf8(canonical_bytes(&v)).unwrap(),
+            r#"{"a":"café","b":1}"#
+        );
+    }
 
-/// The native module, kept so `error()` can name `_unpickled_error` for pickle.
-static NATIVE: pyo3::sync::PyOnceLock<Py<PyModule>> = pyo3::sync::PyOnceLock::new();
+    #[test]
+    fn verifies_valid_chain_and_formats_output() {
+        let dir = env::temp_dir().join(format!("evidex-history-rs-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("history.jsonl");
 
-/// What unpickling (or copying) an error of an original class calls: the error `error()` raises
-/// for `kind: text`.
-#[pyfunction]
-#[pyo3(name = "_unpickled_error")]
-fn unpickled_error(py: Python<'_>, kind: &str, text: &str) -> Py<PyAny> {
-    error(format!("{kind}: {text}"))
-        .value(py)
-        .clone()
-        .into_any()
-        .unbind()
-}
+        let e1 = make_entry(
+            1,
+            "2026-12-18T09:30:00Z",
+            "confirmed",
+            "stores/s3/confirmed",
+            json!("Dara"),
+            json!("2026-03-03"),
+            Value::Null,
+        );
+        let e2 = make_entry(
+            2,
+            "2026-12-19T09:30:00Z",
+            "withdrawn",
+            "stores/s3/confirmed",
+            Value::Null,
+            Value::Null,
+            e1["hash"].clone(),
+        );
+        let content = format!(
+            "{}\n{}\n",
+            serde_json::to_string(&e1).unwrap(),
+            serde_json::to_string(&e2).unwrap()
+        );
+        fs::write(&path, content).unwrap();
 
-fn facts_inner(inv: Bound<'_, PyAny>) -> Result<serde_json::Value, String> {
-    let inv: serde_json::Value = crate::pyconv::FromPy::from_py(&inv)?;
-    let out = port::facts(inv)?;
-    Ok(out)
-}
+        let entries = read_history(&path).unwrap();
+        assert_eq!(entries.len(), 2);
+        let summary = format_verify("history.jsonl", &entries);
+        assert!(summary.starts_with("history.jsonl: 2 entries, chain unbroken; last hash sha256:"));
 
-/// `facts`.
-#[pyfunction]
-#[pyo3(name = "facts", signature = (inv))]
-fn facts_py(py: Python<'_>, inv: Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
-    facts_inner(inv)
-        .map_err(crate::error)
-        .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
-}
+        let shown = format_show(&entries, None);
+        assert_eq!(
+            shown[0],
+            "   1  2026-12-18T09:30:00Z  confirmed  stores/s3/confirmed by Dara (2026-03-03)"
+        );
+        assert_eq!(
+            shown[1],
+            "   2  2026-12-19T09:30:00Z  withdrawn  stores/s3/confirmed"
+        );
+        assert_eq!(format_show(&entries, Some("other")).len(), 0);
 
-fn state_inner(entries: Bound<'_, PyAny>) -> Result<serde_json::Value, String> {
-    let entries: serde_json::Value = crate::pyconv::FromPy::from_py(&entries)?;
-    let out = port::state(entries)?;
-    Ok(out)
-}
+        // Tamper with line 2.
+        let tampered = format!(
+            "{}\n{}\n",
+            serde_json::to_string(&e1).unwrap(),
+            serde_json::to_string(&e2)
+                .unwrap()
+                .replace("withdrawn", "changed")
+        );
+        fs::write(&path, tampered).unwrap();
+        let err = read_history(&path).unwrap_err();
+        assert!(err.contains("line 2 was changed after it was written"));
 
-/// `state`.
-#[pyfunction]
-#[pyo3(name = "state", signature = (entries))]
-fn state_py(py: Python<'_>, entries: Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
-    state_inner(entries)
-        .map_err(crate::error)
-        .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
-}
+        // Missing file returns empty history.
+        let missing = dir.join("missing.jsonl");
+        let empty = read_history(&missing).unwrap();
+        assert!(empty.is_empty());
+        assert_eq!(
+            format_verify("missing.jsonl", &empty),
+            "missing.jsonl: 0 entries, chain unbroken; last hash none"
+        );
 
-fn changes_inner(
-    entries: Bound<'_, PyAny>,
-    inv: Bound<'_, PyAny>,
-) -> Result<Vec<serde_json::Value>, String> {
-    let entries: serde_json::Value = crate::pyconv::FromPy::from_py(&entries)?;
-    let inv: serde_json::Value = crate::pyconv::FromPy::from_py(&inv)?;
-    let out = port::changes(entries, inv)?;
-    Ok(out)
-}
-
-/// `changes`.
-#[pyfunction]
-#[pyo3(name = "changes", signature = (entries, inv))]
-fn changes_py(
-    py: Python<'_>,
-    entries: Bound<'_, PyAny>,
-    inv: Bound<'_, PyAny>,
-) -> PyResult<Py<PyAny>> {
-    changes_inner(entries, inv)
-        .map_err(crate::error)
-        .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
-}
-
-fn unrecorded_inner(
-    entries: Bound<'_, PyAny>,
-    inv: Bound<'_, PyAny>,
-) -> Result<Vec<String>, String> {
-    let entries: serde_json::Value = crate::pyconv::FromPy::from_py(&entries)?;
-    let inv: serde_json::Value = crate::pyconv::FromPy::from_py(&inv)?;
-    let out = port::unrecorded(entries, inv)?;
-    Ok(out)
-}
-
-/// `unrecorded`.
-#[pyfunction]
-#[pyo3(name = "unrecorded", signature = (entries, inv))]
-fn unrecorded_py(entries: Bound<'_, PyAny>, inv: Bound<'_, PyAny>) -> PyResult<Vec<String>> {
-    unrecorded_inner(entries, inv).map_err(crate::error)
-}
-
-#[cfg(feature = "python-module")]
-#[pymodule]
-#[pyo3(name = "_native")]
-fn native_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    let _ = crate::NATIVE.set(m.py(), m.clone().unbind());
-    m.add_function(wrap_pyfunction!(crate::unpickled_error, m)?)?;
-    m.add_function(wrap_pyfunction!(crate::replay_error, m)?)?;
-    m.add_function(wrap_pyfunction!(crate::facts_py, m)?)?;
-    m.add_function(wrap_pyfunction!(crate::state_py, m)?)?;
-    m.add_function(wrap_pyfunction!(crate::changes_py, m)?)?;
-    m.add_function(wrap_pyfunction!(crate::unrecorded_py, m)?)?;
-    Ok(())
+        let _ = fs::remove_dir_all(&dir);
+    }
 }
