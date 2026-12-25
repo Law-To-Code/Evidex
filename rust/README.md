@@ -256,19 +256,34 @@ Open technical decisions:
 - CI `rust` job runs fmt/clippy/test for every crate under `rust/` (now a glob over
   `rust/*/Cargo.toml` with a shared `CARGO_TARGET_DIR`).
 
-## Front door — `rust/app` and `core-data-rs`
+## Front door — `rust/app`, `core-data-rs`, and pure-Rust crates
 
 - **`rust/core-data-rs`** (ADR-028) compiles all 9 bundled `src/evidex/core/*.yaml` catalogues
   into zero-dependency static Rust slices guarded by `.github/scripts/check_core_data_embedded.py`
   in CI, while user-supplied YAML parsing and `dump_yaml` stay in Python.
+- **`rust/sarif-rs`** (pure Rust, zero Python/PyO3; deps `core-data-rs`, `serde_json`, `sha2`):
+  full port of `src/evidex/report/sarif.py` (`to_sarif`, `finding_id`, locator parser,
+  percent-encoding, suppressions, fingerprints).
+- **`rust/diff-rs`** (pure Rust, zero Python/PyO3; deps `core-data-rs`, `serde_json`): full port
+  of `src/evidex/report/diff.py` (`diff_reports`, `has_changes`, `should_fail`, `headline`,
+  `md_escape`, `to_text`, `to_markdown`), unblocking `core.check_question` via `core-data-rs`.
+- **`rust/sql-ddl-rs`** (pure Rust, zero dependencies): port of `src/evidex/discover/sql_ddl.py`
+  (`read_ddl`, `read_ddl_str`, `slug`) supporting PostgreSQL, MySQL, SQLite, and SQL Server
+  quoting with exact line numbers; verified on `tests/fixtures/discover/hr_schema.sql` (23/23 columns).
 - **`rust/app`** is the clap binary `evidex` built by `rust-anything app front-door` from the
   recorded examples, with commands `demo`, `discover`, `doctor`, `get-opa`, `history`, `signoff`
-  (baseline replay: **346/346** at 100 % fallback before native `--version`).
-  `evidex --version` is now handled natively by `rust/app/src/native.rs` (kept separate from the
-  generated `units/mod.rs`; version guarded against `src/evidex/__init__.py` and `pyproject.toml`;
-  set `RUST_ANYTHING_UNIT_VERSION=original` or `RUST_ANYTHING_MODE=old` to force Python); all other
-  invocations fall back to Python. `rust/app-cases/` stays out of the PR (regenerate with
-  `rust-anything app record`).
+  (baseline replay: **346/346** at 100 % fallback before native routes).
+  `rust/app/src/native.rs` (kept separate from the generated `units/mod.rs`) now handles three
+  invocations natively with zero Python spawn:
+  - `evidex --version` (version guarded against `src/evidex/__init__.py` and `pyproject.toml`;
+    override with `RUST_ANYTHING_UNIT_VERSION=original`).
+  - `evidex sarif <report> [-o/--out FILE] [--source-root DIR]` (via `sarif-rs` +
+    `report_check.rs`; override with `RUST_ANYTHING_UNIT_SARIF=original`).
+  - `evidex diff <old> <new> [--format text|markdown|json] [-o/--out FILE] [--fail-on ...]`
+    (via `diff-rs` + `report_check.rs`; override with `RUST_ANYTHING_UNIT_DIFF=original`).
+  Invalid reports, YAML reports, reports containing rarer optional schema sections, ambiguous
+  flags, or `RUST_ANYTHING_MODE=old` fall back seamlessly to Python for exact canonical error
+  messages. `rust/app-cases/` stays out of the PR (regenerate with `rust-anything app record`).
 
 ## Research
 
