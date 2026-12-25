@@ -147,6 +147,13 @@ mod tests {
     use super::*;
     use std::collections::HashSet;
 
+    fn assert_unique<'a>(ids: impl Iterator<Item = &'a str>) {
+        let mut seen = HashSet::new();
+        for id in ids {
+            assert!(seen.insert(id), "duplicate catalogue id: {id}");
+        }
+    }
+
     #[test]
     fn catalogues_are_non_empty_and_unique() {
         assert_eq!(OBLIGATION_TYPES.len(), 15);
@@ -165,10 +172,17 @@ mod tests {
         assert!(!READER_BLIND_SPOTS.is_empty());
         assert!(FAILURE_MODES.len() >= 19);
 
-        let ids: HashSet<_> = CHECKS.iter().map(|c| c.id).collect();
-        assert_eq!(ids.len(), CHECKS.len());
-        let fm_ids: HashSet<_> = FAILURE_MODES.iter().map(|f| f.id).collect();
-        assert_eq!(fm_ids.len(), FAILURE_MODES.len());
+        assert_unique(OBLIGATION_TYPES.iter().map(|t| t.id));
+        assert_unique(CHECKS.iter().map(|c| c.id));
+        assert_unique(DATA_CATEGORIES.iter().map(|c| c.id));
+        assert_unique(NOTICE_ITEMS.iter().map(|i| i.id));
+        assert_unique(NOT_ASSESSED.iter().map(|i| i.id));
+        assert_unique(COUNTRIES.iter().map(|(k, _)| *k));
+        assert_unique(REGIONS_AWS.iter().map(|(k, _)| *k));
+        assert_unique(REGIONS_GCP.iter().map(|(k, _)| *k));
+        assert_unique(REGIONS_AZURE.iter().map(|(k, _)| *k));
+        assert_unique(READER_BLIND_SPOTS.iter().map(|r| r.reader));
+        assert_unique(FAILURE_MODES.iter().map(|f| f.id));
     }
 
     #[test]

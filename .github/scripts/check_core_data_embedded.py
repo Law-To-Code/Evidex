@@ -210,14 +210,18 @@ def _check_versions() -> list[str]:
         return [f"{INIT_PY}: could not find __version__"]
     py_ver = py_match.group(1)
 
-    proj_section = PYPROJECT.read_text(encoding="utf-8").split("[project]", 1)[1].split("\n[", 1)[0]
-    proj_match = re.search(r'^\s*version\s*=\s*["\']([^"\']+)["\']', proj_section, re.M)
-    if not proj_match:
-        failures.append(f"{PYPROJECT}: could not find [project].version")
-    elif proj_match.group(1) != py_ver:
-        failures.append(
-            f"pyproject.toml version ({proj_match.group(1)!r}) != src/evidex/__init__.py ({py_ver!r})"
-        )
+    pyproject_text = PYPROJECT.read_text(encoding="utf-8")
+    if "[project]" not in pyproject_text:
+        failures.append(f"{PYPROJECT}: could not find [project] section")
+    else:
+        proj_section = pyproject_text.split("[project]", 1)[1].split("\n[", 1)[0]
+        proj_match = re.search(r'^\s*version\s*=\s*["\']([^"\']+)["\']', proj_section, re.M)
+        if not proj_match:
+            failures.append(f"{PYPROJECT}: could not find [project].version")
+        elif proj_match.group(1) != py_ver:
+            failures.append(
+                f"pyproject.toml version ({proj_match.group(1)!r}) != src/evidex/__init__.py ({py_ver!r})"
+            )
 
     rs_text = APP_NATIVE.read_text(encoding="utf-8")
     rs_match = re.search(r'pub\s+const\s+EVIDEX_VERSION\s*:\s*&str\s*=\s*"([^"]+)"\s*;', rs_text, re.S)

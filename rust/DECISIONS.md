@@ -430,7 +430,7 @@ becomes a gated crate.
 ## ADR-028: Keep user YAML in Python; embed bundled core catalogues in Rust (`core-data-rs`)
 
 - Date: 2026-12-25
-- Status: proposed (awaiting owner approval)
+- Status: accepted (approved by the owner)
 - Units: `src/evidex/_files.py`, `src/evidex/core/*.yaml`, `rust/core-data-rs`
 
 Context: `rust/research/pyyaml.md` showed that user-supplied YAML parsing (`load_yaml`,
@@ -450,7 +450,7 @@ Decision:
    deferred until a Rust consumer needs them.
 3. Guard `rust/core-data-rs/src/generated.rs` and `rust/app/src/native.rs`'s
    `EVIDEX_VERSION` (against `src/evidex/__init__.py` and `pyproject.toml`) in the `rust` CI
-   job on every push/PR, installing `pyyaml==6.0.5` with hashes from `requirements.lock`.
+   job on every push/PR, installing `pyyaml` with hashes from `requirements.lock`.
 
 Consequences: future Rust crates (including `report/html.py` and `rust/app`) can read core
 catalogues natively with zero YAML parser dependency, zero network access, and CI-verified

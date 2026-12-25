@@ -80,7 +80,8 @@ jobs:
         run: python .github/scripts/check_scope_answers_embedded.py
       - name: Check core-data-rs catalogues and rust/app version match src/evidex
         run: |
-          awk '/^pyyaml==6\.0\.5 /{p=1} p{print} p && /# via/{exit}' requirements.lock > /tmp/pyyaml.lock
+          awk '/^pyyaml==/{p=1} p{print} p && /# via/{exit}' requirements.lock > /tmp/pyyaml.lock
+          test -s /tmp/pyyaml.lock
           python -m pip install --require-hashes --no-deps -r /tmp/pyyaml.lock
           python .github/scripts/check_core_data_embedded.py
       - name: Check, lint and test the Rust crates
