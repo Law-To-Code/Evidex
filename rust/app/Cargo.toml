@@ -11,5 +11,9 @@ path = "src/main.rs"
 
 [dependencies]
 clap = "4"
+core-data-rs = { path = "../core-data-rs" }
+diff-rs = { path = "../diff-rs" }
+sarif-rs = { path = "../sarif-rs" }
+serde_json = { version = "1", features = ["preserve_order"] }
 
 [workspace]

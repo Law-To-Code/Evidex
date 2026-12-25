@@ -3,6 +3,7 @@
 mod cli;
 mod native;
 mod original;
+mod report_check;
 mod units;
 
 use std::ffi::OsString;

@@ -5,6 +5,15 @@
 //! are handled here. Everything else returns `None` and falls back to `python -m evidex`.
 
 use std::ffi::{OsStr, OsString};
+use std::fs;
+use std::io::{self, Write};
+use std::path::Path;
+use std::process::ExitCode;
+
+use serde_json::Value;
+
+use crate::report_check::is_valid_report;
+
 use std::io::{self, Write};
 use std::process::ExitCode;
 
@@ -12,6 +21,319 @@ use std::process::ExitCode;
 /// `.github/scripts/check_core_data_embedded.py`.
 pub const EVIDEX_VERSION: &str = "0.1.0.dev0";
 
+/// Matches `MAX_DOCUMENT_BYTES` in `src/evidex/_files.py`.
+const MAX_DOCUMENT_BYTES: u64 = 20_000_000;
+
+pub fn dispatch(argv: &[OsString]) -> Option<ExitCode> {
+    let mode = std::env::var_os("RUST_ANYTHING_MODE");
+    let stdout = io::stdout();
+    let stderr = io::stderr();
+    let mut out_handle = stdout.lock();
+    let mut err_handle = stderr.lock();
+    dispatch_with_env(
+        argv,
+        mode.as_deref(),
+        |name| std::env::var_os(name),
+        &mut out_handle,
+        &mut err_handle,
+    )
+}
+
+fn write_line_ignore_pipe(w: &mut impl Write, line: &str) -> bool {
+    match writeln!(w, "{line}") {
+        Ok(()) => true,
+        Err(err) if err.kind() == io::ErrorKind::BrokenPipe => true,
+        Err(_) => false,
+    }
+}
+
+fn write_all_ignore_pipe(w: &mut impl Write, data: &str) -> bool {
+    match w.write_all(data.as_bytes()) {
+        Ok(()) => true,
+        Err(err) if err.kind() == io::ErrorKind::BrokenPipe => true,
+        Err(_) => false,
+    }
+}
+
+fn load_valid_json_report(path: &OsStr) -> Option<Value> {
+    let p = Path::new(path);
+    let meta = fs::metadata(p).ok()?;
+    if meta.len() > MAX_DOCUMENT_BYTES {
+        return None;
+    }
+    let bytes = fs::read(p).ok()?;
+    if (bytes.len() as u64) > MAX_DOCUMENT_BYTES {
+        return None;
+    }
+    let text = std::str::from_utf8(&bytes).ok()?;
+    let value: Value = serde_json::from_str(text).ok()?;
+    if is_valid_report(&value) {
+        Some(value)
+    } else {
+        None
+    }
+}
+
+/// Only take valid UTF-8 option values; for space-separated options, reject dash-prefixed
+/// tokens so `argparse` handles them identically (exit 2). `--flag=-val` is allowed.
+fn take_opt_value(args: &[OsString], idx: &mut usize, flag: &str) -> Option<OsString> {
+    let cur = args.get(*idx)?.to_str()?;
+    if cur == flag {
+        let next = args.get(*idx + 1)?;
+        let next_str = next.to_str()?;
+        if next_str.starts_with('-') {
+            return None;
+        }
+        *idx += 1;
+        return Some(next.clone());
+    }
+    if let Some(rest) = cur.strip_prefix(flag).and_then(|s| s.strip_prefix('=')) {
+        return Some(OsString::from(rest));
+    }
+    None
+}
+
+/// Return true if a locator uses non-ASCII digits after ':' or an integer exceeding `u64::MAX`,
+/// so `native.rs` falls back cleanly to Python's Unicode `\d` and arbitrary-precision `int`.
+fn has_exotic_locator(report: &Value) -> bool {
+    report
+        .get("findings")
+        .and_then(Value::as_array)
+        .is_some_and(|findings| {
+            findings.iter().any(|f| {
+                f.get("evidence")
+                    .and_then(Value::as_array)
+                    .is_some_and(|evs| {
+                        evs.iter().any(|e| {
+                            e.get("locator").and_then(Value::as_str).is_some_and(|loc| {
+                                loc.split(':').skip(1).any(|part| {
+                                    if part
+                                        .chars()
+                                        .take_while(|c| c.is_numeric())
+                                        .any(|c| !c.is_ascii_digit())
+                                    {
+                                        return true;
+                                    }
+                                    let digits: String =
+                                        part.chars().take_while(|c| c.is_ascii_digit()).collect();
+                                    digits.len() >= 19 && digits.parse::<u64>().is_err()
+                                })
+                            })
+                        })
+                    })
+            })
+        })
+}
+
+/// Ensure the parent directory exists before attempting `fs::write` so non-existent dirs fall
+/// back cleanly to Python without creating or truncating a file.
+fn write_output_file(path: &Path, content: &str) -> bool {
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+        && !parent.is_dir()
+    {
+        return false;
+    }
+    fs::write(path, content.as_bytes()).is_ok()
+}
+
+struct SarifArgs {
+    report: OsString,
+    out: OsString,
+    source_root: Option<OsString>,
+}
+
+fn parse_sarif_args(args: &[OsString]) -> Option<SarifArgs> {
+    let mut report: Option<OsString> = None;
+    let mut out: Option<OsString> = None;
+    let mut source_root: Option<OsString> = None;
+    let mut i = 0;
+    while i < args.len() {
+        let s = args[i].to_str()?;
+        if s == "--" {
+            return None;
+        }
+        if let Some(val) =
+            take_opt_value(args, &mut i, "--out").or_else(|| take_opt_value(args, &mut i, "-o"))
+        {
+            if out.is_some() {
+                return None;
+            }
+            out = Some(val);
+        } else if let Some(val) = take_opt_value(args, &mut i, "--source-root") {
+            if source_root.is_some() {
+                return None;
+            }
+            source_root = Some(val);
+        } else if s.starts_with('-') {
+            return None;
+        } else if report.is_none() {
+            report = Some(args[i].clone());
+        } else {
+            return None;
+        }
+        i += 1;
+    }
+    Some(SarifArgs {
+        report: report?,
+        out: out.unwrap_or_else(|| OsString::from("evidex.sarif")),
+        source_root,
+    })
+}
+
+fn run_sarif(args: &[OsString], out: &mut impl Write, err: &mut impl Write) -> Option<ExitCode> {
+    let parsed = parse_sarif_args(args)?;
+    let report = load_valid_json_report(&parsed.report)?;
+    if has_exotic_locator(&report) {
+        return None;
+    }
+    let src_root = parsed.source_root.as_deref().map(Path::new);
+    let sarif = sarif_rs::to_sarif(&report, src_root, EVIDEX_VERSION).ok()?;
+    let json = format!("{}\n", serde_json::to_string_pretty(&sarif).ok()?);
+    let out_path = Path::new(&parsed.out);
+    if !write_output_file(out_path, &json) {
+        return None;
+    }
+    let run = &sarif["runs"][0];
+    let missing = run["properties"]["results_without_location"]
+        .as_u64()
+        .unwrap_or(0);
+    if missing > 0 {
+        let _ = write_line_ignore_pipe(
+            err,
+            &format!(
+                "note: {missing} result(s) rest only on answers or web pages, with no file line; GitHub code scanning does not show those. The JSON and HTML reports list them."
+            ),
+        );
+    }
+    let results = run["results"].as_array()?;
+    if results
+        .iter()
+        .any(|r| r.get("kind").and_then(Value::as_str) == Some("review"))
+    {
+        let _ = write_line_ignore_pipe(
+            err,
+            "note: needs-review rows are written with SARIF level 'none', as the standard requires; some code scanning tools hide them. The JSON and HTML reports list them.",
+        );
+    }
+    let out_display = parsed.out.to_str()?;
+    let ok = write_line_ignore_pipe(
+        out,
+        &format!(
+            "{out_display}: {} result(s) written as SARIF (failed and needs-review rows only)",
+            results.len()
+        ),
+    );
+    Some(if ok {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
+}
+
+struct DiffArgs {
+    old: OsString,
+    new: OsString,
+    format: String,
+    out: Option<OsString>,
+    fail_on: Option<String>,
+}
+
+fn parse_diff_args(args: &[OsString]) -> Option<DiffArgs> {
+    let mut old: Option<OsString> = None;
+    let mut new: Option<OsString> = None;
+    let mut format: Option<String> = None;
+    let mut out: Option<OsString> = None;
+    let mut fail_on: Option<String> = None;
+    let mut i = 0;
+    while i < args.len() {
+        let s = args[i].to_str()?;
+        if s == "--" {
+            return None;
+        }
+        if let Some(val) = take_opt_value(args, &mut i, "--format") {
+            if format.is_some() {
+                return None;
+            }
+            let fmt = val.to_str()?;
+            if !matches!(fmt, "text" | "markdown" | "json") {
+                return None;
+            }
+            format = Some(fmt.to_string());
+        } else if let Some(val) =
+            take_opt_value(args, &mut i, "--out").or_else(|| take_opt_value(args, &mut i, "-o"))
+        {
+            if out.is_some() {
+                return None;
+            }
+            out = Some(val);
+        } else if let Some(val) = take_opt_value(args, &mut i, "--fail-on") {
+            if fail_on.is_some() {
+                return None;
+            }
+            let fo = val.to_str()?;
+            if !diff_rs::FAIL_ON.contains(&fo) {
+                return None;
+            }
+            fail_on = Some(fo.to_string());
+        } else if s.starts_with('-') {
+            return None;
+        } else if old.is_none() {
+            old = Some(args[i].clone());
+        } else if new.is_none() {
+            new = Some(args[i].clone());
+        } else {
+            return None;
+        }
+        i += 1;
+    }
+    Some(DiffArgs {
+        old: old?,
+        new: new?,
+        format: format.unwrap_or_else(|| "text".to_string()),
+        out,
+        fail_on,
+    })
+}
+
+fn run_diff(args: &[OsString], out: &mut impl Write, err: &mut impl Write) -> Option<ExitCode> {
+    let parsed = parse_diff_args(args)?;
+    let old = load_valid_json_report(&parsed.old)?;
+    let new = load_valid_json_report(&parsed.new)?;
+    let d = diff_rs::diff_reports(&old, &new).ok()?;
+    let text = match parsed.format.as_str() {
+        "json" => format!("{}\n", serde_json::to_string_pretty(&d).ok()?),
+        "markdown" => diff_rs::to_markdown(&d),
+        _ => diff_rs::to_text(&d),
+    };
+    let ok = if let Some(out_path) = parsed.out {
+        if !write_output_file(Path::new(&out_path), &text) {
+            return None;
+        }
+        write_line_ignore_pipe(out, &format!("{}: diff written", out_path.to_str()?))
+    } else {
+        write_all_ignore_pipe(out, &text)
+    };
+    if !ok {
+        return Some(ExitCode::FAILURE);
+    }
+    if diff_rs::should_fail(&d, parsed.fail_on.as_deref()).ok()? {
+        if let Some(fo) = parsed.fail_on {
+            let _ = write_line_ignore_pipe(err, &format!("diff: --fail-on {fo}: condition met"));
+        }
+        return Some(ExitCode::from(1));
+    }
+    Some(ExitCode::SUCCESS)
+}
+
+fn dispatch_with_env(
+    argv: &[OsString],
+    mode: Option<&OsStr>,
+    get_env: impl Fn(&str) -> Option<OsString>,
+    out: &mut impl Write,
+    err: &mut impl Write,
+) -> Option<ExitCode> {
+    if mode.is_some_and(|v| v == "old") {
 pub fn dispatch(argv: &[OsString]) -> Option<ExitCode> {
     let mode = std::env::var_os("RUST_ANYTHING_MODE");
     let unit_override = std::env::var_os("RUST_ANYTHING_UNIT_VERSION");
@@ -31,6 +353,37 @@ fn dispatch_inner(
     }
     // Check raw argv (not clap's stripped trailing args) so `evidex -- --version` falls back.
     if argv.len() == 2 && argv[1] == "--version" {
+        if get_env("RUST_ANYTHING_UNIT_VERSION")
+            .as_deref()
+            .is_some_and(|v| v == "original")
+        {
+            return None;
+        }
+        return Some(
+            if write_line_ignore_pipe(out, &format!("evidex {EVIDEX_VERSION}")) {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            },
+        );
+    }
+    if argv.len() >= 2 && argv[1] == "sarif" {
+        if get_env("RUST_ANYTHING_UNIT_SARIF")
+            .as_deref()
+            .is_some_and(|v| v == "original")
+        {
+            return None;
+        }
+        return run_sarif(&argv[2..], out, err);
+    }
+    if argv.len() >= 2 && argv[1] == "diff" {
+        if get_env("RUST_ANYTHING_UNIT_DIFF")
+            .as_deref()
+            .is_some_and(|v| v == "original")
+        {
+            return None;
+        }
+        return run_diff(&argv[2..], out, err);
         if let Err(err) = writeln!(out, "evidex {EVIDEX_VERSION}")
             && err.kind() != io::ErrorKind::BrokenPipe
         {
@@ -64,6 +417,15 @@ mod tests {
     #[test]
     fn dispatches_exact_version_only() {
         let mut buf = Vec::new();
+        let mut err = Vec::new();
+        assert_eq!(
+            dispatch_with_env(
+                &args(&["evidex", "--version"]),
+                None,
+                |_| None,
+                &mut buf,
+                &mut err
+            ),
         assert_eq!(
             dispatch_inner(&args(&["evidex", "--version"]), None, None, &mut buf),
             Some(ExitCode::SUCCESS)
@@ -83,6 +445,11 @@ mod tests {
             &["evidex", "demo"][..],
         ] {
             let mut out = Vec::new();
+            let mut e = Vec::new();
+            assert_eq!(
+                dispatch_with_env(&args(case), None, |_| None, &mut out, &mut e),
+                None
+            );
             assert_eq!(dispatch_inner(&args(case), None, None, &mut out), None);
             assert!(out.is_empty());
         }
@@ -91,6 +458,34 @@ mod tests {
     #[test]
     fn respects_fallback_env_and_broken_pipe() {
         let mut buf = Vec::new();
+        let mut err = Vec::new();
+        assert_eq!(
+            dispatch_with_env(
+                &args(&["evidex", "--version"]),
+                Some(OsStr::new("old")),
+                |_| None,
+                &mut buf,
+                &mut err
+            ),
+            None
+        );
+        assert_eq!(
+            dispatch_with_env(
+                &args(&["evidex", "--version"]),
+                None,
+                |k| (k == "RUST_ANYTHING_UNIT_VERSION").then(|| OsString::from("original")),
+                &mut buf,
+                &mut err
+            ),
+            None
+        );
+        assert_eq!(
+            dispatch_with_env(
+                &args(&["evidex", "sarif", "r.json"]),
+                None,
+                |k| (k == "RUST_ANYTHING_UNIT_SARIF").then(|| OsString::from("original")),
+                &mut buf,
+                &mut err
         assert_eq!(
             dispatch_inner(
                 &args(&["evidex", "--version"]),
@@ -101,6 +496,12 @@ mod tests {
             None
         );
         assert_eq!(
+            dispatch_with_env(
+                &args(&["evidex", "diff", "a.json", "b.json"]),
+                None,
+                |k| (k == "RUST_ANYTHING_UNIT_DIFF").then(|| OsString::from("original")),
+                &mut buf,
+                &mut err
             dispatch_inner(
                 &args(&["evidex", "--version"]),
                 None,
@@ -113,6 +514,64 @@ mod tests {
 
         let mut pipe = BrokenPipeWriter;
         assert_eq!(
+            dispatch_with_env(
+                &args(&["evidex", "--version"]),
+                None,
+                |_| None,
+                &mut pipe,
+                &mut err
+            ),
+            Some(ExitCode::SUCCESS)
+        );
+    }
+
+    #[test]
+    fn rejects_ambiguous_cli_flags_and_dash_values_for_fallback() {
+        assert!(parse_sarif_args(&args(&["r.json", "--help"])).is_none());
+        assert!(parse_sarif_args(&args(&["--", "r.json"])).is_none());
+        assert!(parse_sarif_args(&args(&["r.json", "-o", "a", "-o", "b"])).is_none());
+        assert!(parse_sarif_args(&args(&["r.json", "-o", "--out"])).is_none());
+        assert!(parse_sarif_args(&args(&["r.json", "--out", "-h"])).is_none());
+        assert!(parse_sarif_args(&args(&["r.json", "--source-root", "-x"])).is_none());
+        assert!(parse_sarif_args(&args(&["r.json", "extra.json"])).is_none());
+        assert!(parse_sarif_args(&args(&["r.json", "--source-root"])).is_none());
+
+        assert!(parse_diff_args(&args(&["a.json", "b.json", "--format", "xml"])).is_none());
+        assert!(parse_diff_args(&args(&["a.json", "b.json", "--fail-on", "bogus"])).is_none());
+        assert!(parse_diff_args(&args(&["a.json", "b.json", "-o", "-v"])).is_none());
+        assert!(parse_diff_args(&args(&["a.json"])).is_none());
+        assert!(parse_diff_args(&args(&["a.json", "b.json", "--", "-x"])).is_none());
+
+        let ok_sarif = parse_sarif_args(&args(&[
+            "r.json",
+            "--out=-weird.sarif",
+            "--source-root",
+            "/src",
+        ]))
+        .unwrap();
+        assert_eq!(ok_sarif.out, OsString::from("-weird.sarif"));
+        assert_eq!(ok_sarif.source_root, Some(OsString::from("/src")));
+
+        let ok_diff = parse_diff_args(&args(&[
+            "a.json",
+            "b.json",
+            "--format=markdown",
+            "--fail-on",
+            "worse",
+        ]))
+        .unwrap();
+        assert_eq!(ok_diff.format, "markdown");
+        assert_eq!(ok_diff.fail_on.as_deref(), Some("worse"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rejects_non_utf8_option_values() {
+        use std::os::unix::ffi::OsStringExt;
+        let bad = OsString::from_vec(vec![0xff, 0xfe]);
+        let argv = vec![OsString::from("r.json"), OsString::from("-o"), bad];
+        assert!(parse_sarif_args(&argv).is_none());
+    }
             dispatch_inner(&args(&["evidex", "--version"]), None, None, &mut pipe),
             Some(ExitCode::SUCCESS)
         );
