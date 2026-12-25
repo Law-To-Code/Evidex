@@ -273,7 +273,9 @@ fn py_int(v: &Value) -> Result<i64, String> {
                 Ok(i)
             } else if let Some(f) = n.as_f64() {
                 let t = f.trunc();
-                if t.is_finite() && (-9_223_372_036_854_775_808.0..9_223_372_036_854_775_808.0).contains(&t) {
+                if t.is_finite()
+                    && (-9_223_372_036_854_775_808.0..9_223_372_036_854_775_808.0).contains(&t)
+                {
                     Ok(t as i64)
                 } else {
                     Err("float out of i64 range".to_string())
