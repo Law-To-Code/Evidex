@@ -55,12 +55,26 @@ def _export(tmp_path: Path, source: Path | None = None, name: str = "lp") -> tup
     return rc, out
 
 
+def _safe_is_dir(path: Path) -> bool:
+    try:
+        return path.is_dir()
+    except OSError:
+        return False
+
+
+def _safe_is_file(path: Path) -> bool:
+    try:
+        return path.is_file()
+    except OSError:
+        return False
+
+
 def _lexproof_bin() -> str | None:
     env = os.environ.get("LEXPROOF_BIN")
-    if env and Path(env).is_file():
+    if env and _safe_is_file(Path(env)):
         return env
     bundled = Path("/root/lexproof/target/debug/lexproof")
-    if bundled.is_file():
+    if _safe_is_file(bundled):
         return str(bundled)
     return shutil.which("lexproof")
 
@@ -229,7 +243,7 @@ def test_export_satisfies_lexproof_schemas_and_verifier(tmp_path):
     assert rc == 0
     citations = json.loads((out / "citations.json").read_text(encoding="utf-8"))
     release = json.loads((out / "release.json").read_text(encoding="utf-8"))
-    if SPEC.is_dir():
+    if _safe_is_dir(SPEC):
         jsonschema = pytest.importorskip("jsonschema")
         citation_schema = json.loads((SPEC / "citation.schema.json").read_text(encoding="utf-8"))
         release_schema = json.loads((SPEC / "release.schema.json").read_text(encoding="utf-8"))
