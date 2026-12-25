@@ -323,6 +323,102 @@ fn run_diff(args: &[OsString], out: &mut impl Write, err: &mut impl Write) -> Op
     Some(ExitCode::SUCCESS)
 }
 
+enum HistoryCmd {
+    Verify {
+        history: OsString,
+    },
+    Show {
+        history: OsString,
+        fact: Option<String>,
+    },
+}
+
+fn parse_history_args(args: &[OsString]) -> Option<HistoryCmd> {
+    let sub = args.first()?.to_str()?;
+    let rest = &args[1..];
+    match sub {
+        "verify" => {
+            if rest.len() != 1 {
+                return None;
+            }
+            let s = rest[0].to_str()?;
+            if s.starts_with('-') {
+                return None;
+            }
+            Some(HistoryCmd::Verify {
+                history: rest[0].clone(),
+            })
+        }
+        "show" => {
+            let mut history: Option<OsString> = None;
+            let mut fact: Option<String> = None;
+            let mut i = 0;
+            while i < rest.len() {
+                let s = rest[i].to_str()?;
+                if s == "--" {
+                    return None;
+                }
+                if let Some(val) = take_opt_value(rest, &mut i, "--fact") {
+                    if fact.is_some() {
+                        return None;
+                    }
+                    fact = Some(val.to_str()?.to_string());
+                } else if s.starts_with('-') {
+                    return None;
+                } else if history.is_none() {
+                    history = Some(rest[i].clone());
+                } else {
+                    return None;
+                }
+                i += 1;
+            }
+            Some(HistoryCmd::Show {
+                history: history?,
+                fact,
+            })
+        }
+        _ => None,
+    }
+}
+
+fn run_history(args: &[OsString], out: &mut impl Write, err: &mut impl Write) -> Option<ExitCode> {
+    let cmd = parse_history_args(args)?;
+    match cmd {
+        HistoryCmd::Verify { history } => {
+            let display = history.to_str()?;
+            match history_rs::read_history(Path::new(&history)) {
+                Ok(entries) => {
+                    let line = history_rs::format_verify(display, &entries);
+                    let ok = write_line_ignore_pipe(out, &line);
+                    Some(if ok {
+                        ExitCode::SUCCESS
+                    } else {
+                        ExitCode::FAILURE
+                    })
+                }
+                Err(msg) => {
+                    let _ = write_line_ignore_pipe(err, &format!("history: {msg}"));
+                    Some(ExitCode::from(1))
+                }
+            }
+        }
+        HistoryCmd::Show { history, fact } => match history_rs::read_history(Path::new(&history)) {
+            Ok(entries) => {
+                for line in history_rs::format_show(&entries, fact.as_deref()) {
+                    if !write_line_ignore_pipe(out, &line) {
+                        return Some(ExitCode::FAILURE);
+                    }
+                }
+                Some(ExitCode::SUCCESS)
+            }
+            Err(msg) => {
+                let _ = write_line_ignore_pipe(err, &format!("history: {msg}"));
+                Some(ExitCode::from(1))
+            }
+        },
+    }
+}
+
 fn dispatch_with_env(
     argv: &[OsString],
     mode: Option<&OsStr>,
@@ -366,6 +462,15 @@ fn dispatch_with_env(
             return None;
         }
         return run_diff(&argv[2..], out, err);
+    }
+    if argv.len() >= 2 && argv[1] == "history" {
+        if get_env("RUST_ANYTHING_UNIT_HISTORY")
+            .as_deref()
+            .is_some_and(|v| v == "original")
+        {
+            return None;
+        }
+        return run_history(&argv[2..], out, err);
     }
     None
 }
@@ -472,6 +577,16 @@ mod tests {
             ),
             None
         );
+        assert_eq!(
+            dispatch_with_env(
+                &args(&["evidex", "history", "verify", "h.jsonl"]),
+                None,
+                |k| (k == "RUST_ANYTHING_UNIT_HISTORY").then(|| OsString::from("original")),
+                &mut buf,
+                &mut err
+            ),
+            None
+        );
         assert!(buf.is_empty());
 
         let mut pipe = BrokenPipeWriter;
@@ -503,6 +618,14 @@ mod tests {
         assert!(parse_diff_args(&args(&["a.json", "b.json", "-o", "-v"])).is_none());
         assert!(parse_diff_args(&args(&["a.json"])).is_none());
         assert!(parse_diff_args(&args(&["a.json", "b.json", "--", "-x"])).is_none());
+
+        assert!(parse_history_args(&args(&["record", "h.jsonl"])).is_none());
+        assert!(parse_history_args(&args(&["verify", "h.jsonl", "--inventory", "i.yaml"])).is_none());
+        assert!(parse_history_args(&args(&["verify", "--help"])).is_none());
+        assert!(parse_history_args(&args(&["show", "h.jsonl", "--fact", "-x"])).is_none());
+        assert!(parse_history_args(&args(&["show", "h.jsonl", "--fact", "a", "--fact", "b"])).is_none());
+        assert!(parse_history_args(&args(&["verify", "h.jsonl"])).is_some());
+        assert!(parse_history_args(&args(&["show", "h.jsonl", "--fact", "stores/s3/confirmed"])).is_some());
 
         let ok_sarif = parse_sarif_args(&args(&[
             "r.json",
