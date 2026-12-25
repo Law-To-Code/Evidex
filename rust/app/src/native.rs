@@ -443,6 +443,9 @@ fn run_history(args: &[OsString], out: &mut impl Write, err: &mut impl Write) ->
     match cmd {
         HistoryCmd::Verify { history, inventory } => {
             let display = history.to_str()?;
+            if history_utf8_invalid(&history) {
+                return None;
+            }
             let entries = match history_rs::read_history(Path::new(&history)) {
                 Ok(entries) => entries,
                 Err(msg) => {
@@ -450,7 +453,7 @@ fn run_history(args: &[OsString], out: &mut impl Write, err: &mut impl Write) ->
                     return Some(ExitCode::from(1));
                 }
             };
-            if let Some(inv_path) = inventory {
+            if let Some(inv_path) = inventory.filter(|p| !p.is_empty()) {
                 let inv = match load_inventory_or_report(&inv_path, err) {
                     Ok(Some(inv)) => inv,
                     Ok(None) => return None,
@@ -479,20 +482,26 @@ fn run_history(args: &[OsString], out: &mut impl Write, err: &mut impl Write) ->
                 ExitCode::FAILURE
             })
         }
-        HistoryCmd::Show { history, fact } => match history_rs::read_history(Path::new(&history)) {
-            Ok(entries) => {
-                for line in history_rs::format_show(&entries, fact.as_deref()) {
-                    if !write_line_ignore_pipe(out, &line) {
-                        return Some(ExitCode::FAILURE);
+        HistoryCmd::Show { history, fact } => {
+            if history_utf8_invalid(&history) {
+                return None;
+            }
+            match history_rs::read_history(Path::new(&history)) {
+                Ok(entries) => {
+                    let fact = fact.as_deref().filter(|s| !s.is_empty());
+                    for line in history_rs::format_show(&entries, fact) {
+                        if !write_line_ignore_pipe(out, &line) {
+                            return Some(ExitCode::FAILURE);
+                        }
                     }
+                    Some(ExitCode::SUCCESS)
                 }
-                Some(ExitCode::SUCCESS)
+                Err(msg) => {
+                    let _ = write_line_ignore_pipe(err, &format!("history: {msg}"));
+                    Some(ExitCode::from(1))
+                }
             }
-            Err(msg) => {
-                let _ = write_line_ignore_pipe(err, &format!("history: {msg}"));
-                Some(ExitCode::from(1))
-            }
-        },
+        }
         HistoryCmd::Record {
             inventory,
             history,
@@ -504,6 +513,9 @@ fn run_history(args: &[OsString], out: &mut impl Write, err: &mut impl Write) ->
                 Ok(None) => return None,
                 Err(code) => return code,
             };
+            if history_utf8_invalid(&history) {
+                return None;
+            }
             let path = Path::new(&history);
             if path.is_dir() {
                 return None;
@@ -561,16 +573,28 @@ fn inventory_io_error(path: &OsStr, err: &io::Error, errw: &mut impl Write) -> O
     Some(ExitCode::from(1))
 }
 
+fn history_utf8_invalid(path: &OsStr) -> bool {
+    let p = yaml_rs::py::py_path(Path::new(path));
+    if !p.is_file() {
+        return false;
+    }
+    match fs::read(&p) {
+        Ok(bytes) => std::str::from_utf8(&bytes).is_err(),
+        Err(_) => false,
+    }
+}
+
 fn load_inventory_or_report(
     path: &OsStr,
     errw: &mut impl Write,
 ) -> Result<Option<Value>, Option<ExitCode>> {
-    let p = Path::new(path);
-    if let Err(err) = fs::metadata(p) {
-        return Err(inventory_io_error(path, &err, errw));
+    let p = yaml_rs::py::py_path(Path::new(path));
+    if let Err(err) = fs::metadata(&p) {
+        let norm = p.as_os_str();
+        return Err(inventory_io_error(norm, &err, errw));
     }
     if p.is_dir() {
-        let Some(display) = path.to_str() else {
+        let Some(display) = p.to_str() else {
             return Ok(None);
         };
         let _ = write_line_ignore_pipe(
@@ -582,7 +606,7 @@ fn load_inventory_or_report(
         );
         return Err(Some(ExitCode::from(1)));
     }
-    match record_files_rs::inventory::load_inventory_for_native(p) {
+    match record_files_rs::inventory::load_inventory_for_native(&p) {
         Ok(Some(inv)) => Ok(Some(inv)),
         _ => Ok(None),
     }

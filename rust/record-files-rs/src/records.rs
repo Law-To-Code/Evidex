@@ -44,10 +44,10 @@ pub fn fallback<T>() -> Result<T> {
 }
 
 pub fn py_number_str(n: &serde_json::Number) -> String {
-    if n.is_i64() || n.is_u64() {
-        n.to_string()
-    } else {
+    if n.is_f64() {
         n.as_f64().map(py_float).unwrap_or_else(|| n.to_string())
+    } else {
+        n.to_string()
     }
 }
 
@@ -58,7 +58,13 @@ pub fn value_py_str(value: &Value) -> String {
     }
 }
 
+pub fn normalize_path(path: &Path) -> std::path::PathBuf {
+    yaml_rs::py::py_path(path)
+}
+
 pub fn read_record_file(path: &Path, fmt_key: &str, version: i64) -> Result<Map<String, Value>> {
+    let path = normalize_path(path);
+    let path = path.as_path();
     let display = path.to_string_lossy().into_owned();
     let doc = match load_document(path) {
         Ok(v) => v,
@@ -191,6 +197,11 @@ pub fn items(doc: &Map<String, Value>, key: &str, where_: &str) -> Result<Vec<Ma
 }
 
 pub fn write_yaml(path: &Path, doc: &Value, header: &str) -> Result<()> {
+    if yaml_rs::c_dumper_or_safe_fallback(doc) {
+        return fallback();
+    }
+    let path = normalize_path(path);
+    let path = path.as_path();
     let text = dump_yaml(
         doc,
         DumpOptions {

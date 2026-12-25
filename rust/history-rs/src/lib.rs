@@ -33,26 +33,9 @@ const RECORD_KEYS: &[&str] = &[
     "note",
 ];
 
-fn sort_value(v: &Value) -> Value {
-    match v {
-        Value::Object(map) => {
-            let sorted: BTreeMap<&String, Value> =
-                map.iter().map(|(k, val)| (k, sort_value(val))).collect();
-            let mut out = Map::with_capacity(sorted.len());
-            for (k, val) in sorted {
-                out.insert(k.clone(), val);
-            }
-            Value::Object(out)
-        }
-        Value::Array(arr) => Value::Array(arr.iter().map(sort_value).collect()),
-        other => other.clone(),
-    }
-}
-
 /// Mirror evidex._canon.canonical_bytes: sorted keys, compact separators, UTF-8.
 pub fn canonical_bytes(data: &Value) -> Vec<u8> {
-    let sorted = sort_value(data);
-    serde_json::to_vec(&sorted).expect("serde_json::Value serialization cannot fail")
+    yaml_rs::py::canonical_bytes(data)
 }
 
 /// Mirror evidex._canon.sha256_of: "sha256:" + lowercase hex SHA-256 of canonical bytes.
@@ -67,84 +50,22 @@ pub fn sha256_of(data: &Value) -> String {
     hex
 }
 
-fn py_repr_str(text: &str) -> String {
-    let quote = if text.contains('\'') && !text.contains('"') {
-        '"'
-    } else {
-        '\''
-    };
-    let mut out = String::new();
-    out.push(quote);
-    for ch in text.chars() {
-        match ch {
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if c == quote => {
-                out.push('\\');
-                out.push(c);
-            }
-            c if (c as u32) < 0x20 || c as u32 == 0x7f => {
-                use std::fmt::Write as _;
-                let _ = write!(out, "\\x{:02x}", c as u32);
-            }
-            c => out.push(c),
-        }
-    }
-    out.push(quote);
-    out
+fn python_os_error(err: &std::io::Error, path: &Path) -> String {
+    let code = err.raw_os_error().unwrap_or(1);
+    let text = err.to_string();
+    let text = text.split(" (os error").next().unwrap_or(&text);
+    format!(
+        "[Errno {code}] {text}: {}",
+        yaml_rs::py::py_repr_str(&path.to_string_lossy())
+    )
 }
 
 fn py_str(v: &Value) -> String {
-    match v {
-        Value::Null => "None".to_string(),
-        Value::Bool(true) => "True".to_string(),
-        Value::Bool(false) => "False".to_string(),
-        Value::String(s) => s.clone(),
-        Value::Number(n) => n.to_string(),
-        Value::Array(items) => format!(
-            "[{}]",
-            items.iter().map(py_repr).collect::<Vec<_>>().join(", ")
-        ),
-        Value::Object(map) => format!(
-            "{{{}}}",
-            map.iter()
-                .map(|(k, v)| format!("{}: {}", py_repr_str(k), py_repr(v)))
-                .collect::<Vec<_>>()
-                .join(", ")
-        ),
-    }
+    yaml_rs::py::py_str(v)
 }
 
 fn py_repr(v: &Value) -> String {
-    match v {
-        Value::String(s) => py_repr_str(s),
-        _ => py_str(v),
-    }
-}
-
-fn json_quote(text: &str) -> String {
-    let mut out = String::with_capacity(text.len() + 2);
-    out.push('"');
-    for ch in text.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\u{8}' => out.push_str("\\b"),
-            '\u{c}' => out.push_str("\\f"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if (c as u32) < 0x20 => {
-                use std::fmt::Write as _;
-                let _ = write!(out, "\\u{:04x}", c as u32);
-            }
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
+    yaml_rs::py::py_repr(v)
 }
 
 /// Python json.dumps(value, ensure_ascii=False, sort_keys=False): default ", " and ": ".
@@ -160,7 +81,7 @@ fn write_json_line(value: &Value, out: &mut String) {
         Value::Bool(true) => out.push_str("true"),
         Value::Bool(false) => out.push_str("false"),
         Value::Number(n) => out.push_str(&n.to_string()),
-        Value::String(s) => out.push_str(&json_quote(s)),
+        Value::String(s) => out.push_str(&yaml_rs::py::json_quote(s, false)),
         Value::Array(items) => {
             out.push('[');
             for (i, item) in items.iter().enumerate() {
@@ -177,7 +98,7 @@ fn write_json_line(value: &Value, out: &mut String) {
                 if i > 0 {
                     out.push_str(", ");
                 }
-                out.push_str(&json_quote(k));
+                out.push_str(&yaml_rs::py::json_quote(k, false));
                 out.push_str(": ");
                 write_json_line(v, out);
             }
@@ -242,7 +163,13 @@ fn has_exact_entry_keys(map: &Map<String, Value>) -> bool {
 
 /// Read and verify every link in a confirmation history JSONL file.
 /// A missing file returns an empty list, matching evidex.history.read_history.
+pub fn normalize_path(path: &Path) -> std::path::PathBuf {
+    yaml_rs::py::py_path(path)
+}
+
 pub fn read_history(path: &Path) -> Result<Vec<Value>, String> {
+    let path_buf = normalize_path(path);
+    let path = path_buf.as_path();
     let display = path.display();
     if !path.exists() {
         return Ok(Vec::new());
@@ -254,7 +181,7 @@ pub fn read_history(path: &Path) -> Result<Vec<Value>, String> {
 
     for (idx, line) in py_splitlines(&text).into_iter().enumerate() {
         let n = idx + 1;
-        if line.trim().is_empty() {
+        if yaml_rs::py::py_strip(&line).is_empty() {
             return Err(format!(
                 "{display}: line {n} is empty; an entry was removed or the file was edited"
             ));
@@ -409,33 +336,37 @@ fn step_key(node: &Value, key: usize) -> String {
 }
 
 fn who_on(raw: &str) -> (String, Value) {
-    // ^(.*\S) \((\d{4}-\d{2}-\d{2})\)$
-    if raw.contains('\n') {
+    let candidate = raw.strip_suffix('\n').unwrap_or(raw);
+    if candidate.contains('\n') || !candidate.ends_with(')') {
         return (raw.to_string(), Value::Null);
     }
-    if !raw.ends_with(')') {
+    let chars: Vec<char> = candidate.chars().collect();
+    if chars.len() < 13 {
         return (raw.to_string(), Value::Null);
     }
-    if let Some(idx) = raw.rfind(" (") {
-        let prefix = &raw[..idx];
-        let rest = &raw[idx + 2..];
-        if !prefix.is_empty()
-            && !prefix
-                .chars()
-                .last()
-                .is_some_and(|c| c.is_whitespace() || matches!(c, '\u{1c}'..='\u{1f}'))
-            && rest.len() == 11
-            && rest.as_bytes()[4] == b'-'
-            && rest.as_bytes()[7] == b'-'
-            && rest.as_bytes()[10] == b')'
-            && rest.as_bytes()[..4].iter().all(u8::is_ascii_digit)
-            && rest.as_bytes()[5..7].iter().all(u8::is_ascii_digit)
-            && rest.as_bytes()[8..10].iter().all(u8::is_ascii_digit)
-        {
-            return (prefix.to_string(), Value::String(rest[..10].to_string()));
-        }
+    let split_at = chars.len() - 12;
+    if chars[split_at - 1] != ' ' || chars[split_at] != '(' {
+        return (raw.to_string(), Value::Null);
     }
-    (raw.to_string(), Value::Null)
+    let prefix: String = chars[..split_at - 1].iter().collect();
+    let date: Vec<char> = chars[split_at + 1..chars.len() - 1].to_vec();
+    let valid_date = date.len() == 10
+        && date[4] == '-'
+        && date[7] == '-'
+        && date
+            .iter()
+            .enumerate()
+            .all(|(i, c)| matches!(i, 4 | 7) || yaml_rs::py::decimal_digit_value(*c).is_some());
+    if prefix.is_empty()
+        || prefix
+            .chars()
+            .last()
+            .is_some_and(|c| yaml_rs::py::py_space(c) || c.is_whitespace())
+        || !valid_date
+    {
+        return (raw.to_string(), Value::Null);
+    }
+    (prefix, Value::String(date.iter().collect::<String>()))
 }
 
 fn add_fact(
@@ -614,6 +545,8 @@ pub fn record(
     recorded_by: Option<&str>,
     at: Option<&str>,
 ) -> Result<Vec<Value>, String> {
+    let path_buf = normalize_path(path);
+    let path = path_buf.as_path();
     let display = path.display();
     let entries = read_history(path)?;
     let stamp = match at {
@@ -693,9 +626,9 @@ pub fn record(
             .create(true)
             .append(true)
             .open(path)
-            .map_err(|e| format!("{display}: cannot be written ({})", io_message(&e)))?;
+            .map_err(|e| python_os_error(&e, path))?;
         file.write_all(buffer.as_bytes())
-            .map_err(|e| format!("{display}: cannot be written ({})", io_message(&e)))?;
+            .map_err(|e| python_os_error(&e, path))?;
     }
     Ok(new_entries)
 }
@@ -855,5 +788,35 @@ mod tests {
         let actions: Vec<&str> = new.iter().map(|e| e["action"].as_str().unwrap()).collect();
         assert_eq!(actions, vec!["changed", "withdrawn"]);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn regression_canonical_float_and_who_on() {
+        let v: Value = serde_json::from_str(r#"{"x":1e-5}"#).unwrap();
+        assert_eq!(
+            String::from_utf8(canonical_bytes(&v)).unwrap(),
+            r#"{"x":1e-05}"#
+        );
+        assert_eq!(
+            who_on("Dara (2026-03-03)\n"),
+            ("Dara".to_string(), json!("2026-03-03"))
+        );
+        assert_eq!(
+            who_on("Dara (\u{0662}\u{0660}\u{0662}\u{0666}-\u{0660}\u{0663}-\u{0660}\u{0663})"),
+            (
+                "Dara".to_string(),
+                json!("\u{0662}\u{0660}\u{0662}\u{0666}-\u{0660}\u{0663}-\u{0660}\u{0663}")
+            )
+        );
+        let e = vec![json!({
+            "seq": 1, "at": "x", "action": "confirmed", "fact": "f",
+            "value_sha256": "v", "confirmed_by": "a", "confirmed_on": "d",
+            "recorded_by": null, "prev": null, "hash": "h"
+        })];
+        let inv = json!({});
+        assert_eq!(
+            unrecorded(&e, &inv),
+            vec!["f is confirmed in the history but not in the inventory"]
+        );
     }
 }

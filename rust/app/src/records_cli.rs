@@ -26,6 +26,12 @@ fn write_line(w: &mut impl Write, line: &str) -> bool {
     }
 }
 
+fn py_path_str(path: &str) -> String {
+    yaml_rs::py::py_path(Path::new(path))
+        .to_string_lossy()
+        .into_owned()
+}
+
 fn text_args(args: &[OsString]) -> Option<Vec<String>> {
     args.iter()
         .map(|a| a.clone().into_string().ok())
@@ -232,8 +238,12 @@ pub fn run_signoff(
                 .map(|r| yaml_rs::py::py_strip(r).to_string())
                 .filter(|r| !r.is_empty())
                 .collect();
-            let path = Path::new(&out_path);
-            if let Err(e) = signoff::start(
+            let out_display = py_path_str(&out_path);
+            if out_display.ends_with(".json") {
+                return None;
+            }
+            let path = Path::new(&out_display);
+            let so = match signoff::start(
                 path,
                 Path::new(&subject),
                 &kind,
@@ -242,15 +252,8 @@ pub fn run_signoff(
                 &by,
                 today(),
             ) {
-                return error_exit("signoff", e, err);
-            }
-            let so = match signoff::load_signoff(path) {
                 Ok(so) => so,
-                Err(Error::Record(msg)) => {
-                    let _ = write_line(err, &format!("signoff: {msg}"));
-                    return Some(ExitCode::from(1));
-                }
-                Err(Error::Fallback) => return None,
+                Err(e) => return error_exit("signoff", e, err),
             };
             let st = match signoff::status(&so, None) {
                 Ok(st) => st,
@@ -258,9 +261,9 @@ pub fn run_signoff(
                     let _ = write_line(err, &format!("signoff: {msg}"));
                     return Some(ExitCode::from(1));
                 }
-                Err(Error::Fallback) => return None,
+                Err(Error::Fallback) => return Some(ExitCode::from(1)),
             };
-            let ok = print_signoff_status(&out_path, &st, out);
+            let ok = print_signoff_status(&out_display, &st, out);
             Some(if ok {
                 ExitCode::SUCCESS
             } else {
@@ -275,29 +278,26 @@ pub fn run_signoff(
             decision,
             note,
         } => {
-            let path = Path::new(&file);
-            if let Err(e) =
-                signoff::decide(path, &step, &by, &role, &decision, today(), note.as_deref())
-            {
-                return error_exit("signoff", e, err);
+            let file_display = py_path_str(&file);
+            if file_display.ends_with(".json") {
+                return None;
             }
-            let so = match signoff::load_signoff(path) {
-                Ok(so) => so,
-                Err(Error::Record(msg)) => {
-                    let _ = write_line(err, &format!("signoff: {msg}"));
-                    return Some(ExitCode::from(1));
-                }
-                Err(Error::Fallback) => return None,
-            };
+            let path = Path::new(&file_display);
+            let so =
+                match signoff::decide(path, &step, &by, &role, &decision, today(), note.as_deref())
+                {
+                    Ok(so) => so,
+                    Err(e) => return error_exit("signoff", e, err),
+                };
             let st = match signoff::status(&so, None) {
                 Ok(st) => st,
                 Err(Error::Record(msg)) => {
                     let _ = write_line(err, &format!("signoff: {msg}"));
                     return Some(ExitCode::from(1));
                 }
-                Err(Error::Fallback) => return None,
+                Err(Error::Fallback) => return Some(ExitCode::from(1)),
             };
-            let ok = print_signoff_status(&file, &st, out);
+            let ok = print_signoff_status(&file_display, &st, out);
             Some(if ok {
                 ExitCode::SUCCESS
             } else {
@@ -305,6 +305,7 @@ pub fn run_signoff(
             })
         }
         SignoffCmd::Check { file } => {
+            let file = py_path_str(&file);
             let path = Path::new(&file);
             let so = match signoff::load_signoff(path) {
                 Ok(so) => so,
@@ -365,7 +366,10 @@ pub fn run_duties(
         Ok(doc) => doc,
         Err(e) => return error_exit("duties", e, err),
     };
-    let rows = duties::check_duties(&doc, on_date);
+    let rows = match duties::check_duties(&doc, on_date) {
+        Ok(rows) => rows,
+        Err(e) => return error_exit("duties", e, err),
+    };
     for row in &rows {
         let text = row["text"].as_str().unwrap_or("");
         if !write_line(out, text) {
@@ -633,6 +637,37 @@ pub fn run_import_findings(
 ) -> Option<ExitCode> {
     let tokens = text_args(args)?;
     let cmd = parse_import_findings(&tokens)?;
+    let cmd = match cmd {
+        ImportFindingsCmd::Add { sarif, imports, on } => ImportFindingsCmd::Add {
+            sarif,
+            imports: py_path_str(&imports),
+            on,
+        },
+        ImportFindingsCmd::Link {
+            id,
+            rule,
+            by,
+            role,
+            note,
+            on,
+            imports,
+        } => ImportFindingsCmd::Link {
+            id,
+            rule,
+            by,
+            role,
+            note,
+            on,
+            imports: py_path_str(&imports),
+        },
+        ImportFindingsCmd::Unlink { id, imports } => ImportFindingsCmd::Unlink {
+            id,
+            imports: py_path_str(&imports),
+        },
+        ImportFindingsCmd::List { imports } => ImportFindingsCmd::List {
+            imports: py_path_str(&imports),
+        },
+    };
     match cmd {
         ImportFindingsCmd::Add {
             sarif,

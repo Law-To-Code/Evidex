@@ -1,11 +1,52 @@
 //! Small Python-compatible scalar and JSON helpers shared by the YAML layer and record files.
 
 use std::fmt::Write as _;
+use std::path::{Component, Path, PathBuf};
 
 use serde_json::{Map, Value};
+use unicode_general_category::{GeneralCategory, get_general_category};
 
-/// Python repr(str) for printable text: choose single quotes unless the text holds a single
-/// quote and no double quote, escape backslash, control characters and the chosen quote.
+/// Python's str.isprintable(): ASCII space is printable; categories Other, Separator and
+/// Line/Paragraph separators are not.
+pub fn py_is_printable(c: char) -> bool {
+    if c == ' ' {
+        return true;
+    }
+    !matches!(
+        get_general_category(c),
+        GeneralCategory::Control
+            | GeneralCategory::Format
+            | GeneralCategory::Surrogate
+            | GeneralCategory::PrivateUse
+            | GeneralCategory::Unassigned
+            | GeneralCategory::LineSeparator
+            | GeneralCategory::ParagraphSeparator
+            | GeneralCategory::SpaceSeparator
+    )
+}
+
+/// The decimal digit value (0-9) of a Unicode Nd character, like int() accepts.
+pub fn decimal_digit_value(c: char) -> Option<u32> {
+    if get_general_category(c) != GeneralCategory::DecimalNumber {
+        return None;
+    }
+    let mut code = c as u32;
+    let mut offset = 0u32;
+    while code > 0 {
+        let Some(prev) = char::from_u32(code - 1) else {
+            break;
+        };
+        if get_general_category(prev) != GeneralCategory::DecimalNumber {
+            break;
+        }
+        offset += 1;
+        code -= 1;
+    }
+    Some(offset % 10)
+}
+
+/// Python's repr(str): choose single quotes unless the text holds a single quote and no
+/// double quote, escape backslash, control/non-printable characters and the chosen quote.
 pub fn py_repr_str(text: &str) -> String {
     let quote = if text.contains('\'') && !text.contains('"') {
         '"'
@@ -24,8 +65,15 @@ pub fn py_repr_str(text: &str) -> String {
                 out.push('\\');
                 out.push(c);
             }
-            c if (c as u32) < 0x20 || c as u32 == 0x7f => {
-                let _ = write!(out, "\\x{:02x}", c as u32);
+            c if !py_is_printable(c) => {
+                let cp = c as u32;
+                if cp <= 0xFF {
+                    let _ = write!(out, "\\x{cp:02x}");
+                } else if cp <= 0xFFFF {
+                    let _ = write!(out, "\\u{cp:04x}");
+                } else {
+                    let _ = write!(out, "\\U{cp:08x}");
+                }
             }
             c => out.push(c),
         }
@@ -34,21 +82,10 @@ pub fn py_repr_str(text: &str) -> String {
     out
 }
 
-/// Python repr(float) / str(float) for finite and special values.
-pub fn py_float(x: f64) -> String {
-    if x.is_nan() {
-        return "nan".to_string();
-    }
-    if x.is_infinite() {
-        return if x < 0.0 { "-inf" } else { "inf" }.to_string();
-    }
-    if x == 0.0 {
-        return if x.is_sign_negative() { "-0.0" } else { "0.0" }.to_string();
-    }
-    let debug = format!("{x:?}");
-    let (negative, body) = match debug.strip_prefix('-') {
+fn py_float_from_shortest(raw: &str) -> String {
+    let (negative, body) = match raw.strip_prefix('-') {
         Some(rest) => (true, rest),
-        None => (false, debug.as_str()),
+        None => (false, raw),
     };
     let (mantissa, exponent) = match body.split_once(['e', 'E']) {
         Some((m, e)) => (m, e.parse::<i32>().unwrap_or(0)),
@@ -119,17 +156,32 @@ pub fn py_float(x: f64) -> String {
     out
 }
 
-/// Python str(value) for a JSON value.
+/// Python's repr(float) / str(float), with CPython shortest tie-breaking via ryu.
+pub fn py_float(x: f64) -> String {
+    if x.is_nan() {
+        return "nan".to_string();
+    }
+    if x.is_infinite() {
+        return if x < 0.0 { "-inf" } else { "inf" }.to_string();
+    }
+    if x == 0.0 {
+        return if x.is_sign_negative() { "-0.0" } else { "0.0" }.to_string();
+    }
+    let mut buffer = ryu::Buffer::new();
+    py_float_from_shortest(buffer.format_finite(x))
+}
+
+/// Python's str(value) for a JSON value.
 pub fn py_str(value: &Value) -> String {
     match value {
         Value::Null => "None".to_string(),
         Value::Bool(true) => "True".to_string(),
         Value::Bool(false) => "False".to_string(),
         Value::Number(n) => {
-            if n.is_i64() || n.is_u64() {
-                n.to_string()
-            } else {
+            if n.is_f64() {
                 n.as_f64().map(py_float).unwrap_or_else(|| n.to_string())
+            } else {
+                n.to_string()
             }
         }
         Value::String(s) => s.clone(),
@@ -148,7 +200,7 @@ fn py_repr_map(map: &Map<String, Value>) -> String {
         .join(", ")
 }
 
-/// Python repr(value) for a JSON value.
+/// Python's repr(value) for a JSON value.
 pub fn py_repr(value: &Value) -> String {
     match value {
         Value::String(s) => py_repr_str(s),
@@ -156,7 +208,7 @@ pub fn py_repr(value: &Value) -> String {
     }
 }
 
-/// Python json.dumps(text, ensure_ascii=ascii) for one string, without trailing newline.
+/// Python's json.dumps(text, ensure_ascii=ascii) for one string, without trailing newline.
 pub fn json_quote(text: &str, ascii: bool) -> String {
     let mut out = String::with_capacity(text.len() + 2);
     out.push('"');
@@ -203,7 +255,14 @@ pub fn is_truthy(value: &Value) -> bool {
     match value {
         Value::Null => false,
         Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
+        Value::Number(n) => {
+            if n.is_f64() {
+                n.as_f64().is_some_and(|f| f != 0.0)
+            } else {
+                let text = n.to_string();
+                text.bytes().any(|b| b != b'0' && b != b'-' && b != b'+')
+            }
+        }
         Value::String(s) => !s.is_empty(),
         Value::Array(a) => !a.is_empty(),
         Value::Object(m) => !m.is_empty(),
@@ -211,7 +270,7 @@ pub fn is_truthy(value: &Value) -> bool {
 }
 
 /// Canonical JSON bytes mirroring evidex._canon.canonical_bytes: sorted keys, no spaces,
-/// UTF-8. The input values here never contain NaN or infinity.
+/// UTF-8.
 pub fn canonical_bytes(data: &Value) -> Vec<u8> {
     let mut out = String::new();
     write_canonical(data, &mut out);
@@ -224,10 +283,10 @@ fn write_canonical(data: &Value, out: &mut String) {
         Value::Bool(true) => out.push_str("true"),
         Value::Bool(false) => out.push_str("false"),
         Value::Number(n) => {
-            if n.is_i64() || n.is_u64() {
-                out.push_str(&n.to_string());
-            } else {
+            if n.is_f64() {
                 out.push_str(&py_float(n.as_f64().unwrap_or(0.0)));
+            } else {
+                out.push_str(&n.to_string());
             }
         }
         Value::String(s) => out.push_str(&json_quote(s, false)),
@@ -255,5 +314,22 @@ fn write_canonical(data: &Value, out: &mut String) {
             }
             out.push('}');
         }
+    }
+}
+
+/// Python pathlib.Path(path) string normalization on the host filesystem: collapse
+/// duplicate separators and dot components, drop a trailing slash, and turn "" into ".".
+pub fn py_path(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            other => out.push(other.as_os_str()),
+        }
+    }
+    if out.as_os_str().is_empty() {
+        PathBuf::from(".")
+    } else {
+        out
     }
 }

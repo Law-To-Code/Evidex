@@ -17,6 +17,6 @@ history-rs = { path = "../history-rs" }
 record-files-rs = { path = "../record-files-rs" }
 sarif-rs = { path = "../sarif-rs" }
 yaml-rs = { path = "../yaml-rs" }
-serde_json = { version = "1", features = ["preserve_order"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "arbitrary_precision"] }
 
 [workspace]

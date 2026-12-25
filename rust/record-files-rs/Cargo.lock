@@ -170,6 +170,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "time",
+ "unicode-general-category",
  "unicode-normalization",
  "yaml-rs",
 ]
@@ -323,6 +324,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
+name = "unicode-general-category"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0b993bddc193ae5bd0d623b49ec06ac3e9312875fdae725a975c51db1cc1677f"
+
+[[package]]
 name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -353,9 +360,11 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 name = "yaml-rs"
 version = "0.1.0"
 dependencies = [
+ "ryu",
  "saphyr-parser",
  "serde_json",
  "serde_yaml_ng",
+ "unicode-general-category",
 ]
 
 [[package]]

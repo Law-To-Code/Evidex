@@ -162,6 +162,7 @@ fn location_of(res: &Map<String, Value>) -> String {
 }
 
 fn valid_rule(rule: &str) -> bool {
+    let rule = rule.strip_suffix('\n').unwrap_or(rule);
     let b = rule.as_bytes();
     if b.len() < 5 || !b[0].is_ascii_lowercase() || !b[1].is_ascii_lowercase() || b[2] != b'-' {
         return false;
@@ -188,9 +189,11 @@ fn valid_rule(rule: &str) -> bool {
 }
 
 pub fn read_sarif(path: &Path) -> Result<(Vec<Value>, Vec<String>)> {
+    let path_buf = crate::records::normalize_path(path);
+    let path = path_buf.as_path();
     let display = path.to_string_lossy().into_owned();
-    let raw = match fs::read_to_string(path) {
-        Ok(s) => s,
+    let bytes = match fs::read(path) {
+        Ok(bytes) => bytes,
         Err(e) => {
             let message = match e.kind() {
                 std::io::ErrorKind::NotFound => "No such file or directory".to_string(),
@@ -203,6 +206,9 @@ pub fn read_sarif(path: &Path) -> Result<(Vec<Value>, Vec<String>)> {
             };
             return record_error(format!("{display}: cannot be read ({message})"));
         }
+    };
+    let Ok(raw) = String::from_utf8(bytes) else {
+        return fallback();
     };
     let doc: Value = match serde_json::from_str(&raw) {
         Ok(v) => v,

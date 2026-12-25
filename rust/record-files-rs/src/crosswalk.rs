@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use serde_json::{Map, Value};
-use yaml_rs::py::{py_repr_str, py_strip};
+use yaml_rs::py::{decimal_digit_value, py_repr_str, py_strip};
 
 use crate::records::{
     Error, Result, date, items, known, read_record_file, record_error, text, value_py_str,
@@ -76,11 +76,12 @@ fn is_law_id(law: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')
 }
 
-/// Match PyYAML's _ARTICLE regex: digits, optional ASCII letter, zero or more (...) groups.
+/// Match PyYAML's _ARTICLE regex: Unicode decimal digits, optional ASCII letter, zero or
+/// more (...) groups.
 fn article_parts(ref_: &str) -> Option<(String, String)> {
     let chars: Vec<char> = ref_.chars().collect();
     let mut i = 0usize;
-    while i < chars.len() && chars[i].is_ascii_digit() {
+    while i < chars.len() && decimal_digit_value(chars[i]).is_some() {
         i += 1;
     }
     if i == 0 {
@@ -109,7 +110,90 @@ pub fn article_base(ref_: &str) -> Option<String> {
     article_parts(trimmed).map(|(digits, letter)| format!("{digits}{letter}"))
 }
 
-fn parse_range(part: &str) -> Option<(i64, i64)> {
+fn decimal_digits(text: &str) -> Option<String> {
+    if text.is_empty() {
+        return None;
+    }
+    let mut digits = String::new();
+    for c in text.chars() {
+        let value = decimal_digit_value(c)?;
+        digits.push(char::from_digit(value, 10)?);
+    }
+    let trimmed = digits.trim_start_matches('0');
+    Some(if trimmed.is_empty() {
+        "0".to_string()
+    } else {
+        trimmed.to_string()
+    })
+}
+
+fn decimal_cmp(a: &str, b: &str) -> std::cmp::Ordering {
+    a.len().cmp(&b.len()).then_with(|| a.cmp(b))
+}
+
+fn decimal_inc(value: &str) -> String {
+    let mut digits: Vec<u8> = value.bytes().map(|b| b - b'0').collect();
+    let mut i = digits.len();
+    while i > 0 {
+        i -= 1;
+        if digits[i] < 9 {
+            digits[i] += 1;
+            return digits.iter().map(|d| char::from(b'0' + d)).collect();
+        }
+        digits[i] = 0;
+    }
+    let mut out = String::from("1");
+    out.extend(digits.iter().map(|d| char::from(b'0' + d)));
+    out
+}
+
+fn decimal_sub(high: &str, low: &str) -> String {
+    let h: Vec<i32> = high.bytes().map(|b| i32::from(b - b'0')).collect();
+    let l: Vec<i32> = low.bytes().map(|b| i32::from(b - b'0')).collect();
+    let mut out: Vec<i32> = Vec::with_capacity(h.len());
+    let mut borrow = 0i32;
+    for i in 0..h.len() {
+        let lv = if i < l.len() { l[l.len() - 1 - i] } else { 0 };
+        let mut d = h[h.len() - 1 - i] - lv - borrow;
+        if d < 0 {
+            d += 10;
+            borrow = 1;
+        } else {
+            borrow = 0;
+        }
+        out.push(d);
+    }
+    while out.len() > 1 && out.last() == Some(&0) {
+        out.pop();
+    }
+    out.iter()
+        .rev()
+        .map(|d| char::from(b'0' + *d as u8))
+        .collect()
+}
+
+fn range_values(low: &str, high: &str) -> Option<Vec<String>> {
+    if decimal_cmp(low, high) == std::cmp::Ordering::Greater {
+        return None;
+    }
+    if low == high {
+        return Some(vec![low.to_string()]);
+    }
+    let diff = decimal_sub(high, low);
+    let limit: usize = diff.parse().ok()?;
+    if limit > 2000 {
+        return None;
+    }
+    let mut out = Vec::with_capacity(limit + 1);
+    let mut cur = low.to_string();
+    for _ in 0..=limit {
+        out.push(cur.clone());
+        cur = decimal_inc(&cur);
+    }
+    Some(out)
+}
+
+fn parse_range(part: &str) -> Option<(String, String)> {
     let mut pieces = part.split('-');
     let left = pieces.next()?;
     let right = pieces.next()?;
@@ -118,15 +202,8 @@ fn parse_range(part: &str) -> Option<(i64, i64)> {
     }
     let low_text = py_strip(left);
     let high_text = py_strip(right);
-    if low_text.is_empty()
-        || high_text.is_empty()
-        || !low_text.bytes().all(|b| b.is_ascii_digit())
-        || !high_text.bytes().all(|b| b.is_ascii_digit())
-    {
-        return None;
-    }
-    let low: i64 = low_text.parse().ok()?;
-    let high: i64 = high_text.parse().ok()?;
+    let low = decimal_digits(low_text)?;
+    let high = decimal_digits(high_text)?;
     Some((low, high))
 }
 
@@ -150,15 +227,13 @@ fn catalogue(spec: Option<&Value>, where_: &str) -> Result<HashSet<String>> {
             continue;
         }
         if let Some((low, high)) = parse_range(&part) {
-            if low > high || high - low > 2000 {
+            let Some(values) = range_values(&low, &high) else {
                 return record_error(format!(
                     "{where_}: articles: {} is not a usable range",
                     py_repr_str(&part)
                 ));
-            }
-            for n in low..=high {
-                out.insert(n.to_string());
-            }
+            };
+            out.extend(values);
         } else if article_parts(&part).is_some() && !part.contains('(') {
             out.insert(part);
         } else {
@@ -349,10 +424,8 @@ fn bases(article: &str) -> Vec<String> {
             continue;
         }
         if let Some((low, high)) = parse_range(part) {
-            if low <= high && high - low <= 2000 {
-                for n in low..=high {
-                    out.push(n.to_string());
-                }
+            if let Some(values) = range_values(&low, &high) {
+                out.extend(values);
             }
         } else if let Some(base) = article_base(part) {
             out.push(base);

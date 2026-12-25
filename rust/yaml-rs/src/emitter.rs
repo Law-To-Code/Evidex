@@ -363,7 +363,7 @@ impl Emitter {
         let length = match &self.event {
             Some(Event::Scalar { value, .. }) => {
                 if self.analysis.is_none() {
-                    self.analysis = Some(analyze_scalar(value));
+                    self.analysis = Some(analyze_scalar(value, self.allow_unicode));
                 }
                 self.analysis.as_ref().map_or(0, |a| a.scalar.len())
             }
@@ -409,7 +409,7 @@ impl Emitter {
     fn expect_scalar(&mut self, value: String, implicit0: bool) {
         self.increase_indent(true, false);
         if self.analysis.is_none() {
-            self.analysis = Some(analyze_scalar(&value));
+            self.analysis = Some(analyze_scalar(&value, self.allow_unicode));
         }
         if self.style.is_none() {
             self.style = Some(self.choose_scalar_style(implicit0));
@@ -824,7 +824,7 @@ impl Emitter {
     }
 }
 
-fn analyze_scalar(scalar: &str) -> Analysis {
+fn analyze_scalar(scalar: &str, allow_unicode: bool) -> Analysis {
     let chars: Vec<char> = scalar.chars().collect();
     if chars.is_empty() {
         return Analysis {
@@ -899,7 +899,9 @@ fn analyze_scalar(scalar: &str) -> Analysis {
                 || (0x10000..0x10ffff).contains(&cp))
                 && ch != '\u{feff}'
             {
-                // allowed Unicode character
+                if !allow_unicode {
+                    special_characters = true;
+                }
             } else {
                 special_characters = true;
             }

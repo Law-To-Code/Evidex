@@ -72,12 +72,19 @@ pub fn load_duties(path: &std::path::Path) -> Result<DutiesDoc> {
         }
         let every_val = d.get("every_days");
         let every = match every_val {
-            Some(Value::Number(n)) if n.is_i64() => n.as_i64().unwrap(),
-            Some(Value::Number(n))
-                if n.is_u64() && n.as_u64().is_some_and(|u| u <= i64::MAX as u64) =>
-            {
-                n.as_u64().unwrap() as i64
+            Some(Value::Number(n)) if n.is_f64() => {
+                return record_error(format!(
+                    "{at}: every_days: give a whole number of days, 1 or more"
+                ));
             }
+            Some(Value::Number(n)) if n.is_i64() => n.as_i64().unwrap(),
+            Some(Value::Number(n)) if n.is_u64() => {
+                let Some(value) = n.as_u64().filter(|u| *u <= i64::MAX as u64) else {
+                    return Err(crate::records::Error::Fallback);
+                };
+                value as i64
+            }
+            Some(Value::Number(_)) => return Err(crate::records::Error::Fallback),
             _ => {
                 return record_error(format!(
                     "{at}: every_days: give a whole number of days, 1 or more"
@@ -140,26 +147,28 @@ fn say(
 ) -> String {
     let mut out = format!("{}: {}", duty.title, words(state));
     if state == "overdue" && last.is_none() {
-        let since = duty.since.unwrap();
-        let due = due.unwrap();
-        out.push_str(&format!(
-            "; no act is logged since it started on {}, and the first was due by {} ({} days late)",
-            since.isoformat(),
-            due.isoformat(),
-            on.days_since(due)
-        ));
+        let since = duty.since.unwrap_or(on);
+        if let Some(due) = due {
+            out.push_str(&format!(
+                "; no act is logged since it started on {}, and the first was due by {} ({} days late)",
+                since.isoformat(),
+                due.isoformat(),
+                on.days_since(due)
+            ));
+        }
     } else if state == "overdue" {
-        let last = last.unwrap();
-        let due = due.unwrap();
-        out.push_str(&format!(
-            "; last done {}, due again by {} ({} days late)",
-            last.isoformat(),
-            due.isoformat(),
-            on.days_since(due)
-        ));
-    } else if state == "on_time" || state == "gapped" {
-        let last = last.unwrap();
-        let due = due.unwrap();
+        let last = last.unwrap_or(on);
+        if let Some(due) = due {
+            out.push_str(&format!(
+                "; last done {}, due again by {} ({} days late)",
+                last.isoformat(),
+                due.isoformat(),
+                on.days_since(due)
+            ));
+        }
+    } else if (state == "on_time" || state == "gapped")
+        && let (Some(last), Some(due)) = (last, due)
+    {
         out.push_str(&format!(
             "; last done {}, due again by {}",
             last.isoformat(),
@@ -187,7 +196,7 @@ fn say(
     out
 }
 
-pub fn check_duty(duty: &Duty, on: Date) -> Value {
+pub fn check_duty(duty: &Duty, on: Date) -> Result<Value> {
     let counted: Vec<&Act> = duty
         .done
         .iter()
@@ -204,7 +213,14 @@ pub fn check_duty(duty: &Duty, on: Date) -> Value {
     let mut longest: Option<i64> = None;
     let state: &str;
     if counted.is_empty() {
-        let initial_due = duty.since.and_then(|s| s.add_days(duty.every_days));
+        let initial_due = match duty.since {
+            Some(since) => Some(
+                since
+                    .add_days(duty.every_days)
+                    .ok_or(crate::records::Error::Fallback)?,
+            ),
+            None => None,
+        };
         if initial_due.is_some_and(|d| on > d) {
             due = initial_due;
             state = "overdue";
@@ -222,8 +238,13 @@ pub fn check_duty(duty: &Duty, on: Date) -> Value {
         }
         starts.extend(days.iter().copied());
         let gaps: Vec<i64> = starts.windows(2).map(|w| w[1].days_since(w[0])).collect();
-        last = Some(*days.last().unwrap());
-        due = last.and_then(|l| l.add_days(duty.every_days));
+        let last_day = *days.last().unwrap();
+        last = Some(last_day);
+        due = Some(
+            last_day
+                .add_days(duty.every_days)
+                .ok_or(crate::records::Error::Fallback)?,
+        );
         longest = gaps.iter().copied().max();
         if due.is_some_and(|d| on > d) {
             state = "overdue";
@@ -262,10 +283,10 @@ pub fn check_duty(duty: &Duty, on: Date) -> Value {
         longest.map(Value::from).unwrap_or(Value::Null),
     );
     row.insert("text".into(), Value::String(text));
-    Value::Object(row)
+    Ok(Value::Object(row))
 }
 
-pub fn check_duties(doc: &DutiesDoc, on: Option<Date>) -> Vec<Value> {
+pub fn check_duties(doc: &DutiesDoc, on: Option<Date>) -> Result<Vec<Value>> {
     let on = on.unwrap_or_else(today);
     doc.duties.iter().map(|d| check_duty(d, on)).collect()
 }
@@ -282,7 +303,7 @@ pub fn apply_duties(report: &mut Value, doc: &DutiesDoc, on: Option<Date>) -> Re
             parse_date_iso(run_date).ok_or(crate::records::Error::Fallback)?
         }
     };
-    let rows = check_duties(doc, Some(when));
+    let rows = check_duties(doc, Some(when))?;
     if let Some(obj) = report.as_object_mut() {
         obj.insert("periodic_duties".into(), Value::Array(rows));
     }

@@ -66,7 +66,7 @@ mod tests {
         )
         .unwrap();
         let doc = duties::load_duties(&path).unwrap();
-        let rows = duties::check_duties(&doc, date::Date::from_ymd(2026, 12, 18));
+        let rows = duties::check_duties(&doc, date::Date::from_ymd(2026, 12, 18)).unwrap();
         assert_eq!(rows[0]["state"], "overdue");
         assert!(rows[0]["text"].as_str().unwrap().contains("days late"));
         assert_eq!(rows[1]["state"], "overdue");
@@ -240,5 +240,58 @@ mod tests {
         );
         let _ = Path::new(&path);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn regression_duties_overflow_crosswalk_unicode_and_retention_u64() {
+        let dusk = duties::Duty {
+            id: "x".into(),
+            title: "X".into(),
+            every_days: 4000000,
+            basis: "b".into(),
+            law: None,
+            article: None,
+            since: None,
+            owner: None,
+            done: vec![duties::Act {
+                on: date::Date::from_ymd(2026, 1, 1).unwrap(),
+                by: Some("A".into()),
+                evidence: None,
+            }],
+        };
+        assert!(matches!(
+            duties::check_duty(&dusk, date::Date::from_ymd(2026, 12, 18).unwrap()),
+            Err(records::Error::Fallback)
+        ));
+
+        let dir = temp_dir("reg-crosswalk");
+        let path = dir.join("cw.yaml");
+        fs::write(
+            &path,
+            "evidex_crosswalk: 1\nfrom: {law: eu-gdpr, articles: \"\u{0665}-\u{0667}\"}\nto:\n  law: xx-sample\n  articles: [\"1-30\"]\nlinks:\n  - {from: \"5\", to: \"1\", relationship: related, confidence: low}\n",
+        )
+        .unwrap();
+        let cw = crosswalk::load_crosswalk(&path).unwrap();
+        assert_eq!(cw.from.articles.len(), 3);
+        assert_eq!(crosswalk::counterparts(&cw, "5").len(), 1);
+        let _ = fs::remove_dir_all(&dir);
+
+        let schedule = retention::Schedule {
+            categories: vec![retention::Entry {
+                category: "cv".into(),
+                period_days: 30,
+                starts: "collection".into(),
+                basis: "b".into(),
+                erasure_exceptions: vec![],
+                confirmed_by: Some("D".into()),
+                confirmed_on: None,
+            }],
+            path: "r.yaml".into(),
+        };
+        let inv: serde_json::Value =
+            serde_json::from_str(r#"{"stores":[{"id":"s","ttl_days":30,"erasure_lock":{"days":9223372036854775808}}],"data_categories":[{"id":"cv","stores":["s"]}]}"#).unwrap();
+        let rows = retention::compare(&schedule, &inv).unwrap();
+        assert_eq!(rows[0]["lock"], "longer_than_period");
+        assert_eq!(rows[0]["erasure_conflict"], true);
     }
 }

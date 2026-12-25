@@ -171,6 +171,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "unicode-general-category"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0b993bddc193ae5bd0d623b49ec06ac3e9312875fdae725a975c51db1cc1677f"
+
+[[package]]
 name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -186,9 +192,11 @@ checksum = "673aac59facbab8a9007c7f6108d11f63b603f7cabff99fabf650fea5c32b861"
 name = "yaml-rs"
 version = "0.1.0"
 dependencies = [
+ "ryu",
  "saphyr-parser",
  "serde_json",
  "serde_yaml_ng",
+ "unicode-general-category",
 ]
 
 [[package]]

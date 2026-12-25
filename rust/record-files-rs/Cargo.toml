@@ -8,9 +8,10 @@ description = "Pure-Rust ports of Evidex record files: signoff, duties, crosswal
 
 [dependencies]
 caseless = "=0.2.2"
-serde_json = { version = "1", features = ["preserve_order"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "arbitrary_precision"] }
 sha2 = "0.10"
 time = { version = "0.3", features = ["local-offset"] }
+unicode-general-category = "=1.1.0"
 unicode-normalization = "=0.1.24"
 yaml-rs = { path = "../yaml-rs" }
 

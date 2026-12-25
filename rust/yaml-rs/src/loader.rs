@@ -179,7 +179,8 @@ fn match_float(v: &str) -> bool {
             return true;
         }
     }
-    if let Some(after_dot) = body.strip_prefix('.')
+    if !v.starts_with(['+', '-'])
+        && let Some(after_dot) = body.strip_prefix('.')
         && !after_dot.is_empty()
         && after_dot.as_bytes()[0].is_ascii_digit()
     {
@@ -318,9 +319,6 @@ fn parse_timestamp_parts(value: &str) -> Option<TimestampParts> {
                     return None;
                 }
                 let total_min = tz_hour * 60 + tz_minute;
-                if total_min >= 24 * 60 {
-                    return None;
-                }
                 let seconds = total_min * 60 * if neg { -1 } else { 1 };
                 tz = Some(seconds);
             } else {
@@ -380,6 +378,9 @@ fn format_timestamp(
         let _ = write!(out, ".{microsecond:06}");
     }
     if let Some(total_seconds) = tz {
+        if total_seconds.abs() >= 24 * 3600 {
+            return None;
+        }
         let sign = if total_seconds < 0 { '-' } else { '+' };
         let abs = total_seconds.abs();
         let hours = abs / 3600;
@@ -532,6 +533,9 @@ fn construct_float(value: &str) -> Option<f64> {
     }
     if rest == ".nan" {
         return Some(f64::NAN);
+    }
+    if !rest.bytes().any(|b| b.is_ascii_digit()) {
+        return None;
     }
     if rest.contains(':') {
         let mut value = 0.0f64;
@@ -842,8 +846,9 @@ fn expanded_size(arena: &[Node], root: usize) -> usize {
             match &arena[id] {
                 Node::Seq(items) => {
                     for &child in items {
-                        total =
-                            total.saturating_add(sizes.get(child).and_then(|s| *s).unwrap_or(1));
+                        total = total
+                            .saturating_add(1)
+                            .saturating_add(sizes.get(child).and_then(|s| *s).unwrap_or(1));
                         if total > MAX_YAML_VALUES {
                             sizes[id] = Some(total);
                             return total;
@@ -962,9 +967,71 @@ fn convert_node(
     out
 }
 
+fn pyyaml_precheck(text: &str) -> Result<(), LoadError> {
+    let mut anchor_names: HashSet<String> = HashSet::new();
+    let bytes = text.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if b == b'&' {
+            let start = i + 1;
+            let mut end = start;
+            while end < bytes.len()
+                && !matches!(
+                    bytes[end],
+                    b' ' | b'\t' | b'\r' | b'\n' | b',' | b'[' | b']' | b'{' | b'}'
+                )
+            {
+                end += 1;
+            }
+            if end > start {
+                let name = text[start..end].to_string();
+                if !anchor_names.insert(name) {
+                    return Err(LoadError::Fallback("duplicate anchor".into()));
+                }
+            }
+            i = end;
+            continue;
+        }
+        i += 1;
+    }
+    let mut printable = true;
+    for c in text.chars() {
+        let cp = c as u32;
+        let allowed = matches!(c, '\t' | '\n' | '\r')
+            || ('\x20'..='\x7e').contains(&c)
+            || c == '\u{85}'
+            || ('\u{a0}'..='\u{d7ff}').contains(&c)
+            || ('\u{e000}'..='\u{fffd}').contains(&c)
+            || (0x10000..=0x10ffff).contains(&cp);
+        if !allowed {
+            printable = false;
+            break;
+        }
+    }
+    if !printable {
+        return Err(LoadError::Fallback("non-printable character".into()));
+    }
+    if text.contains('\t')
+        || text.contains('\u{85}')
+        || text.contains('\u{2028}')
+        || text.contains('\u{2029}')
+    {
+        return Err(LoadError::Fallback("special line break or tab".into()));
+    }
+    for line in text.lines() {
+        let trimmed = line.trim_start_matches(' ');
+        if trimmed.starts_with('%') || trimmed.starts_with("...") {
+            return Err(LoadError::Fallback("directive or document end".into()));
+        }
+    }
+    Ok(())
+}
+
 /// Parse YAML text with PyYAML SafeLoader semantics, then do the JSON round-trip done by
 /// evidex._files.load_document.
 pub fn load_yaml(text: &str) -> Result<Value, LoadError> {
+    pyyaml_precheck(text)?;
     let mut parsed = parse_events(text)?;
     flatten_mappings(&mut parsed)?;
     let Some(root) = parsed.root else {
@@ -977,7 +1044,26 @@ pub fn load_yaml(text: &str) -> Result<Value, LoadError> {
     convert_node(root, &parsed.arena, &mut visiting)
 }
 
+fn max_bracket_nesting(text: &str) -> usize {
+    let mut depth = 0isize;
+    let mut max_depth = 0usize;
+    for c in text.chars() {
+        match c {
+            '[' | '{' => {
+                depth += 1;
+                max_depth = max_depth.max(depth as usize);
+            }
+            ']' | '}' => depth = (depth - 1).max(0),
+            _ => {}
+        }
+    }
+    max_depth
+}
+
 fn yaml_diagnostic(text: &str) -> String {
+    if text.len() > 32_768 || max_bracket_nesting(text) > 32 {
+        return String::new();
+    }
     serde_yaml_ng::from_str::<serde_yaml_ng::Value>(text)
         .err()
         .map(|e| e.to_string())
@@ -986,6 +1072,8 @@ fn yaml_diagnostic(text: &str) -> String {
 
 /// Read a YAML or JSON document, mirroring evidex._files.load_document.
 pub fn load_document(path: &Path) -> Result<Value, LoadError> {
+    let path_buf = crate::py::py_path(path);
+    let path = path_buf.as_path();
     let meta = fs::metadata(path).map_err(LoadError::Io)?;
     if meta.len() > MAX_DOCUMENT_BYTES {
         return Err(LoadError::TooLarge(format!(
@@ -1003,10 +1091,7 @@ pub fn load_document(path: &Path) -> Result<Value, LoadError> {
     let text = String::from_utf8(bytes).map_err(|e| LoadError::Fallback(format!("utf8: {e}")))?;
     let display = path.to_string_lossy();
     if display.ends_with(".json") {
-        serde_json::from_str::<Value>(&text).map_err(|e| {
-            let _ = yaml_diagnostic(&text);
-            LoadError::Fallback(format!("json: {e}"))
-        })
+        serde_json::from_str::<Value>(&text).map_err(|e| LoadError::Fallback(format!("json: {e}")))
     } else {
         load_yaml(&text).map_err(|e| match e {
             LoadError::Fallback(reason) => {

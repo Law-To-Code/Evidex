@@ -4,6 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
+use unicode_general_category::{GeneralCategory, get_general_category};
 use yaml_rs::py::{is_truthy, py_space, py_strip};
 
 use crate::canon::sha256_of;
@@ -153,7 +154,9 @@ fn strip_line_numbers(locator: &str) -> String {
     while i < chars.len() {
         if chars[i] == ':' {
             let mut j = i + 1;
-            while j < chars.len() && chars[j].is_ascii_digit() {
+            while j < chars.len()
+                && get_general_category(chars[j]) == GeneralCategory::DecimalNumber
+            {
                 j += 1;
             }
             if j > i + 1 && (j == chars.len() || py_space(chars[j])) {
@@ -597,6 +600,8 @@ pub fn new_acceptance(
 }
 
 pub fn add_to_file(path: &Path, entry: &Value) -> Result<()> {
+    let path_buf = crate::records::normalize_path(path);
+    let path = path_buf.as_path();
     let p = path.to_string_lossy().into_owned();
     let mut current: Vec<Value> = if path.exists() {
         let doc = read_record_file(path, FMT_KEY, FORMAT)?;

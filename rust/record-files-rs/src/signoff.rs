@@ -43,22 +43,38 @@ pub const STATES: &[&str] = &[
     "subject_missing",
 ];
 
-pub fn file_hash(path: &Path) -> Result<String> {
-    let mut file = match fs::File::open(path) {
-        Ok(f) => f,
-        Err(_) => return fallback(),
-    };
+fn file_hash_io(path: &Path) -> std::io::Result<String> {
+    let mut file = fs::File::open(path)?;
     let mut hash = Sha256State::new();
     let mut buf = [0u8; 65536];
     loop {
-        let n = match file.read(&mut buf) {
-            Ok(0) => break,
-            Ok(n) => n,
-            Err(_) => return fallback(),
-        };
+        let n = file.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
         hash.update(&buf[..n]);
     }
     Ok(format!("sha256:{}", hash.hex()))
+}
+
+pub fn file_hash(path: &Path) -> Result<String> {
+    match file_hash_io(path) {
+        Ok(hash) => Ok(hash),
+        Err(_) => fallback(),
+    }
+}
+
+fn os_error_message(err: &std::io::Error, path: Option<&Path>) -> String {
+    let code = err.raw_os_error().unwrap_or(1);
+    let text = err.to_string();
+    let text = text.split(" (os error").next().unwrap_or(&text);
+    match path {
+        Some(path) => format!(
+            "[Errno {code}] {text}: {}",
+            yaml_rs::py::py_repr_str(&path.to_string_lossy())
+        ),
+        None => format!("[Errno {code}] {text}"),
+    }
 }
 
 struct Sha256State(sha2::Sha256);
@@ -129,6 +145,8 @@ fn subject_sides(so: &Value) -> Result<(String, String, String, String, String)>
 
 /// Validate and load a signoff record, returning the same dictionary shape as load_signoff().
 pub fn load_signoff(path: &Path) -> Result<Value> {
+    let path = crate::records::normalize_path(path);
+    let path = path.as_path();
     let where_ = path.to_string_lossy().into_owned();
     let doc = read_record_file(path, FMT_KEY, FORMAT)?;
     known(&doc, TOP_KEYS, &where_)?;
@@ -300,7 +318,23 @@ pub fn status(so: &Value, subject_path: Option<&Path>) -> Result<Value> {
         }
     };
     let now = if path.is_file() {
-        Some(file_hash(&path)?)
+        let mut file = match fs::File::open(&path) {
+            Ok(file) => file,
+            Err(err) => return record_error(os_error_message(&err, Some(&path))),
+        };
+        let mut hash = Sha256State::new();
+        let mut buf = [0u8; 65536];
+        loop {
+            let n = match file.read(&mut buf) {
+                Ok(n) => n,
+                Err(err) => return record_error(os_error_message(&err, None)),
+            };
+            if n == 0 {
+                break;
+            }
+            hash.update(&buf[..n]);
+        }
+        Some(format!("sha256:{}", hash.hex()))
     } else {
         None
     };
@@ -478,7 +512,11 @@ pub fn start(
     roles: &[String],
     by: &str,
     on: Date,
-) -> Result<()> {
+) -> Result<Value> {
+    let out = crate::records::normalize_path(out);
+    let out = out.as_path();
+    let subject = crate::records::normalize_path(subject);
+    let subject = subject.as_path();
     let out_display = out.to_string_lossy().into_owned();
     if out.exists() {
         return record_error(format!(
@@ -495,7 +533,10 @@ pub fn start(
     let out_resolved = resolve_path(out)?;
     let out_parent = out_resolved.parent().unwrap_or(Path::new("/"));
     let rel = relpath(&subject_resolved, out_parent);
-    let sha = file_hash(subject)?;
+    let sha = match file_hash_io(subject) {
+        Ok(sha) => sha,
+        Err(_) => return fallback(),
+    };
     let mut doc = Map::new();
     doc.insert(FMT_KEY.into(), Value::from(FORMAT));
     let mut subj = Map::new();
@@ -519,9 +560,23 @@ pub fn start(
     doc.insert("steps".into(), Value::Array(step_values));
     doc.insert("decisions".into(), Value::Array(Vec::new()));
     let value = Value::Object(doc);
+    if out_display.ends_with(".json") || yaml_rs::c_dumper_or_safe_fallback(&value) {
+        return fallback();
+    }
+    let rendered = dump_yaml(
+        &value,
+        DumpOptions {
+            sort_keys: false,
+            allow_unicode: true,
+            width: 100,
+            default_flow_style: Some(false),
+        },
+    );
+    if yaml_rs::load_yaml(&rendered).is_err() {
+        return fallback();
+    }
     write_yaml(out, &value, HEADER)?;
-    load_signoff(out)?;
-    Ok(())
+    load_signoff(out)
 }
 
 fn temp_path(path: &Path, attempt: u32) -> PathBuf {
@@ -530,7 +585,16 @@ fn temp_path(path: &Path, attempt: u32) -> PathBuf {
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "signoff".to_string());
     let parent = path.parent().unwrap_or(Path::new("."));
-    parent.join(format!("{name}.{}.{}.tmp", std::process::id(), attempt))
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    parent.join(format!(
+        "{name}.{}.{}.{}.tmp",
+        std::process::id(),
+        nanos,
+        attempt
+    ))
 }
 
 pub fn decide(
@@ -542,6 +606,8 @@ pub fn decide(
     on: Date,
     note: Option<&str>,
 ) -> Result<Value> {
+    let path_buf = crate::records::normalize_path(path);
+    let path = path_buf.as_path();
     load_signoff(path)?;
     let mut raw = read_record_file(path, FMT_KEY, FORMAT)?;
     let needs_list = !matches!(raw.get("decisions"), Some(Value::Array(_)));
@@ -562,8 +628,12 @@ pub fn decide(
     if let Some(Value::Array(list)) = raw.get_mut("decisions") {
         list.push(Value::Object(entry));
     }
+    let raw_value = Value::Object(raw);
+    if yaml_rs::c_dumper_or_safe_fallback(&raw_value) {
+        return fallback();
+    }
     let text = dump_yaml(
-        &Value::Object(raw),
+        &raw_value,
         DumpOptions {
             sort_keys: false,
             allow_unicode: true,
@@ -580,11 +650,14 @@ pub fn decide(
     let mut tmp: Option<PathBuf> = None;
     for attempt in 0..1000u32 {
         let candidate = temp_path(path, attempt);
-        match fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&candidate)
+        let mut options = fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
         {
+            use std::os::unix::fs::OpenOptionsExt as _;
+            options.mode(0o600);
+        }
+        match options.open(&candidate) {
             Ok(mut file) => {
                 tmp = Some(candidate);
                 if fs::set_permissions(tmp.as_ref().unwrap(), mode.clone()).is_err() {
@@ -606,8 +679,8 @@ pub fn decide(
         return fallback();
     };
     let tmp_display = tmp.to_string_lossy().into_owned();
-    match load_signoff(&tmp) {
-        Ok(_) => {}
+    let loaded_tmp = match load_signoff(&tmp) {
+        Ok(so) => so,
         Err(Error::Record(msg)) => {
             let _ = fs::remove_file(&tmp);
             let rewritten = msg.replace(&tmp_display, &display);
@@ -617,10 +690,10 @@ pub fn decide(
             let _ = fs::remove_file(&tmp);
             return Err(Error::Fallback);
         }
-    }
+    };
     if fs::rename(&tmp, path).is_err() {
         let _ = fs::remove_file(&tmp);
         return fallback();
     }
-    load_signoff(path)
+    Ok(loaded_tmp)
 }

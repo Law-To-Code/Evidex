@@ -67,12 +67,19 @@ pub fn load_schedule(path: &Path) -> Result<Schedule> {
             ));
         }
         let period = match e.get("period_days") {
-            Some(Value::Number(n)) if n.is_i64() => n.as_i64().unwrap(),
-            Some(Value::Number(n))
-                if n.is_u64() && n.as_u64().is_some_and(|u| u <= i64::MAX as u64) =>
-            {
-                n.as_u64().unwrap() as i64
+            Some(Value::Number(n)) if n.is_f64() => {
+                return record_error(format!(
+                    "{at}: period_days: give a whole number of days, 0 or more"
+                ));
             }
+            Some(Value::Number(n)) if n.is_i64() => n.as_i64().unwrap(),
+            Some(Value::Number(n)) if n.is_u64() => {
+                let Some(value) = n.as_u64().filter(|u| *u <= i64::MAX as u64) else {
+                    return Err(crate::records::Error::Fallback);
+                };
+                value as i64
+            }
+            Some(Value::Number(_)) => return Err(crate::records::Error::Fallback),
             _ => {
                 return record_error(format!(
                     "{at}: period_days: give a whole number of days, 0 or more"
@@ -150,12 +157,23 @@ fn lock_state(lock: Option<&Value>, period: i64) -> Option<&'static str> {
     }
     let days = obj.get("days");
     match days {
-        Some(Value::Number(n)) if n.is_i64() => {
-            let days = n.as_i64().unwrap();
-            if days > period {
-                Some("longer_than_period")
-            } else {
+        Some(Value::Number(n)) if !n.is_f64() => {
+            if let Some(days) = n.as_i64() {
+                if days > period {
+                    Some("longer_than_period")
+                } else {
+                    Some("within_period")
+                }
+            } else if let Some(days) = n.as_u64() {
+                if days > period as u64 {
+                    Some("longer_than_period")
+                } else {
+                    Some("within_period")
+                }
+            } else if n.to_string().starts_with('-') {
                 Some("within_period")
+            } else {
+                Some("longer_than_period")
             }
         }
         _ => Some("length_unknown"),

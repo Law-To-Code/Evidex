@@ -211,6 +211,7 @@ version = "0.1.0"
 dependencies = [
  "serde_json",
  "sha2",
+ "yaml-rs",
 ]
 
 [[package]]
@@ -300,6 +301,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "time",
+ "unicode-general-category",
  "unicode-normalization",
  "yaml-rs",
 ]
@@ -525,9 +527,11 @@ dependencies = [
 name = "yaml-rs"
 version = "0.1.0"
 dependencies = [
+ "ryu",
  "saphyr-parser",
  "serde_json",
  "serde_yaml_ng",
+ "unicode-general-category",
 ]
 
 [[package]]
