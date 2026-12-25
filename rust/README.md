@@ -284,6 +284,14 @@ Open technical decisions:
   Invalid reports, YAML reports, reports containing rarer optional schema sections, ambiguous
   flags, or `RUST_ANYTHING_MODE=old` fall back seamlessly to Python for exact canonical error
   messages. `rust/app-cases/` stays out of the PR (regenerate with `rust-anything app record`).
+- **`rust/app`** is the clap binary `evidex` built by `rust-anything app front-door` from the
+  recorded examples, with commands `demo`, `discover`, `doctor`, `get-opa`, `history`, `signoff`
+  (baseline replay: **346/346** at 100 % fallback before native `--version`).
+  `evidex --version` is now handled natively by `rust/app/src/native.rs` (kept separate from the
+  generated `units/mod.rs`; version guarded against `src/evidex/__init__.py` and `pyproject.toml`;
+  set `RUST_ANYTHING_UNIT_VERSION=original` or `RUST_ANYTHING_MODE=old` to force Python); all other
+  invocations fall back to Python. `rust/app-cases/` stays out of the PR (regenerate with
+  `rust-anything app record`).
 
 ## Research
 
