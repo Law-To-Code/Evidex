@@ -270,6 +270,15 @@ Open technical decisions:
 - **`rust/sql-ddl-rs`** (pure Rust, zero dependencies): port of `src/evidex/discover/sql_ddl.py`
   (`read_ddl`, `read_ddl_str`, `slug`) supporting PostgreSQL, MySQL, SQLite, and SQL Server
   quoting with exact line numbers; verified on `tests/fixtures/discover/hr_schema.sql` (23/23 columns).
+- **`rust/html-rs`** (pure Rust, zero Python/PyO3; deps `core-data-rs`, `serde_json`): full port of
+  `src/evidex/report/html.py` and the `fact_lines`/`article_ref`/`cite` subset of
+  `src/evidex/packs/regime.py`, resolving the wave-3 `report/html.py` literals blocker via
+  `core-data-rs`. Verified byte-for-byte against Python on `evidex demo` (32,143 bytes) and a
+  kitchen-sink report covering every optional section (14,078 bytes).
+- **`rust/git-blame-rs`** (pure Rust, zero dependencies): offline read-only port of
+  `src/evidex/git_blame.py` (`parse_locator`, `clean_text`, `blame_locator`, `blame_locators`)
+  with repo-root/shallow-clone fail-closed checks, cwd `PATH` guarding, ANSI/bidi stripping,
+  component-by-component symlink checks, UTC date formatting, and count/time budgets.
 - **`rust/app`** is the clap binary `evidex` built by `rust-anything app front-door` from the
   recorded examples, with commands `demo`, `discover`, `doctor`, `get-opa`, `history`, `signoff`
   (baseline replay: **346/346** at 100 % fallback before native routes).
