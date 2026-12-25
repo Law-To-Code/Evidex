@@ -272,10 +272,11 @@ fn py_int(v: &Value) -> Result<i64, String> {
             if let Some(i) = n.as_i64() {
                 Ok(i)
             } else if let Some(f) = n.as_f64() {
-                if f.is_finite() {
-                    Ok(f.trunc() as i64)
+                let t = f.trunc();
+                if t.is_finite() && (-9_223_372_036_854_775_808.0..9_223_372_036_854_775_808.0).contains(&t) {
+                    Ok(t as i64)
                 } else {
-                    Err("non-finite float cannot be converted to int".to_string())
+                    Err("float out of i64 range".to_string())
                 }
             } else {
                 Err("integer out of range".to_string())

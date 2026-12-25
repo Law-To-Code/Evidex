@@ -254,12 +254,6 @@ fn is_executable_file(path: &Path) -> bool {
     }
     #[cfg(unix)]
     {
-        use std::ffi::CString;
-        use std::os::unix::ffi::OsStrExt;
-        // Use POSIX access(X_OK) directly? Avoid unsafe: check via Open? No — avoid libc unsafe
-        // since `#![forbid(unsafe_code)]` is set; check mode bits against effective intent only
-        // as pre-filter while checking spawn() usability in git_on_path!
-        let _ = CString::new(path.as_os_str().as_bytes());
         use std::os::unix::fs::PermissionsExt;
         meta.permissions().mode() & 0o111 != 0
     }
@@ -310,8 +304,9 @@ fn git_on_path() -> Option<PathBuf> {
     None
 }
 
-/// Read stdout up to `max_bytes`, stopping early once a blame header ends (`\n\t`) when
-/// `stop_at_source` is set, and returning `Err` on actual read failure (never truncating silently).
+/// Read stdout up to `max_bytes`, stopping buffering once a blame header ends (`\n\t`) when
+/// `stop_at_source` is set and draining remaining bytes to `io::sink()` so `git` does not die
+/// from `SIGPIPE` on huge source lines. Returns `Err` on actual read failure.
 fn read_bounded(
     mut pipe: impl Read,
     max_bytes: usize,
@@ -327,6 +322,7 @@ fn read_bounded(
         let take = n.min(max_bytes.saturating_sub(out.len()));
         out.extend_from_slice(&chunk[..take]);
         if stop_at_source && out.windows(2).any(|w| w == b"\n\t") {
+            let _ = io::copy(&mut pipe, &mut io::sink());
             break;
         }
         if out.len() >= max_bytes {
