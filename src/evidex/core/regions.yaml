@@ -97,7 +97,7 @@ azure:
   germanywestcentral: DE
   swedencentral: SE
   switzerlandnorth: CH
-  norwayeast: NO
+  norwayeast: "NO"
   polandcentral: PL
   italynorth: IT
   spaincentral: ES
