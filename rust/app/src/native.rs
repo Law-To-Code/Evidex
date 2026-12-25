@@ -104,11 +104,11 @@ fn has_exotic_locator(report: &Value) -> bool {
                         evs.iter().any(|e| {
                             e.get("locator").and_then(Value::as_str).is_some_and(|loc| {
                                 loc.split(':').skip(1).any(|part| {
-                                    let mut chars = part.chars();
-                                    let Some(first) = chars.next() else {
-                                        return false;
-                                    };
-                                    if !first.is_ascii_digit() && first.is_numeric() {
+                                    if part
+                                        .chars()
+                                        .take_while(|c| c.is_numeric())
+                                        .any(|c| !c.is_ascii_digit())
+                                    {
                                         return true;
                                     }
                                     let digits: String =

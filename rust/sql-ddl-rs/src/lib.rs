@@ -123,12 +123,10 @@ fn strip_comments(sql: &str) -> String {
                 j += 1;
             }
             let end = (j + 1).min(n);
-            if end > i + 1 {
-                let inner_end = end.saturating_sub(1);
-                for slot in out.iter_mut().take(inner_end).skip(i + 1) {
-                    if *slot != '\n' {
-                        *slot = ' ';
-                    }
+            let inner_end = if j < n { j } else { n };
+            for slot in out.iter_mut().take(inner_end).skip(i + 1) {
+                if *slot != '\n' {
+                    *slot = ' ';
                 }
             }
             i = end;
