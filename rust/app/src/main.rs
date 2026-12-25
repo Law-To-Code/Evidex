@@ -3,6 +3,7 @@
 mod cli;
 mod native;
 mod original;
+mod records_cli;
 mod report_check;
 mod units;
 

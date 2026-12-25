@@ -1,0 +1,21 @@
+[package]
+name = "yaml-rs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "PyYAML-compatible YAML/JSON document loading and dumping for the pure-Rust Evidex CLI."
+
+[dependencies]
+saphyr-parser = "0.4"
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_yaml_ng = "0.10"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+
+[workspace]
