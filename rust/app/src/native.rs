@@ -14,9 +14,6 @@ use serde_json::Value;
 
 use crate::report_check::is_valid_report;
 
-use std::io::{self, Write};
-use std::process::ExitCode;
-
 /// Kept in sync with `src/evidex/__init__.py` and `pyproject.toml` by
 /// `.github/scripts/check_core_data_embedded.py`.
 pub const EVIDEX_VERSION: &str = "0.1.0.dev0";
@@ -334,21 +331,6 @@ fn dispatch_with_env(
     err: &mut impl Write,
 ) -> Option<ExitCode> {
     if mode.is_some_and(|v| v == "old") {
-pub fn dispatch(argv: &[OsString]) -> Option<ExitCode> {
-    let mode = std::env::var_os("RUST_ANYTHING_MODE");
-    let unit_override = std::env::var_os("RUST_ANYTHING_UNIT_VERSION");
-    let stdout = io::stdout();
-    let mut handle = stdout.lock();
-    dispatch_inner(argv, mode.as_deref(), unit_override.as_deref(), &mut handle)
-}
-
-fn dispatch_inner(
-    argv: &[OsString],
-    mode: Option<&OsStr>,
-    unit_override: Option<&OsStr>,
-    out: &mut impl Write,
-) -> Option<ExitCode> {
-    if mode.is_some_and(|v| v == "old") || unit_override.is_some_and(|v| v == "original") {
         return None;
     }
     // Check raw argv (not clap's stripped trailing args) so `evidex -- --version` falls back.
@@ -384,12 +366,6 @@ fn dispatch_inner(
             return None;
         }
         return run_diff(&argv[2..], out, err);
-        if let Err(err) = writeln!(out, "evidex {EVIDEX_VERSION}")
-            && err.kind() != io::ErrorKind::BrokenPipe
-        {
-            return Some(ExitCode::FAILURE);
-        }
-        return Some(ExitCode::SUCCESS);
     }
     None
 }
@@ -426,8 +402,6 @@ mod tests {
                 &mut buf,
                 &mut err
             ),
-        assert_eq!(
-            dispatch_inner(&args(&["evidex", "--version"]), None, None, &mut buf),
             Some(ExitCode::SUCCESS)
         );
         assert_eq!(
@@ -450,7 +424,6 @@ mod tests {
                 dispatch_with_env(&args(case), None, |_| None, &mut out, &mut e),
                 None
             );
-            assert_eq!(dispatch_inner(&args(case), None, None, &mut out), None);
             assert!(out.is_empty());
         }
     }
@@ -486,12 +459,6 @@ mod tests {
                 |k| (k == "RUST_ANYTHING_UNIT_SARIF").then(|| OsString::from("original")),
                 &mut buf,
                 &mut err
-        assert_eq!(
-            dispatch_inner(
-                &args(&["evidex", "--version"]),
-                Some(OsStr::new("old")),
-                None,
-                &mut buf
             ),
             None
         );
@@ -502,11 +469,6 @@ mod tests {
                 |k| (k == "RUST_ANYTHING_UNIT_DIFF").then(|| OsString::from("original")),
                 &mut buf,
                 &mut err
-            dispatch_inner(
-                &args(&["evidex", "--version"]),
-                None,
-                Some(OsStr::new("original")),
-                &mut buf
             ),
             None
         );
@@ -571,9 +533,5 @@ mod tests {
         let bad = OsString::from_vec(vec![0xff, 0xfe]);
         let argv = vec![OsString::from("r.json"), OsString::from("-o"), bad];
         assert!(parse_sarif_args(&argv).is_none());
-    }
-            dispatch_inner(&args(&["evidex", "--version"]), None, None, &mut pipe),
-            Some(ExitCode::SUCCESS)
-        );
     }
 }
