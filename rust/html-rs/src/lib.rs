@@ -202,29 +202,91 @@ fn esc_val_list(items: &[Value]) -> String {
     if items.is_empty() {
         return String::new();
     }
-    let strs: Vec<String> = items.iter().map(py_str).collect();
-    esc_list(&strs)
+    let mut out = String::from("<ul>");
+    for item in items {
+        out.push_str("<li>");
+        out.push_str(&esc_val(Some(item)));
+        out.push_str("</li>");
+    }
+    out.push_str("</ul>");
+    out
+}
+
+fn is_unicode_cased(ch: char) -> bool {
+    ch.is_uppercase()
+        || ch.is_lowercase()
+        || matches!(ch, '\u{01c5}' | '\u{01c8}' | '\u{01cb}' | '\u{01f2}')
 }
 
 fn capitalize_py(s: &str) -> String {
-    let mut chars = s.chars();
+    let mut chars = s.chars().peekable();
     let Some(first) = chars.next() else {
         return String::new();
     };
     let mut out = String::with_capacity(s.len());
-    for c in first.to_uppercase() {
-        out.push(c);
+    // Python str.capitalize() titlecases the first character (not full uppercase).
+    match first {
+        'ß' => out.push_str("Ss"),
+        'ﬁ' => out.push_str("Fi"),
+        'ﬂ' => out.push_str("Fl"),
+        '\u{01c9}' => out.push('\u{01c8}'),
+        '\u{01c6}' => out.push('\u{01c5}'),
+        '\u{01f3}' => out.push('\u{01f2}'),
+        '\u{01cc}' => out.push('\u{01cb}'),
+        c => {
+            for up in c.to_uppercase() {
+                out.push(up);
+            }
+        }
     }
-    for c in chars.flat_map(char::to_lowercase) {
-        out.push(c);
+    let mut prev_cased = is_unicode_cased(first);
+    while let Some(c) = chars.next() {
+        if c == 'Σ' && prev_cased {
+            let next_cased = chars.peek().copied().is_some_and(is_unicode_cased);
+            out.push(if next_cased { 'σ' } else { 'ς' });
+        } else {
+            for lo in c.to_lowercase() {
+                out.push(lo);
+            }
+        }
+        prev_cased = is_unicode_cased(c);
     }
     out
 }
 
-fn req_str<'a>(v: &'a Value, key: &str, ctx: &str) -> Result<&'a str, String> {
+fn req_field<'a>(v: &'a Value, key: &str, ctx: &str) -> Result<&'a Value, String> {
     v.get(key)
-        .and_then(Value::as_str)
-        .ok_or_else(|| format!("{ctx}: missing or non-string field '{key}'"))
+        .ok_or_else(|| format!("{ctx}: missing field '{key}'"))
+}
+
+fn req_str<'a>(v: &'a Value, key: &str, ctx: &str) -> Result<&'a str, String> {
+    req_field(v, key, ctx)?
+        .as_str()
+        .ok_or_else(|| format!("{ctx}: field '{key}' must be a string"))
+}
+
+fn py_int(v: &Value) -> Result<i64, String> {
+    match v {
+        Value::Bool(b) => Ok(i64::from(*b)),
+        Value::Number(n) => {
+            if let Some(i) = n.as_i64() {
+                Ok(i)
+            } else if let Some(f) = n.as_f64() {
+                if f.is_finite() {
+                    Ok(f.trunc() as i64)
+                } else {
+                    Err("non-finite float cannot be converted to int".to_string())
+                }
+            } else {
+                Err("integer out of range".to_string())
+            }
+        }
+        Value::String(s) => s
+            .trim()
+            .parse::<i64>()
+            .map_err(|_| format!("invalid integer literal {s:?}")),
+        other => Err(format!("cannot convert {other} to int")),
+    }
 }
 
 fn currency_cell(cur: Option<&Value>) -> Result<String, String> {
@@ -296,7 +358,7 @@ fn card_lines(c: &Value) -> Result<Vec<String>, String> {
         .ok_or_else(|| "card: missing 'what_to_do'".to_string())?;
     lines.push(format!("<dt>What to do</dt><dd>{}</dd>", esc_val_list(wtd)));
     if let Some(effort) = c.get("effort").filter(|v| is_truthy(Some(v))) {
-        let size = effort.get("size").map_or_else(String::new, py_str);
+        let size = py_str(req_field(effort, "size", "effort")?);
         let note = if is_truthy(effort.get("note")) {
             format!(" {}", esc_val(effort.get("note")))
         } else {
@@ -359,7 +421,7 @@ fn explanation_lines(x: &Value) -> Result<Vec<String>, String> {
     Ok(lines)
 }
 
-fn site_section(site: &Value) -> Vec<String> {
+fn site_section(site: &Value) -> Result<Vec<String>, String> {
     let mut out = vec![
         format!(
             "<h2>What the site check saw: {}</h2>",
@@ -377,14 +439,15 @@ fn site_section(site: &Value) -> Vec<String> {
     {
         let mut rows = String::new();
         for c in cookies {
-            let lifetime = c
-                .get("lifetime")
-                .map_or_else(|| "unknown".to_string(), py_str);
+            let lifetime = match c.get("lifetime") {
+                None => "unknown".to_string(),
+                Some(v) => esc_val(Some(v)),
+            };
             rows.push_str(&format!(
                 "<li>{} <span class=\"muted\">({}, kept {}{}{}</span></li>",
                 esc_val(c.get("name")),
                 esc_val(c.get("domain")),
-                html_escape(&lifetime),
+                lifetime,
                 if is_truthy(c.get("secure")) {
                     ", Secure"
                 } else {
@@ -473,9 +536,12 @@ fn site_section(site: &Value) -> Vec<String> {
             "<dt>Other sites the pages load content from</dt><dd><ul>{rows}</ul></dd>"
         ));
     }
-    let pages_read = site.get("pages_read").and_then(Value::as_i64).unwrap_or(0);
+    let pages_read = match site.get("pages_read") {
+        None => 0,
+        Some(v) => py_int(v)?,
+    };
     out.push(format!("<dt>Pages read</dt><dd>{pages_read}</dd></dl>"));
-    out
+    Ok(out)
 }
 
 /// Render an Evidex JSON report into a self-contained, CSP-locked HTML document.
@@ -483,13 +549,18 @@ pub fn render_html(report: &Value) -> Result<String, String> {
     let run = report
         .get("run")
         .ok_or_else(|| "report missing 'run'".to_string())?;
-    let system = report.get("system").filter(|v| v.is_object());
+    let system = match report.get("system") {
+        None | Some(Value::Null) => None,
+        Some(v) if v.is_object() => Some(v),
+        Some(_) => return Err("report 'system' must be an object or null".to_string()),
+    };
     let sys_name = system
         .and_then(|s| s.get("name"))
         .map_or_else(|| "system".to_string(), py_str);
-    let sys_ver = system
-        .and_then(|s| s.get("version"))
-        .map_or_else(|| "not given".to_string(), py_str);
+    let sys_ver_html = match system.and_then(|s| s.get("version")) {
+        None => html_escape("not given"),
+        Some(v) => esc_val(Some(v)),
+    };
     let title = format!("Data protection evidence report: {sys_name}");
     let inv_hash = req_str(run, "inventory_hash", "run")?;
     let inv_short: String = inv_hash.chars().take(19).collect();
@@ -507,8 +578,7 @@ pub fn render_html(report: &Value) -> Result<String, String> {
         format!("<title>{}</title><style>{CSS}</style></head><body>", html_escape(&title)),
         format!("<h1>{}</h1>", html_escape(&title)),
         format!(
-            "<p class=\"muted\">System version {} · checked on {} · evidex {} · inventory fingerprint <code>{}…</code></p>",
-            html_escape(&sys_ver),
+            "<p class=\"muted\">System version {sys_ver_html} · checked on {} · evidex {} · inventory fingerprint <code>{}…</code></p>",
             esc_val(run.get("date")),
             esc_val(run.get("tool_version")),
             html_escape(&inv_short),
@@ -533,20 +603,23 @@ pub fn render_html(report: &Value) -> Result<String, String> {
                 "Something to check about this rule pack"
             };
             let pid = req_str(p, "id", "pack")?;
-            let msgs: Vec<String> = cur
-                .get("warnings")
-                .and_then(Value::as_array)
-                .map(|ws| {
-                    ws.iter()
-                        .filter_map(|w| w.get("message").map(py_str))
-                        .collect()
-                })
-                .unwrap_or_default();
+            let warnings_html = match cur.get("warnings") {
+                None => String::new(),
+                Some(wv) => {
+                    let ws = wv
+                        .as_array()
+                        .ok_or_else(|| "currency: 'warnings' must be an array".to_string())?;
+                    let mut msgs = Vec::with_capacity(ws.len());
+                    for w in ws {
+                        msgs.push(req_field(w, "message", "currency.warnings")?.clone());
+                    }
+                    esc_val_list(&msgs)
+                }
+            };
             parts.push(format!(
-                "<div class=\"banner\"><strong>{}: {}</strong>{}</div>",
+                "<div class=\"banner\"><strong>{}: {}</strong>{warnings_html}</div>",
                 html_escape(head),
                 html_escape(law_name(pid)),
-                esc_list(&msgs)
             ));
         }
     }
@@ -558,14 +631,14 @@ pub fn render_html(report: &Value) -> Result<String, String> {
         .ok_or_else(|| "report missing 'scope_decisions'".to_string())?;
     let mut scopes: BTreeMap<&str, &Value> = BTreeMap::new();
     for s in scopes_arr {
-        if let Some(pack) = s.get("pack").and_then(Value::as_str) {
-            scopes.insert(pack, s);
-        }
+        let pack = req_str(s, "pack", "scope_decision")?;
+        scopes.insert(pack, s);
     }
     for p in packs {
         let pid = req_str(p, "id", "pack")?;
         let s = scopes.get(pid).copied();
-        let signed = if p.get("sign_off_status").and_then(Value::as_str) == Some("signed_off") {
+        let sign_off = req_str(p, "sign_off_status", "pack")?;
+        let signed = if sign_off == "signed_off" {
             "Yes"
         } else {
             "Not yet"
@@ -583,8 +656,12 @@ pub fn render_html(report: &Value) -> Result<String, String> {
         {
             detail.push_str(&format!("<br><em>{}</em>", esc_val(Some(rq))));
         }
-        let stage = p
-            .get("law_status")
+        let law_status_obj = match p.get("law_status") {
+            None | Some(Value::Null) => None,
+            Some(v) if v.is_object() => Some(v),
+            Some(_) => return Err("pack 'law_status' must be an object or null".to_string()),
+        };
+        let stage = law_status_obj
             .and_then(|ls| ls.get("plain"))
             .filter(|v| is_truthy(Some(v)))
             .map_or_else(|| "Not recorded (older report)".to_string(), py_str);
@@ -607,10 +684,10 @@ pub fn render_html(report: &Value) -> Result<String, String> {
         parts.push(format!(
             "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
             html_escape(law_name(law)),
-            esc_val(c.get("failed")),
-            esc_val(c.get("needs_review")),
-            esc_val(c.get("passed")),
-            esc_val(c.get("not_applicable")),
+            esc_val(Some(req_field(c, "failed", "summary_by_law")?)),
+            esc_val(Some(req_field(c, "needs_review", "summary_by_law")?)),
+            esc_val(Some(req_field(c, "passed", "summary_by_law")?)),
+            esc_val(Some(req_field(c, "not_applicable", "summary_by_law")?)),
         ));
     }
     parts.push("</table><h2>Findings, one per rule</h2>".to_string());
@@ -645,10 +722,10 @@ pub fn render_html(report: &Value) -> Result<String, String> {
             html_escape(rule_id),
         ));
         let mut warnings = Vec::new();
-        if !is_truthy(f.get("pack_signed_off")) {
+        if !is_truthy(Some(req_field(f, "pack_signed_off", "finding")?)) {
             warnings.push("A lawyer has not checked this rule yet.");
         }
-        if f.get("citation_status").and_then(Value::as_str) != Some("official_text") {
+        if req_field(f, "citation_status", "finding")?.as_str() != Some("official_text") {
             warnings
                 .push("The quote from the law has not been checked against the official text yet.");
         }
@@ -662,12 +739,18 @@ pub fn render_html(report: &Value) -> Result<String, String> {
             ));
         }
         parts.extend(accepted_lines(f.get("accepted_risk"))?);
-        if let Some(cards) = f.get("cards").and_then(Value::as_array) {
+        if let Some(cv) = f.get("cards").filter(|v| is_truthy(Some(v))) {
+            let cards = cv
+                .as_array()
+                .ok_or_else(|| "finding 'cards' must be an array".to_string())?;
             for c in cards {
                 parts.extend(card_lines(c)?);
             }
         }
-        if let Some(exps) = f.get("explanations").and_then(Value::as_array) {
+        if let Some(xv) = f.get("explanations").filter(|v| is_truthy(Some(v))) {
+            let exps = xv
+                .as_array()
+                .ok_or_else(|| "finding 'explanations' must be an array".to_string())?;
             for x in exps {
                 parts.extend(explanation_lines(x)?);
             }
@@ -778,11 +861,12 @@ pub fn render_html(report: &Value) -> Result<String, String> {
                         esc_val(i.get("skeptic_note"))
                     ));
                 }
-                let scan_note = if is_truthy(i.get("in_last_import")) {
-                    ""
-                } else {
-                    "; not in the tool's last scan"
-                };
+                let scan_note =
+                    if is_truthy(Some(req_field(i, "in_last_import", "supporting_imports")?)) {
+                        ""
+                    } else {
+                        "; not in the tool's last scan"
+                    };
                 rows.push_str(&format!(
                     " <span class=\"muted\">· linked by {} ({}) on {}{scan_note}</span></li>",
                     esc_val(i.get("linked_by")),
@@ -799,13 +883,13 @@ pub fn render_html(report: &Value) -> Result<String, String> {
             .and_then(Value::as_array)
             .filter(|a| !a.is_empty())
         {
-            let texts: Vec<String> = cps
-                .iter()
-                .filter_map(|c| c.get("text").map(py_str))
-                .collect();
+            let mut texts = Vec::with_capacity(cps.len());
+            for c in cps {
+                texts.push(req_field(c, "text", "counterparts")?.clone());
+            }
             parts.push(format!(
                 "<dt>The same duty in other laws (crosswalk)</dt><dd><p class=\"muted\">A link not reviewed by a lawyer is a lead, not a legal opinion.</p>{}</dd>",
-                esc_list(&texts)
+                esc_val_list(&texts)
             ));
         }
         if is_truthy(f.get("coverage_note")) {
@@ -819,14 +903,16 @@ pub fn render_html(report: &Value) -> Result<String, String> {
             .and_then(Value::as_array)
             .filter(|a| !a.is_empty())
         {
-            let items: Vec<String> = na
-                .iter()
-                .filter_map(Value::as_str)
-                .map(|id| {
+            let mut items = Vec::with_capacity(na.len());
+            for entry in na {
+                let id = entry
+                    .as_str()
+                    .ok_or_else(|| "not_assessed items must be strings".to_string())?;
+                items.push(
                     core_data_rs::not_assessed(id)
-                        .map_or_else(|| id.replace('_', " "), |t| t.text.to_string())
-                })
-                .collect();
+                        .map_or_else(|| id.replace('_', " "), |t| t.text.to_string()),
+                );
+            }
             parts.push(format!(
                 "<dt>What this rule does not decide</dt><dd>{}</dd>",
                 esc_list(&items)
@@ -863,17 +949,15 @@ pub fn render_html(report: &Value) -> Result<String, String> {
     {
         parts.push("<h2>Sign-offs</h2>".to_string());
         parts.push("<p class=\"muted\">Ordered approvals of a rule pack or an impact assessment. Each step needs its own role and a different person; a skipped step is not an approval; an approval covers only the version of the file it was given. Names are as people wrote them; Evidex does not check who they are.</p>".to_string());
-        let items: Vec<String> = signoffs
-            .iter()
-            .map(|s| {
-                format!(
-                    "{} ({} of {} steps decided)",
-                    s.get("text").map_or_else(String::new, py_str),
-                    s.get("decided").map_or_else(String::new, py_str),
-                    s.get("steps").map_or_else(String::new, py_str),
-                )
-            })
-            .collect();
+        let mut items = Vec::with_capacity(signoffs.len());
+        for s in signoffs {
+            items.push(format!(
+                "{} ({} of {} steps decided)",
+                py_str(req_field(s, "text", "signoffs")?),
+                py_str(req_field(s, "decided", "signoffs")?),
+                py_str(req_field(s, "steps", "signoffs")?),
+            ));
+        }
         parts.push(esc_list(&items));
     }
 
@@ -907,11 +991,13 @@ pub fn render_html(report: &Value) -> Result<String, String> {
         parts.push("<h2>Retention schedule against the storage</h2>".to_string());
         parts.push("<p class=\"muted\">The periods a person confirmed, compared with each store's expiry rule and with any lock or legal hold that refuses deletion. The law sets no fixed period, so this never changes a result; it adds notes to the storage limitation row.</p><table><tr><th>Data</th><th>Store</th><th>Period</th><th>Store deletes after</th><th>Lock</th><th>What it means</th></tr>".to_string());
         for r in rets {
-            let lock = r
-                .get("lock")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .replace('_', " ");
+            let lock = match r.get("lock") {
+                None | Some(Value::Null) => String::new(),
+                Some(Value::String(s)) => s.replace('_', " "),
+                Some(_) => {
+                    return Err("retention_schedule 'lock' must be a string or null".to_string());
+                }
+            };
             parts.push(format!(
                 "<tr><td><code>{}</code></td><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
                 esc_val(r.get("category")),
@@ -925,7 +1011,10 @@ pub fn render_html(report: &Value) -> Result<String, String> {
         parts.push("</table>".to_string());
     }
 
-    if let Some(laws) = report.get("laws").and_then(Value::as_object) {
+    if let Some(laws_val) = report.get("laws").filter(|v| is_truthy(Some(v))) {
+        let laws = laws_val
+            .as_object()
+            .ok_or_else(|| "report 'laws' must be an object".to_string())?;
         for (law, reg) in laws {
             let facts = regime::fact_lines(reg)?;
             if facts.is_empty() {
@@ -947,15 +1036,19 @@ pub fn render_html(report: &Value) -> Result<String, String> {
         }
     }
 
-    if let Some(sites) = report.get("web_checks").and_then(Value::as_array) {
+    if let Some(sites_val) = report.get("web_checks").filter(|v| is_truthy(Some(v))) {
+        let sites = sites_val
+            .as_array()
+            .ok_or_else(|| "report 'web_checks' must be an array".to_string())?;
         for site in sites {
-            parts.extend(site_section(site));
+            parts.extend(site_section(site)?);
         }
     }
 
     let cov = report
         .get("coverage")
-        .ok_or_else(|| "report missing 'coverage'".to_string())?;
+        .and_then(Value::as_object)
+        .ok_or_else(|| "report 'coverage' must be an object".to_string())?;
     parts.push("<h2>What this run did not look at</h2>".to_string());
     let not_seen = cov
         .get("not_seen")
@@ -973,17 +1066,15 @@ pub fn render_html(report: &Value) -> Result<String, String> {
     {
         parts.push("<h2>What a reader tried to read and could not</h2>".to_string());
         parts.push("<p>These lookups went wrong. A rule that would pass on what that reader saw is sent to review instead, because the pass could rest on what was missed.</p>".to_string());
-        let items: Vec<String> = rf
-            .iter()
-            .map(|x| {
-                format!(
-                    "{}: {}: {}",
-                    x.get("reader").map_or_else(String::new, py_str),
-                    x.get("target").map_or_else(String::new, py_str),
-                    x.get("problem").map_or_else(String::new, py_str),
-                )
-            })
-            .collect();
+        let mut items = Vec::with_capacity(rf.len());
+        for x in rf {
+            items.push(format!(
+                "{}: {}: {}",
+                py_str(req_field(x, "reader", "read_failures")?),
+                py_str(req_field(x, "target", "read_failures")?),
+                py_str(req_field(x, "problem", "read_failures")?),
+            ));
+        }
         parts.push(esc_list(&items));
     }
     if let Some(scans) = cov
@@ -998,8 +1089,7 @@ pub fn render_html(report: &Value) -> Result<String, String> {
                 .get("source")
                 .filter(|v| is_truthy(Some(v)))
                 .map_or_else(String::new, |v| format!(" ({})", py_str(v)));
-            let reader_label =
-                format!("{}{src}", sc.get("reader").map_or_else(String::new, py_str));
+            let reader_label = format!("{}{src}", py_str(req_field(sc, "reader", "scans")?));
             parts.push(format!(
                 "<tr><td>{}</td><td>{} {}</td><td>{}</td><td>{}</td></tr>",
                 html_escape(&reader_label),
@@ -1020,11 +1110,9 @@ pub fn render_html(report: &Value) -> Result<String, String> {
         parts.push("<p>Each part of the tool that read your files has limits. Anything below was not looked at, so it is unknown, not absent.</p>".to_string());
         for spot in spots {
             parts.push(format!("<h3>{}</h3>", esc_val(spot.get("name"))));
-            let items = spot
-                .get("cannot_see")
-                .and_then(Value::as_array)
-                .map(Vec::as_slice)
-                .unwrap_or(&[]);
+            let items = req_field(spot, "cannot_see", "blind_spots")?
+                .as_array()
+                .ok_or_else(|| "blind_spots 'cannot_see' must be an array".to_string())?;
             parts.push(esc_val_list(items));
         }
     }
@@ -1048,11 +1136,13 @@ pub fn render_html(report: &Value) -> Result<String, String> {
             "<p><strong>Questions this version of the tool cannot check yet:</strong></p>"
                 .to_string(),
         );
-        let items: Vec<String> = cnr
-            .iter()
-            .filter_map(Value::as_str)
-            .map(|cid| core_data_rs::check_question(cid).to_string())
-            .collect();
+        let mut items = Vec::with_capacity(cnr.len());
+        for entry in cnr {
+            let cid = entry
+                .as_str()
+                .ok_or_else(|| "checks_not_run items must be strings".to_string())?;
+            items.push(core_data_rs::check_question(cid).to_string());
+        }
         parts.push(esc_list(&items));
     }
 
@@ -1113,11 +1203,68 @@ mod tests {
     }
 
     #[test]
+    fn renders_null_as_empty_string_and_coerces_pages_read() {
+        let report = json!({
+            "reading_rules": [null],
+            "run": {
+                "date": "2026-12-25",
+                "tool_version": "0.1.0.dev0",
+                "inventory_hash": "sha256:0123456789abcdef0123",
+                "packs": [{
+                    "id": "eu-gdpr",
+                    "version_of_text": "2016",
+                    "sign_off_status": "not_signed_off",
+                    "currency": {"status": "notice", "warnings": [{"message": null}]}
+                }]
+            },
+            "system": {"name": "App", "version": null},
+            "scope_decisions": [{"pack": "eu-gdpr", "applies": "yes", "reason": "EU"}],
+            "findings": [{
+                "rule_id": "eu-gdpr/A32",
+                "law": "eu-gdpr",
+                "article": "32",
+                "core_obligation": "security",
+                "citation_status": "official_text",
+                "pack_signed_off": false,
+                "result": "passed",
+                "evidence": [{"locator": "a.py:1"}],
+                "counterparts": [{"text": null}]
+            }],
+            "web_checks": [{
+                "site": "https://example.com",
+                "cookies_before_consent": [{"name": "sid", "domain": "example.com", "lifetime": null}],
+                "pages_read": "5"
+            }],
+            "coverage": {"not_seen": [], "blind_spots": []},
+            "summary_by_law": {"eu-gdpr": {"failed": 0, "needs_review": 0, "passed": 1, "not_applicable": 0}}
+        });
+        let html = render_html(&report).unwrap();
+        assert!(html.contains("System version  · checked on"));
+        assert!(html.contains("<ul><li></li></ul>"));
+        assert!(html.contains("kept )"));
+        assert!(html.contains("<dt>Pages read</dt><dd>5</dd>"));
+        assert!(!html.contains("None"));
+        assert_eq!(py_int(&json!(3.7)).unwrap(), 3);
+        assert_eq!(py_int(&json!(true)).unwrap(), 1);
+    }
+
+    #[test]
+    fn capitalize_matches_python_unicode_rules() {
+        assert_eq!(capitalize_py("small"), "Small");
+        assert_eq!(capitalize_py("ßfoo"), "Ssfoo");
+        assert_eq!(capitalize_py("ﬁle"), "File");
+        assert_eq!(capitalize_py("\u{01c9}et"), "\u{01c8}et");
+        assert_eq!(capitalize_py("\u{01c6}a"), "\u{01c5}a");
+        assert_eq!(capitalize_py("\u{01f3}x"), "\u{01f2}x");
+        assert_eq!(capitalize_py("ΑΣ"), "Ας");
+    }
+
+    #[test]
     fn renders_regime_article_ref_and_fact_lines() {
         let regime = json!({
             "jurisdiction": "EU & EEA",
             "subject_rights": [
-                {"right": "erasure", "citation": {"article": "17", "clause": "1(a)", "verified": "official_text"}},
+                {"right": "erasure", "citation": {"article": "17", "clause": "1(a)\n", "verified": "official_text"}},
                 {"right": "access", "citation": {"article": "15", "verified": "official_text"}}
             ],
             "breach_notification": {
@@ -1147,5 +1294,28 @@ mod tests {
                 "72 hours (Art 33(1), not yet checked by a lawyer)".to_string()
             )
         );
+        // Non-decimal Unicode digits are not matched by Python \d; non-string clause errors.
+        assert_eq!(
+            article_ref(&json!({"article": "17", "clause": "½(a)"})).unwrap(),
+            "Art 17(½(a))"
+        );
+        assert_eq!(
+            article_ref(&json!({"article": "17", "clause": "Ⅳ(a)"})).unwrap(),
+            "Art 17(Ⅳ(a))"
+        );
+        assert!(article_ref(&json!({"article": "33", "clause": 1})).is_err());
+    }
+
+    #[test]
+    fn rejects_invalid_required_shapes() {
+        let bad_cov = json!({
+            "reading_rules": ["r"],
+            "run": {"date": "2026-12-25", "tool_version": "0.1", "inventory_hash": "sha256:0", "packs": []},
+            "scope_decisions": [],
+            "findings": [],
+            "coverage": null,
+            "summary_by_law": {}
+        });
+        assert!(render_html(&bad_cov).is_err());
     }
 }

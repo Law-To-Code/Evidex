@@ -9,6 +9,7 @@ description = "Pure-Rust HTML report renderer mirroring src/evidex/report/html.p
 [dependencies]
 core-data-rs = { path = "../core-data-rs" }
 serde_json = { version = "1", features = ["preserve_order"] }
+unicode-general-category = "=1.1.0"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

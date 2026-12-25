@@ -61,33 +61,38 @@ fn py_str(v: &Value) -> String {
     }
 }
 
-/// Mirror `evidex.packs.regime.article_ref`: match `^(\d+)(\(.+)$` (Unicode digits).
+/// Mirror `evidex.packs.regime.article_ref`: match `^(\d+)(\(.+)$` (Unicode Nd digits, trailing `\n` allowed).
 pub fn article_ref(citation: &Value) -> Result<String, String> {
     let article = citation
         .get("article")
         .ok_or_else(|| "citation missing 'article'".to_string())?;
     let base = format!("Art {}", py_str(article));
-    let Some(clause) = citation
-        .get("clause")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-    else {
+    let clause_val = citation.get("clause");
+    let Some(clause_val) = clause_val.filter(|v| !v.is_null()) else {
         return Ok(base);
     };
-    let digit_end = clause
+    let Some(clause) = clause_val.as_str() else {
+        return Err("citation 'clause' must be a string or null".to_string());
+    };
+    if clause.is_empty() {
+        return Ok(base);
+    }
+    use unicode_general_category::{GeneralCategory, get_general_category};
+    let trimmed = clause.strip_suffix('\n').unwrap_or(clause);
+    let digit_end = trimmed
         .char_indices()
-        .take_while(|(_, c)| c.is_numeric())
+        .take_while(|(_, c)| get_general_category(*c) == GeneralCategory::DecimalNumber)
         .last()
         .map_or(0, |(i, c)| i + c.len_utf8());
     if digit_end > 0
-        && clause[digit_end..].starts_with('(')
-        && clause[digit_end..].len() > 1
-        && !clause.contains('\n')
+        && trimmed[digit_end..].starts_with('(')
+        && trimmed[digit_end..].len() > 1
+        && !trimmed.contains('\n')
     {
         Ok(format!(
             "{base}({}){}",
-            &clause[..digit_end],
-            &clause[digit_end..]
+            &trimmed[..digit_end],
+            &trimmed[digit_end..]
         ))
     } else {
         Ok(format!("{base}({clause})"))
