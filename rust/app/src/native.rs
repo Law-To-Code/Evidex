@@ -18,6 +18,9 @@ use crate::report_check::is_valid_report;
 /// `.github/scripts/check_core_data_embedded.py`.
 pub const EVIDEX_VERSION: &str = "0.1.0.dev0";
 
+/// Matches `MAX_DOCUMENT_BYTES` in `src/evidex/_files.py`.
+const MAX_DOCUMENT_BYTES: u64 = 20_000_000;
+
 pub fn dispatch(argv: &[OsString]) -> Option<ExitCode> {
     let mode = std::env::var_os("RUST_ANYTHING_MODE");
     let stdout = io::stdout();
@@ -50,7 +53,15 @@ fn write_all_ignore_pipe(w: &mut impl Write, data: &str) -> bool {
 }
 
 fn load_valid_json_report(path: &OsStr) -> Option<Value> {
-    let bytes = fs::read(Path::new(path)).ok()?;
+    let p = Path::new(path);
+    let meta = fs::metadata(p).ok()?;
+    if meta.len() > MAX_DOCUMENT_BYTES {
+        return None;
+    }
+    let bytes = fs::read(p).ok()?;
+    if (bytes.len() as u64) > MAX_DOCUMENT_BYTES {
+        return None;
+    }
     let text = std::str::from_utf8(&bytes).ok()?;
     let value: Value = serde_json::from_str(text).ok()?;
     if is_valid_report(&value) {
@@ -60,16 +71,67 @@ fn load_valid_json_report(path: &OsStr) -> Option<Value> {
     }
 }
 
+/// Only take valid UTF-8 option values; for space-separated options, reject dash-prefixed
+/// tokens so `argparse` handles them identically (exit 2). `--flag=-val` is allowed.
 fn take_opt_value(args: &[OsString], idx: &mut usize, flag: &str) -> Option<OsString> {
     let cur = args.get(*idx)?.to_str()?;
     if cur == flag {
+        let next = args.get(*idx + 1)?;
+        let next_str = next.to_str()?;
+        if next_str.starts_with('-') {
+            return None;
+        }
         *idx += 1;
-        return args.get(*idx).cloned();
+        return Some(next.clone());
     }
     if let Some(rest) = cur.strip_prefix(flag).and_then(|s| s.strip_prefix('=')) {
         return Some(OsString::from(rest));
     }
     None
+}
+
+/// Return true if a locator uses non-ASCII digits after ':' or an integer exceeding `u64::MAX`,
+/// so `native.rs` falls back cleanly to Python's Unicode `\d` and arbitrary-precision `int`.
+fn has_exotic_locator(report: &Value) -> bool {
+    report
+        .get("findings")
+        .and_then(Value::as_array)
+        .is_some_and(|findings| {
+            findings.iter().any(|f| {
+                f.get("evidence")
+                    .and_then(Value::as_array)
+                    .is_some_and(|evs| {
+                        evs.iter().any(|e| {
+                            e.get("locator").and_then(Value::as_str).is_some_and(|loc| {
+                                loc.split(':').skip(1).any(|part| {
+                                    let mut chars = part.chars();
+                                    let Some(first) = chars.next() else {
+                                        return false;
+                                    };
+                                    if !first.is_ascii_digit() && first.is_numeric() {
+                                        return true;
+                                    }
+                                    let digits: String =
+                                        part.chars().take_while(|c| c.is_ascii_digit()).collect();
+                                    digits.len() >= 19 && digits.parse::<u64>().is_err()
+                                })
+                            })
+                        })
+                    })
+            })
+        })
+}
+
+/// Ensure the parent directory exists before attempting `fs::write` so non-existent dirs fall
+/// back cleanly to Python without creating or truncating a file.
+fn write_output_file(path: &Path, content: &str) -> bool {
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+        && !parent.is_dir()
+    {
+        return false;
+    }
+    fs::write(path, content.as_bytes()).is_ok()
 }
 
 struct SarifArgs {
@@ -119,11 +181,14 @@ fn parse_sarif_args(args: &[OsString]) -> Option<SarifArgs> {
 fn run_sarif(args: &[OsString], out: &mut impl Write, err: &mut impl Write) -> Option<ExitCode> {
     let parsed = parse_sarif_args(args)?;
     let report = load_valid_json_report(&parsed.report)?;
+    if has_exotic_locator(&report) {
+        return None;
+    }
     let src_root = parsed.source_root.as_deref().map(Path::new);
     let sarif = sarif_rs::to_sarif(&report, src_root, EVIDEX_VERSION).ok()?;
     let json = format!("{}\n", serde_json::to_string_pretty(&sarif).ok()?);
     let out_path = Path::new(&parsed.out);
-    if fs::write(out_path, json.as_bytes()).is_err() {
+    if !write_output_file(out_path, &json) {
         return None;
     }
     let run = &sarif["runs"][0];
@@ -148,7 +213,7 @@ fn run_sarif(args: &[OsString], out: &mut impl Write, err: &mut impl Write) -> O
             "note: needs-review rows are written with SARIF level 'none', as the standard requires; some code scanning tools hide them. The JSON and HTML reports list them.",
         );
     }
-    let out_display = parsed.out.to_string_lossy();
+    let out_display = parsed.out.to_str()?;
     let ok = write_line_ignore_pipe(
         out,
         &format!(
@@ -239,13 +304,10 @@ fn run_diff(args: &[OsString], out: &mut impl Write, err: &mut impl Write) -> Op
         _ => diff_rs::to_text(&d),
     };
     let ok = if let Some(out_path) = parsed.out {
-        if fs::write(Path::new(&out_path), text.as_bytes()).is_err() {
+        if !write_output_file(Path::new(&out_path), &text) {
             return None;
         }
-        write_line_ignore_pipe(
-            out,
-            &format!("{}: diff written", out_path.to_string_lossy()),
-        )
+        write_line_ignore_pipe(out, &format!("{}: diff written", out_path.to_str()?))
     } else {
         write_all_ignore_pipe(out, &text)
     };
@@ -426,26 +488,30 @@ mod tests {
     }
 
     #[test]
-    fn rejects_ambiguous_cli_flags_for_fallback() {
+    fn rejects_ambiguous_cli_flags_and_dash_values_for_fallback() {
         assert!(parse_sarif_args(&args(&["r.json", "--help"])).is_none());
         assert!(parse_sarif_args(&args(&["--", "r.json"])).is_none());
         assert!(parse_sarif_args(&args(&["r.json", "-o", "a", "-o", "b"])).is_none());
+        assert!(parse_sarif_args(&args(&["r.json", "-o", "--out"])).is_none());
+        assert!(parse_sarif_args(&args(&["r.json", "--out", "-h"])).is_none());
+        assert!(parse_sarif_args(&args(&["r.json", "--source-root", "-x"])).is_none());
         assert!(parse_sarif_args(&args(&["r.json", "extra.json"])).is_none());
         assert!(parse_sarif_args(&args(&["r.json", "--source-root"])).is_none());
 
         assert!(parse_diff_args(&args(&["a.json", "b.json", "--format", "xml"])).is_none());
         assert!(parse_diff_args(&args(&["a.json", "b.json", "--fail-on", "bogus"])).is_none());
+        assert!(parse_diff_args(&args(&["a.json", "b.json", "-o", "-v"])).is_none());
         assert!(parse_diff_args(&args(&["a.json"])).is_none());
         assert!(parse_diff_args(&args(&["a.json", "b.json", "--", "-x"])).is_none());
 
         let ok_sarif = parse_sarif_args(&args(&[
             "r.json",
-            "--out=out.sarif",
+            "--out=-weird.sarif",
             "--source-root",
             "/src",
         ]))
         .unwrap();
-        assert_eq!(ok_sarif.out, OsString::from("out.sarif"));
+        assert_eq!(ok_sarif.out, OsString::from("-weird.sarif"));
         assert_eq!(ok_sarif.source_root, Some(OsString::from("/src")));
 
         let ok_diff = parse_diff_args(&args(&[
@@ -458,5 +524,14 @@ mod tests {
         .unwrap();
         assert_eq!(ok_diff.format, "markdown");
         assert_eq!(ok_diff.fail_on.as_deref(), Some("worse"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rejects_non_utf8_option_values() {
+        use std::os::unix::ffi::OsStringExt;
+        let bad = OsString::from_vec(vec![0xff, 0xfe]);
+        let argv = vec![OsString::from("r.json"), OsString::from("-o"), bad];
+        assert!(parse_sarif_args(&argv).is_none());
     }
 }

@@ -75,10 +75,6 @@ fn unquote(ident: &str) -> &str {
     }
 }
 
-fn is_word_byte(b: u8) -> bool {
-    b.is_ascii_alphanumeric() || b == b'_'
-}
-
 fn is_ident_start(b: u8) -> bool {
     b.is_ascii_alphabetic() || b == b'_'
 }
@@ -144,9 +140,15 @@ fn strip_comments(sql: &str) -> String {
 }
 
 fn skip_ws(s: &str, mut pos: usize) -> usize {
-    let bytes = s.as_bytes();
-    while pos < bytes.len() && bytes[pos].is_ascii_whitespace() {
-        pos += 1;
+    while pos < s.len() {
+        let Some(ch) = s[pos..].chars().next() else {
+            break;
+        };
+        if ch.is_whitespace() {
+            pos += ch.len_utf8();
+        } else {
+            break;
+        }
     }
     pos
 }
@@ -154,6 +156,17 @@ fn skip_ws(s: &str, mut pos: usize) -> usize {
 fn skip_ws_required(s: &str, pos: usize) -> Option<usize> {
     let next = skip_ws(s, pos);
     (next > pos).then_some(next)
+}
+
+fn is_unicode_word_char(ch: char) -> bool {
+    ch.is_alphanumeric() || ch == '_'
+}
+
+fn has_word_boundary_before(s: &str, start: usize) -> bool {
+    s[..start]
+        .chars()
+        .next_back()
+        .is_none_or(|ch| !is_unicode_word_char(ch))
 }
 
 fn match_kw(s: &str, pos: usize, kw: &str) -> Option<usize> {
@@ -219,7 +232,7 @@ fn parse_qualified_table(s: &str, pos: usize) -> Option<(String, usize)> {
 }
 
 fn match_create_table(s: &str, start: usize) -> Option<(String, usize)> {
-    if start > 0 && is_word_byte(s.as_bytes()[start - 1]) {
+    if !has_word_boundary_before(s, start) {
         return None;
     }
     let mut p = skip_ws_required(s, match_kw(s, start, "create")?)?;
@@ -261,42 +274,8 @@ fn match_create_table(s: &str, start: usize) -> Option<(String, usize)> {
     }
 }
 
-fn match_alter_add(s: &str, start: usize) -> Option<(String, String, String, usize)> {
-    if start > 0 && is_word_byte(s.as_bytes()[start - 1]) {
-        return None;
-    }
-    let mut p = skip_ws_required(s, match_kw(s, start, "alter")?)?;
-    p = skip_ws_required(s, match_kw(s, p, "table")?)?;
-    if let Some(after_only) = match_kw(s, p, "only")
-        && let Some(p2) = skip_ws_required(s, after_only)
-    {
-        p = p2;
-    }
-    if let Some(after_if) = match_kw(s, p, "if")
-        && let Some(p2) = skip_ws_required(s, after_if)
-        && let Some(after_ex) = match_kw(s, p2, "exists")
-        && let Some(p3) = skip_ws_required(s, after_ex)
-    {
-        p = p3;
-    }
-    let (table, after_name) = parse_qualified_table(s, p)?;
-    let mut q = skip_ws_required(s, after_name)?;
-    q = skip_ws_required(s, match_kw(s, q, "add")?)?;
-    if let Some(after_col_kw) = match_kw(s, q, "column")
-        && let Some(q2) = skip_ws_required(s, after_col_kw)
-    {
-        q = q2;
-    }
-    if let Some(after_if) = match_kw(s, q, "if")
-        && let Some(q2) = skip_ws_required(s, after_if)
-        && let Some(after_not) = match_kw(s, q2, "not")
-        && let Some(q3) = skip_ws_required(s, after_not)
-        && let Some(after_ex) = match_kw(s, q3, "exists")
-        && let Some(q4) = skip_ws_required(s, after_ex)
-    {
-        q = q4;
-    }
-    let (col_raw, after_col) = parse_ident(s, q)?;
+fn try_alter_tail(s: &str, col_pos: usize, table: &str) -> Option<(String, String, String, usize)> {
+    let (col_raw, after_col) = parse_ident(s, col_pos)?;
     let type_start = skip_ws_required(s, after_col)?;
     let bytes = s.as_bytes();
     if type_start >= bytes.len() || !bytes[type_start].is_ascii_alphabetic() {
@@ -320,7 +299,69 @@ fn match_alter_add(s: &str, start: usize) -> Option<(String, String, String, usi
         .split_whitespace()
         .next()?
         .to_ascii_lowercase();
-    Some((table, unquote(col_raw).to_string(), first_type, type_end))
+    Some((
+        table.to_string(),
+        unquote(col_raw).to_string(),
+        first_type,
+        type_end,
+    ))
+}
+
+fn match_alter_add(s: &str, start: usize) -> Option<(String, String, String, usize)> {
+    if !has_word_boundary_before(s, start) {
+        return None;
+    }
+    let mut p = skip_ws_required(s, match_kw(s, start, "alter")?)?;
+    p = skip_ws_required(s, match_kw(s, p, "table")?)?;
+    if let Some(after_only) = match_kw(s, p, "only")
+        && let Some(p2) = skip_ws_required(s, after_only)
+    {
+        p = p2;
+    }
+    if let Some(after_if) = match_kw(s, p, "if")
+        && let Some(p2) = skip_ws_required(s, after_if)
+        && let Some(after_ex) = match_kw(s, p2, "exists")
+        && let Some(p3) = skip_ws_required(s, after_ex)
+    {
+        p = p3;
+    }
+    let (table, after_name) = parse_qualified_table(s, p)?;
+    let q0 = skip_ws_required(s, after_name)?;
+    let q = skip_ws_required(s, match_kw(s, q0, "add")?)?;
+
+    // Try optional `COLUMN` and optional `IF NOT EXISTS` in regex greedy-then-backtrack order.
+    let mut candidates = Vec::with_capacity(4);
+    if let Some(after_col_kw) = match_kw(s, q, "column")
+        && let Some(qc) = skip_ws_required(s, after_col_kw)
+    {
+        if let Some(after_if) = match_kw(s, qc, "if")
+            && let Some(q2) = skip_ws_required(s, after_if)
+            && let Some(after_not) = match_kw(s, q2, "not")
+            && let Some(q3) = skip_ws_required(s, after_not)
+            && let Some(after_ex) = match_kw(s, q3, "exists")
+            && let Some(q4) = skip_ws_required(s, after_ex)
+        {
+            candidates.push(q4);
+        }
+        candidates.push(qc);
+    }
+    if let Some(after_if) = match_kw(s, q, "if")
+        && let Some(q2) = skip_ws_required(s, after_if)
+        && let Some(after_not) = match_kw(s, q2, "not")
+        && let Some(q3) = skip_ws_required(s, after_not)
+        && let Some(after_ex) = match_kw(s, q3, "exists")
+        && let Some(q4) = skip_ws_required(s, after_ex)
+    {
+        candidates.push(q4);
+    }
+    candidates.push(q);
+
+    for pos in candidates {
+        if let Some(found) = try_alter_tail(s, pos, &table) {
+            return Some(found);
+        }
+    }
+    None
 }
 
 fn find_body(sql: &str, start: usize) -> Option<(&str, usize)> {
@@ -365,14 +406,37 @@ fn line_of(sql: &str, offset: usize) -> usize {
         + 1
 }
 
+/// Normalize CRLF and bare CR to LF, matching Python's `Path.read_text()` universal newlines.
+fn normalize_newlines(raw: &str) -> String {
+    if !raw.contains('\r') {
+        return raw.to_string();
+    }
+    let mut out = String::with_capacity(raw.len());
+    let mut chars = raw.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '\r' {
+            if chars.peek() == Some(&'\n') {
+                chars.next();
+            }
+            out.push('\n');
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
 /// Parse SQL DDL text directly into `Collected` columns with `file:line` locators.
 pub fn read_ddl_str(raw: &str, path_label: &str, store_id: Option<&str>) -> Collected {
-    let sql = strip_comments(raw);
+    let normalized = normalize_newlines(raw);
+    let sql = strip_comments(&normalized);
     let stem = Path::new(path_label)
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("unnamed");
-    let store = store_id.map_or_else(|| slug(stem), str::to_string);
+    let store = store_id
+        .filter(|s| !s.is_empty())
+        .map_or_else(|| slug(stem), str::to_string);
     let mut columns = Vec::new();
 
     // First pass: CREATE TABLE statements (matches Python order: all CREATE, then all ALTER).
@@ -676,5 +740,37 @@ ALTER TABLE ONLY public.users ADD COLUMN IF NOT EXISTS [phone_number] NVARCHAR(4
     fn handles_fixture_and_slug() {
         assert_eq!(slug("  HR-Schema! "), "hr-schema");
         assert_eq!(slug("..."), "unnamed");
+    }
+
+    #[test]
+    fn handles_cr_endings_alter_backtracking_unicode_and_empty_store() {
+        let cr_sql = "-- comment\rCREATE TABLE users (\rid int\r);";
+        let got_cr = read_ddl_str(cr_sql, "app.sql", Some(""));
+        assert_eq!(got_cr.store_id, "app");
+        assert_eq!(got_cr.columns.len(), 1);
+        assert_eq!(got_cr.columns[0].table, "users");
+        assert_eq!(got_cr.columns[0].name, "id");
+        assert_eq!(got_cr.columns[0].locator, "app.sql:3");
+
+        let alt1 = read_ddl_str("ALTER TABLE users ADD COLUMN int;", "a.sql", None);
+        assert_eq!(alt1.columns.len(), 1);
+        assert_eq!(alt1.columns[0].name, "COLUMN");
+        assert_eq!(alt1.columns[0].col_type, "int");
+
+        let alt2 = read_ddl_str("ALTER TABLE users ADD IF NOT EXISTS TEXT;", "a.sql", None);
+        assert_eq!(alt2.columns.len(), 1);
+        assert_eq!(alt2.columns[0].name, "IF");
+        assert_eq!(alt2.columns[0].col_type, "not");
+
+        let non_boundary = read_ddl_str(
+            "éCREATE TABLE users (id int); éALTER TABLE u ADD c text;",
+            "a.sql",
+            None,
+        );
+        assert!(non_boundary.columns.is_empty());
+
+        let nbsp = read_ddl_str("CREATE\u{00a0}TABLE users (id int);", "a.sql", None);
+        assert_eq!(nbsp.columns.len(), 1);
+        assert_eq!(nbsp.columns[0].name, "id");
     }
 }

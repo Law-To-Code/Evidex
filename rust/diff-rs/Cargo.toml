@@ -9,6 +9,7 @@ description = "Pure-Rust report diff engine mirroring src/evidex/report/diff.py 
 [dependencies]
 core-data-rs = { path = "../core-data-rs" }
 serde_json = { version = "1", features = ["preserve_order"] }
+unicode-general-category = "=1.1.0"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

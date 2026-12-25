@@ -78,6 +78,24 @@ fn is_truthy(val: Option<&Value>) -> bool {
 }
 
 /// Format a JSON value using Python's `!r` representation for strings/primitives used in diff prose.
+fn py_is_printable(ch: char) -> bool {
+    if ch == ' ' {
+        return true;
+    }
+    use unicode_general_category::{GeneralCategory, get_general_category};
+    !matches!(
+        get_general_category(ch),
+        GeneralCategory::Control
+            | GeneralCategory::Format
+            | GeneralCategory::Surrogate
+            | GeneralCategory::PrivateUse
+            | GeneralCategory::Unassigned
+            | GeneralCategory::SpaceSeparator
+            | GeneralCategory::LineSeparator
+            | GeneralCategory::ParagraphSeparator
+    )
+}
+
 fn py_repr_str(s: &str) -> String {
     let use_double = s.contains('\'') && !s.contains('"');
     let quote = if use_double { '"' } else { '\'' };
@@ -93,8 +111,15 @@ fn py_repr_str(s: &str) -> String {
                 out.push('\\');
                 out.push(c);
             }
-            c if (c as u32) < 0x20 || matches!(c as u32, 0x7f..=0x9f) => {
-                let _ = write!(out, "\\x{:02x}", c as u32);
+            c if !py_is_printable(c) => {
+                let code = c as u32;
+                if code <= 0xff {
+                    let _ = write!(out, "\\x{code:02x}");
+                } else if code <= 0xffff {
+                    let _ = write!(out, "\\u{code:04x}");
+                } else {
+                    let _ = write!(out, "\\U{code:08x}");
+                }
             }
             c => out.push(c),
         }
@@ -258,22 +283,25 @@ fn finding_details(
             }
         }
     }
-    if old.get("article") != new.get("article") {
+    fn opt_non_null<'a>(m: &'a Map<String, Value>, k: &str) -> Option<&'a Value> {
+        m.get(k).filter(|v| !v.is_null())
+    }
+    if opt_non_null(old, "article") != opt_non_null(new, "article") {
         out.push(format!(
             "Article changed: was {}, now {}",
-            py_str(old.get("article")),
-            py_str(new.get("article"))
+            py_str(opt_non_null(old, "article")),
+            py_str(opt_non_null(new, "article"))
         ));
     }
-    if old.get("citation_status") != new.get("citation_status") {
+    if opt_non_null(old, "citation_status") != opt_non_null(new, "citation_status") {
         out.push(format!(
             "Quote check changed: was {}, now {}",
-            py_str(old.get("citation_status")),
-            py_str(new.get("citation_status"))
+            py_str(opt_non_null(old, "citation_status")),
+            py_str(opt_non_null(new, "citation_status"))
         ));
     }
-    if old.get("pack_signed_off") != new.get("pack_signed_off") {
-        let state = if is_truthy(new.get("pack_signed_off")) {
+    if opt_non_null(old, "pack_signed_off") != opt_non_null(new, "pack_signed_off") {
+        let state = if is_truthy(opt_non_null(new, "pack_signed_off")) {
             "signed off by a lawyer"
         } else {
             "not signed off"
@@ -306,14 +334,20 @@ fn finding_details(
     }
 
     let mut old_ev: BTreeMap<String, &Map<String, Value>> = BTreeMap::new();
-    if let Some(arr) = old.get("evidence").and_then(Value::as_array) {
+    if let Some(ev_val) = old.get("evidence") {
+        let arr = ev_val
+            .as_array()
+            .ok_or_else(|| "finding: 'evidence' must be an array".to_string())?;
         for item in arr {
             let obj = req_obj(item, "evidence")?;
             old_ev.insert(evidence_key(obj)?, obj);
         }
     }
     let mut new_ev: BTreeMap<String, &Map<String, Value>> = BTreeMap::new();
-    if let Some(arr) = new.get("evidence").and_then(Value::as_array) {
+    if let Some(ev_val) = new.get("evidence") {
+        let arr = ev_val
+            .as_array()
+            .ok_or_else(|| "finding: 'evidence' must be an array".to_string())?;
         for item in arr {
             let obj = req_obj(item, "evidence")?;
             new_ev.insert(evidence_key(obj)?, obj);
@@ -331,8 +365,8 @@ fn finding_details(
     }
     for (k, ev_o) in &old_ev {
         if let Some(ev_n) = new_ev.get(k) {
-            let a = ev_o.get("confirmed_by").filter(|v| !v.is_null());
-            let b = ev_n.get("confirmed_by").filter(|v| !v.is_null());
+            let a = opt_non_null(ev_o, "confirmed_by");
+            let b = opt_non_null(ev_n, "confirmed_by");
             if a != b {
                 if is_truthy(b) && !is_truthy(a) {
                     out.push(format!("Now confirmed by {}: {k}", py_str(b)));
@@ -348,14 +382,17 @@ fn finding_details(
                         py_str(a)
                     ));
                 }
-            } else if ev_o.get("excerpt") != ev_n.get("excerpt") {
+            } else if opt_non_null(ev_o, "excerpt") != opt_non_null(ev_n, "excerpt") {
                 out.push(format!("Evidence text changed: {k}"));
             }
         }
     }
 
     let mut old_checks: BTreeMap<String, String> = BTreeMap::new();
-    if let Some(arr) = old.get("checks").and_then(Value::as_array) {
+    if let Some(chk_val) = old.get("checks") {
+        let arr = chk_val
+            .as_array()
+            .ok_or_else(|| "finding: 'checks' must be an array".to_string())?;
         for c in arr {
             let obj = req_obj(c, "check")?;
             old_checks.insert(
@@ -365,7 +402,10 @@ fn finding_details(
         }
     }
     let mut new_checks: BTreeMap<String, String> = BTreeMap::new();
-    if let Some(arr) = new.get("checks").and_then(Value::as_array) {
+    if let Some(chk_val) = new.get("checks") {
+        let arr = chk_val
+            .as_array()
+            .ok_or_else(|| "finding: 'checks' must be an array".to_string())?;
         for c in arr {
             let obj = req_obj(c, "check")?;
             new_checks.insert(
@@ -379,8 +419,8 @@ fn finding_details(
         let a = old_checks.get(cid).map(String::as_str);
         let b = new_checks.get(cid).map(String::as_str);
         if a != b {
-            let was = a.map_or("not asked", answer_word);
-            let now = b.map_or("not asked", answer_word);
+            let was = a.filter(|s| !s.is_empty()).map_or("not asked", answer_word);
+            let now = b.filter(|s| !s.is_empty()).map_or("not asked", answer_word);
             out.push(format!(
                 "{} Was: {was}. Now: {now}.",
                 core_data_rs::check_question(cid)
@@ -572,10 +612,13 @@ pub fn diff_reports(old_val: &Value, new_val: &Value) -> Result<Value, String> {
                     ));
                 }
                 if pa.currency_status != pb.currency_status {
+                    fn cur_label(s: Option<&str>) -> &str {
+                        s.filter(|v| !v.is_empty()).unwrap_or("not recorded")
+                    }
                     p_changes.push(format!(
                         "pack up to date: {} -> {}",
-                        pa.currency_status.as_deref().unwrap_or("not recorded"),
-                        pb.currency_status.as_deref().unwrap_or("not recorded")
+                        cur_label(pa.currency_status.as_deref()),
+                        cur_label(pb.currency_status.as_deref())
                     ));
                 }
             }
@@ -669,18 +712,23 @@ pub fn diff_reports(old_val: &Value, new_val: &Value) -> Result<Value, String> {
         let f = req_obj(f_val, "finding")?;
         new_rows.insert(req_str(f, "rule_id", "finding")?.to_string(), f);
     }
-    if let Some(renames) = new.get("renamed_rules").and_then(Value::as_array) {
+    if let Some(renames_val) = new.get("renamed_rules")
+        && !renames_val.is_null()
+    {
+        let renames = renames_val
+            .as_array()
+            .ok_or_else(|| "new report: 'renamed_rules' must be an array".to_string())?;
         for r_val in renames {
             let r = req_obj(r_val, "renamed_rule")?;
             let old_id = req_str(r, "from", "renamed_rule")?;
             let new_id = req_str(r, "to", "renamed_rule")?;
-            let r_date = req_str(r, "date", "renamed_rule")?;
             if old_rows.contains_key(old_id)
                 && !new_rows.contains_key(old_id)
                 && new_rows.contains_key(new_id)
                 && !old_rows.contains_key(new_id)
                 && let Some(row) = old_rows.remove(old_id)
             {
+                let r_date = req_str(r, "date", "renamed_rule")?;
                 old_rows.insert(new_id.to_string(), row);
                 notes.push(format!(
                     "Rule {old_id} was renamed to {new_id} on {r_date}; the two rows are compared as one rule."
@@ -984,7 +1032,7 @@ fn row_extra(c: &Map<String, Value>) -> Vec<String> {
 }
 
 fn format_counts(c: Option<&Value>) -> String {
-    let Some(obj) = c.and_then(Value::as_object) else {
+    let Some(obj) = c.and_then(Value::as_object).filter(|m| !m.is_empty()) else {
         return "not checked".to_string();
     };
     let g = |k: &str| obj.get(k).and_then(Value::as_i64).unwrap_or(0);
@@ -997,11 +1045,11 @@ fn format_counts(c: Option<&Value>) -> String {
     )
 }
 
-fn system_name(side: &Value) -> &str {
-    side.get("system")
-        .and_then(|s| s.get("name"))
-        .and_then(Value::as_str)
-        .unwrap_or("system")
+fn system_name(side: &Value) -> String {
+    match side.get("system").and_then(|s| s.get("name")) {
+        None => "system".to_string(),
+        Some(v) => py_str(Some(v)),
+    }
 }
 
 pub fn to_text(diff: &Value) -> String {
@@ -1182,9 +1230,9 @@ pub fn to_markdown(diff: &Value) -> String {
         String::new(),
         format!(
             "{} on {} (old) compared with {} on {} (new). **{}**",
-            md_escape(system_name(o)),
+            md_escape(&system_name(o)),
             md_escape(&py_str(o.get("date"))),
-            md_escape(system_name(n)),
+            md_escape(&system_name(n)),
             md_escape(&py_str(n.get("date"))),
             md_escape(&headline(diff))
         ),
@@ -1328,7 +1376,7 @@ mod tests {
                 "law": "eu-gdpr",
                 "article": "32",
                 "core_obligation": "security",
-                "citation_status": "verified",
+                "citation_status": "official_text",
                 "pack_signed_off": false,
                 "result": result,
                 "gap": if result == "failed" { json!("No deletion") } else { json!(null) },
@@ -1351,6 +1399,7 @@ mod tests {
         assert!(should_fail(&d, Some("worse")).unwrap());
         assert!(should_fail(&d, Some("any-change")).unwrap());
         assert!(!should_fail(&d, None).unwrap());
+        assert!(should_fail(&d, Some("invalid")).is_err());
         let details = d["findings"][0]["details"].as_array().unwrap();
         let expected_q = core_data_rs::check_question("dsr.deletion_reaches_all_stores");
         assert!(
@@ -1379,5 +1428,71 @@ mod tests {
         assert_eq!(code_md("eu`gdpr"), "``eu`gdpr``");
         assert_eq!(code_md("`edge`"), "`` `edge` ``");
         assert_eq!(code_md(""), "");
+    }
+
+    #[test]
+    fn py_repr_escapes_non_printable_unicode() {
+        assert_eq!(py_repr_str("a\u{00a0}b"), "'a\\xa0b'");
+        assert_eq!(py_repr_str("a\u{00ad}b"), "'a\\xadb'");
+        assert_eq!(py_repr_str("a\u{200b}b"), "'a\\u200bb'");
+        assert_eq!(py_repr_str("a\u{202e}b"), "'a\\u202eb'");
+        assert_eq!(py_repr_str("a\u{feff}b"), "'a\\ufeffb'");
+        assert_eq!(py_repr_str("it's"), "\"it's\"");
+        assert_eq!(py_repr_str("it's \"ok\""), "'it\\'s \"ok\"'");
+    }
+
+    #[test]
+    fn handles_missing_vs_null_unused_rename_and_empty_fields() {
+        let mut old = sample_report("2026-12-01", "passed", "found");
+        old["findings"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("article");
+        old["findings"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("citation_status");
+        old["findings"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("pack_signed_off");
+        old["run"]["packs"][0]["currency"] = json!({"status": ""});
+        old["system"]["name"] = Value::Null;
+        old["summary_by_law"]["eu-gdpr"] = json!({});
+
+        let mut new = sample_report("2026-12-02", "passed", "found");
+        new["findings"][0]["article"] = Value::Null;
+        new["findings"][0]["citation_status"] = Value::Null;
+        new["findings"][0]["pack_signed_off"] = Value::Null;
+        new["findings"][0]["evidence"][0]["excerpt"] = Value::Null;
+        new["run"]["packs"][0]["currency"] = json!({"status": "current"});
+        new["renamed_rules"] = json!([{"from": "eu-gdpr/UNUSED", "to": "eu-gdpr/OTHER"}]);
+        new["system"]["name"] = Value::Null;
+        new["summary_by_law"]["eu-gdpr"] = json!({});
+
+        let d = diff_reports(&old, &new).unwrap();
+        assert!(d["findings"].as_array().unwrap().is_empty());
+        assert_eq!(
+            d["packs"][0]["changes"][0],
+            "pack up to date: not recorded -> current"
+        );
+        let text = to_text(&d);
+        assert!(text.contains("Comparing None on 2026-12-01 (old) with None on 2026-12-02 (new)."));
+        assert!(text.contains("eu-gdpr: not checked -> not checked"));
+
+        // Invalid null evidence/checks or non-array renamed_rules error cleanly.
+        let mut bad_ev = sample_report("2026-12-01", "passed", "found");
+        bad_ev["findings"][0]["evidence"] = Value::Null;
+        assert!(diff_reports(&bad_ev, &sample_report("2026-12-02", "passed", "found")).is_err());
+
+        let mut bad_renames = sample_report("2026-12-02", "passed", "found");
+        bad_renames["renamed_rules"] = json!("oops");
+        assert!(
+            diff_reports(
+                &sample_report("2026-12-01", "passed", "found"),
+                &bad_renames
+            )
+            .is_err()
+        );
     }
 }

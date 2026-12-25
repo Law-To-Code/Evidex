@@ -15,12 +15,10 @@ const READING_RULES: &[&str] = &[
 ];
 
 const CITATION_STATUSES: &[&str] = &[
-    "verified_verbatim",
-    "verified_paraphrase",
+    "official_text",
+    "unofficial_translation",
+    "text_extraction",
     "unverified",
-    "stale",
-    "missing",
-    "not_applicable",
 ];
 
 fn has_only_keys(obj: &Map<String, Value>, allowed: &[&str]) -> bool {
@@ -55,7 +53,7 @@ fn is_iso_date(s: &str) -> bool {
     let (Some(y), Some(m), Some(d)) = (digits(0..4), digits(5..7), digits(8..10)) else {
         return false;
     };
-    if !(1..=12).contains(&m) || d < 1 {
+    if y < 1 || !(1..=12).contains(&m) || d < 1 {
         return false;
     }
     let leap = (y.is_multiple_of(4) && !y.is_multiple_of(100)) || y.is_multiple_of(400);
@@ -428,6 +426,21 @@ pub fn is_valid_report(report: &Value) -> bool {
         && !sys
             .as_object()
             .is_some_and(|m| m.values().all(Value::is_string))
+    {
+        return false;
+    }
+    if let Some(laws) = obj.get("laws")
+        && !laws
+            .as_object()
+            .is_some_and(|m| m.values().all(Value::is_object))
+    {
+        return false;
+    }
+    if let Some(wc) = obj.get("web_checks")
+        && !wc.as_array().is_some_and(|a| {
+            a.iter()
+                .all(|x| x.as_object().is_some_and(|o| o.contains_key("site")))
+        })
     {
         return false;
     }

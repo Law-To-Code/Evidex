@@ -31,21 +31,30 @@ fn topic(obligation: &str) -> String {
     obligation.replace('_', " ")
 }
 
+fn is_py_ws(c: char) -> bool {
+    c.is_whitespace() || matches!(c, '\u{1c}'..='\u{1f}')
+}
+
 fn is_url(s: &str) -> bool {
-    let bytes = s.as_bytes();
-    let Some((&first, rest)) = bytes.split_first() else {
+    let mut chars = s.chars();
+    let Some(first) = chars.next() else {
         return false;
     };
-    if !first.is_ascii_alphabetic() {
+    // Python re.IGNORECASE folds U+212A (KELVIN SIGN) -> 'k' and U+017F (LONG S) -> 's'.
+    let is_ascii_alpha_ci =
+        |c: char| c.is_ascii_alphabetic() || matches!(c, '\u{212a}' | '\u{017f}');
+    if !is_ascii_alpha_ci(first) {
         return false;
     }
-    for (i, &b) in rest.iter().enumerate() {
-        if b == b':' {
-            return rest[i..].starts_with(b"://");
+    let mut rest = chars.as_str();
+    for ch in chars {
+        if ch == ':' {
+            return rest.starts_with("://");
         }
-        if !(b.is_ascii_alphanumeric() || matches!(b, b'+' | b'.' | b'-')) {
+        if !(is_ascii_alpha_ci(ch) || ch.is_ascii_digit() || matches!(ch, '+' | '.' | '-')) {
             return false;
         }
+        rest = &rest[ch.len_utf8()..];
     }
     false
 }
@@ -54,7 +63,7 @@ fn is_url(s: &str) -> bool {
 /// `^(?P<path>[^\s#?]+?):(?P<line>\d+)(?:\s+\((?P<note>[^)]*)\))?\s*$`
 fn parse_file_line(locator: &str) -> Option<(&str, u64, Option<&str>)> {
     for (idx, ch) in locator.char_indices() {
-        if ch == '#' || ch == '?' || ch.is_whitespace() {
+        if ch == '#' || ch == '?' || is_py_ws(ch) {
             return None;
         }
         if ch == ':' && idx > 0 {
@@ -81,10 +90,10 @@ fn parse_file_line(locator: &str) -> Option<(&str, u64, Option<&str>)> {
 
 /// Match `(?:\s+\((?P<note>[^)]*)\))?\s*$`.
 fn match_optional_note(tail: &str) -> Option<Option<&str>> {
-    if tail.chars().all(char::is_whitespace) {
+    if tail.chars().all(is_py_ws) {
         return Some(None);
     }
-    let trimmed_start = tail.trim_start_matches(char::is_whitespace);
+    let trimmed_start = tail.trim_start_matches(is_py_ws);
     if trimmed_start.len() == tail.len() {
         // Note requires at least one whitespace character before '('.
         return None;
@@ -93,7 +102,7 @@ fn match_optional_note(tail: &str) -> Option<Option<&str>> {
     let close_idx = inner.find(')')?;
     let note = &inner[..close_idx];
     let rest = &inner[close_idx + 1..];
-    if rest.chars().all(char::is_whitespace) {
+    if rest.chars().all(is_py_ws) {
         Some(Some(note))
     } else {
         None
@@ -113,53 +122,67 @@ fn percent_encode_path(s: &str) -> String {
     out
 }
 
-/// Lexically normalize an absolute path without touching the filesystem (fallback when a path
-/// does not exist on disk), matching Python `Path.resolve()`.
-fn lexical_normalize(path: &Path) -> PathBuf {
-    let mut out = PathBuf::new();
-    for comp in path.components() {
-        match comp {
-            Component::Prefix(p) => out.push(p.as_os_str()),
-            Component::RootDir => out.push(comp.as_os_str()),
-            Component::CurDir => {}
-            Component::ParentDir => {
-                out.pop();
-            }
-            Component::Normal(part) => out.push(part),
-        }
-    }
-    out
-}
-
+/// Mirror Python `Path.resolve(strict=False)` component-by-component, resolving symlinks
+/// (including broken symlinks, symlinks after `missing/..`, and trailing `.`/`..`).
 fn resolve_path(path: &Path) -> PathBuf {
-    let abs = if path.is_absolute() {
+    let base = if path.is_absolute() {
         path.to_path_buf()
     } else {
         std::env::current_dir()
             .unwrap_or_else(|_| PathBuf::from("."))
             .join(path)
     };
-    if let Ok(canon) = std::fs::canonicalize(&abs) {
-        return canon;
-    }
-    // Walk up until an existing ancestor can be canonicalized (handles symlinks in parents).
-    let mut tail: Vec<std::ffi::OsString> = Vec::new();
-    let mut cur = abs.as_path();
-    while let Some(name) = cur.file_name() {
-        if let Ok(canon) = std::fs::canonicalize(cur) {
-            let mut result = canon;
-            for part in tail.iter().rev() {
-                result.push(part);
+    let mut pending: Vec<std::ffi::OsString> = base
+        .components()
+        .map(|c| c.as_os_str().to_os_string())
+        .collect();
+    pending.reverse();
+    let mut resolved = PathBuf::new();
+    let mut hops = 0usize;
+    const MAX_SYMLINK_HOPS: usize = 40;
+
+    while let Some(part) = pending.pop() {
+        if part == "/" {
+            resolved.push("/");
+            continue;
+        }
+        if part == "." || part.is_empty() {
+            continue;
+        }
+        if part == ".." {
+            if resolved.as_os_str() != "/" {
+                resolved.pop();
             }
-            return lexical_normalize(&result);
+            if resolved.as_os_str().is_empty() {
+                resolved.push("/");
+            }
+            continue;
         }
-        tail.push(name.to_os_string());
-        match cur.parent() {
-            Some(parent) => cur = parent,
-            None => break,
+        let candidate = resolved.join(&part);
+        if let Ok(meta) = std::fs::symlink_metadata(&candidate)
+            && meta.file_type().is_symlink()
+            && hops < MAX_SYMLINK_HOPS
+            && let Ok(target) = std::fs::read_link(&candidate)
+        {
+            hops += 1;
+            let mut target_parts: Vec<std::ffi::OsString> = target
+                .components()
+                .map(|c| c.as_os_str().to_os_string())
+                .collect();
+            if target.is_absolute() {
+                resolved.clear();
+            }
+            target_parts.reverse();
+            pending.extend(target_parts);
+            continue;
         }
+        resolved = candidate;
     }
-    lexical_normalize(&abs)
+    if resolved.as_os_str().is_empty() {
+        PathBuf::from("/")
+    } else {
+        resolved
+    }
 }
 
 fn path_to_posix(path: &Path) -> String {
@@ -412,7 +435,9 @@ fn build_message(
                 Value::Null => true,
                 Value::String(s) => s.is_empty(),
                 Value::Bool(b) => !b,
-                _ => false,
+                Value::Number(n) => n.as_f64().is_some_and(|f| f == 0.0),
+                Value::Array(a) => a.is_empty(),
+                Value::Object(m) => m.is_empty(),
             })
     });
     if has_unconfirmed && result == "needs_review" {
@@ -719,11 +744,12 @@ mod tests {
                     "law": "eu-gdpr",
                     "article": "32",
                     "core_obligation": "security",
-                    "citation_status": "verified",
+                    "citation_status": "official_text",
                     "pack_signed_off": false,
                     "result": "failed",
                     "gap": "Missing encryption",
                     "evidence": [
+                        {"locator": "app/db.py:10 (users.email)", "confirmed_by": "DPO"},
                         {"locator": "app/db.py:10 (users.email)", "confirmed_by": "DPO"},
                         {"locator": "https://example.com/privacy", "confirmed_by": "DPO"}
                     ],
@@ -744,14 +770,15 @@ mod tests {
                     "pack_signed_off": false,
                     "result": "needs_review",
                     "review_question": "Is the notice clear?",
-                    "evidence": [{"locator": "answers:notice", "confirmed_by": null}]
+                    "gap": "partial",
+                    "evidence": [{"locator": "answers:notice", "confirmed_by": []}]
                 },
                 {
                     "rule_id": "eu-gdpr/A5",
                     "law": "eu-gdpr",
                     "article": "5",
                     "core_obligation": "retention",
-                    "citation_status": "verified",
+                    "citation_status": "official_text",
                     "pack_signed_off": true,
                     "result": "passed",
                     "evidence": []
@@ -766,9 +793,18 @@ mod tests {
         assert_eq!(run["results"].as_array().unwrap().len(), 2);
         assert_eq!(run["results"][0]["kind"], "fail");
         assert_eq!(run["results"][0]["level"], "error");
+        assert_eq!(run["results"][0]["locations"].as_array().unwrap().len(), 1);
+        assert_eq!(
+            run["results"][0]["properties"]["evidex_finding_id"],
+            "f-8a664715aa7c8a86"
+        );
         assert_eq!(run["results"][0]["suppressions"][0]["status"], "accepted");
         assert_eq!(run["results"][1]["kind"], "review");
         assert_eq!(run["results"][1]["level"], "none");
+        let msg = run["results"][1]["message"]["text"].as_str().unwrap();
+        assert!(msg.contains("Gap the tool saw: partial"));
+        assert!(msg.contains("Also based on: answers:notice."));
+        assert!(msg.contains("not confirmed by a person yet."));
         assert_eq!(run["properties"]["results_without_location"], 1);
     }
 
@@ -780,8 +816,56 @@ mod tests {
             parse_file_line("foo(1).py:9 (note here)"),
             Some(("foo(1).py", 9, Some("note here")))
         );
+        assert_eq!(
+            parse_file_line("foo.py:12\u{1c}(note)"),
+            Some(("foo.py", 12, Some("note")))
+        );
+        assert!(is_url("\u{212a}://example.com"));
+        assert!(is_url("\u{017f}://example.com"));
         assert_eq!(parse_file_line("foo bar.py:9"), None);
         assert_eq!(parse_file_line("foo#bar:9"), None);
         assert_eq!(parse_file_line("foo?bar:9"), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn resolves_broken_and_nested_symlinks_like_python() {
+        use std::os::unix::fs::symlink;
+        let base = std::env::temp_dir().join(format!("evidex-sarif-sym-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let root = base.join("root");
+        let real = base.join("real");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::create_dir_all(&real).unwrap();
+
+        let broken_link = root.join("broken");
+        let outside_missing = base.join("outside_missing");
+        symlink(&outside_missing, &broken_link).unwrap();
+
+        let dir_link = root.join("sym");
+        symlink(&real, &dir_link).unwrap();
+
+        let resolved_broken = resolve_path(&broken_link.join("x.py"));
+        assert_eq!(resolved_broken, resolve_path(&outside_missing).join("x.py"));
+
+        let resolved_dotdot = resolve_path(&root.join("missing/../sym/x.py"));
+        assert_eq!(resolved_dotdot, resolve_path(&real).join("x.py"));
+
+        let resolved_trailing = resolve_path(&root.join("sym/missing/.."));
+        assert_eq!(resolved_trailing, resolve_path(&real));
+
+        let loc = location_for(
+            &format!("{}:5", broken_link.join("x.py").display()),
+            Some(&resolve_path(&root)),
+        )
+        .unwrap();
+        assert!(
+            loc["physicalLocation"]["artifactLocation"]["uri"]
+                .as_str()
+                .unwrap()
+                .starts_with("file://")
+        );
+
+        let _ = std::fs::remove_dir_all(&base);
     }
 }
