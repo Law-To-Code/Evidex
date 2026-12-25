@@ -95,10 +95,40 @@ class _TextCollector(HTMLParser):
 
     _SKIP = {"script", "style", "template", "noscript"}
     _BLOCK = {
-        "address", "article", "aside", "blockquote", "br", "dd", "div", "dl", "dt",
-        "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4",
-        "h5", "h6", "header", "hr", "li", "main", "nav", "ol", "p", "pre", "section",
-        "table", "td", "th", "tr", "ul",
+        "address",
+        "article",
+        "aside",
+        "blockquote",
+        "br",
+        "dd",
+        "div",
+        "dl",
+        "dt",
+        "fieldset",
+        "figcaption",
+        "figure",
+        "footer",
+        "form",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "header",
+        "hr",
+        "li",
+        "main",
+        "nav",
+        "ol",
+        "p",
+        "pre",
+        "section",
+        "table",
+        "td",
+        "th",
+        "tr",
+        "ul",
     }
 
     def __init__(self) -> None:
@@ -169,9 +199,7 @@ def fetch_source(url: str, timeout: float = 30.0) -> tuple[int, str | None, byte
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         raise ValueError(f"not an http(s) URL: {url}")
-    request = urllib.request.Request(
-        url, headers={"User-Agent": f"evidex/{__version__} ({EXPORT_TOOL})"}
-    )
+    request = urllib.request.Request(url, headers={"User-Agent": f"evidex/{__version__} ({EXPORT_TOOL})"})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:  # nosec B310 - http(s) checked above
             status = int(getattr(response, "status", None) or response.getcode())
@@ -370,9 +398,7 @@ def write_release(out: Path, citations: list[dict[str, Any]], release: dict[str,
         ("reviews.json", []),
         ("keys.json", []),
     ):
-        (out / name).write_text(
-            json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-        )
+        (out / name).write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def _online_source(url: str) -> tuple[int, str | None, bytes]:
@@ -432,9 +458,6 @@ def export_command(args: Any) -> int:
     out = Path(args.out)
     write_release(out, citations, release)
     rid = release_id(release)
-    print(
-        f"{out}: {len(citations)} citation(s) written, {len(warnings)} skipped; "
-        f"release id {rid}; unsigned"
-    )
+    print(f"{out}: {len(citations)} citation(s) written, {len(warnings)} skipped; release id {rid}; unsigned")
     print(f"next: lexproof review sign / lexproof pack verify {out}")
     return 0

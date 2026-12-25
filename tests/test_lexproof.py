@@ -198,16 +198,29 @@ def test_export_needs_a_source_and_refuses_when_nothing_matches(tmp_path, capsys
     assert "source" in capsys.readouterr().err.lower()
 
     empty = _source(tmp_path, "nothing about data protection here\n", "empty.txt")
-    assert main(
-        ["lexproof", "export", "--pack", str(PACK), "--source-file", str(empty), "--out", str(out)]
-    ) == 1
+    assert (
+        main(["lexproof", "export", "--pack", str(PACK), "--source-file", str(empty), "--out", str(out)]) == 1
+    )
     assert "no quote" in capsys.readouterr().err.lower()
     assert not out.exists()
 
     src = _source(tmp_path)
-    assert main(
-        ["lexproof", "export", "--pack", str(PACK), "--source-file", str(src), "--online", "--out", str(out)]
-    ) == 1
+    assert (
+        main(
+            [
+                "lexproof",
+                "export",
+                "--pack",
+                str(PACK),
+                "--source-file",
+                str(src),
+                "--online",
+                "--out",
+                str(out),
+            ]
+        )
+        == 1
+    )
     assert "not both" in capsys.readouterr().err.lower()
 
 
@@ -345,9 +358,7 @@ def test_bundle_finds_lexproof_beside_report_and_rejects_tamper(tmp_path):
     rep_path, inv_path = _offline_inputs(tmp_path)
     shutil.copytree(lp, rep_path.parent / "lexproof-eu-gdpr")
     bundle = tmp_path / "bundle-auto"
-    manifest = make_bundle(
-        bundle, report=rep_path, inventory=inv_path, packs=[PACK], made_on="2026-12-16"
-    )
+    manifest = make_bundle(bundle, report=rep_path, inventory=inv_path, packs=[PACK], made_on="2026-12-16")
     assert manifest.get("lexproof", {}).get("release_id")
     assert (bundle / "lexproof" / "release.json").is_file()
 
