@@ -1,0 +1,11 @@
+[package]
+name = "core-data-rs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Bundled jurisdiction-neutral Evidex core catalogues compiled from src/evidex/core/*.yaml (zero runtime dependencies, CI drift-checked)."
+
+[dependencies]
+
+[workspace]

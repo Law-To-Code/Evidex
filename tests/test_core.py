@@ -1,6 +1,6 @@
 import re
 
-from evidex.core import CheckOutcome, Result, obligation_types
+from evidex.core import CheckOutcome, Result, country_label, obligation_types, regions
 
 # Words that would tie the core to one law. The core must stay jurisdiction-neutral,
 # so that GDPR concepts do not become defaults for every other law.
@@ -39,3 +39,8 @@ def test_core_names_no_law(root):
 def test_results_are_never_yes_no():
     assert {r.value for r in Result} == {"passed", "failed", "needs_review", "not_applicable"}
     assert {c.value for c in CheckOutcome} == {"found", "missing", "unclear", "not_run"}
+
+
+def test_norway_code_is_not_coerced_to_bool():
+    assert country_label("NO") == "Norway (NO)"
+    assert regions()["azure"]["norwayeast"] == "NO"

@@ -42,7 +42,7 @@ countries:
   LV: Latvia
   MT: Malta
   NL: Netherlands
-  NO: Norway
+  "NO": Norway
   NZ: New Zealand
   PL: Poland
   PT: Portugal

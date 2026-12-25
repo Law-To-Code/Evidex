@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 mod cli;
+mod native;
 mod original;
 mod units;
 
@@ -10,6 +11,9 @@ use std::process::ExitCode;
 fn main() -> ExitCode {
     original::report_fallbacks();
     let argv: Vec<OsString> = std::env::args_os().collect();
+    if let Some(code) = native::dispatch(&argv) {
+        return code;
+    }
     if std::env::var_os("RUST_ANYTHING_MODE").is_none_or(|mode| mode != "old")
         && let Ok(matches) = cli::command().try_get_matches_from(&argv)
     {

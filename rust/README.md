@@ -223,11 +223,11 @@ fresh tree. With these allowances all 23 pass 19/19.
 
 Open technical decisions:
 
-1. **PyYAML / bundled data loading** — blocks `core`, `run_settings`, `_files`,
-   `_records.read_record_file`, `inventory.load_inventory`, pack/report loaders, `screen`,
-   `report/sarif`, `report/html` and every kept `load_*`/`write_yaml` export. The research
-   recommendation (`rust/research/pyyaml.md`) is to keep PyYAML in Python; if it is ported, it
-   needs a compatibility layer and a bundling rule for the core YAML files.
+1. **PyYAML / bundled data loading** — see `ADR-028`: user-supplied YAML (`load_yaml`,
+   `load_document`, `dump_yaml`) stays in Python; the 9 bundled `src/evidex/core/*.yaml`
+   catalogues are now embedded in `rust/core-data-rs`. User-YAML loaders (`_files`,
+   `run_settings`, `_records.read_record_file`, `inventory.load_inventory`, pack/report
+   loaders, `screen`, `report/sarif`, `report/html`) stay Python for now.
 2. **`datetime`/`date` arguments across the generated PyO3 binding** — `pyconv::from_py` has no
    `date`/`datetime` branch, so a real `dt.date`/`dt.datetime` argument (top-level or nested
    inside a dict/list) raises `TypeError: unsupported argument type date` before reaching
@@ -256,13 +256,19 @@ Open technical decisions:
 - CI `rust` job runs fmt/clippy/test for every crate under `rust/` (now a glob over
   `rust/*/Cargo.toml` with a shared `CARGO_TARGET_DIR`).
 
-## Front door — `rust/app`
+## Front door — `rust/app` and `core-data-rs`
 
-`rust/app` is the clap binary `evidex` built by `rust-anything app front-door` from the
-recorded examples, with commands `demo`, `discover`, `doctor`, `get-opa`, `history`, `signoff`;
-against the 346 recorded app cases it returns the original's output or exit code in **346/346**
-at 100 % fallback. `rust/app-cases/` stays out of the PR (regenerate with
-`rust-anything app record`).
+- **`rust/core-data-rs`** (ADR-028) compiles all 9 bundled `src/evidex/core/*.yaml` catalogues
+  into zero-dependency static Rust slices guarded by `.github/scripts/check_core_data_embedded.py`
+  in CI, while user-supplied YAML parsing and `dump_yaml` stay in Python.
+- **`rust/app`** is the clap binary `evidex` built by `rust-anything app front-door` from the
+  recorded examples, with commands `demo`, `discover`, `doctor`, `get-opa`, `history`, `signoff`
+  (baseline replay: **346/346** at 100 % fallback before native `--version`).
+  `evidex --version` is now handled natively by `rust/app/src/native.rs` (kept separate from the
+  generated `units/mod.rs`; version guarded against `src/evidex/__init__.py` and `pyproject.toml`;
+  set `RUST_ANYTHING_UNIT_VERSION=original` or `RUST_ANYTHING_MODE=old` to force Python); all other
+  invocations fall back to Python. `rust/app-cases/` stays out of the PR (regenerate with
+  `rust-anything app record`).
 
 ## Research
 
@@ -296,5 +302,6 @@ for manifest in rust/*/Cargo.toml; do
 done
 ```
 
-The recorded `record` invocations live in each crate's `recorded-from.json`; new crate
-recordings use curated `test-inputs.jsonl` plus (where useful) `--from-tests` captured calls.
+The recorded `record` invocations live in each `rust-anything`-recorded crate's `recorded-from.json`
+(`rust/core-data-rs` is generated from `src/evidex/core/*.yaml` instead); new crate recordings use
+curated `test-inputs.jsonl` plus (where useful) `--from-tests` captured calls.
