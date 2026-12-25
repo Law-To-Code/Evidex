@@ -78,6 +78,10 @@ jobs:
           python-version: "3.12"
       - name: Check scope-answers-rs embedded copies match src/evidex data
         run: python .github/scripts/check_scope_answers_embedded.py
+      - name: Check core-data-rs catalogues and rust/app version match src/evidex
+        run: |
+          python -m pip install pyyaml==6.0.5
+          python .github/scripts/check_core_data_embedded.py
       - name: Check, lint and test the Rust crates
         # The unit crates are PyO3 abi3 extensions; pycompat is the shared helper crate.
         # One shared CARGO_TARGET_DIR so dependencies (pyo3, serde) compile once.

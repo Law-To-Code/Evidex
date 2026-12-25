@@ -256,13 +256,17 @@ Open technical decisions:
 - CI `rust` job runs fmt/clippy/test for every crate under `rust/` (now a glob over
   `rust/*/Cargo.toml` with a shared `CARGO_TARGET_DIR`).
 
-## Front door — `rust/app`
+## Front door — `rust/app` and `core-data-rs`
 
-`rust/app` is the clap binary `evidex` built by `rust-anything app front-door` from the
-recorded examples, with commands `demo`, `discover`, `doctor`, `get-opa`, `history`, `signoff`;
-against the 346 recorded app cases it returns the original's output or exit code in **346/346**
-at 100 % fallback. `rust/app-cases/` stays out of the PR (regenerate with
-`rust-anything app record`).
+- **`rust/core-data-rs`** (ADR-028) compiles all 9 bundled `src/evidex/core/*.yaml` catalogues
+  into zero-dependency static Rust slices guarded by `.github/scripts/check_core_data_embedded.py`
+  in CI, while user-supplied YAML parsing and `dump_yaml` stay in Python.
+- **`rust/app`** is the clap binary `evidex` built by `rust-anything app front-door` from the
+  recorded examples, with commands `demo`, `discover`, `doctor`, `get-opa`, `history`, `signoff`.
+  `evidex --version` is now handled natively in Rust (version guarded against
+  `src/evidex/__init__.py`; set `RUST_ANYTHING_UNIT_VERSION=original` or `RUST_ANYTHING_MODE=old`
+  to force Python); all other commands fall back to Python. `rust/app-cases/` stays out of the PR
+  (regenerate with `rust-anything app record`).
 
 ## Research
 

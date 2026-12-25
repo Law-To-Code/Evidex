@@ -426,3 +426,29 @@ Decision: allow `gate`'s size check up to 9x the original's lines for `src/evide
 
 Consequences: it passes all 19 gate checks (873 cases, exact diff); revisit it if pycompat
 becomes a gated crate.
+
+## ADR-028: Keep user YAML in Python; embed bundled core catalogues in Rust (`core-data-rs`)
+
+- Date: 2026-12-25
+- Status: accepted
+- Units: `src/evidex/_files.py`, `src/evidex/core/*.yaml`, `rust/core-data-rs`
+
+Context: `rust/research/pyyaml.md` showed that user-supplied YAML parsing (`load_yaml`,
+`load_document`) relies on PyYAML 1.1 booleans, legacy octals, timestamps, duplicate-key
+last-wins, alias DAGs with post-parse `_expanded_size` counting, and `yaml.*` error classes,
+while `dump_yaml` requires byte-for-byte parity with `yaml.safe_dump`. Meanwhile, the 9
+bundled files under `src/evidex/core/*.yaml` (~52 KB) are static catalogues that blocked
+`core/`, `report/html.py` (catalogue literals gate), and future `rust/app` commands.
+
+Decision:
+1. Keep user-supplied YAML parsing and dumping (`load_yaml`, `load_document`, `dump_yaml`)
+   in Python. Do not reimplement PyYAML 1.1 semantics or `safe_dump` in Rust.
+2. Compile the 9 bundled `src/evidex/core/*.yaml` catalogues into a zero-dependency
+   pure-Rust crate (`rust/core-data-rs/src/generated.rs`) via
+   `.github/scripts/check_core_data_embedded.py --write`.
+3. Guard `rust/core-data-rs/src/generated.rs` and `rust/app`'s embedded version string
+   against drift in the `rust` CI job on every push/PR.
+
+Consequences: future Rust crates (including `report/html.py` and `rust/app`) can read core
+catalogues natively with zero YAML parser dependency, zero network access, and CI-verified
+parity with `src/evidex/core/*.yaml`.
