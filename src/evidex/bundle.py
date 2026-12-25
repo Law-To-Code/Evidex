@@ -74,7 +74,7 @@ RECORD_ROLES = (
     "crosswalk",
     "retention",
 )
-ROLES = ("report", "inventory", "answers", "pack", "rules", "live", *RECORD_ROLES)
+ROLES = ("report", "inventory", "answers", "pack", "rules", "live", "lexproof", *RECORD_ROLES)
 # How many files of each role a manifest must list: (at least, at most).
 ROLE_COUNTS = {
     "report": (1, 1),
@@ -178,6 +178,7 @@ def make_bundle(
     live_records: list[str | Path] = (),
     signer: Any = None,
     records: list[tuple[str, str | Path]] = (),
+    lexproof: str | Path | None = None,
 ) -> dict[str, Any]:
     """Copy the files into `out_dir`, write the manifest, and sign it if a key is given.
 
@@ -199,7 +200,9 @@ def make_bundle(
     out.parent.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix=f".{out.name}.", dir=out.parent))
     try:
-        manifest = _build(work, report, inventory, packs, answers, made_on, signer, live_records, records)
+        manifest = _build(
+            work, report, inventory, packs, answers, made_on, signer, live_records, records, lexproof
+        )
         if out.exists():
             out.rmdir()  # empty, checked above
         work.rename(out)
@@ -209,8 +212,53 @@ def make_bundle(
     return manifest
 
 
+def _find_lexproof_beside(report, packs) -> Path | None:
+    """A Lexproof release directory beside the report or a pack, if one is there."""
+    bases = [Path(report).parent, *(Path(p).parent for p in packs)]
+    for base in bases:
+        for name in ("lexproof-eu-gdpr", "lexproof"):
+            candidate = base / name
+            if candidate.is_dir() and (candidate / "release.json").is_file():
+                return candidate
+    return None
+
+
+def _copy_lexproof(src: Path, work: Path, used: set[str], files: list) -> dict[str, Any]:
+    """Copy a Lexproof release directory as lexproof/ and return its manifest block."""
+    if src.is_symlink() or not src.is_dir():
+        raise BundleError(f"{src}: not a Lexproof release directory")
+    if not (src / "release.json").is_file():
+        raise BundleError(f"{src}: release.json is missing from the Lexproof release directory")
+    from evidex.lexproof_check import read_release_dir
+
+    facts = read_release_dir(src)
+    if not facts or facts.get("release_id") is None:
+        raise BundleError(f"{src}: release.json cannot be read as a Lexproof release")
+    copied = 0
+    for path in sorted(src.rglob("*")):
+        if path.is_symlink():
+            raise BundleError(f"{path}: a link, not a file in the Lexproof release")
+        if not path.is_file():
+            continue
+        rel = path.relative_to(src).as_posix()
+        name = f"lexproof/{rel}"
+        if name in used:
+            raise BundleError(f"two lexproof files are both named {rel}")
+        used.add(name)
+        dest = work / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, dest)
+        files.append(
+            {"role": "lexproof", "name": name, "sha256": _sha256(dest), "bytes": dest.stat().st_size}
+        )
+        copied += 1
+    if not copied:
+        raise BundleError(f"{src}: the Lexproof release directory is empty")
+    return {"dir": "lexproof", "release_id": facts["release_id"]}
+
+
 def _build(
-    work: Path, report, inventory, packs, answers, made_on, signer, live_records=(), records=()
+    work: Path, report, inventory, packs, answers, made_on, signer, live_records=(), records=(), lexproof=None
 ) -> dict[str, Any]:
     used: set[str] = set()
     rep_entry, rep_copy = _copy(Path(report), work, "report", used)
@@ -268,6 +316,10 @@ def _build(
                     + (f" (and {len(problems) - 1} more)" if len(problems) > 1 else "")
                     + "; run `evidex history record` first"
                 )
+    lexproof_meta = None
+    chosen_lexproof = Path(lexproof) if lexproof is not None else _find_lexproof_beside(report, packs)
+    if chosen_lexproof is not None:
+        lexproof_meta = _copy_lexproof(chosen_lexproof, work, used, files)
     rows, open_ = confirmations(inv, answer_docs)
     manifest: dict[str, Any] = {
         "format": FORMAT,
@@ -281,6 +333,7 @@ def _build(
         },
         "files": files,
         **({"live_sources": live} if live else {}),
+        **({"lexproof": lexproof_meta} if lexproof_meta else {}),
         "confirmations": rows,
         "facts_not_confirmed": open_,
         "note": (
@@ -345,6 +398,7 @@ class Verification:
     notes: list[str] = field(default_factory=list)
     signed: bool = False
     signature_checked: bool = False
+    lexproof: dict[str, Any] | None = None
 
     def fail(self, text: str) -> None:
         self.ok = False
@@ -460,6 +514,35 @@ def verify_bundle(folder: str | Path, public_key: str | Path | None = None) -> V
         v.notes.append("signed, but the signature was not checked: give --public-key with a key you trust")
     else:
         _check_signature(v, manifest, sig_path, public_key)
+
+    lp_meta = manifest.get("lexproof")
+    lp_dir = root / "lexproof"
+    if lp_meta is not None:
+        if not isinstance(lp_meta, dict) or not isinstance(lp_meta.get("release_id"), str):
+            v.fail("the manifest's lexproof block is not usable")
+        elif lp_dir.is_dir() and not lp_dir.is_symlink():
+            from evidex.lexproof_check import read_release_dir
+
+            facts = read_release_dir(lp_dir)
+            if facts and facts.get("release_id") != lp_meta["release_id"]:
+                v.fail("the Lexproof release id does not match the manifest")
+    if lp_dir.is_symlink():
+        v.fail("lexproof: is a link, not a directory in the bundle")
+    elif lp_dir.is_dir():
+        from evidex.lexproof_check import verify_lexproof_dir
+
+        info = verify_lexproof_dir(lp_dir)
+        v.lexproof = info
+        if info["status"] == "invalid":
+            v.fail("lexproof: the release does NOT verify: " + (info.get("detail") or "invalid"))
+        elif info["status"] == "error":
+            v.fail("lexproof: the verifier could not check it: " + (info.get("detail") or "error"))
+        elif info["status"] == "skipped":
+            v.notes.append("lexproof: skipped: " + (info.get("detail") or "binary not found"))
+        elif info["status"] == "verified_with_warnings":
+            v.notes.append("lexproof: verified with warnings")
+        else:
+            v.notes.append("lexproof: verified")
     return v
 
 

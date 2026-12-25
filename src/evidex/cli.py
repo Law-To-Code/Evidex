@@ -34,6 +34,7 @@ from evidex.cli_handlers_b import _history as _history
 from evidex.cli_handlers_b import _import_findings as _import_findings
 from evidex.cli_handlers_b import _keygen as _keygen
 from evidex.cli_handlers_b import _laws as _laws
+from evidex.cli_handlers_b import _lexproof as _lexproof
 from evidex.cli_handlers_b import _packs as _packs
 from evidex.cli_handlers_b import _review_pack as _review_pack
 from evidex.cli_handlers_b import _signoff as _signoff
@@ -98,11 +99,14 @@ def main(argv: list[str] | None = None) -> int:
         "screen": _screen,
         "explain": _explain,
         "review-pack": _review_pack,
+        "lexproof": _lexproof,
     }
     if args.command == "get-opa":
         return _get_opa(args)  # downloads OPA from GitHub (see also sync-github --apply below)
     if args.command == "plan" and args.plan_command == "sync-github" and args.apply:
         return _plan(args)  # opens connections to the GitHub API alone (see _sync_github)
+    if args.command == "lexproof" and args.lexproof_command == "export" and args.online:
+        return _lexproof(args)  # opens the network for the pack's source host only (see evidex.lexproof)
     import yaml
 
     from evidex.offline import no_network

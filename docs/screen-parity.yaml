@@ -35,7 +35,7 @@ commands:
   history show: {screen: none, note: "Developer task."}
   breach-clock: {screen: none, note: "To add first: urgent and used by non-developers."}
   run: {screen: none, note: "Runs in CI."}
-  laws: {screen: none, note: "The report on the page lists the laws checked."}
+  laws: {screen: partly, note: "The report on the page lists the laws checked; comparing packs stays a command."}
   diff: {screen: none, note: "To add: what changed since the last run."}
   sarif: {screen: none, note: "For code-scanning tools, not people."}
   bundle: {screen: none, note: "Runs in CI."}
@@ -46,3 +46,4 @@ commands:
   explain: {screen: partly, note: "The page shows checked explanations in the report; checking a file stays a command."}
   screen: {screen: full, note: "Writes the page itself."}
   review-pack: {screen: partly, note: "The page shows the review pack summary; generating it stays a command."}
+  lexproof export: {screen: none, note: "Writes provenance records for another tool (Lexproof); a command for pack authors."}

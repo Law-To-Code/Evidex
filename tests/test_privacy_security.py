@@ -49,19 +49,22 @@ def test_no_telemetry_or_network_code_in_the_package():
 
     The fix-plan sync (`evidex plan sync-github --apply`) speaks only to the GitHub API.
     The other module that speaks HTTP is the site check, which reads only the site given
-    with --site, inside `only_to` (tested in test_live_site.py).
+    with --site, inside `only_to` (tested in test_live_site.py). `lexproof.py` fetches the
+    pack's source URL only with `--online`, inside `only_to` for that URL's host and port.
     """
     networked = set()
     for f in SRC.rglob("*.py"):
         text = f.read_text(encoding="utf-8")
         if any(w in text for w in ("urllib.request", "import requests", "import httpx", "http.client")):
             networked.add(f.relative_to(SRC).as_posix())
-    assert networked == {"setup.py", "discover/live/site.py", "github_issues.py"}
+    assert networked == {"setup.py", "discover/live/site.py", "github_issues.py", "lexproof.py"}
     # The fix-plan sync talks to the GitHub API only with --apply, inside only_to.
     cli = (SRC / "cli.py").read_text(encoding="utf-8")
     assert "with no_network(), only_to(gh.allowed_hosts()):" in cli
     site = (SRC / "discover/live/site.py").read_text(encoding="utf-8")
     assert "with only_to(targets):" in site and "ProxyHandler({})" in site
+    lp = (SRC / "lexproof.py").read_text(encoding="utf-8")
+    assert "with no_network(), only_to([(host, port)]):" in lp
     for f in SRC.rglob("*"):
         if f.is_file() and f.suffix in (".py", ".yaml", ".json"):
             text = f.read_text(encoding="utf-8").lower()

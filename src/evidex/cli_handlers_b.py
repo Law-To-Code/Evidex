@@ -7,6 +7,16 @@ import sys
 from pathlib import Path
 
 
+def _lexproof(args: argparse.Namespace) -> int:
+    from evidex.lexproof import export_command
+
+    try:
+        return export_command(args)
+    except (OSError, ValueError) as exc:
+        print(f"lexproof: {exc}", file=sys.stderr)
+        return 1
+
+
 def _accept(args: argparse.Namespace) -> int:
     import datetime as dt
 

@@ -256,7 +256,50 @@ def doctor_checks(opa: str | None = None, max_source_age: int | None = None) -> 
             "Install it with `pip install -e .[sign]`.",
         }
     )
+    checks.append(_lexproof_check())
     return checks
+
+
+def _lexproof_check() -> dict[str, Any]:
+    """The Lexproof release records in the default place, checked when present."""
+    from evidex.lexproof_check import find_lexproof_dir, verify_lexproof_dir
+
+    name = "Lexproof records"
+    folder = find_lexproof_dir()
+    if folder is None:
+        return {
+            "name": name,
+            "ok": None,
+            "detail": "no Lexproof records",
+            "fix": "Optional: run `evidex lexproof export --source-file FILE --out lexproof-eu-gdpr`.",
+        }
+    info = verify_lexproof_dir(folder)
+    signers = ", ".join(info.get("signers") or []) or "none"
+    release_id = info.get("release_id") or "unknown"
+    status = info.get("status", "error")
+    detail = f"{folder}: release {release_id}; verdict {status}; signers: {signers}"
+    if status == "verified":
+        return {"name": name, "ok": True, "detail": detail, "fix": ""}
+    if status == "verified_with_warnings":
+        return {
+            "name": name,
+            "ok": "warning",
+            "detail": detail,
+            "fix": "Run `lexproof pack verify <dir>` to see the warnings.",
+        }
+    if status == "invalid":
+        return {
+            "name": name,
+            "ok": False,
+            "detail": detail,
+            "fix": "Run `lexproof pack verify <dir>` to see what failed.",
+        }
+    return {
+        "name": name,
+        "ok": "warning",
+        "detail": detail + f" ({info.get('detail') or 'not checked'})",
+        "fix": "Set LEXPROOF_BIN or put `lexproof` on PATH to check the Lexproof records.",
+    }
 
 
 def _currency_check(pack_path: Path, max_source_age: int | None) -> dict[str, Any]:

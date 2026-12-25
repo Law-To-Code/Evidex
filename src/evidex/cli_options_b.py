@@ -266,6 +266,14 @@ def add_options_b(sub: argparse._SubParsersAction) -> None:
     ):
         bun.add_argument(f"--{role}", action="append", default=[], metavar="FILE", help=f"{what}; repeat")
     bun.add_argument("--key", metavar="FILE", help="sign with this Ed25519 private key (see `evidex keygen`)")
+    bun.add_argument(
+        "--lexproof",
+        metavar="DIR",
+        help=(
+            "a Lexproof release directory to include as lexproof/ "
+            "(default: one found beside the report or pack)"
+        ),
+    )
     bun.add_argument("-o", "--out", required=True, metavar="DIR", help="a new folder for the bundle")
     ver = sub.add_parser(
         "verify",
@@ -324,3 +332,49 @@ def add_options_b(sub: argparse._SubParsersAction) -> None:
         "--git", action="store_true", help="include local git blame metadata for file:line locators"
     )
     rp.add_argument("-o", "--out", metavar="FILE", help="write JSON here (prints to stdout if omitted)")
+
+    lp = sub.add_parser(
+        "lexproof",
+        help="work with Lexproof provenance records for a rule pack",
+        description="Write Lexproof citation and release records (evidence for a person to review).",
+    )
+    lps = lp.add_subparsers(title="commands", dest="lexproof_command", required=True, metavar="COMMAND")
+    lpe = lps.add_parser(
+        "export",
+        help="write a Lexproof release directory (citations, release) from a rule pack and its source text",
+        description=(
+            "Match each quote in the rule pack against the source text after lp-norm-v1 "
+            "normalisation and write citations.json, release.json, reviews.json and keys.json. "
+            "Quotes not found are skipped with a warning. Nothing is signed or reviewed."
+        ),
+    )
+    lpe.add_argument("--pack", metavar="FILE", help="rule pack (default: the GDPR pack)")
+    lpe.add_argument(
+        "--source-file",
+        metavar="FILE",
+        help="raw source bytes to read offline (instead of fetching)",
+    )
+    lpe.add_argument(
+        "--online",
+        action="store_true",
+        help="fetch the pack's EUR-Lex source URL (opens the network for that host only)",
+    )
+    lpe.add_argument(
+        "--extract",
+        choices=("auto", "html", "text"),
+        default="auto",
+        help="how to extract text from the source (default: auto)",
+    )
+    lpe.add_argument(
+        "--version",
+        dest="release_version",
+        default="0.1.0",
+        metavar="VERSION",
+        help="release version to write (default: 0.1.0)",
+    )
+    lpe.add_argument(
+        "--out",
+        default="lexproof-eu-gdpr",
+        metavar="DIR",
+        help="output directory (default: lexproof-eu-gdpr)",
+    )

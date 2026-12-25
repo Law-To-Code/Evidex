@@ -504,6 +504,7 @@ def _bundle(args: argparse.Namespace) -> int:
                 )
                 for f in getattr(args, r)
             ],
+            lexproof=args.lexproof,
         )
     except (BundleError, ValidationFailed, OSError, ValueError, yaml.YAMLError) as exc:
         print(f"bundle: {exc}", file=sys.stderr)
@@ -517,6 +518,7 @@ def _bundle(args: argparse.Namespace) -> int:
 
 def _verify(args: argparse.Namespace) -> int:
     from evidex.bundle import BundleError, verify_bundle
+    from evidex.lexproof_check import format_verdict_line
 
     try:
         v = verify_bundle(args.folder, args.public_key)
@@ -527,6 +529,8 @@ def _verify(args: argparse.Namespace) -> int:
         print(f"problem: {p}")
     for n in v.notes:
         print(f"note: {n}")
+    if v.lexproof is not None:
+        print(format_verdict_line(v.lexproof))
     if v.ok:
         print(
             f"{args.folder}: every file matches the manifest"

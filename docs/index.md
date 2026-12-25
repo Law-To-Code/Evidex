@@ -30,6 +30,7 @@
 - [The offline screen](screen.md): one page to read the report and answer the open questions, with no terminal.
 - [Checked explanations](explanations.md): explanations from a person or an AI model, kept only if every sentence cites the law's words as quoted in the pack.
 - [AI-assisted review](ai-assisted-review.md): export an offline review pack for an external agent, keep only skeptic-filtered SARIF leads, and link them as a person.
+- [Lexproof records](lexproof.md): export citation and release records for a pack, carry them in a bundle, and verify them with the lexproof binary.
 - [Rule cards in plain words](rule-cards.md): what each rule asks, why it matters and what to do, written by people and reviewed by a lawyer.
 - [Is the rule pack up to date?](pack-currency.md): the warnings for a pack whose law may have changed.
 - [Notes on the GDPR pack](gdpr-pack-notes.md): for the lawyer who reviews the rules.
