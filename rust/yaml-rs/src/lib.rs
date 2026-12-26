@@ -5,7 +5,7 @@ mod emitter;
 mod loader;
 pub mod py;
 
-pub use emitter::{DumpOptions, dump_yaml};
+pub use emitter::{DumpOptions, PathSegment, dump_yaml, dump_yaml_with_aliases};
 pub use loader::{
     LoadError, MAX_DOCUMENT_BYTES, MAX_YAML_VALUES, YAML_TOO_LARGE_MESSAGE, load_document,
     load_yaml,
@@ -132,6 +132,41 @@ mod tests {
             "'yes': 'yes'\n",
         );
         assert_eq!(dump(&doc), expected);
+    }
+
+    #[test]
+    fn dumps_anchors_and_aliases_for_shared_nodes() {
+        let doc = json!({
+            "updated_from": {"report_date": "2027-01-10", "inventory_hash": "sha256:x"},
+            "items": [{
+                "id": "f-1",
+                "closed_by": {"report_date": "2027-01-10", "inventory_hash": "sha256:x"}
+            }]
+        });
+        let groups = vec![vec![
+            vec![PathSegment::Key("updated_from".into())],
+            vec![
+                PathSegment::Key("items".into()),
+                PathSegment::Index(0),
+                PathSegment::Key("closed_by".into()),
+            ],
+        ]];
+        let opts = DumpOptions {
+            sort_keys: false,
+            allow_unicode: true,
+            width: 100,
+            default_flow_style: Some(false),
+        };
+        let out = dump_yaml_with_aliases(&doc, opts, &groups);
+        assert!(out.contains("updated_from: &id001\n"), "{out}");
+        assert!(out.contains("closed_by: *id001\n"), "{out}");
+        assert_eq!(out, dump_yaml_with_aliases(&doc, opts, &[]).replace(
+            "updated_from:\n  report_date: '2027-01-10'\n  inventory_hash: sha256:x\n",
+            "updated_from: &id001\n  report_date: '2027-01-10'\n  inventory_hash: sha256:x\n",
+        ).replace(
+            "  closed_by:\n    report_date: '2027-01-10'\n    inventory_hash: sha256:x\n",
+            "  closed_by: *id001\n",
+        ));
     }
 
     #[test]

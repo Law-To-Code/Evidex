@@ -201,20 +201,31 @@ pub fn items(doc: &Map<String, Value>, key: &str, where_: &str) -> Result<Vec<Ma
 }
 
 pub fn write_yaml(path: &Path, doc: &Value, header: &str) -> Result<()> {
+    write_yaml_with_aliases(path, doc, header, &[])
+}
+
+pub fn write_yaml_with_aliases(
+    path: &Path,
+    doc: &Value,
+    header: &str,
+    aliases: &[Vec<Vec<yaml_rs::PathSegment>>],
+) -> Result<()> {
     if yaml_rs::c_dumper_or_safe_fallback(doc) {
         return fallback();
     }
     let path = normalize_path(path);
     let path = path.as_path();
-    let text = dump_yaml(
-        doc,
-        DumpOptions {
-            sort_keys: false,
-            allow_unicode: true,
-            width: 100,
-            default_flow_style: Some(false),
-        },
-    );
+    let opts = DumpOptions {
+        sort_keys: false,
+        allow_unicode: true,
+        width: 100,
+        default_flow_style: Some(false),
+    };
+    let text = if aliases.is_empty() {
+        dump_yaml(doc, opts)
+    } else {
+        yaml_rs::dump_yaml_with_aliases(doc, opts, aliases)
+    };
     if let Some(parent) = path.parent()
         && !parent.as_os_str().is_empty()
         && !parent.is_dir()

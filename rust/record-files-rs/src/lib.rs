@@ -7,8 +7,10 @@ pub mod canon;
 pub mod crosswalk;
 pub mod date;
 pub mod duties;
+pub mod github_issues;
 pub mod imports;
 pub mod inventory;
+pub mod plan;
 pub mod records;
 pub mod renames;
 pub mod retention;
@@ -17,7 +19,7 @@ pub mod signoff;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use serde_json::{Value, json};
     use std::fs;
     use std::path::{Path, PathBuf};
 
@@ -241,6 +243,174 @@ mod tests {
         );
         let _ = Path::new(&path);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn plan_update_aliases_validation_and_set() {
+        let dir = temp_dir("plan");
+        let mut plan = plan::new_plan("HireFlow");
+        let mut report = json!({
+            "run": {"date": "2026-12-18", "inventory_hash": "sha256:x"},
+            "findings": [{
+                "rule_id": "eu-gdpr/A22",
+                "law": "eu-gdpr",
+                "article": "22",
+                "core_obligation": "mystery_type",
+                "result": "failed",
+                "evidence": [],
+                "checks": []
+            }]
+        });
+        let changes = plan::update_plan(&mut plan, &mut report).unwrap();
+        assert!(changes[0].ends_with("eu-gdpr/A22: opened (failed)"));
+        assert_eq!(plan["items"][0]["title"], "eu-gdpr 22: mystery type");
+        let mut close = json!({
+            "run": {"date": "2027-01-10", "inventory_hash": "sha256:x"},
+            "findings": [{
+                "rule_id": "eu-gdpr/A22",
+                "law": "eu-gdpr",
+                "article": "22",
+                "core_obligation": "mystery_type",
+                "result": "passed",
+                "evidence": [],
+                "checks": []
+            }]
+        });
+        let (changes, aliases) = plan::update_plan_with_aliases(&mut plan, &mut close).unwrap();
+        assert!(changes[0].contains("closed"));
+        assert_eq!(aliases.len(), 1);
+        let path = dir.join("fix-plan.yaml");
+        plan::save_plan_with_aliases(&plan, &path, &aliases).unwrap();
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(text.contains("updated_from: &id001"));
+        assert!(text.contains("closed_by: *id001"));
+        let loaded = plan::load_plan(&path).unwrap();
+        assert_eq!(loaded["items"][0]["state"], "closed");
+
+        let mut plan2 = plan::new_plan("X");
+        let mut r2 = json!({
+            "run": {"date": "2026-12-18", "inventory_hash": "sha256:x"},
+            "findings": [{
+                "rule_id": "eu-gdpr/A22",
+                "law": "eu-gdpr",
+                "article": "22",
+                "core_obligation": "mystery_type",
+                "result": "failed",
+                "evidence": [],
+                "checks": []
+            }]
+        });
+        plan::update_plan(&mut plan2, &mut r2).unwrap();
+        let item = plan::set_fields(
+            &mut plan2,
+            "eu-gdpr/A22",
+            "2026-12-18",
+            Some("Sam"),
+            Some("Dana"),
+            Some("2027-01-31"),
+        )
+        .unwrap();
+        assert_eq!(item["due"], "2027-01-31");
+        let err = plan::set_fields(
+            &mut plan2,
+            "eu-gdpr/A22",
+            "2026-12-18",
+            None,
+            Some("  sam "),
+            None,
+        )
+        .unwrap_err();
+        assert!(err.to_string().contains("reviewer"));
+        assert!(plan::same_person(Some("Straße"), Some("STRASSE")));
+        assert!(!plan::same_person(Some(""), Some("")));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn github_issues_markers_actions_and_apply() {
+        assert_eq!(github_issues::check_repo("o/r").unwrap(), "o/r");
+        assert!(github_issues::check_repo("../etc").is_err());
+        assert_eq!(
+            github_issues::marker_id("x <!-- evidex-plan-item: f-0123456789abcdef --> y")
+                .as_deref(),
+            Some("f-0123456789abcdef")
+        );
+        assert_eq!(
+            github_issues::marker_id("<!-- evidex-plan-item: f-0123456789abcdeZ -->"),
+            None
+        );
+        assert_eq!(github_issues::quote_component("a b&c"), "a%20b%26c");
+        let marker_body = "<!-- evidex-plan-item: f-0123456789abcdef -->\nB";
+        let payloads = vec![json!({
+            "id": "f-0123456789abcdef",
+            "title": "T",
+            "body": marker_body,
+            "labels": ["evidex-plan"],
+            "state": "open"
+        })];
+        let mut calls: Vec<(String, String, Option<Value>)> = Vec::new();
+        let mut call = |method: &str,
+                        url: &str,
+                        _token: &str,
+                        body: Option<&Value>|
+         -> Result<Option<Value>, records::Error> {
+            calls.push((method.to_string(), url.to_string(), body.cloned()));
+            match method {
+                "GET" => Ok(Some(json!([{
+                    "number": 7,
+                    "title": "T",
+                    "body": marker_body,
+                    "state": "open",
+                    "labels": [{"name": "evidex-plan"}]
+                }]))),
+                "POST" => Ok(Some(json!({"number": 8}))),
+                _ => Ok(Some(json!({}))),
+            }
+        };
+        let existing = github_issues::existing_issues(
+            "o/r",
+            "tok",
+            "evidex-plan",
+            &mut call,
+            github_issues::API,
+        )
+        .unwrap();
+        assert_eq!(existing.len(), 1);
+        assert!(
+            github_issues::plan_actions(&payloads, &existing)
+                .unwrap()
+                .is_empty()
+        );
+        let updated = vec![json!({
+            "id": "f-0123456789abcdef",
+            "title": "T2",
+            "body": marker_body,
+            "labels": ["evidex-plan"],
+            "state": "closed"
+        })];
+        let acts = github_issues::plan_actions(&updated, &existing).unwrap();
+        assert_eq!(acts[0]["action"], "close");
+        let done = github_issues::apply_actions(acts, "o/r", "tok", &mut call, github_issues::API)
+            .unwrap();
+        assert_eq!(done[0]["number"], 7);
+        let new_payload = vec![json!({
+            "id": "f-fedcba9876543210",
+            "title": "N",
+            "body": "NB",
+            "labels": ["evidex-plan"],
+            "state": "open"
+        })];
+        let acts = github_issues::plan_actions(&new_payload, &existing).unwrap();
+        assert_eq!(acts[0]["action"], "create");
+        let done = github_issues::apply_actions(acts, "o/r", "tok", &mut call, github_issues::API)
+            .unwrap();
+        assert_eq!(done[0]["number"], 8);
+        assert!(calls.iter().any(|(m, u, b)| {
+            m == "PATCH" && u.ends_with("/issues/7") && b.as_ref().unwrap()["state"] == "closed"
+        }));
+        assert!(calls.iter().any(|(m, u, b)| {
+            m == "POST" && u.ends_with("/repos/o/r/issues") && b.as_ref().unwrap()["title"] == "N"
+        }));
     }
 
     #[test]

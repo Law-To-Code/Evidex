@@ -741,6 +741,12 @@ fn dispatch_with_env(
         }
         return run_history(&argv[2..], out, err);
     }
+    if argv.len() >= 2 && argv[1] == "plan" {
+        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_PLAN"]) {
+            return None;
+        }
+        return crate::plan_cli::run_plan(&argv[2..], out, err);
+    }
     None
 }
 
@@ -866,6 +872,7 @@ mod tests {
             ("screen", "RUST_ANYTHING_UNIT_SCREEN"),
             ("validate", "RUST_ANYTHING_UNIT_VALIDATE"),
             ("verify", "RUST_ANYTHING_UNIT_VERIFY"),
+            ("plan", "RUST_ANYTHING_UNIT_PLAN"),
         ] {
             assert_eq!(
                 dispatch_with_env(

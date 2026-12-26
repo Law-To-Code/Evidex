@@ -4,6 +4,7 @@ mod breach_cli;
 mod cli;
 mod native;
 mod original;
+mod plan_cli;
 mod records_cli;
 mod report_check;
 mod screen_cli;

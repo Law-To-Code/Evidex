@@ -25,6 +25,44 @@ impl Default for DumpOptions {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum PathSegment {
+    Key(String),
+    Index(usize),
+}
+
+struct AliasMatcher {
+    entries: Vec<(Vec<PathSegment>, usize)>,
+    group_count: usize,
+}
+
+impl AliasMatcher {
+    fn new(groups: &[Vec<Vec<PathSegment>>]) -> Self {
+        let mut entries = Vec::new();
+        let mut kept = 0usize;
+        for group in groups {
+            if group.len() < 2 {
+                continue;
+            }
+            for path in group {
+                entries.push((path.clone(), kept));
+            }
+            kept += 1;
+        }
+        Self {
+            entries,
+            group_count: kept,
+        }
+    }
+
+    fn group_at(&self, path: &[PathSegment]) -> Option<usize> {
+        self.entries
+            .iter()
+            .find(|(p, _)| p.as_slice() == path)
+            .map(|(_, g)| *g)
+    }
+}
+
 #[derive(Clone, Debug)]
 enum RNode {
     Scalar {
@@ -34,16 +72,21 @@ enum RNode {
     Seq {
         items: Vec<RNode>,
         flow: Option<bool>,
+        anchor_group: Option<usize>,
     },
     Map {
         pairs: Vec<(RNode, RNode)>,
         flow: Option<bool>,
+        anchor_group: Option<usize>,
+    },
+    Alias {
+        group: usize,
     },
 }
 
 impl RNode {
     fn is_scalar(&self) -> bool {
-        matches!(self, RNode::Scalar { .. })
+        matches!(self, RNode::Scalar { .. } | RNode::Alias { .. })
     }
 }
 
@@ -57,7 +100,13 @@ fn scalar_typed(value: String, tag: &str) -> RNode {
     RNode::Scalar { value, implicit0 }
 }
 
-fn represent(value: &Value, opts: DumpOptions) -> RNode {
+fn represent(
+    value: &Value,
+    opts: DumpOptions,
+    path: &mut Vec<PathSegment>,
+    matcher: &AliasMatcher,
+    first_seen: &mut [bool],
+) -> RNode {
     match value {
         Value::Null => scalar_typed("null".to_string(), "null"),
         Value::Bool(true) => scalar_typed("true".to_string(), "bool"),
@@ -85,15 +134,40 @@ fn represent(value: &Value, opts: DumpOptions) -> RNode {
         }
         Value::String(s) => scalar_str(s.clone()),
         Value::Array(items) => {
-            let nodes: Vec<RNode> = items.iter().map(|v| represent(v, opts)).collect();
+            let mut anchor_group = None;
+            if let Some(group) = matcher.group_at(path) {
+                if first_seen[group] {
+                    return RNode::Alias { group };
+                }
+                first_seen[group] = true;
+                anchor_group = Some(group);
+            }
+            let mut nodes = Vec::with_capacity(items.len());
+            for (idx, item) in items.iter().enumerate() {
+                path.push(PathSegment::Index(idx));
+                nodes.push(represent(item, opts, path, matcher, first_seen));
+                path.pop();
+            }
             let best_style = nodes.iter().all(RNode::is_scalar);
             let flow = match opts.default_flow_style {
                 Some(b) => Some(b),
                 None => Some(best_style),
             };
-            RNode::Seq { items: nodes, flow }
+            RNode::Seq {
+                items: nodes,
+                flow,
+                anchor_group,
+            }
         }
         Value::Object(map) => {
+            let mut anchor_group = None;
+            if let Some(group) = matcher.group_at(path) {
+                if first_seen[group] {
+                    return RNode::Alias { group };
+                }
+                first_seen[group] = true;
+                anchor_group = Some(group);
+            }
             let mut entries: Vec<(&String, &Value)> = map.iter().collect();
             if opts.sort_keys {
                 entries.sort_by(|a, b| a.0.cmp(b.0));
@@ -102,7 +176,9 @@ fn represent(value: &Value, opts: DumpOptions) -> RNode {
             let mut best_style = true;
             for (k, v) in entries {
                 let kn = scalar_str(k.clone());
-                let vn = represent(v, opts);
+                path.push(PathSegment::Key(k.clone()));
+                let vn = represent(v, opts, path, matcher, first_seen);
+                path.pop();
                 if !kn.is_scalar() || !vn.is_scalar() {
                     best_style = false;
                 }
@@ -112,7 +188,11 @@ fn represent(value: &Value, opts: DumpOptions) -> RNode {
                 Some(b) => Some(b),
                 None => Some(best_style),
             };
-            RNode::Map { pairs, flow }
+            RNode::Map {
+                pairs,
+                flow,
+                anchor_group,
+            }
         }
     }
 }
@@ -121,52 +201,118 @@ fn represent(value: &Value, opts: DumpOptions) -> RNode {
 enum Event {
     StreamStart,
     DocumentStart,
-    Scalar { value: String, implicit0: bool },
-    SeqStart { flow: bool },
+    Scalar {
+        value: String,
+        implicit0: bool,
+        anchor: Option<String>,
+    },
+    SeqStart {
+        flow: bool,
+        anchor: Option<String>,
+    },
     SeqEnd,
-    MapStart { flow: bool },
+    MapStart {
+        flow: bool,
+        anchor: Option<String>,
+    },
     MapEnd,
+    Alias {
+        anchor: String,
+    },
     DocumentEnd,
     StreamEnd,
 }
 
-fn build_events(node: &RNode, out: &mut Vec<Event>) {
+fn collect_anchor_names(node: &RNode, names: &mut [Option<String>], counter: &mut usize) {
+    match node {
+        RNode::Scalar { .. } => {}
+        RNode::Alias { group } => {
+            if names[*group].is_none() {
+                names[*group] = Some(format!("id{:03}", *counter));
+                *counter += 1;
+            }
+        }
+        RNode::Seq { items, .. } => {
+            for item in items {
+                collect_anchor_names(item, names, counter);
+            }
+        }
+        RNode::Map { pairs, .. } => {
+            for (k, v) in pairs {
+                collect_anchor_names(k, names, counter);
+                collect_anchor_names(v, names, counter);
+            }
+        }
+    }
+}
+
+fn build_events(node: &RNode, names: &[Option<String>], out: &mut Vec<Event>) {
     match node {
         RNode::Scalar { value, implicit0 } => out.push(Event::Scalar {
             value: value.clone(),
             implicit0: *implicit0,
+            anchor: None,
         }),
-        RNode::Seq { items, flow } => {
+        RNode::Alias { group } => out.push(Event::Alias {
+            anchor: names[*group].clone().unwrap_or_default(),
+        }),
+        RNode::Seq {
+            items,
+            flow,
+            anchor_group,
+        } => {
+            let anchor = anchor_group.and_then(|g| names[g].clone());
             out.push(Event::SeqStart {
                 flow: flow.unwrap_or(false),
+                anchor,
             });
             for item in items {
-                build_events(item, out);
+                build_events(item, names, out);
             }
             out.push(Event::SeqEnd);
         }
-        RNode::Map { pairs, flow } => {
+        RNode::Map {
+            pairs,
+            flow,
+            anchor_group,
+        } => {
+            let anchor = anchor_group.and_then(|g| names[g].clone());
             out.push(Event::MapStart {
                 flow: flow.unwrap_or(false),
+                anchor,
             });
             for (k, v) in pairs {
-                build_events(k, out);
-                build_events(v, out);
+                build_events(k, names, out);
+                build_events(v, names, out);
             }
             out.push(Event::MapEnd);
         }
     }
 }
 
-pub fn dump_yaml(value: &Value, opts: DumpOptions) -> String {
-    let root = represent(value, opts);
+pub fn dump_yaml_with_aliases(
+    value: &Value,
+    opts: DumpOptions,
+    alias_groups: &[Vec<Vec<PathSegment>>],
+) -> String {
+    let matcher = AliasMatcher::new(alias_groups);
+    let mut first_seen = vec![false; matcher.group_count];
+    let mut path = Vec::new();
+    let root = represent(value, opts, &mut path, &matcher, &mut first_seen);
+    let mut names = vec![None; matcher.group_count];
+    let mut counter = 1usize;
+    collect_anchor_names(&root, &mut names, &mut counter);
     let mut events = vec![Event::StreamStart, Event::DocumentStart];
-    build_events(&root, &mut events);
+    build_events(&root, &names, &mut events);
     events.push(Event::DocumentEnd);
     events.push(Event::StreamEnd);
     let mut emitter = Emitter::new(opts);
     emitter.run(&events);
     emitter.out
+}
+
+pub fn dump_yaml(value: &Value, opts: DumpOptions) -> String {
+    dump_yaml_with_aliases(value, opts, &[])
 }
 
 #[allow(clippy::enum_variant_names)]
@@ -379,23 +525,41 @@ impl Emitter {
         length < 128 && ok_event
     }
 
+    fn process_anchor(&mut self, indicator: char, anchor: Option<&str>) {
+        if let Some(anchor) = anchor {
+            let text = format!("{indicator}{anchor}");
+            self.write_indicator(&text, true, false, false);
+        }
+    }
+
     fn expect_node(&mut self, root: bool, sequence: bool, mapping: bool, simple_key: bool) {
         self.root_context = root;
         self.sequence_context = sequence;
         self.mapping_context = mapping;
         self.simple_key_context = simple_key;
         match self.event.clone() {
-            Some(Event::Scalar { value, implicit0 }) => {
+            Some(Event::Alias { anchor }) => {
+                self.process_anchor('*', Some(&anchor));
+                self.state = self.states.pop().unwrap_or(State::ExpectNothing);
+            }
+            Some(Event::Scalar {
+                value,
+                implicit0,
+                anchor,
+            }) => {
+                self.process_anchor('&', anchor.as_deref());
                 self.expect_scalar(value, implicit0);
             }
-            Some(Event::SeqStart { flow }) => {
+            Some(Event::SeqStart { flow, anchor }) => {
+                self.process_anchor('&', anchor.as_deref());
                 if self.flow_level > 0 || flow || self.check_empty_sequence() {
                     self.expect_flow_sequence();
                 } else {
                     self.expect_block_sequence();
                 }
             }
-            Some(Event::MapStart { flow }) => {
+            Some(Event::MapStart { flow, anchor }) => {
+                self.process_anchor('&', anchor.as_deref());
                 if self.flow_level > 0 || flow || self.check_empty_mapping() {
                     self.expect_flow_mapping();
                 } else {
