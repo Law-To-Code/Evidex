@@ -705,6 +705,18 @@ fn dispatch_with_env(
         }
         return crate::records_cli::run_import_findings(&argv[2..], out, err);
     }
+    if argv.len() >= 2 && argv[1] == "validate" {
+        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_VALIDATE"]) {
+            return None;
+        }
+        return crate::validation_cli::run_validate(&argv[2..], out, err);
+    }
+    if argv.len() >= 2 && argv[1] == "verify" {
+        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_VERIFY"]) {
+            return None;
+        }
+        return crate::validation_cli::run_verify(&argv[2..], out, err);
+    }
     if argv.len() >= 2 && argv[1] == "history" {
         if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_HISTORY"]) {
             return None;
@@ -832,6 +844,8 @@ mod tests {
             ("crosswalk", "RUST_ANYTHING_UNIT_CROSSWALK"),
             ("accept", "RUST_ANYTHING_UNIT_ACCEPT"),
             ("import-findings", "RUST_ANYTHING_UNIT_IMPORT_FINDINGS"),
+            ("validate", "RUST_ANYTHING_UNIT_VALIDATE"),
+            ("verify", "RUST_ANYTHING_UNIT_VERIFY"),
         ] {
             assert_eq!(
                 dispatch_with_env(

@@ -6,6 +6,7 @@ mod original;
 mod records_cli;
 mod report_check;
 mod units;
+mod validation_cli;
 
 use std::ffi::OsString;
 use std::process::ExitCode;
