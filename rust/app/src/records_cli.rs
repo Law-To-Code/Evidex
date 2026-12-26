@@ -1,6 +1,5 @@
 //! Native handlers for the Wave 1 record commands: signoff, duties, crosswalk, accept and
-//! import-findings. Each returns None on an unsupported/ambiguous invocation so the original
-//! Python CLI answers with exact argparse or error text.
+//! import-findings.
 
 use std::ffi::OsString;
 use std::io::{self, Write};

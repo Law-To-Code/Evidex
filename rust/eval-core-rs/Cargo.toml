@@ -1,0 +1,35 @@
+[package]
+name = "eval-core-rs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Pure-Rust port of Evidex packs, fact checks, evaluation, explanations, review packs, benchmark, setup, and run orchestration."
+
+[dependencies]
+base64 = "0.23"
+core-data-rs = { path = "../core-data-rs" }
+diff-rs = { path = "../diff-rs" }
+discover-rs = { path = "../discover-rs" }
+ed25519-dalek = "3.0.0"
+getrandom = "0.2"
+git-blame-rs = { path = "../git-blame-rs" }
+history-rs = { path = "../history-rs" }
+html-rs = { path = "../html-rs" }
+record-files-rs = { path = "../record-files-rs" }
+sarif-rs = { path = "../sarif-rs" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "arbitrary_precision"] }
+sha2 = "0.10"
+time = { version = "0.3", features = ["local-offset", "formatting", "parsing"] }
+unicode-normalization = "=0.1.24"
+validation-rs = { path = "../validation-rs" }
+yaml-rs = { path = "../yaml-rs" }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+
+[workspace]

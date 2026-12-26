@@ -13,8 +13,11 @@ export PYTHONPATH="$ROOT/src:$PYTHONPATH"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
+cargo build --locked --manifest-path rust/app/Cargo.toml >/dev/null
+EVIDEX_BIN="$ROOT/rust/app/target/debug/evidex"
+
 run_evidex() {
-    "$PY" -m evidex "$@"
+    "$EVIDEX_BIN" "$@"
 }
 
 version="$(run_evidex --version)"

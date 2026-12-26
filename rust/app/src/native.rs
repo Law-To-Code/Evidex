@@ -21,19 +21,12 @@ pub const EVIDEX_VERSION: &str = "0.1.0.dev0";
 /// Matches `MAX_DOCUMENT_BYTES` in `src/evidex/_files.py`.
 const MAX_DOCUMENT_BYTES: u64 = 20_000_000;
 
-pub fn dispatch(argv: &[OsString]) -> Option<ExitCode> {
-    let mode = std::env::var_os("RUST_ANYTHING_MODE");
-    let stdout = io::stdout();
-    let stderr = io::stderr();
-    let mut out_handle = stdout.lock();
-    let mut err_handle = stderr.lock();
-    dispatch_with_env(
-        argv,
-        mode.as_deref(),
-        |name| std::env::var_os(name),
-        &mut out_handle,
-        &mut err_handle,
-    )
+pub fn dispatch_io(
+    argv: &[OsString],
+    out: &mut impl Write,
+    err: &mut impl Write,
+) -> Option<ExitCode> {
+    dispatch_with_env(argv, None, |_| None, out, err)
 }
 
 fn write_line_ignore_pipe(w: &mut impl Write, line: &str) -> bool {

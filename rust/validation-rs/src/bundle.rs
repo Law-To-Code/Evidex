@@ -144,7 +144,7 @@ fn sha256_of(data: &Value) -> String {
     out
 }
 
-fn inventory_hash_matches(inv: &Value, recorded: &str) -> bool {
+pub fn inventory_hash_matches(inv: &Value, recorded: &str) -> bool {
     recorded == sha256_of(inv) || recorded == legacy_sha256(inv)
 }
 
