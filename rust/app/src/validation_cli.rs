@@ -54,11 +54,9 @@ pub fn run_validate(
     for file in files {
         match kind {
             "inventory" => {
-                match record_files_rs::inventory::load_inventory_for_native(Path::new(file)) {
-                    Ok(Some(_)) => {
-                        lines.push(ValidateLine::Valid(format!("{file}: valid inventory")))
-                    }
-                    _ => return None,
+                match record_files_rs::inventory::load_inventory_strict(Path::new(file)) {
+                    Ok(_) => lines.push(ValidateLine::Valid(format!("{file}: valid inventory"))),
+                    Err(e) => lines.push(ValidateLine::Invalid(format!("{file}: {e}"))),
                 }
             }
             "pack" => match validate_pack_path(Path::new(file)) {
@@ -72,18 +70,19 @@ pub fn run_validate(
                     }
                     lines.push(ValidateLine::Invalid(format!("{file}: {message}")));
                 }
-                PackOutcome::Fallback => return None,
-            },
-            "report" => {
-                let doc = match load_document(Path::new(file)) {
-                    Ok(doc) => doc,
-                    Err(_) => return None,
-                };
-                if !is_valid_report(&doc) {
-                    return None;
+                PackOutcome::Fallback => {
+                    lines.push(ValidateLine::Invalid(format!(
+                        "{file}: could not validate rule pack"
+                    )));
                 }
-                lines.push(ValidateLine::Valid(format!("{file}: valid report")));
-            }
+            },
+            "report" => match load_document(Path::new(file)) {
+                Ok(doc) if is_valid_report(&doc) => {
+                    lines.push(ValidateLine::Valid(format!("{file}: valid report")))
+                }
+                Ok(_) => lines.push(ValidateLine::Invalid(format!("{file}: invalid report"))),
+                Err(e) => lines.push(ValidateLine::Invalid(format!("{file}: {e}"))),
+            },
             _ => return None,
         }
     }
@@ -111,7 +110,7 @@ pub fn run_validate(
 pub fn run_verify(
     args: &[OsString],
     out: &mut impl Write,
-    _err: &mut impl Write,
+    err: &mut impl Write,
 ) -> Option<ExitCode> {
     let tokens = text_args(args)?;
     let mut folder: Option<String> = None;
@@ -148,7 +147,10 @@ pub fn run_verify(
     let result = verify_bundle(folder_path, key_path);
     let v = match result {
         VerifyOutcome::Checked(v) => v,
-        VerifyOutcome::Fallback => return None,
+        VerifyOutcome::Error(msg) => {
+            let _ = write_line(err, &format!("verify: {msg}"));
+            return Some(ExitCode::from(1));
+        }
     };
     for problem in &v.problems {
         if !write_line(out, &format!("problem: {problem}")) {

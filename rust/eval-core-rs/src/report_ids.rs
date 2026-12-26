@@ -15,7 +15,10 @@ fn strip_line_number(locator: &str) -> String {
             while j < bytes.len() && bytes[j].is_ascii_digit() {
                 j += 1;
             }
-            if j > i + 1 && (j == bytes.len() || bytes[j].is_ascii_whitespace()) {
+            if j > i + 1
+                && (j == bytes.len()
+                    || locator[j..].chars().next().is_some_and(char::is_whitespace))
+            {
                 i = j;
                 continue;
             }
@@ -48,8 +51,11 @@ fn fact_key(ev: &Value) -> String {
     {
         return format!("fact:{}", yaml_rs::py::py_str(v));
     }
-    let loc = ev.get("locator").and_then(Value::as_str).unwrap_or("");
-    format!("at:{}", strip_line_number(loc))
+    let loc = ev
+        .get("locator")
+        .map(yaml_rs::py::py_str)
+        .unwrap_or_default();
+    format!("at:{}", strip_line_number(&loc))
 }
 
 pub fn facts_fingerprint(finding: &Value) -> String {

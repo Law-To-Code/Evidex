@@ -119,18 +119,144 @@ fn pattern_matches(pattern: &str, text: &str) -> Option<bool> {
     }
 }
 
+fn is_leap(year: u32) -> bool {
+    (year.is_multiple_of(4) && !year.is_multiple_of(100)) || year.is_multiple_of(400)
+}
+
 fn is_date(text: &str) -> bool {
     let b = text.as_bytes();
-    b.len() == 10
-        && b[4] == b'-'
-        && b[7] == b'-'
-        && b[..4].iter().all(u8::is_ascii_digit)
-        && b[5..7].iter().all(u8::is_ascii_digit)
-        && b[8..10].iter().all(u8::is_ascii_digit)
+    if b.len() != 10
+        || b[4] != b'-'
+        || b[7] != b'-'
+        || !b[..4].iter().all(u8::is_ascii_digit)
+        || !b[5..7].iter().all(u8::is_ascii_digit)
+        || !b[8..10].iter().all(u8::is_ascii_digit)
+    {
+        return false;
+    }
+    let Ok(y) = text[0..4].parse::<u32>() else {
+        return false;
+    };
+    let Ok(m) = text[5..7].parse::<u32>() else {
+        return false;
+    };
+    let Ok(d) = text[8..10].parse::<u32>() else {
+        return false;
+    };
+    if y == 0 || !(1..=12).contains(&m) {
+        return false;
+    }
+    let max_d = match m {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            if is_leap(y) {
+                29
+            } else {
+                28
+            }
+        }
+        _ => return false,
+    };
+    (1..=max_d).contains(&d)
 }
 
 fn is_uri(text: &str) -> bool {
-    text.contains(':') && !text.contains(' ')
+    let Some((scheme, rest)) = text.split_once(':') else {
+        return false;
+    };
+    let mut chars = scheme.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    if !first.is_ascii_alphabetic()
+        || !chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+    {
+        return false;
+    }
+    if rest.is_empty() || text.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return false;
+    }
+    if scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https") {
+        let Some(after_slashes) = rest.strip_prefix("//") else {
+            return false;
+        };
+        let authority = after_slashes.split(['/', '?', '#']).next().unwrap_or("");
+        let host_port = authority.rsplit_once('@').map_or(authority, |(_, h)| h);
+        let host = if host_port.starts_with('[') {
+            host_port
+                .split_once(']')
+                .map_or("", |(h, _)| h.trim_start_matches('['))
+        } else {
+            host_port.split(':').next().unwrap_or("")
+        };
+        if host.is_empty() {
+            return false;
+        }
+    }
+    let bytes = rest.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            if i + 2 >= bytes.len()
+                || !bytes[i + 1].is_ascii_hexdigit()
+                || !bytes[i + 2].is_ascii_hexdigit()
+            {
+                return false;
+            }
+            i += 3;
+        } else {
+            i += 1;
+        }
+    }
+    true
+}
+
+fn json_eq(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(na), Value::Number(nb)) => {
+            if let (Some(ia), Some(ib)) = (na.as_i64(), nb.as_i64()) {
+                ia == ib
+            } else if let (Some(ua), Some(ub)) = (na.as_u64(), nb.as_u64()) {
+                ua == ub
+            } else if let (Some(ia), Some(fb)) = (na.as_i64(), nb.as_f64()) {
+                fb.is_finite()
+                    && fb.fract() == 0.0
+                    && ((i64::MIN as f64)..9_223_372_036_854_775_808.0).contains(&fb)
+                    && (fb as i64) == ia
+            } else if let (Some(fa), Some(ib)) = (na.as_f64(), nb.as_i64()) {
+                fa.is_finite()
+                    && fa.fract() == 0.0
+                    && ((i64::MIN as f64)..9_223_372_036_854_775_808.0).contains(&fa)
+                    && (fa as i64) == ib
+            } else if let (Some(ua), Some(fb)) = (na.as_u64(), nb.as_f64()) {
+                fb.is_finite()
+                    && fb.fract() == 0.0
+                    && (0.0..18_446_744_073_709_551_616.0).contains(&fb)
+                    && (fb as u64) == ua
+            } else if let (Some(fa), Some(ub)) = (na.as_f64(), nb.as_u64()) {
+                fa.is_finite()
+                    && fa.fract() == 0.0
+                    && (0.0..18_446_744_073_709_551_616.0).contains(&fa)
+                    && (fa as u64) == ub
+            } else {
+                match (na.as_f64(), nb.as_f64()) {
+                    (Some(fa), Some(fb)) => fa == fb,
+                    _ => na == nb,
+                }
+            }
+        }
+        (Value::Array(aa), Value::Array(ab)) => {
+            aa.len() == ab.len() && aa.iter().zip(ab.iter()).all(|(x, y)| json_eq(x, y))
+        }
+        (Value::Object(oa), Value::Object(ob)) => {
+            oa.len() == ob.len()
+                && oa
+                    .iter()
+                    .all(|(k, va)| ob.get(k).is_some_and(|vb| json_eq(va, vb)))
+        }
+        _ => a == b,
+    }
 }
 
 fn validate(schema: &Value, value: &Value, root: &Value, common: &Value) -> bool {
@@ -191,12 +317,12 @@ fn validate(schema: &Value, value: &Value, root: &Value, common: &Value) -> bool
         }
     }
     if let Some(Value::Array(variants)) = obj.get("enum")
-        && !variants.iter().any(|candidate| candidate == value)
+        && !variants.iter().any(|candidate| json_eq(candidate, value))
     {
         return false;
     }
     if let Some(constant) = obj.get("const")
-        && constant != value
+        && !json_eq(constant, value)
     {
         return false;
     }
@@ -498,17 +624,59 @@ pub fn binding_errors(pack: &Value) -> Vec<String> {
 pub fn validate_pack_path(path: &Path) -> PackOutcome {
     let doc = match load_document(path) {
         Ok(doc) => doc,
-        Err(_) => return PackOutcome::Fallback,
+        Err(e) => return PackOutcome::Problems(vec![e.to_string()]),
     };
-    let common: Value = serde_json::from_str(COMMON_SCHEMA).unwrap_or(Value::Null);
-    let root: Value = serde_json::from_str(PACK_SCHEMA).unwrap_or(Value::Null);
+    let common: Value = match serde_json::from_str(COMMON_SCHEMA) {
+        Ok(v) => v,
+        Err(e) => return PackOutcome::Problems(vec![format!("internal common schema error: {e}")]),
+    };
+    let root: Value = match serde_json::from_str(PACK_SCHEMA) {
+        Ok(v) => v,
+        Err(e) => {
+            return PackOutcome::Problems(vec![format!("internal rule-pack schema error: {e}")]);
+        }
+    };
     if !validate(&root, &doc, &root, &common) {
-        return PackOutcome::Fallback;
+        let mut errs = binding_errors(&doc);
+        if errs.is_empty() {
+            errs.push("does not match the rule-pack schema".to_string());
+        }
+        return PackOutcome::Problems(errs);
     }
     let errors = binding_errors(&doc);
     if errors.is_empty() {
         PackOutcome::Valid
     } else {
         PackOutcome::Problems(errors)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn validates_calendar_dates_and_leap_years() {
+        assert!(is_date("2024-02-29"));
+        assert!(!is_date("2023-02-29"));
+        assert!(!is_date("2026-04-31"));
+        assert!(is_date("2026-12-26"));
+    }
+
+    #[test]
+    fn validates_strict_uris_and_numeric_json_eq() {
+        assert!(is_uri("https://example.com/a?b=1#c"));
+        assert!(!is_uri("not-a-uri"));
+        assert!(!is_uri("http://"));
+        assert!(!is_uri("http://:8080/a"));
+        assert!(!is_uri("https://user@:443/"));
+        assert!(is_uri("https://[::1]:8443/ok"));
+        assert!(json_eq(&json!(1), &json!(1.0)));
+        assert!(!json_eq(&json!(true), &json!(1)));
+        assert!(!json_eq(
+            &json!(9_007_199_254_740_993i64),
+            &json!(9_007_199_254_740_992.0)
+        ));
     }
 }

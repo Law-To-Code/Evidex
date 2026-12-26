@@ -12,6 +12,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -21,7 +22,9 @@ use discover_rs::live::{
     check_conninfo, display_target, now_utc, sqlstate_reason, statement_log_notes, textish,
 };
 use discover_rs::model::{Collected, Column};
-use rustls::pki_types::ServerName;
+use md5::{Digest as _, Md5};
+use rustls::pki_types::pem::PemObject;
+use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use serde_json::{Map, Value, json};
 
 pub const COLLECTOR: &str = "postgres";
@@ -29,6 +32,9 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const SAMPLE_MAX: i64 = 1000;
 const SAMPLE_CHARS: i64 = 2000;
 const SAMPLE_BUDGET: Duration = Duration::from_secs(300);
+const MAX_ROWS: usize = 100_000;
+const MAX_TOTAL_ROW_BYTES: usize = 64 * 1024 * 1024;
+const MAX_SCRAM_ITERS: u32 = 1_000_000;
 
 const Q_ME: &str = "SELECT current_user, pg_catalog.current_database(), pg_catalog.current_setting('server_version'), pg_catalog.pg_is_in_recovery()::text, r.rolsuper::text, r.rolbypassrls::text FROM pg_catalog.pg_roles r WHERE r.rolname = current_user";
 const Q_MY_TLS: &str =
@@ -45,6 +51,8 @@ const Q_COLUMNS: &str = "SELECT c.oid::text, a.attnum::text, a.attname, pg_catal
 enum PgStream {
     Plain(TcpStream),
     Tls(Box<rustls::StreamOwned<rustls::ClientConnection, TcpStream>>),
+    #[cfg(unix)]
+    Unix(std::os::unix::net::UnixStream),
 }
 
 impl Read for PgStream {
@@ -52,6 +60,8 @@ impl Read for PgStream {
         match self {
             Self::Plain(s) => s.read(buf),
             Self::Tls(s) => s.read(buf),
+            #[cfg(unix)]
+            Self::Unix(s) => s.read(buf),
         }
     }
 }
@@ -61,12 +71,16 @@ impl Write for PgStream {
         match self {
             Self::Plain(s) => s.write(buf),
             Self::Tls(s) => s.write(buf),
+            #[cfg(unix)]
+            Self::Unix(s) => s.write(buf),
         }
     }
     fn flush(&mut self) -> std::io::Result<()> {
         match self {
             Self::Plain(s) => s.flush(),
             Self::Tls(s) => s.flush(),
+            #[cfg(unix)]
+            Self::Unix(s) => s.flush(),
         }
     }
 }
@@ -114,24 +128,32 @@ impl PgClient {
     }
 
     fn query(&mut self, sql: &str) -> Result<Vec<Vec<Option<String>>>, String> {
+        if sql.as_bytes().contains(&0) {
+            return Err("PostgreSQL query contains an invalid NUL byte".to_string());
+        }
         let mut body = sql.as_bytes().to_vec();
         body.push(0);
         self.write_msg(b'Q', &body)?;
         let mut rows = Vec::new();
+        let mut total_bytes = 0usize;
+        let mut skipped_msgs = 0usize;
         let mut err_state: Option<String> = None;
         loop {
             let (tag, payload) = self.read_msg()?;
             match tag {
                 b'D' => {
+                    if rows.len() >= MAX_ROWS {
+                        return Err("PostgreSQL result exceeded row limit".to_string());
+                    }
                     if payload.len() < 2 {
-                        continue;
+                        return Err("PostgreSQL sent a truncated row".to_string());
                     }
                     let count = u16::from_be_bytes([payload[0], payload[1]]) as usize;
                     let mut pos = 2usize;
                     let mut row = Vec::with_capacity(count);
                     for _ in 0..count {
                         if pos + 4 > payload.len() {
-                            break;
+                            return Err("PostgreSQL sent a truncated row column".to_string());
                         }
                         let col_len = i32::from_be_bytes([
                             payload[pos],
@@ -143,23 +165,37 @@ impl PgClient {
                         if col_len < 0 {
                             row.push(None);
                         } else {
-                            let end = pos + col_len as usize;
+                            let end = pos.checked_add(col_len as usize).ok_or_else(|| {
+                                "PostgreSQL sent a malformed row length".to_string()
+                            })?;
                             if end > payload.len() {
-                                break;
+                                return Err("PostgreSQL sent a truncated row value".to_string());
                             }
-                            row.push(Some(
-                                String::from_utf8_lossy(&payload[pos..end]).into_owned(),
-                            ));
+                            let text = String::from_utf8_lossy(&payload[pos..end]).into_owned();
+                            total_bytes = total_bytes
+                                .checked_add(text.len())
+                                .filter(|&b| b <= MAX_TOTAL_ROW_BYTES)
+                                .ok_or_else(|| {
+                                    "PostgreSQL result exceeded memory limit".to_string()
+                                })?;
+                            row.push(Some(text));
                             pos = end;
                         }
                     }
                     rows.push(row);
                 }
                 b'E' => {
-                    err_state = parse_error_sqlstate(&payload);
+                    if err_state.is_none() {
+                        err_state = parse_error_sqlstate(&payload);
+                    }
                 }
                 b'Z' => break,
-                _ => {}
+                _ => {
+                    skipped_msgs += 1;
+                    if skipped_msgs > MAX_ROWS {
+                        return Err("PostgreSQL sent too many control messages".to_string());
+                    }
+                }
             }
         }
         if let Some(st) = err_state {
@@ -196,10 +232,9 @@ fn pg_bool(s: &str) -> bool {
 }
 
 fn quote_ident(name: &str) -> String {
-    format!("\"{}\"", name.replace('"', "\"\""))
+    format!("\"{}\"", name.replace('\0', "").replace('"', "\"\""))
 }
 
-// Pure-Rust RFC 2104 HMAC-SHA256 using ring (already in Cargo.toml) — wait, ring has hmac!
 fn hmac_sha256(key: &[u8], data: &[u8]) -> [u8; 32] {
     let k = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, key);
     let tag = ring::hmac::sign(&k, data);
@@ -291,9 +326,87 @@ fn b64_decode(s: &str) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
+fn read_pgpass(host: &str, port: u16, dbname: &str, user: &str) -> Option<String> {
+    let path = std::env::var_os("PGPASSFILE")
+        .filter(|s| !s.is_empty())
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .filter(|s| !s.is_empty())
+                .map(|h| std::path::PathBuf::from(h).join(".pgpass"))
+        })?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let meta = std::fs::metadata(&path).ok()?;
+        if meta.permissions().mode() & 0o077 != 0 {
+            return None;
+        }
+    }
+    let content = std::fs::read_to_string(&path).ok()?;
+    let port_s = port.to_string();
+    for line in content.lines() {
+        let trimmed = line.trim_end_matches(['\r', '\n']);
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        let mut fields = Vec::with_capacity(5);
+        let mut cur = String::new();
+        let mut esc = false;
+        for ch in trimmed.chars() {
+            if esc {
+                cur.push(ch);
+                esc = false;
+            } else if ch == '\\' {
+                esc = true;
+            } else if ch == ':' && fields.len() < 4 {
+                fields.push(std::mem::take(&mut cur));
+            } else {
+                cur.push(ch);
+            }
+        }
+        fields.push(cur);
+        if fields.len() != 5 {
+            continue;
+        }
+        let matches = |pat: &str, val: &str| pat == "*" || pat == val;
+        if matches(&fields[0], host)
+            && matches(&fields[1], &port_s)
+            && matches(&fields[2], dbname)
+            && matches(&fields[3], user)
+        {
+            return Some(fields[4].clone());
+        }
+    }
+    None
+}
+
+fn md5_auth(client: &mut PgClient, user: &str, password: &str, salt: &[u8]) -> Result<(), String> {
+    let mut inner = Md5::new();
+    inner.update(password.as_bytes());
+    inner.update(user.as_bytes());
+    let inner_hex: String = inner
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    let mut outer = Md5::new();
+    outer.update(inner_hex.as_bytes());
+    outer.update(salt);
+    let outer_hex: String = outer
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    let mut body = format!("md5{outer_hex}").into_bytes();
+    body.push(0);
+    client.write_msg(b'p', &body)
+}
+
 fn scram_sha256_auth(client: &mut PgClient, password: &str) -> Result<(), String> {
     let mut nonce_raw = [0u8; 18];
-    let _ = ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut nonce_raw);
+    ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut nonce_raw)
+        .map_err(|_| "could not generate random SCRAM nonce".to_string())?;
     let c_nonce = b64_encode(&nonce_raw);
     let client_first_bare = format!("n=,r={c_nonce}");
     let client_first = format!("n,,{client_first_bare}");
@@ -308,6 +421,10 @@ fn scram_sha256_auth(client: &mut PgClient, password: &str) -> Result<(), String
     if tag != b'R' || payload.len() < 4 {
         return Err("could not authenticate to PostgreSQL (SCRAM step 1)".to_string());
     }
+    let code = u32::from_be_bytes([payload[0], payload[1], payload[2], payload[3]]);
+    if code != 11 {
+        return Err("could not authenticate to PostgreSQL (expected SCRAM continue)".to_string());
+    }
     let server_first = String::from_utf8_lossy(&payload[4..]).into_owned();
     let mut s_nonce = String::new();
     let mut salt_b64 = String::new();
@@ -321,16 +438,22 @@ fn scram_sha256_auth(client: &mut PgClient, password: &str) -> Result<(), String
             iters = v.parse::<u32>().unwrap_or(0);
         }
     }
-    if !s_nonce.starts_with(&c_nonce) || iters == 0 {
+    if !s_nonce.starts_with(&c_nonce)
+        || s_nonce.len() <= c_nonce.len()
+        || iters == 0
+        || iters > MAX_SCRAM_ITERS
+    {
         return Err("PostgreSQL SCRAM challenge was invalid".to_string());
     }
     let salt = b64_decode(&salt_b64)?;
     let salted = pbkdf2_sha256(password.as_bytes(), &salt, iters);
     let client_key = hmac_sha256(&salted, b"Client Key");
     let stored_key = sha256_bytes(&client_key);
+    let server_key = hmac_sha256(&salted, b"Server Key");
     let client_final_no_proof = format!("c=biws,r={s_nonce}");
     let auth_msg = format!("{client_first_bare},{server_first},{client_final_no_proof}");
     let client_sig = hmac_sha256(&stored_key, auth_msg.as_bytes());
+    let expected_server_sig = hmac_sha256(&server_key, auth_msg.as_bytes());
     let mut proof = [0u8; 32];
     for i in 0..32 {
         proof[i] = client_key[i] ^ client_sig[i];
@@ -338,11 +461,384 @@ fn scram_sha256_auth(client: &mut PgClient, password: &str) -> Result<(), String
     let client_final = format!("{client_final_no_proof},p={}", b64_encode(&proof));
     client.write_msg(b'p', client_final.as_bytes())?;
 
-    let (tag2, _) = client.read_msg()?;
-    if tag2 != b'R' {
+    let (tag2, payload2) = client.read_msg()?;
+    if tag2 == b'E' {
+        let st = parse_error_sqlstate(&payload2).unwrap_or_default();
+        return Err(format!(
+            "PostgreSQL authentication failed ({})",
+            sqlstate_reason(Some(&st))
+        ));
+    }
+    if tag2 != b'R' || payload2.len() < 4 {
         return Err("PostgreSQL authentication failed".to_string());
     }
+    let code2 = u32::from_be_bytes([payload2[0], payload2[1], payload2[2], payload2[3]]);
+    if code2 != 12 {
+        return Err("PostgreSQL authentication failed (expected SCRAM final)".to_string());
+    }
+    let server_final = String::from_utf8_lossy(&payload2[4..]);
+    let mut server_sig_b64 = None;
+    for part in server_final.split(',') {
+        if let Some(v) = part.strip_prefix("v=") {
+            server_sig_b64 = Some(v);
+        }
+    }
+    let Some(sig_b64) = server_sig_b64 else {
+        return Err("PostgreSQL SCRAM server signature missing".to_string());
+    };
+    let server_sig = b64_decode(sig_b64)?;
+    if !ct_eq(&server_sig, &expected_server_sig) {
+        return Err("PostgreSQL SCRAM server signature mismatch".to_string());
+    }
     Ok(())
+}
+
+fn ct_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (&x, &y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    std::hint::black_box(diff) == 0
+}
+
+#[derive(Debug)]
+struct SkipServerVerification;
+
+impl rustls::client::danger::ServerCertVerifier for SkipServerVerification {
+    fn verify_server_cert(
+        &self,
+        _end_entity: &CertificateDer<'_>,
+        _intermediates: &[CertificateDer<'_>],
+        _server_name: &ServerName<'_>,
+        _ocsp_response: &[u8],
+        _now: UnixTime,
+    ) -> Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
+        Ok(rustls::client::danger::ServerCertVerified::assertion())
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        _message: &[u8],
+        _cert: &CertificateDer<'_>,
+        _dss: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        _message: &[u8],
+        _cert: &CertificateDer<'_>,
+        _dss: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+        #[allow(deprecated)]
+        {
+            rustls::crypto::ring::default_provider()
+                .signature_verification_algorithms
+                .supported_schemes()
+        }
+    }
+}
+
+#[derive(Debug)]
+struct VerifyCaOnly {
+    inner: Arc<rustls::client::WebPkiServerVerifier>,
+}
+
+impl rustls::client::danger::ServerCertVerifier for VerifyCaOnly {
+    fn verify_server_cert(
+        &self,
+        end_entity: &CertificateDer<'_>,
+        intermediates: &[CertificateDer<'_>],
+        _server_name: &ServerName<'_>,
+        ocsp_response: &[u8],
+        now: UnixTime,
+    ) -> Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
+        // Verify CA chain against roots; skip hostname match (libpq sslmode=verify-ca).
+        match self.inner.verify_server_cert(
+            end_entity,
+            intermediates,
+            _server_name,
+            ocsp_response,
+            now,
+        ) {
+            Ok(v) => Ok(v),
+            Err(rustls::Error::InvalidCertificate(
+                rustls::CertificateError::NotValidForName
+                | rustls::CertificateError::NotValidForNameContext { .. },
+            )) => Ok(rustls::client::danger::ServerCertVerified::assertion()),
+            Err(e) => Err(e),
+        }
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        self.inner.verify_tls12_signature(message, cert, dss)
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        self.inner.verify_tls13_signature(message, cert, dss)
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+        self.inner.supported_verify_schemes()
+    }
+}
+
+fn load_pg_roots(sslrootcert: Option<&str>) -> Result<rustls::RootCertStore, String> {
+    let mut roots = rustls::RootCertStore::empty();
+    if let Some(ca_path) = sslrootcert.filter(|s| !s.is_empty()) {
+        let bytes = std::fs::read(Path::new(ca_path))
+            .map_err(|e| format!("could not read sslrootcert {ca_path}: {e}"))?;
+        let mut count = 0usize;
+        for cert in CertificateDer::pem_slice_iter(&bytes) {
+            let c = cert.map_err(|e| format!("invalid sslrootcert {ca_path}: {e}"))?;
+            roots
+                .add(c)
+                .map_err(|e| format!("invalid sslrootcert {ca_path}: {e}"))?;
+            count += 1;
+        }
+        if count == 0 {
+            return Err(format!("sslrootcert {ca_path} contains no certificates"));
+        }
+    } else {
+        roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+    }
+    Ok(roots)
+}
+
+fn upgrade_pg_tls(
+    tcp: TcpStream,
+    host: &str,
+    sslmode: &str,
+    sslrootcert: Option<&str>,
+) -> Result<PgStream, String> {
+    #[allow(deprecated)]
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    #[allow(deprecated)]
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let cfg = match sslmode {
+        "verify-full" => {
+            let roots = load_pg_roots(sslrootcert)?;
+            Arc::new(
+                rustls::ClientConfig::builder_with_provider(provider)
+                    .with_safe_default_protocol_versions()
+                    .map_err(|e| e.to_string())?
+                    .with_root_certificates(roots)
+                    .with_no_client_auth(),
+            )
+        }
+        "verify-ca" => {
+            let roots = Arc::new(load_pg_roots(sslrootcert)?);
+            let inner = rustls::client::WebPkiServerVerifier::builder_with_provider(
+                roots,
+                provider.clone(),
+            )
+            .build()
+            .map_err(|e| e.to_string())?;
+            Arc::new(
+                rustls::ClientConfig::builder_with_provider(provider)
+                    .with_safe_default_protocol_versions()
+                    .map_err(|e| e.to_string())?
+                    .dangerous()
+                    .with_custom_certificate_verifier(Arc::new(VerifyCaOnly { inner }))
+                    .with_no_client_auth(),
+            )
+        }
+        "allow" | "prefer" | "require" => Arc::new(
+            rustls::ClientConfig::builder_with_provider(provider)
+                .with_safe_default_protocol_versions()
+                .map_err(|e| e.to_string())?
+                .dangerous()
+                .with_custom_certificate_verifier(Arc::new(SkipServerVerification))
+                .with_no_client_auth(),
+        ),
+        other => {
+            return Err(format!("unknown PostgreSQL sslmode: {other}"));
+        }
+    };
+    let sn = ServerName::try_from(host.to_string())
+        .map_err(|e| format!("invalid PostgreSQL hostname: {e}"))?;
+    let conn = rustls::ClientConnection::new(cfg, sn)
+        .map_err(|e| format!("could not start TLS with PostgreSQL: {e}"))?;
+    Ok(PgStream::Tls(Box::new(rustls::StreamOwned::new(conn, tcp))))
+}
+
+fn connect_tcp_multi(host: &str, port: u16) -> Result<TcpStream, String> {
+    let target = if host.contains(':') && !host.starts_with('[') {
+        format!("[{host}]:{port}")
+    } else {
+        format!("{host}:{port}")
+    };
+    let addrs: Vec<_> = target
+        .to_socket_addrs()
+        .map_err(|e| format!("could not connect to PostgreSQL: {e}"))?
+        .collect();
+    if addrs.is_empty() {
+        return Err("could not connect to PostgreSQL: address not resolved".to_string());
+    }
+    let mut last_err = String::from("could not connect to PostgreSQL");
+    for addr in addrs {
+        match TcpStream::connect_timeout(&addr, CONNECT_TIMEOUT) {
+            Ok(tcp) => {
+                let _ = tcp.set_read_timeout(Some(Duration::from_secs(35)));
+                let _ = tcp.set_write_timeout(Some(Duration::from_secs(10)));
+                return Ok(tcp);
+            }
+            Err(e) => last_err = format!("could not connect to PostgreSQL: {e}"),
+        }
+    }
+    Err(last_err)
+}
+
+fn open_pg_stream(
+    host: &str,
+    port: u16,
+    sslmode: &str,
+    sslrootcert: Option<&str>,
+    try_tls: bool,
+) -> Result<PgStream, String> {
+    #[cfg(unix)]
+    if host.starts_with('/') {
+        let sock_path = Path::new(host).join(format!(".s.PGSQL.{port}"));
+        let sock = std::os::unix::net::UnixStream::connect(&sock_path).map_err(|e| {
+            format!(
+                "could not connect to PostgreSQL socket {}: {e}",
+                sock_path.display()
+            )
+        })?;
+        let _ = sock.set_read_timeout(Some(Duration::from_secs(35)));
+        let _ = sock.set_write_timeout(Some(Duration::from_secs(10)));
+        return Ok(PgStream::Unix(sock));
+    }
+    let mut tcp = connect_tcp_multi(host, port)?;
+    if !try_tls {
+        return Ok(PgStream::Plain(tcp));
+    }
+    let ssl_req = [0u8, 0, 0, 8, 0x04, 0xd2, 0x16, 0x2f];
+    tcp.write_all(&ssl_req)
+        .map_err(|e| format!("could not connect to PostgreSQL: {e}"))?;
+    let mut resp = [0u8; 1];
+    tcp.read_exact(&mut resp)
+        .map_err(|e| format!("could not connect to PostgreSQL: {e}"))?;
+    match resp[0] {
+        b'S' => upgrade_pg_tls(tcp, host, sslmode, sslrootcert),
+        b'N' => {
+            if matches!(sslmode, "require" | "verify-ca" | "verify-full") {
+                Err("PostgreSQL server refused TLS, required by sslmode".to_string())
+            } else {
+                Ok(PgStream::Plain(tcp))
+            }
+        }
+        b'E' => Err("PostgreSQL server returned an error during SSL negotiation".to_string()),
+        _ => Err("PostgreSQL server sent an unexpected SSL negotiation response".to_string()),
+    }
+}
+
+fn handshake_pg(
+    mut client: PgClient,
+    user: &str,
+    dbname: &str,
+    password: &str,
+) -> Result<PgClient, String> {
+    let mut startup = Vec::new();
+    startup.extend_from_slice(&196_608u32.to_be_bytes());
+    for (k, v) in [
+        ("user", user),
+        ("database", dbname),
+        ("client_encoding", "UTF8"),
+        ("application_name", "evidex (read-only)"),
+    ] {
+        if k.contains('\0') || v.contains('\0') {
+            return Err("PostgreSQL connection parameter must not contain NUL bytes".to_string());
+        }
+        startup.extend_from_slice(k.as_bytes());
+        startup.push(0);
+        startup.extend_from_slice(v.as_bytes());
+        startup.push(0);
+    }
+    startup.push(0);
+    let len = (startup.len() + 4) as u32;
+    let mut packet = Vec::with_capacity(4 + startup.len());
+    packet.extend_from_slice(&len.to_be_bytes());
+    packet.extend_from_slice(&startup);
+    client
+        .stream
+        .write_all(&packet)
+        .map_err(|e| format!("could not connect to PostgreSQL: {e}"))?;
+
+    loop {
+        let (tag, payload) = client.read_msg()?;
+        match tag {
+            b'R' => {
+                if payload.len() < 4 {
+                    return Err("PostgreSQL authentication response invalid".to_string());
+                }
+                let code = u32::from_be_bytes([payload[0], payload[1], payload[2], payload[3]]);
+                match code {
+                    0 => {} // AuthenticationOk
+                    3 => {
+                        let mut body = password.as_bytes().to_vec();
+                        body.push(0);
+                        client.write_msg(b'p', &body)?;
+                    }
+                    5 => {
+                        if payload.len() < 8 {
+                            return Err("PostgreSQL MD5 salt missing".to_string());
+                        }
+                        md5_auth(&mut client, user, password, &payload[4..8])?;
+                    }
+                    10 => {
+                        let mechs = &payload[4..];
+                        let offered: Vec<&str> = mechs
+                            .split(|&b| b == 0)
+                            .filter(|s| !s.is_empty())
+                            .filter_map(|s| std::str::from_utf8(s).ok())
+                            .collect();
+                        if !offered.contains(&"SCRAM-SHA-256") {
+                            return Err(
+                                "PostgreSQL server did not offer SCRAM-SHA-256 authentication"
+                                    .to_string(),
+                            );
+                        }
+                        scram_sha256_auth(&mut client, password)?;
+                    }
+                    12 => {} // SASLFinal
+                    other => {
+                        return Err(format!(
+                            "PostgreSQL authentication method {other} is not supported in the pure-Rust build (use SCRAM-SHA-256, md5, cleartext, or trust)"
+                        ));
+                    }
+                }
+            }
+            b'E' => {
+                let st = parse_error_sqlstate(&payload).unwrap_or_default();
+                return Err(format!(
+                    "could not connect to PostgreSQL ({})",
+                    sqlstate_reason(Some(&st))
+                ));
+            }
+            b'Z' => break,
+            _ => {}
+        }
+    }
+    Ok(client)
 }
 
 fn connect_pg(
@@ -365,12 +861,14 @@ fn connect_pg(
         .map_err(|_| format!("invalid PostgreSQL port {port_str:?}"))?;
     let user = params
         .get("user")
+        .filter(|s| !s.is_empty())
         .cloned()
         .or_else(|| std::env::var("PGUSER").ok().filter(|s| !s.is_empty()))
         .or_else(|| std::env::var("USER").ok().filter(|s| !s.is_empty()))
         .unwrap_or_else(|| "postgres".to_string());
     let dbname = params
         .get("dbname")
+        .filter(|s| !s.is_empty())
         .cloned()
         .or_else(|| std::env::var("PGDATABASE").ok().filter(|s| !s.is_empty()))
         .unwrap_or_else(|| user.clone());
@@ -378,123 +876,50 @@ fn connect_pg(
         .get("password")
         .cloned()
         .or_else(|| std::env::var("PGPASSWORD").ok())
+        .or_else(|| read_pgpass(&host, port, &dbname, &user))
         .unwrap_or_default();
     let sslmode = params
         .get("sslmode")
+        .filter(|s| !s.is_empty())
         .cloned()
         .or_else(|| std::env::var("PGSSLMODE").ok().filter(|s| !s.is_empty()))
         .unwrap_or_else(|| "prefer".to_string());
+    if !matches!(
+        sslmode.as_str(),
+        "disable" | "allow" | "prefer" | "require" | "verify-ca" | "verify-full"
+    ) {
+        return Err(format!("invalid PostgreSQL sslmode {sslmode:?}"));
+    }
+    let sslrootcert = params
+        .get("sslrootcert")
+        .filter(|s| !s.is_empty())
+        .cloned()
+        .or_else(|| {
+            std::env::var("PGSSLROOTCERT")
+                .ok()
+                .filter(|s| !s.is_empty())
+        });
 
-    let addr = format!("{host}:{port}")
-        .to_socket_addrs()
-        .map_err(|e| format!("could not connect to PostgreSQL: {e}"))?
-        .next()
-        .ok_or_else(|| "could not connect to PostgreSQL: address not resolved".to_string())?;
-    let mut tcp = TcpStream::connect_timeout(&addr, CONNECT_TIMEOUT)
-        .map_err(|e| format!("could not connect to PostgreSQL: {e}"))?;
-    let _ = tcp.set_read_timeout(Some(Duration::from_secs(35)));
-    let _ = tcp.set_write_timeout(Some(Duration::from_secs(10)));
-
-    let stream = if sslmode != "disable" {
-        // Send SSLRequest (length 8, code 80877103)
-        let ssl_req = [0u8, 0, 0, 8, 0x04, 0xd2, 0x16, 0x2f];
-        tcp.write_all(&ssl_req)
-            .map_err(|e| format!("could not connect to PostgreSQL: {e}"))?;
-        let mut resp = [0u8; 1];
-        tcp.read_exact(&mut resp)
-            .map_err(|e| format!("could not connect to PostgreSQL: {e}"))?;
-        if resp[0] == b'S' {
-            #[allow(deprecated)]
-            let _ = rustls::crypto::ring::default_provider().install_default();
-            let mut roots = rustls::RootCertStore::empty();
-            roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-            #[allow(deprecated)]
-            let provider = Arc::new(rustls::crypto::ring::default_provider());
-            let cfg = Arc::new(
-                rustls::ClientConfig::builder_with_provider(provider)
-                    .with_safe_default_protocol_versions()
-                    .map_err(|e| e.to_string())?
-                    .with_root_certificates(roots)
-                    .with_no_client_auth(),
-            );
-            let sn = ServerName::try_from(host.clone())
-                .map_err(|e| format!("invalid PostgreSQL hostname: {e}"))?;
-            let conn = rustls::ClientConnection::new(cfg, sn)
-                .map_err(|e| format!("could not start TLS with PostgreSQL: {e}"))?;
-            PgStream::Tls(Box::new(rustls::StreamOwned::new(conn, tcp)))
-        } else if matches!(sslmode.as_str(), "require" | "verify-ca" | "verify-full") {
-            return Err("PostgreSQL server refused TLS, required by sslmode".to_string());
-        } else {
-            PgStream::Plain(tcp)
+    let client = match sslmode.as_str() {
+        "disable" => {
+            let s = open_pg_stream(&host, port, &sslmode, sslrootcert.as_deref(), false)?;
+            handshake_pg(PgClient { stream: s }, &user, &dbname, &password)?
         }
-    } else {
-        PgStream::Plain(tcp)
+        "allow" => {
+            let s = open_pg_stream(&host, port, &sslmode, sslrootcert.as_deref(), false)?;
+            match handshake_pg(PgClient { stream: s }, &user, &dbname, &password) {
+                Ok(c) => c,
+                Err(_) => {
+                    let s2 = open_pg_stream(&host, port, &sslmode, sslrootcert.as_deref(), true)?;
+                    handshake_pg(PgClient { stream: s2 }, &user, &dbname, &password)?
+                }
+            }
+        }
+        _ => {
+            let s = open_pg_stream(&host, port, &sslmode, sslrootcert.as_deref(), true)?;
+            handshake_pg(PgClient { stream: s }, &user, &dbname, &password)?
+        }
     };
-
-    let mut client = PgClient { stream };
-    // StartupMessage (protocol 3.0)
-    let mut startup = Vec::new();
-    startup.extend_from_slice(&196_608u32.to_be_bytes());
-    for (k, v) in [
-        ("user", user.as_str()),
-        ("database", dbname.as_str()),
-        ("application_name", "evidex (read-only)"),
-    ] {
-        startup.extend_from_slice(k.as_bytes());
-        startup.push(0);
-        startup.extend_from_slice(v.as_bytes());
-        startup.push(0);
-    }
-    startup.push(0);
-    let len = (startup.len() + 4) as u32;
-    let mut packet = Vec::with_capacity(4 + startup.len());
-    packet.extend_from_slice(&len.to_be_bytes());
-    packet.extend_from_slice(&startup);
-    client
-        .stream
-        .write_all(&packet)
-        .map_err(|e| format!("could not connect to PostgreSQL: {e}"))?;
-
-    // Auth loop
-    loop {
-        let (tag, payload) = client.read_msg()?;
-        match tag {
-            b'R' => {
-                if payload.len() < 4 {
-                    return Err("PostgreSQL authentication response invalid".to_string());
-                }
-                let code = u32::from_be_bytes([payload[0], payload[1], payload[2], payload[3]]);
-                match code {
-                    0 => {} // AuthenticationOk
-                    3 => {
-                        // CleartextPassword
-                        let mut body = password.as_bytes().to_vec();
-                        body.push(0);
-                        client.write_msg(b'p', &body)?;
-                    }
-                    10 => {
-                        // SASL (SCRAM-SHA-256)
-                        scram_sha256_auth(&mut client, &password)?;
-                    }
-                    12 => {} // SASLFinal
-                    other => {
-                        return Err(format!(
-                            "PostgreSQL authentication method {other} is not supported in the pure-Rust build (use SCRAM-SHA-256 or trust)"
-                        ));
-                    }
-                }
-            }
-            b'E' => {
-                let st = parse_error_sqlstate(&payload).unwrap_or_default();
-                return Err(format!(
-                    "could not connect to PostgreSQL ({})",
-                    sqlstate_reason(Some(&st))
-                ));
-            }
-            b'Z' => break,
-            _ => {}
-        }
-    }
 
     Ok((client, sslmode, host, port, dbname))
 }
@@ -504,14 +929,17 @@ fn pg_err(state: &str) -> String {
         "42501" => "no permission".to_string(),
         "57014" => "a query took too long".to_string(),
         "55P03" => "a lock wait".to_string(),
-        other => format!(
-            "error class {}",
-            if other.len() >= 2 {
-                &other[..2]
-            } else {
-                "unknown"
-            }
-        ),
+        other => {
+            let class: String = other.chars().take(2).collect();
+            format!(
+                "error class {}",
+                if class.len() == 2 {
+                    class.as_str()
+                } else {
+                    "unknown"
+                }
+            )
+        }
     };
     format!("PostgreSQL stopped the read ({why})")
 }
@@ -799,10 +1227,18 @@ fn read_pg_inner(
             quote_ident(&tname),
             quote_ident(&col),
         );
-        let _ = client.query("SAVEPOINT evidex_sample");
+        if let Err(state) = client.query("SAVEPOINT evidex_sample") {
+            found.not_sampled.push(format!(
+                "{schema}.{tname}.{col}: {}",
+                sqlstate_reason(Some(&state))
+            ));
+            continue;
+        }
         match client.query(&q) {
             Ok(rows) => {
-                let _ = client.query("RELEASE SAVEPOINT evidex_sample");
+                if let Err(state) = client.query("RELEASE SAVEPOINT evidex_sample") {
+                    return Err(pg_err(&state));
+                }
                 let values: Vec<String> = rows
                     .into_iter()
                     .filter_map(|mut r| r.pop().flatten())
@@ -832,8 +1268,10 @@ fn read_pg_inner(
         }
     }
 
-    let tables_json: Vec<Value> = tables
-        .into_values()
+    let mut tables_sorted: Vec<_> = tables.into_values().collect();
+    tables_sorted.sort_by(|a, b| a.schema.cmp(&b.schema).then_with(|| a.name.cmp(&b.name)));
+    let tables_json: Vec<Value> = tables_sorted
+        .into_iter()
         .map(|t| {
             json!({
                 "schema": t.schema,
@@ -888,4 +1326,16 @@ fn read_pg_inner(
         },
     });
     Ok((found, record))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ct_eq_checks_slices_properly() {
+        assert!(ct_eq(b"abcdef", b"abcdef"));
+        assert!(!ct_eq(b"abcdef", b"abcdeg"));
+        assert!(!ct_eq(b"abc", b"abcd"));
+    }
 }

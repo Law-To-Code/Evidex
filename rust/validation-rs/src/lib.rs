@@ -3,6 +3,7 @@
 
 pub mod bundle;
 pub mod pack;
+pub mod report;
 
 #[cfg(test)]
 mod tests {

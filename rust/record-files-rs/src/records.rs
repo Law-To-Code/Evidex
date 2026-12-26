@@ -88,7 +88,9 @@ pub fn read_record_file(path: &Path, fmt_key: &str, version: i64) -> Result<Map<
             };
             return record_error(format!("{display}: cannot be read ({message})"));
         }
-        Err(LoadError::Fallback(_)) => return fallback(),
+        Err(LoadError::Fallback(msg)) => {
+            return record_error(format!("{display}: not valid YAML or JSON ({msg})"));
+        }
     };
     let Some(map) = doc.as_object() else {
         return record_error(format!(

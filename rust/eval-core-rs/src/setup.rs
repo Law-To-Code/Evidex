@@ -141,6 +141,13 @@ where
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
     fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    let mut opts = fs::OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
     let tmp = parent.join(format!(
         ".opa.tmp.{}.{}",
         std::process::id(),
@@ -149,13 +156,22 @@ where
             .map(|d| d.as_nanos())
             .unwrap_or(0)
     ));
-    fs::write(&tmp, &binary).map_err(|e| e.to_string())?;
+    let mut file = opts.open(&tmp).map_err(|e| e.to_string())?;
+    {
+        use std::io::Write as _;
+        if let Err(e) = file.write_all(&binary) {
+            drop(file);
+            let _ = fs::remove_file(&tmp);
+            return Err(e.to_string());
+        }
+    }
+    drop(file);
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         if let Ok(meta) = fs::metadata(&tmp) {
             let mut perms = meta.permissions();
-            perms.set_mode(perms.mode() | 0o111);
+            perms.set_mode(0o700);
             let _ = fs::set_permissions(&tmp, perms);
         }
     }

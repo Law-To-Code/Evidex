@@ -690,11 +690,11 @@ pub fn run_checks(
         Some(n) => {
             let ev = vec![ev_entry(n, Some("notice"), None)];
             let conf = n.get("confirmed").and_then(Value::as_bool).unwrap_or(false);
-            let sbs = n.get("shown_before_submit").and_then(Value::as_bool);
+            let sbs = n.get("shown_before_submit");
             let outcome = match sbs {
-                None => UNCLEAR,
-                Some(true) => FOUND,
-                Some(false) => MISSING,
+                None | Some(Value::Null) => UNCLEAR,
+                Some(v) if is_truthy(v) => FOUND,
+                Some(_) => MISSING,
             };
             out.insert(
                 "notice.shown_before_submit".into(),

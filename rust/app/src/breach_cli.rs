@@ -81,10 +81,15 @@ pub fn run_breach_clock(
     }
     let incident_path = incident?;
     let pack_paths = if packs.is_empty() {
-        if Path::new("packs/eu-gdpr.yaml").is_file() {
-            vec!["packs/eu-gdpr.yaml".to_string()]
-        } else {
-            return None;
+        match eval_core_rs::setup::default_pack() {
+            Some(p) => vec![p.display().to_string()],
+            None => {
+                let _ = write_line(
+                    err,
+                    "breach-clock: no rule pack given, and none came with this install. Pass --pack FILE, for example --pack packs/eu-gdpr.yaml.",
+                );
+                return Some(ExitCode::from(1));
+            }
         }
     } else {
         packs
@@ -93,7 +98,13 @@ pub fn run_breach_clock(
         None => None,
         Some(text) if text.is_empty() => None,
         Some(text) => {
-            let (moment, offset) = parse_moment(&text)?;
+            let Some((moment, offset)) = parse_moment(&text) else {
+                let _ = write_line(
+                    err,
+                    &format!("breach-clock: --as-of: not a date/time: {text}"),
+                );
+                return Some(ExitCode::from(1));
+            };
             if offset.is_none() {
                 let _ = write_line(
                     err,
@@ -110,17 +121,40 @@ pub fn run_breach_clock(
             let _ = write_line(err, &format!("breach-clock: {msg}"));
             return Some(ExitCode::from(1));
         }
-        Err(Error::Fallback) => return None,
+        Err(Error::Fallback) => {
+            let _ = write_line(
+                err,
+                &format!("breach-clock: could not read incident file {incident_path}"),
+            );
+            return Some(ExitCode::from(1));
+        }
     };
     let mut pack_docs = Vec::new();
     for p in &pack_paths {
         match validation_rs::pack::validate_pack_path(Path::new(p)) {
             validation_rs::pack::PackOutcome::Valid => {}
-            _ => return None,
+            validation_rs::pack::PackOutcome::Problems(errors) => {
+                let mut msg = format!("rule pack: {} problem(s)", errors.len());
+                for e in errors {
+                    msg.push_str(&format!("\n  - {e}"));
+                }
+                let _ = write_line(err, &format!("breach-clock: {p}: {msg}"));
+                return Some(ExitCode::from(1));
+            }
+            validation_rs::pack::PackOutcome::Fallback => {
+                let _ = write_line(
+                    err,
+                    &format!("breach-clock: {p}: could not validate rule pack"),
+                );
+                return Some(ExitCode::from(1));
+            }
         }
         let doc = match yaml_rs::load_document(Path::new(p)) {
             Ok(doc) => doc,
-            Err(_) => return None,
+            Err(e) => {
+                let _ = write_line(err, &format!("breach-clock: {p}: {e}"));
+                return Some(ExitCode::from(1));
+            }
         };
         pack_docs.push(doc);
     }
@@ -130,7 +164,10 @@ pub fn run_breach_clock(
             let _ = write_line(err, &format!("breach-clock: {msg}"));
             return Some(ExitCode::from(1));
         }
-        Err(Error::Fallback) => return None,
+        Err(Error::Fallback) => {
+            let _ = write_line(err, "breach-clock: could not compute breach clock");
+            return Some(ExitCode::from(1));
+        }
     };
     let text = if format == "json" {
         let mut s = serde_json::to_string_pretty(&result).ok()?;
@@ -141,14 +178,9 @@ pub fn run_breach_clock(
     };
     if let Some(out_path) = out_path {
         let path = yaml_rs::py::py_path(Path::new(&out_path));
-        if let Some(parent) = path.parent()
-            && !parent.as_os_str().is_empty()
-            && !parent.is_dir()
-        {
-            return None;
-        }
-        if fs::write(&path, text.as_bytes()).is_err() {
-            return None;
+        if let Err(e) = fs::write(&path, text.as_bytes()) {
+            let _ = write_line(err, &format!("breach-clock: {out_path}: {e}"));
+            return Some(ExitCode::from(1));
         }
         if !write_line(out, &format!("{out_path}: breach clock written")) {
             return Some(ExitCode::FAILURE);

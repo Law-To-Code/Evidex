@@ -92,10 +92,14 @@ pub fn run_screen(
         Some(path) => {
             let doc = match load_document(Path::new(&path)) {
                 Ok(doc) => doc,
-                Err(_) => return None,
+                Err(e) => {
+                    let _ = write_line(err, &format!("screen: {path}: {e}"));
+                    return Some(ExitCode::from(1));
+                }
             };
             if !is_valid_report(&doc) {
-                return None;
+                let _ = write_line(err, &format!("screen: {path}: invalid report"));
+                return Some(ExitCode::from(1));
             }
             Some(doc)
         }
@@ -108,7 +112,10 @@ pub fn run_screen(
                 let _ = write_line(err, &format!("screen: {msg}"));
                 return Some(ExitCode::from(1));
             }
-            Err(ScreenError::Fallback) => return None,
+            Err(ScreenError::Fallback) => {
+                let _ = write_line(err, &format!("screen: could not read {path}"));
+                return Some(ExitCode::from(1));
+            }
         },
         None => None,
     };
@@ -119,7 +126,10 @@ pub fn run_screen(
                 let _ = write_line(err, &format!("screen: {msg}"));
                 return Some(ExitCode::from(1));
             }
-            Err(ScreenError::Fallback) => return None,
+            Err(ScreenError::Fallback) => {
+                let _ = write_line(err, &format!("screen: could not read {path}"));
+                return Some(ExitCode::from(1));
+            }
         },
         None => None,
     };
@@ -129,17 +139,15 @@ pub fn run_screen(
             let _ = write_line(err, &format!("screen: {msg}"));
             return Some(ExitCode::from(1));
         }
-        Err(ScreenError::Fallback) => return None,
+        Err(ScreenError::Fallback) => {
+            let _ = write_line(err, "screen: could not render screen");
+            return Some(ExitCode::from(1));
+        }
     };
     let write_path = yaml_rs::py::py_path(Path::new(&out_path));
-    if let Some(parent) = write_path.parent()
-        && !parent.as_os_str().is_empty()
-        && !parent.is_dir()
-    {
-        return None;
-    }
-    if fs::write(&write_path, page.as_bytes()).is_err() {
-        return None;
+    if let Err(e) = fs::write(&write_path, page.as_bytes()) {
+        let _ = write_line(err, &format!("screen: {out_path}: {e}"));
+        return Some(ExitCode::from(1));
     }
     let line =
         format!("Wrote {out_path}. Open it in a browser; it needs no network and sends nothing.");

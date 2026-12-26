@@ -96,17 +96,14 @@ fn opa_on_path() -> Option<PathBuf> {
 }
 
 pub fn find_opa(explicit: Option<&str>) -> Result<PathBuf, EvalError> {
+    let explicit = explicit.filter(|s| !s.is_empty());
     let saved = crate::setup::opa_install_path();
     let env_opa = env::var_os("EVIDEX_OPA")
         .filter(|s| !s.is_empty())
         .map(PathBuf::from);
     let path_opa = opa_on_path();
-    let candidates: [Option<PathBuf>; 4] = [
-        explicit.filter(|s| !s.is_empty()).map(PathBuf::from),
-        env_opa,
-        path_opa,
-        Some(saved),
-    ];
+    let candidates: [Option<PathBuf>; 4] =
+        [explicit.map(PathBuf::from), env_opa, path_opa, Some(saved)];
     for c in candidates.into_iter().flatten() {
         if c.is_file() {
             return Ok(c);
@@ -122,8 +119,83 @@ pub fn find_opa(explicit: Option<&str>) -> Result<PathBuf, EvalError> {
     ))
 }
 
+const OPA_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
+
+fn run_command_with_timeout(
+    mut cmd: Command,
+    stdin_data: Option<&[u8]>,
+    timeout: std::time::Duration,
+    context: &str,
+) -> Result<std::process::Output, EvalError> {
+    use std::io::Read as _;
+    cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
+    if stdin_data.is_some() {
+        cmd.stdin(Stdio::piped());
+    } else {
+        cmd.stdin(Stdio::null());
+    }
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| EvalError::Evaluation(format!("{context}: {e}")))?;
+    let stdout_pipe = child.stdout.take();
+    let stderr_pipe = child.stderr.take();
+    let out_handle = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(mut r) = stdout_pipe {
+            let _ = r.read_to_end(&mut buf);
+        }
+        buf
+    });
+    let err_handle = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(mut r) = stderr_pipe {
+            let _ = r.read_to_end(&mut buf);
+        }
+        buf
+    });
+    if let Some(data) = stdin_data
+        && let Some(mut stdin) = child.stdin.take()
+        && let Err(e) = stdin.write_all(data)
+    {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(EvalError::Evaluation(format!(
+            "{context}: failed writing input: {e}"
+        )));
+    }
+    let deadline = std::time::Instant::now() + timeout;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(st)) => break st,
+            Ok(None) => {
+                if std::time::Instant::now() >= deadline {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(EvalError::Evaluation(format!(
+                        "{context}: timed out after {} seconds",
+                        timeout.as_secs()
+                    )));
+                }
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            Err(e) => return Err(EvalError::Evaluation(format!("{context}: {e}"))),
+        }
+    };
+    let stdout = out_handle.join().unwrap_or_default();
+    let stderr = err_handle.join().unwrap_or_default();
+    Ok(std::process::Output {
+        status,
+        stdout,
+        stderr,
+    })
+}
+
 pub fn opa_version(binary: &Path) -> Option<String> {
-    let out = Command::new(binary).arg("version").output().ok()?;
+    let mut cmd = Command::new(binary);
+    cmd.arg("version");
+    let out =
+        run_command_with_timeout(cmd, None, std::time::Duration::from_secs(10), "OPA version")
+            .ok()?;
     if !out.status.success() {
         return None;
     }
@@ -147,11 +219,44 @@ impl Drop for TempCapabilities {
     }
 }
 
+fn create_temp_file_exclusive(
+    dir: &Path,
+    prefix: &str,
+    suffix: &str,
+) -> Result<(PathBuf, fs::File), EvalError> {
+    let mut opts = fs::OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    for _ in 0..32 {
+        let mut rand_bytes = [0u8; 8];
+        getrandom::getrandom(&mut rand_bytes)
+            .map_err(|e| EvalError::Evaluation(format!("random temp name: {e}")))?;
+        let hex: String = rand_bytes.iter().map(|b| format!("{b:02x}")).collect();
+        let path = dir.join(format!("{prefix}{hex}{suffix}"));
+        match opts.open(&path) {
+            Ok(file) => return Ok((path, file)),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(EvalError::Evaluation(format!("create temp file: {e}"))),
+        }
+    }
+    Err(EvalError::Evaluation(
+        "could not create unique temporary capabilities file".to_string(),
+    ))
+}
+
 fn write_capabilities(opa: &Path) -> Result<TempCapabilities, EvalError> {
-    let out = Command::new(opa)
-        .args(["capabilities", "--current"])
-        .output()
-        .map_err(|e| EvalError::Evaluation(format!("OPA could not list its capabilities: {e}")))?;
+    let mut cmd = Command::new(opa);
+    cmd.args(["capabilities", "--current"]);
+    let out = run_command_with_timeout(
+        cmd,
+        None,
+        OPA_TIMEOUT,
+        "OPA could not list its capabilities",
+    )?;
     if !out.status.success() {
         let stderr = String::from_utf8_lossy(&out.stderr);
         return Err(EvalError::Evaluation(format!(
@@ -168,17 +273,16 @@ fn write_capabilities(opa: &Path) -> Result<TempCapabilities, EvalError> {
                 .is_none_or(|n| !BLOCKED_BUILTINS.contains(&n))
         });
     }
-    let tmp_dir = env::temp_dir();
-    let pid = std::process::id();
-    let stamp = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    let path = tmp_dir.join(format!("evidex-opa-capabilities-{pid}-{stamp}.json"));
     let body = serde_json::to_vec(&caps)
         .map_err(|e| EvalError::Evaluation(format!("OPA capabilities serialize: {e}")))?;
-    fs::write(&path, body)
-        .map_err(|e| EvalError::Evaluation(format!("write OPA capabilities: {e}")))?;
+    let (path, mut file) =
+        create_temp_file_exclusive(&env::temp_dir(), "evidex-opa-capabilities-", ".json")?;
+    if let Err(e) = file.write_all(&body) {
+        let _ = fs::remove_file(&path);
+        return Err(EvalError::Evaluation(format!(
+            "write OPA capabilities: {e}"
+        )));
+    }
     Ok(TempCapabilities { path })
 }
 
@@ -186,31 +290,22 @@ pub fn run_rego(rego: &Path, package: &str, data: &Value, opa: &Path) -> Result<
     let caps = write_capabilities(opa)?;
     let query = format!("data.{package}.result");
     let rego_abs = fs::canonicalize(rego).unwrap_or_else(|_| rego.to_path_buf());
-    let mut child = Command::new(opa)
-        .args([
-            "eval",
-            "--format",
-            "json",
-            "--stdin-input",
-            "--capabilities",
-        ])
-        .arg(&caps.path)
-        .arg("--data")
-        .arg(&rego_abs)
-        .arg(&query)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| EvalError::Evaluation(format!("OPA failed on {}: {e}", rego.display())))?;
+    let mut cmd = Command::new(opa);
+    cmd.args([
+        "eval",
+        "--format",
+        "json",
+        "--stdin-input",
+        "--capabilities",
+    ])
+    .arg(&caps.path)
+    .arg("--data")
+    .arg(&rego_abs)
+    .arg(&query);
     let input = serde_json::to_vec(data)
         .map_err(|e| EvalError::Evaluation(format!("serialize OPA input: {e}")))?;
-    if let Some(mut stdin) = child.stdin.take() {
-        let _ = stdin.write_all(&input);
-    }
-    let output = child
-        .wait_with_output()
-        .map_err(|e| EvalError::Evaluation(format!("OPA failed on {}: {e}", rego.display())))?;
+    let context = format!("OPA failed on {}", rego.display());
+    let output = run_command_with_timeout(cmd, Some(&input), OPA_TIMEOUT, &context)?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         let stdout = String::from_utf8_lossy(&output.stdout);
@@ -315,6 +410,30 @@ pub fn blind_spots_for(collectors: &[String]) -> Vec<Value> {
     out
 }
 
+pub fn checks_a_failure_touches(reader: &str) -> BTreeSet<String> {
+    let patterns: &[&str] = READER_BLIND_SPOTS
+        .iter()
+        .find(|b| b.reader == reader)
+        .map_or(&["*"], |b| b.if_it_fails);
+    let mut out = BTreeSet::new();
+    for &pat in patterns {
+        if pat == "*" {
+            for c in core_data_rs::CHECKS {
+                out.insert(c.id.to_string());
+            }
+        } else if pat.ends_with('.') {
+            for c in core_data_rs::CHECKS {
+                if c.id.starts_with(pat) {
+                    out.insert(c.id.to_string());
+                }
+            }
+        } else if core_data_rs::CHECKS.iter().any(|c| c.id == pat) {
+            out.insert(pat.to_string());
+        }
+    }
+    out
+}
+
 pub fn shaky_checks(inv: &Value) -> BTreeMap<String, Vec<String>> {
     let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     if let Some(failures) = inv
@@ -326,12 +445,8 @@ pub fn shaky_checks(inv: &Value) -> BTreeMap<String, Vec<String>> {
             let Some(reader) = f.get("reader").and_then(Value::as_str) else {
                 continue;
             };
-            if let Some(bs) = READER_BLIND_SPOTS.iter().find(|b| b.reader == reader) {
-                for &check_id in bs.if_it_fails {
-                    out.entry(check_id.to_string())
-                        .or_default()
-                        .insert(reader.to_string());
-                }
+            for check_id in checks_a_failure_touches(reader) {
+                out.entry(check_id).or_default().insert(reader.to_string());
             }
         }
     }
@@ -1054,5 +1169,37 @@ pub fn evaluate(
         report.insert("renamed_rules".into(), Value::Array(renames));
     }
 
-    Ok(Value::Object(report))
+    let out = Value::Object(report);
+    if !validation_rs::report::is_valid_report(&out) {
+        return Err(EvalError::Evaluation(
+            "generated report does not match the report schema".to_string(),
+        ));
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shaky_checks_expands_wildcard_prefix_and_unknown() {
+        let all_checks: BTreeSet<String> = core_data_rs::CHECKS
+            .iter()
+            .map(|c| c.id.to_string())
+            .collect();
+        let unknown = checks_a_failure_touches("nonexistent_reader_xyz");
+        assert_eq!(unknown, all_checks);
+        let mut saw_nonempty = false;
+        for b in READER_BLIND_SPOTS {
+            let got = checks_a_failure_touches(b.reader);
+            assert!(
+                !got.is_empty(),
+                "reader {} should touch at least one check",
+                b.reader
+            );
+            saw_nonempty = true;
+        }
+        assert!(saw_nonempty);
+    }
 }

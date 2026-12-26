@@ -201,6 +201,27 @@ fn validate(schema: &Value, value: &Value, root: &Value, common: &Value) -> bool
     {
         return false;
     }
+    if let Some(fmt) = obj.get("format").and_then(Value::as_str)
+        && let Some(text) = value.as_str()
+    {
+        match fmt {
+            "iri" | "uri" => {
+                let Some((scheme, rest)) = text.split_once(':') else {
+                    return false;
+                };
+                let mut chars = scheme.chars();
+                let valid_scheme = chars.next().is_some_and(|c| c.is_ascii_alphabetic())
+                    && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
+                if !valid_scheme
+                    || rest.is_empty()
+                    || text.chars().any(|c| c.is_whitespace() || c.is_control())
+                {
+                    return false;
+                }
+            }
+            _ => {}
+        }
+    }
     if let Some(not_schema) = obj.get("not")
         && validate(not_schema, value, root, common)
     {
@@ -285,19 +306,40 @@ fn reference_errors(inv: &Value) -> Vec<String> {
     errors
 }
 
-/// Load an inventory; Ok(None) means "fall back to Python for validation/error text".
-pub fn load_inventory_for_native(path: &Path) -> Result<Option<Value>> {
-    let doc = match load_document(path) {
-        Ok(doc) => doc,
-        Err(_) => return Ok(None),
-    };
+/// Validate an in-memory inventory against `inventory.schema.json` and cross-references.
+pub fn validate_inventory_value(inv: &Value) -> std::result::Result<(), Vec<String>> {
     let root = inventory_schema();
     let common = common_schema();
-    if !validate(root, &doc, root, common) {
-        return Ok(None);
+    if !validate(root, inv, root, common) {
+        let mut errs = reference_errors(inv);
+        if errs.is_empty() {
+            errs.push("does not match the inventory schema".to_string());
+        }
+        return Err(errs);
     }
-    if !reference_errors(&doc).is_empty() {
-        return Ok(None);
+    let errs = reference_errors(inv);
+    if !errs.is_empty() {
+        return Err(errs);
     }
-    Ok(Some(doc))
+    Ok(())
+}
+
+/// Load and validate an inventory document. Returns `Err(Error::Record(...))` on parse,
+/// schema, or cross-reference errors.
+pub fn load_inventory_strict(path: &Path) -> Result<Value> {
+    let doc = load_document(path).map_err(|e| crate::records::Error::Record(e.to_string()))?;
+    if let Err(errs) = validate_inventory_value(&doc) {
+        let mut msg = format!("inventory: {} problem(s)", errs.len());
+        for e in errs {
+            msg.push_str("\n  - ");
+            msg.push_str(&e);
+        }
+        return Err(crate::records::Error::Record(msg));
+    }
+    Ok(doc)
+}
+
+/// Load an inventory; `Ok(None)` means parse, schema, or reference validation failed.
+pub fn load_inventory_for_native(path: &Path) -> Result<Option<Value>> {
+    Ok(load_inventory_strict(path).ok())
 }

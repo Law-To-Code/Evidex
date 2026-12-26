@@ -428,7 +428,7 @@ pub fn run_evaluate(args: &[OsString], out: &mut impl Write, err: &mut impl Writ
         } else if let Some(v) = opt!("--opa") {
             opa = Some(v);
         } else if let Some(v) = opt!("--max-source-age") {
-            match v.parse::<i64>() {
+            match v.trim().parse::<i64>() {
                 Ok(d) if d >= 1 => max_source_age = Some(d),
                 Ok(_) => {
                     let _ = write_line(
@@ -561,6 +561,9 @@ pub fn run_evaluate(args: &[OsString], out: &mut impl Write, err: &mut impl Writ
         if let Some(ref ret_path) = retention_arg {
             let sched = load_schedule(ret_path).map_err(|e| e.to_string())?;
             apply_schedule(&mut report, &sched, &inv).map_err(|e| e.to_string())?;
+        }
+        if !crate::report_check::is_valid_report(&report) {
+            return Err("generated report does not match the report schema".to_string());
         }
         Ok(report)
     })();
@@ -1212,7 +1215,7 @@ pub fn run_pipeline_cli(args: &[OsString], out: &mut impl Write, err: &mut impl 
         String,
     > {
         let s = &cfg.sources;
-        let det = if s.sample > 0 {
+        let det = if s.sample != 0 {
             Some(make_detector(&s.detector, s.spacy_model.as_deref()).map_err(|e| e.to_string())?)
         } else {
             None
@@ -1282,14 +1285,34 @@ pub fn run_pipeline_cli(args: &[OsString], out: &mut impl Write, err: &mut impl 
                     scanned_on: None,
                     version: cfg.version.as_deref(),
                 };
-                discover_files(&fs).map_err(|e| e.to_string())?
+                discover_rs::run::discover_sources(&fs, &live_collected)
+                    .map_err(|e| e.to_string())?
             } else {
-                let inv = discover_rs::build::build_inventory(
+                let mut inv = discover_rs::build::build_inventory(
                     &cfg.name,
                     &live_collected,
                     None,
                     cfg.version.as_deref(),
                 );
+                if s.sample != 0 {
+                    let det_name = det.as_ref().map(|d| d.name()).unwrap_or("patterns");
+                    if let Some(cov) = inv.get_mut("coverage").and_then(Value::as_object_mut) {
+                        let mut runs: std::collections::BTreeSet<String> = cov
+                            .get("collectors_run")
+                            .and_then(Value::as_array)
+                            .map(|a| {
+                                a.iter()
+                                    .filter_map(|v| v.as_str().map(str::to_string))
+                                    .collect()
+                            })
+                            .unwrap_or_default();
+                        runs.insert(format!("values:{det_name}"));
+                        cov.insert(
+                            "collectors_run".into(),
+                            Value::Array(runs.into_iter().map(Value::String).collect()),
+                        );
+                    }
+                }
                 let qs = discover_rs::questions::questions(&inv);
                 (inv, qs)
             };

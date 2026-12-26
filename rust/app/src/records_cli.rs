@@ -43,7 +43,10 @@ fn error_exit(cmd: &str, err: Error, errw: &mut impl Write) -> Option<ExitCode> 
             let _ = write_line(errw, &format!("{cmd}: {msg}"));
             Some(ExitCode::from(1))
         }
-        Error::Fallback => None,
+        Error::Fallback => {
+            let _ = write_line(errw, &format!("{cmd}: could not complete operation"));
+            Some(ExitCode::from(1))
+        }
     }
 }
 
@@ -72,6 +75,12 @@ fn take_short_value(tokens: &[String], i: &mut usize, short: &str) -> Option<Opt
         }
         *i += 1;
         return Some(Some(next.clone()));
+    }
+    if let Some(rest) = tok.strip_prefix(short)
+        && !rest.is_empty()
+        && !tok.starts_with("--")
+    {
+        return Some(Some(rest.to_string()));
     }
     Some(None)
 }
@@ -238,9 +247,6 @@ pub fn run_signoff(
                 .filter(|r| !r.is_empty())
                 .collect();
             let out_display = py_path_str(&out_path);
-            if out_display.ends_with(".json") {
-                return None;
-            }
             let path = Path::new(&out_display);
             let so = match signoff::start(
                 path,
@@ -260,7 +266,10 @@ pub fn run_signoff(
                     let _ = write_line(err, &format!("signoff: {msg}"));
                     return Some(ExitCode::from(1));
                 }
-                Err(Error::Fallback) => return Some(ExitCode::from(1)),
+                Err(Error::Fallback) => {
+                    let _ = write_line(err, "signoff: could not compute sign-off status");
+                    return Some(ExitCode::from(1));
+                }
             };
             let ok = print_signoff_status(&out_display, &st, out);
             Some(if ok {
@@ -278,9 +287,6 @@ pub fn run_signoff(
             note,
         } => {
             let file_display = py_path_str(&file);
-            if file_display.ends_with(".json") {
-                return None;
-            }
             let path = Path::new(&file_display);
             let so =
                 match signoff::decide(path, &step, &by, &role, &decision, today(), note.as_deref())
@@ -294,7 +300,10 @@ pub fn run_signoff(
                     let _ = write_line(err, &format!("signoff: {msg}"));
                     return Some(ExitCode::from(1));
                 }
-                Err(Error::Fallback) => return Some(ExitCode::from(1)),
+                Err(Error::Fallback) => {
+                    let _ = write_line(err, "signoff: could not compute sign-off status");
+                    return Some(ExitCode::from(1));
+                }
             };
             let ok = print_signoff_status(&file_display, &st, out);
             Some(if ok {
@@ -356,10 +365,13 @@ pub fn run_duties(
     let file = file?;
     let on_date = match on {
         None => None,
-        Some(text) => {
-            let parsed = parse_date_iso(&text)?;
-            Some(parsed)
-        }
+        Some(text) => match parse_date_iso(&text) {
+            Some(parsed) => Some(parsed),
+            None => {
+                let _ = write_line(err, &format!("duties: --on: not an ISO date: {text}"));
+                return Some(ExitCode::from(1));
+            }
+        },
     };
     let doc = match duties::load_duties(Path::new(&file)) {
         Ok(doc) => doc,
@@ -487,7 +499,7 @@ pub fn run_accept(
             review_by = take_long_value(&tokens, &mut i, "--review-by")?;
         } else if tok == "--on" || tok.starts_with("--on=") {
             on = take_long_value(&tokens, &mut i, "--on")?;
-        } else if tok == "-f" {
+        } else if tok.starts_with("-f") && !tok.starts_with("--") {
             file = take_short_value(&tokens, &mut i, "-f")??;
         } else if tok == "--file" || tok.starts_with("--file=") {
             file = take_long_value(&tokens, &mut i, "--file")??;
@@ -502,17 +514,33 @@ pub fn run_accept(
     let role = role?;
     let reason = reason?;
     let review_text = review_by?;
-    let review_date = parse_date_iso(&review_text)?;
+    let Some(review_date) = parse_date_iso(&review_text) else {
+        let _ = write_line(
+            err,
+            &format!("accept: --review-by: not an ISO date: {review_text}"),
+        );
+        return Some(ExitCode::from(1));
+    };
     let on_date = match on {
         None => None,
-        Some(text) => Some(parse_date_iso(&text)?),
+        Some(text) => match parse_date_iso(&text) {
+            Some(d) => Some(d),
+            None => {
+                let _ = write_line(err, &format!("accept: --on: not an ISO date: {text}"));
+                return Some(ExitCode::from(1));
+            }
+        },
     };
     let mut report_doc = match load_document(Path::new(&report_path)) {
         Ok(v) => v,
-        Err(_) => return None,
+        Err(e) => {
+            let _ = write_line(err, &format!("accept: {report_path}: {e}"));
+            return Some(ExitCode::from(1));
+        }
     };
     if !is_valid_report(&report_doc) {
-        return None;
+        let _ = write_line(err, &format!("accept: {report_path}: invalid report"));
+        return Some(ExitCode::from(1));
     }
     let entry = match acceptances::new_acceptance(
         &mut report_doc,

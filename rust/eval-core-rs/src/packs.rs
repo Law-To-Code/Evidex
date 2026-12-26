@@ -76,7 +76,9 @@ pub fn load_pack(path: &Path) -> Result<Value, String> {
             }
             Err(msg)
         }
-        PackOutcome::Fallback => load_document(path).map_err(|e| format!("rule pack: {e}")),
+        PackOutcome::Fallback => {
+            Err("rule pack: could not be validated against the rule-pack schema".to_string())
+        }
     }
 }
 
@@ -475,10 +477,15 @@ pub fn law_status(pack: &Value, on: Date) -> Value {
 pub fn article_ref(citation: &Value) -> String {
     let art = citation
         .get("article")
-        .and_then(Value::as_str)
-        .unwrap_or("");
+        .filter(|v| !v.is_null())
+        .map(yaml_rs::py::py_str)
+        .unwrap_or_default();
     let where_ = format!("Art {art}");
-    let clause = citation.get("clause").and_then(Value::as_str).unwrap_or("");
+    let clause = citation
+        .get("clause")
+        .filter(|v| !v.is_null())
+        .map(yaml_rs::py::py_str)
+        .unwrap_or_default();
     if clause.is_empty() {
         return where_;
     }
@@ -530,7 +537,13 @@ pub fn fact_lines(regime: Option<&Value>) -> Vec<(String, String)> {
                 parts.push(format!("{} ({})", right_name(rk), article_ref(cit)));
             }
             let note = if statuses.len() == 1 {
-                status_words(statuses.iter().next().map_or("", String::as_str))
+                match statuses.iter().next().map(String::as_str) {
+                    Some("official_text") => "checked against the official text",
+                    Some("unofficial_translation") => "checked against an unofficial translation",
+                    Some("text_extraction") => "compared by a computer, not yet by a person",
+                    Some("unverified") => "not yet checked by a lawyer",
+                    _ => "",
+                }
             } else {
                 "citations checked to different levels"
             };

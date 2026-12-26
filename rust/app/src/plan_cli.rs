@@ -341,7 +341,10 @@ fn record_exit(err: Error, errw: &mut impl Write) -> Option<ExitCode> {
             let _ = write_line(errw, &format!("plan: {msg}"));
             Some(ExitCode::from(1))
         }
-        Error::Fallback => None,
+        Error::Fallback => {
+            let _ = write_line(errw, "plan: could not complete operation");
+            Some(ExitCode::from(1))
+        }
     }
 }
 
@@ -522,7 +525,10 @@ impl UreqTransport {
         let proxy_text = github_issues::https_proxy_env()
             .filter(|_| !github_issues::proxy_bypass("api.github.com"));
         let proxy = match proxy_text {
-            Some(text) => Some(ureq::Proxy::new(&text).map_err(|_| Error::Fallback)?),
+            Some(text) => Some(
+                ureq::Proxy::new(&text)
+                    .map_err(|e| Error::Record(format!("invalid HTTPS proxy URL: {e}")))?,
+            ),
             None => None,
         };
         let config = ureq::Agent::config_builder()
@@ -622,7 +628,9 @@ impl UreqTransport {
         }
         match serde_json::from_slice::<Value>(&raw) {
             Ok(v) => Ok(Some(v)),
-            Err(_) => Err(Error::Fallback),
+            Err(e) => Err(Error::Record(format!(
+                "{method} {path}: invalid JSON from GitHub: {e}"
+            ))),
         }
     }
 }

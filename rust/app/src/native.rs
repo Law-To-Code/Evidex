@@ -1,8 +1,6 @@
-//! Hand-written native CLI fast paths kept separate from `units/mod.rs`
-//! (which `rust-anything app wire` regenerates).
-//!
-//! Only invocations that match Python byte-for-byte with zero external runtime dependencies
-//! are handled here. Everything else returns `None` and falls back to `python -m evidex`.
+//! Pure-Rust CLI command handlers for `sarif`, `diff`, `history`, and routing to sibling
+//! CLI modules (`records_cli`, `breach_cli`, `screen_cli`, `validation_cli`, `plan_cli`,
+//! `discover_cli`).
 
 use std::ffi::{OsStr, OsString};
 use std::fs;
@@ -26,7 +24,7 @@ pub fn dispatch_io(
     out: &mut impl Write,
     err: &mut impl Write,
 ) -> Option<ExitCode> {
-    dispatch_with_env(argv, None, |_| None, out, err)
+    dispatch(argv, out, err)
 }
 
 fn write_line_ignore_pipe(w: &mut impl Write, line: &str) -> bool {
@@ -45,27 +43,28 @@ fn write_all_ignore_pipe(w: &mut impl Write, data: &str) -> bool {
     }
 }
 
-fn load_valid_json_report(path: &OsStr) -> Option<Value> {
+fn load_valid_json_report(path: &OsStr, cmd: &str) -> Result<Value, String> {
     let p = Path::new(path);
-    let meta = fs::metadata(p).ok()?;
+    let display = path.to_string_lossy();
+    let meta = fs::metadata(p).map_err(|e| format!("{cmd}: {display}: {e}"))?;
     if meta.len() > MAX_DOCUMENT_BYTES {
-        return None;
+        return Err(format!("{cmd}: {display}: file exceeds 20 MB limit"));
     }
-    let bytes = fs::read(p).ok()?;
+    let bytes = fs::read(p).map_err(|e| format!("{cmd}: {display}: {e}"))?;
     if (bytes.len() as u64) > MAX_DOCUMENT_BYTES {
-        return None;
+        return Err(format!("{cmd}: {display}: file exceeds 20 MB limit"));
     }
-    let text = std::str::from_utf8(&bytes).ok()?;
-    let value: Value = serde_json::from_str(text).ok()?;
+    let text = std::str::from_utf8(&bytes).map_err(|e| format!("{cmd}: {display}: {e}"))?;
+    let value: Value = serde_json::from_str(text).map_err(|e| format!("{cmd}: {display}: {e}"))?;
     if is_valid_report(&value) {
-        Some(value)
+        Ok(value)
     } else {
-        None
+        Err(format!("{cmd}: {display}: invalid report"))
     }
 }
 
 /// Only take valid UTF-8 option values; for space-separated options, reject dash-prefixed
-/// tokens so `argparse` handles them identically (exit 2). `--flag=-val` is allowed.
+/// tokens so argument handling matches argparse (exit 2). `--flag=-val` is allowed.
 fn take_opt_value(args: &[OsString], idx: &mut usize, flag: &str) -> Option<OsString> {
     let cur = args.get(*idx)?.to_str()?;
     if cur == flag {
@@ -83,48 +82,8 @@ fn take_opt_value(args: &[OsString], idx: &mut usize, flag: &str) -> Option<OsSt
     None
 }
 
-/// Return true if a locator uses non-ASCII digits after ':' or an integer exceeding `u64::MAX`,
-/// so `native.rs` falls back cleanly to Python's Unicode `\d` and arbitrary-precision `int`.
-fn has_exotic_locator(report: &Value) -> bool {
-    report
-        .get("findings")
-        .and_then(Value::as_array)
-        .is_some_and(|findings| {
-            findings.iter().any(|f| {
-                f.get("evidence")
-                    .and_then(Value::as_array)
-                    .is_some_and(|evs| {
-                        evs.iter().any(|e| {
-                            e.get("locator").and_then(Value::as_str).is_some_and(|loc| {
-                                loc.split(':').skip(1).any(|part| {
-                                    if part
-                                        .chars()
-                                        .take_while(|c| c.is_numeric())
-                                        .any(|c| !c.is_ascii_digit())
-                                    {
-                                        return true;
-                                    }
-                                    let digits: String =
-                                        part.chars().take_while(|c| c.is_ascii_digit()).collect();
-                                    digits.len() >= 19 && digits.parse::<u64>().is_err()
-                                })
-                            })
-                        })
-                    })
-            })
-        })
-}
-
-/// Ensure the parent directory exists before attempting `fs::write` so non-existent dirs fall
-/// back cleanly to Python without creating or truncating a file.
-fn write_output_file(path: &Path, content: &str) -> bool {
-    if let Some(parent) = path.parent()
-        && !parent.as_os_str().is_empty()
-        && !parent.is_dir()
-    {
-        return false;
-    }
-    fs::write(path, content.as_bytes()).is_ok()
+fn write_output_file(path: &Path, content: &str) -> io::Result<()> {
+    fs::write(path, content.as_bytes())
 }
 
 struct SarifArgs {
@@ -173,16 +132,32 @@ fn parse_sarif_args(args: &[OsString]) -> Option<SarifArgs> {
 
 fn run_sarif(args: &[OsString], out: &mut impl Write, err: &mut impl Write) -> Option<ExitCode> {
     let parsed = parse_sarif_args(args)?;
-    let report = load_valid_json_report(&parsed.report)?;
-    if has_exotic_locator(&report) {
-        return None;
-    }
+    let report = match load_valid_json_report(&parsed.report, "sarif") {
+        Ok(r) => r,
+        Err(msg) => {
+            let _ = write_line_ignore_pipe(err, &msg);
+            return Some(ExitCode::from(1));
+        }
+    };
     let src_root = parsed.source_root.as_deref().map(Path::new);
-    let sarif = sarif_rs::to_sarif(&report, src_root, EVIDEX_VERSION).ok()?;
-    let json = format!("{}\n", serde_json::to_string_pretty(&sarif).ok()?);
+    let sarif = match sarif_rs::to_sarif(&report, src_root, EVIDEX_VERSION) {
+        Ok(s) => s,
+        Err(e) => {
+            let _ = write_line_ignore_pipe(err, &format!("sarif: {e}"));
+            return Some(ExitCode::from(1));
+        }
+    };
+    let json = match serde_json::to_string_pretty(&sarif) {
+        Ok(s) => format!("{s}\n"),
+        Err(e) => {
+            let _ = write_line_ignore_pipe(err, &format!("sarif: {e}"));
+            return Some(ExitCode::from(1));
+        }
+    };
     let out_path = Path::new(&parsed.out);
-    if !write_output_file(out_path, &json) {
-        return None;
+    if let Err(e) = write_output_file(out_path, &json) {
+        let _ = write_line_ignore_pipe(err, &format!("sarif: {}: {e}", out_path.display()));
+        return Some(ExitCode::from(1));
     }
     let run = &sarif["runs"][0];
     let missing = run["properties"]["results_without_location"]
@@ -196,7 +171,7 @@ fn run_sarif(args: &[OsString], out: &mut impl Write, err: &mut impl Write) -> O
             ),
         );
     }
-    let results = run["results"].as_array()?;
+    let results = run["results"].as_array().map_or(&[][..], Vec::as_slice);
     if results
         .iter()
         .any(|r| r.get("kind").and_then(Value::as_str) == Some("review"))
@@ -206,7 +181,7 @@ fn run_sarif(args: &[OsString], out: &mut impl Write, err: &mut impl Write) -> O
             "note: needs-review rows are written with SARIF level 'none', as the standard requires; some code scanning tools hide them. The JSON and HTML reports list them.",
         );
     }
-    let out_display = parsed.out.to_str()?;
+    let out_display = parsed.out.to_string_lossy();
     let ok = write_line_ignore_pipe(
         out,
         &format!(
@@ -288,32 +263,70 @@ fn parse_diff_args(args: &[OsString]) -> Option<DiffArgs> {
 
 fn run_diff(args: &[OsString], out: &mut impl Write, err: &mut impl Write) -> Option<ExitCode> {
     let parsed = parse_diff_args(args)?;
-    let old = load_valid_json_report(&parsed.old)?;
-    let new = load_valid_json_report(&parsed.new)?;
-    let d = diff_rs::diff_reports(&old, &new).ok()?;
+    let old = match load_valid_json_report(&parsed.old, "diff") {
+        Ok(r) => r,
+        Err(msg) => {
+            let _ = write_line_ignore_pipe(err, &msg);
+            return Some(ExitCode::from(1));
+        }
+    };
+    let new = match load_valid_json_report(&parsed.new, "diff") {
+        Ok(r) => r,
+        Err(msg) => {
+            let _ = write_line_ignore_pipe(err, &msg);
+            return Some(ExitCode::from(1));
+        }
+    };
+    let d = match diff_rs::diff_reports(&old, &new) {
+        Ok(d) => d,
+        Err(e) => {
+            let _ = write_line_ignore_pipe(err, &format!("diff: {e}"));
+            return Some(ExitCode::from(1));
+        }
+    };
     let text = match parsed.format.as_str() {
-        "json" => format!("{}\n", serde_json::to_string_pretty(&d).ok()?),
+        "json" => match serde_json::to_string_pretty(&d) {
+            Ok(s) => format!("{s}\n"),
+            Err(e) => {
+                let _ = write_line_ignore_pipe(err, &format!("diff: {e}"));
+                return Some(ExitCode::from(1));
+            }
+        },
         "markdown" => diff_rs::to_markdown(&d),
         _ => diff_rs::to_text(&d),
     };
     let ok = if let Some(out_path) = parsed.out {
-        if !write_output_file(Path::new(&out_path), &text) {
-            return None;
+        if let Err(e) = write_output_file(Path::new(&out_path), &text) {
+            let _ = write_line_ignore_pipe(
+                err,
+                &format!("diff: {}: {e}", Path::new(&out_path).display()),
+            );
+            return Some(ExitCode::from(1));
         }
-        write_line_ignore_pipe(out, &format!("{}: diff written", out_path.to_str()?))
+        write_line_ignore_pipe(
+            out,
+            &format!("{}: diff written", out_path.to_string_lossy()),
+        )
     } else {
         write_all_ignore_pipe(out, &text)
     };
     if !ok {
         return Some(ExitCode::FAILURE);
     }
-    if diff_rs::should_fail(&d, parsed.fail_on.as_deref()).ok()? {
-        if let Some(fo) = parsed.fail_on {
-            let _ = write_line_ignore_pipe(err, &format!("diff: --fail-on {fo}: condition met"));
+    match diff_rs::should_fail(&d, parsed.fail_on.as_deref()) {
+        Ok(true) => {
+            if let Some(fo) = parsed.fail_on {
+                let _ =
+                    write_line_ignore_pipe(err, &format!("diff: --fail-on {fo}: condition met"));
+            }
+            Some(ExitCode::from(1))
         }
-        return Some(ExitCode::from(1));
+        Ok(false) => Some(ExitCode::SUCCESS),
+        Err(e) => {
+            let _ = write_line_ignore_pipe(err, &format!("diff: {e}"));
+            Some(ExitCode::from(1))
+        }
     }
-    Some(ExitCode::SUCCESS)
 }
 
 enum HistoryCmd {
@@ -550,19 +563,19 @@ fn run_history(args: &[OsString], out: &mut impl Write, err: &mut impl Write) ->
 }
 
 fn inventory_io_error(path: &OsStr, err: &io::Error, errw: &mut impl Write) -> Option<ExitCode> {
-    let (code, text) = match err.kind() {
-        io::ErrorKind::NotFound => (2, "No such file or directory"),
-        io::ErrorKind::PermissionDenied => (13, "Permission denied"),
-        _ => return None,
-    };
-    let display = path.to_str()?;
-    let _ = write_line_ignore_pipe(
-        errw,
-        &format!(
-            "history: [Errno {code}] {text}: {}",
-            yaml_rs::py::py_repr_str(display)
+    let display = path.to_string_lossy();
+    let msg = match err.kind() {
+        io::ErrorKind::NotFound => format!(
+            "history: [Errno 2] No such file or directory: {}",
+            yaml_rs::py::py_repr_str(&display)
         ),
-    );
+        io::ErrorKind::PermissionDenied => format!(
+            "history: [Errno 13] Permission denied: {}",
+            yaml_rs::py::py_repr_str(&display)
+        ),
+        _ => format!("history: {display}: {err}"),
+    };
+    let _ = write_line_ignore_pipe(errw, &msg);
     Some(ExitCode::from(1))
 }
 
@@ -599,154 +612,36 @@ fn load_inventory_or_report(
         );
         return Err(Some(ExitCode::from(1)));
     }
-    match record_files_rs::inventory::load_inventory_for_native(&p) {
-        Ok(Some(inv)) => Ok(Some(inv)),
-        _ => Ok(None),
+    match record_files_rs::inventory::load_inventory_strict(&p) {
+        Ok(inv) => Ok(Some(inv)),
+        Err(msg) => {
+            let _ = write_line_ignore_pipe(errw, &format!("history: {msg}"));
+            Err(Some(ExitCode::from(1)))
+        }
     }
 }
 
-fn env_is_original(get_env: &impl Fn(&str) -> Option<OsString>, names: &[&str]) -> bool {
-    names
-        .iter()
-        .any(|name| get_env(name).as_deref().is_some_and(|v| v == "original"))
-}
-
-fn dispatch_with_env(
-    argv: &[OsString],
-    mode: Option<&OsStr>,
-    get_env: impl Fn(&str) -> Option<OsString>,
-    out: &mut impl Write,
-    err: &mut impl Write,
-) -> Option<ExitCode> {
-    if mode.is_some_and(|v| v == "old") {
+fn dispatch(argv: &[OsString], out: &mut impl Write, err: &mut impl Write) -> Option<ExitCode> {
+    if argv.len() < 2 {
         return None;
     }
-    // Check raw argv (not clap's stripped trailing args) so `evidex -- --version` falls back.
-    if argv.len() == 2 && argv[1] == "--version" {
-        if get_env("RUST_ANYTHING_UNIT_VERSION")
-            .as_deref()
-            .is_some_and(|v| v == "original")
-        {
-            return None;
-        }
-        return Some(
-            if write_line_ignore_pipe(out, &format!("evidex {EVIDEX_VERSION}")) {
-                ExitCode::SUCCESS
-            } else {
-                ExitCode::FAILURE
-            },
-        );
+    match argv[1].to_str()? {
+        "sarif" => run_sarif(&argv[2..], out, err),
+        "diff" => run_diff(&argv[2..], out, err),
+        "signoff" => crate::records_cli::run_signoff(&argv[2..], out, err),
+        "duties" => crate::records_cli::run_duties(&argv[2..], out, err),
+        "crosswalk" => crate::records_cli::run_crosswalk(&argv[2..], out, err),
+        "accept" => crate::records_cli::run_accept(&argv[2..], out, err),
+        "import-findings" => crate::records_cli::run_import_findings(&argv[2..], out, err),
+        "breach-clock" => crate::breach_cli::run_breach_clock(&argv[2..], out, err),
+        "screen" => crate::screen_cli::run_screen(&argv[2..], out, err),
+        "validate" => crate::validation_cli::run_validate(&argv[2..], out, err),
+        "verify" => crate::validation_cli::run_verify(&argv[2..], out, err),
+        "history" => run_history(&argv[2..], out, err),
+        "plan" => crate::plan_cli::run_plan(&argv[2..], out, err),
+        "discover" => crate::discover_cli::run_discover(&argv[2..], out, err),
+        _ => None,
     }
-    if argv.len() >= 2 && argv[1] == "sarif" {
-        if get_env("RUST_ANYTHING_UNIT_SARIF")
-            .as_deref()
-            .is_some_and(|v| v == "original")
-        {
-            return None;
-        }
-        return run_sarif(&argv[2..], out, err);
-    }
-    if argv.len() >= 2 && argv[1] == "diff" {
-        if get_env("RUST_ANYTHING_UNIT_DIFF")
-            .as_deref()
-            .is_some_and(|v| v == "original")
-        {
-            return None;
-        }
-        return run_diff(&argv[2..], out, err);
-    }
-    if argv.len() >= 2 && argv[1] == "signoff" {
-        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_SIGNOFF"]) {
-            return None;
-        }
-        return crate::records_cli::run_signoff(&argv[2..], out, err);
-    }
-    if argv.len() >= 2 && argv[1] == "duties" {
-        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_DUTIES"]) {
-            return None;
-        }
-        return crate::records_cli::run_duties(&argv[2..], out, err);
-    }
-    if argv.len() >= 2 && argv[1] == "crosswalk" {
-        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_CROSSWALK"]) {
-            return None;
-        }
-        return crate::records_cli::run_crosswalk(&argv[2..], out, err);
-    }
-    if argv.len() >= 2 && argv[1] == "accept" {
-        if env_is_original(
-            &get_env,
-            &[
-                "RUST_ANYTHING_UNIT_ACCEPT",
-                "RUST_ANYTHING_UNIT_ACCEPTANCES",
-            ],
-        ) {
-            return None;
-        }
-        return crate::records_cli::run_accept(&argv[2..], out, err);
-    }
-    if argv.len() >= 2 && argv[1] == "import-findings" {
-        if env_is_original(
-            &get_env,
-            &[
-                "RUST_ANYTHING_UNIT_IMPORT_FINDINGS",
-                "RUST_ANYTHING_UNIT_IMPORT-FINDINGS",
-                "RUST_ANYTHING_UNIT_IMPORTS",
-            ],
-        ) {
-            return None;
-        }
-        return crate::records_cli::run_import_findings(&argv[2..], out, err);
-    }
-    if argv.len() >= 2 && argv[1] == "breach-clock" {
-        if env_is_original(
-            &get_env,
-            &[
-                "RUST_ANYTHING_UNIT_BREACH_CLOCK",
-                "RUST_ANYTHING_UNIT_BREACH-CLOCK",
-            ],
-        ) {
-            return None;
-        }
-        return crate::breach_cli::run_breach_clock(&argv[2..], out, err);
-    }
-    if argv.len() >= 2 && argv[1] == "screen" {
-        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_SCREEN"]) {
-            return None;
-        }
-        return crate::screen_cli::run_screen(&argv[2..], out, err);
-    }
-    if argv.len() >= 2 && argv[1] == "validate" {
-        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_VALIDATE"]) {
-            return None;
-        }
-        return crate::validation_cli::run_validate(&argv[2..], out, err);
-    }
-    if argv.len() >= 2 && argv[1] == "verify" {
-        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_VERIFY"]) {
-            return None;
-        }
-        return crate::validation_cli::run_verify(&argv[2..], out, err);
-    }
-    if argv.len() >= 2 && argv[1] == "history" {
-        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_HISTORY"]) {
-            return None;
-        }
-        return run_history(&argv[2..], out, err);
-    }
-    if argv.len() >= 2 && argv[1] == "plan" {
-        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_PLAN"]) {
-            return None;
-        }
-        return crate::plan_cli::run_plan(&argv[2..], out, err);
-    }
-    if argv.len() >= 2 && argv[1] == "discover" {
-        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_DISCOVER"]) {
-            return None;
-        }
-        return crate::discover_cli::run_discover(&argv[2..], out, err);
-    }
-    None
 }
 
 #[cfg(test)]
@@ -770,144 +665,23 @@ mod tests {
     }
 
     #[test]
-    fn dispatches_exact_version_only() {
-        let mut buf = Vec::new();
-        let mut err = Vec::new();
-        assert_eq!(
-            dispatch_with_env(
-                &args(&["evidex", "--version"]),
-                None,
-                |_| None,
-                &mut buf,
-                &mut err
-            ),
-            Some(ExitCode::SUCCESS)
-        );
-        assert_eq!(
-            String::from_utf8(buf).unwrap(),
-            format!("evidex {EVIDEX_VERSION}\n")
-        );
-
+    fn dispatch_ignores_unrouted_commands_and_handles_broken_pipe() {
         for case in [
-            &["evidex", "--", "--version"][..],
-            &["evidex", "--version", "extra"][..],
-            &["evidex", "--version", "--"][..],
-            &["evidex", "--vers"][..],
+            &["evidex"][..],
+            &["evidex", "--version"][..],
             &["evidex", "-h"][..],
             &["evidex", "--help"][..],
             &["evidex", "demo"][..],
+            &["evidex", "unknown"][..],
         ] {
             let mut out = Vec::new();
             let mut e = Vec::new();
-            assert_eq!(
-                dispatch_with_env(&args(case), None, |_| None, &mut out, &mut e),
-                None
-            );
+            assert_eq!(dispatch(&args(case), &mut out, &mut e), None);
             assert!(out.is_empty());
         }
-    }
-
-    #[test]
-    fn respects_fallback_env_and_broken_pipe() {
-        let mut buf = Vec::new();
-        let mut err = Vec::new();
-        assert_eq!(
-            dispatch_with_env(
-                &args(&["evidex", "--version"]),
-                Some(OsStr::new("old")),
-                |_| None,
-                &mut buf,
-                &mut err
-            ),
-            None
-        );
-        assert_eq!(
-            dispatch_with_env(
-                &args(&["evidex", "--version"]),
-                None,
-                |k| (k == "RUST_ANYTHING_UNIT_VERSION").then(|| OsString::from("original")),
-                &mut buf,
-                &mut err
-            ),
-            None
-        );
-        assert_eq!(
-            dispatch_with_env(
-                &args(&["evidex", "sarif", "r.json"]),
-                None,
-                |k| (k == "RUST_ANYTHING_UNIT_SARIF").then(|| OsString::from("original")),
-                &mut buf,
-                &mut err
-            ),
-            None
-        );
-        assert_eq!(
-            dispatch_with_env(
-                &args(&["evidex", "diff", "a.json", "b.json"]),
-                None,
-                |k| (k == "RUST_ANYTHING_UNIT_DIFF").then(|| OsString::from("original")),
-                &mut buf,
-                &mut err
-            ),
-            None
-        );
-        assert_eq!(
-            dispatch_with_env(
-                &args(&["evidex", "history", "verify", "h.jsonl"]),
-                None,
-                |k| (k == "RUST_ANYTHING_UNIT_HISTORY").then(|| OsString::from("original")),
-                &mut buf,
-                &mut err
-            ),
-            None
-        );
-        for (command, env_name) in [
-            ("signoff", "RUST_ANYTHING_UNIT_SIGNOFF"),
-            ("duties", "RUST_ANYTHING_UNIT_DUTIES"),
-            ("crosswalk", "RUST_ANYTHING_UNIT_CROSSWALK"),
-            ("accept", "RUST_ANYTHING_UNIT_ACCEPT"),
-            ("import-findings", "RUST_ANYTHING_UNIT_IMPORT_FINDINGS"),
-            ("breach-clock", "RUST_ANYTHING_UNIT_BREACH_CLOCK"),
-            ("screen", "RUST_ANYTHING_UNIT_SCREEN"),
-            ("validate", "RUST_ANYTHING_UNIT_VALIDATE"),
-            ("verify", "RUST_ANYTHING_UNIT_VERIFY"),
-            ("plan", "RUST_ANYTHING_UNIT_PLAN"),
-            ("discover", "RUST_ANYTHING_UNIT_DISCOVER"),
-        ] {
-            assert_eq!(
-                dispatch_with_env(
-                    &args(&["evidex", command, "--help"]),
-                    None,
-                    |k| (k == env_name).then(|| OsString::from("original")),
-                    &mut buf,
-                    &mut err
-                ),
-                None
-            );
-            assert_eq!(
-                dispatch_with_env(
-                    &args(&["evidex", command, "--help"]),
-                    Some(OsStr::new("old")),
-                    |_| None,
-                    &mut buf,
-                    &mut err
-                ),
-                None
-            );
-        }
-        assert!(buf.is_empty());
 
         let mut pipe = BrokenPipeWriter;
-        assert_eq!(
-            dispatch_with_env(
-                &args(&["evidex", "--version"]),
-                None,
-                |_| None,
-                &mut pipe,
-                &mut err
-            ),
-            Some(ExitCode::SUCCESS)
-        );
+        assert!(write_line_ignore_pipe(&mut pipe, "hello"));
     }
 
     #[test]

@@ -52,10 +52,13 @@ impl Verification {
     }
 }
 
+const MAX_DOCUMENT_BYTES: u64 = 20_000_000;
+const MAX_SYMLINK_DEPTH: usize = 64;
+
 pub enum VerifyOutcome {
     Checked(Verification),
-    /// Exact Python error text for parse, key-loading or IO cases.
-    Fallback,
+    /// Human-readable error message for unreadable/malformed manifest, key, or IO failure.
+    Error(String),
 }
 
 fn sha256_file(path: &Path) -> std::io::Result<String> {
@@ -194,6 +197,18 @@ fn resolve_root(path: &Path) -> PathBuf {
 }
 
 fn resolve_with_symlinks(path: &Path) -> PathBuf {
+    let mut visited = std::collections::HashSet::new();
+    resolve_with_symlinks_inner(path, &mut visited, 0)
+}
+
+fn resolve_with_symlinks_inner(
+    path: &Path,
+    visited: &mut std::collections::HashSet<PathBuf>,
+    depth: usize,
+) -> PathBuf {
+    if depth >= MAX_SYMLINK_DEPTH || !visited.insert(path.to_path_buf()) {
+        return path.to_path_buf();
+    }
     if let Ok(resolved) = fs::canonicalize(path) {
         return resolved;
     }
@@ -206,16 +221,37 @@ fn resolve_with_symlinks(path: &Path) -> PathBuf {
         } else {
             path.parent().unwrap_or(Path::new("/")).join(target)
         };
-        return resolve_with_symlinks(&next);
+        return resolve_with_symlinks_inner(&next, visited, depth + 1);
     }
     if let (Some(parent), Some(name)) = (path.parent(), path.file_name()) {
-        return resolve_with_symlinks(parent).join(name);
+        return resolve_with_symlinks_inner(parent, visited, depth + 1).join(name);
     }
     path.to_path_buf()
 }
 
+const MAX_KEY_SIG_BYTES: u64 = 1_000_000;
+const MAX_WALK_DEPTH: usize = 64;
+const MAX_WALK_ENTRIES: usize = 50_000;
+
+fn read_bounded_utf8_limit(path: &Path, limit: u64) -> Result<String, String> {
+    let meta = fs::metadata(path).map_err(|e| e.to_string())?;
+    if meta.len() > limit {
+        return Err(format!("exceeds {limit} byte limit"));
+    }
+    let file = fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut buf = Vec::new();
+    use std::io::Read as _;
+    file.take(limit + 1)
+        .read_to_end(&mut buf)
+        .map_err(|e| e.to_string())?;
+    if buf.len() as u64 > limit {
+        return Err(format!("exceeds {limit} byte limit"));
+    }
+    String::from_utf8(buf).map_err(|e| e.to_string())
+}
+
 fn load_public_key(path: &Path) -> Option<[u8; 32]> {
-    let text = fs::read_to_string(path).ok()?;
+    let text = read_bounded_utf8_limit(path, MAX_KEY_SIG_BYTES).ok()?;
     let mut b64 = String::new();
     let mut inside = false;
     for line in text.lines() {
@@ -252,10 +288,13 @@ fn check_signature(
     manifest: &Value,
     sig_path: &Path,
     public_key: &Path,
-) -> Result<(), ()> {
-    let Some(raw_key) = load_public_key(public_key) else {
-        return Err(());
-    };
+) -> Result<(), String> {
+    let raw_key = load_public_key(public_key).ok_or_else(|| {
+        format!(
+            "{}: not a valid Ed25519 public key PEM file",
+            public_key.display()
+        )
+    })?;
     let public_hex = format!(
         "ed25519:{}",
         raw_key
@@ -263,21 +302,23 @@ fn check_signature(
             .map(|b| format!("{b:02x}"))
             .collect::<String>()
     );
-    let block = manifest.get("signature").and_then(Value::as_object);
-    if block.is_none_or(|b| b.get("algorithm").and_then(Value::as_str) != Some("ed25519"))
-        || !sig_path.is_file()
-    {
+    let Some(block) = manifest.get("signature").and_then(Value::as_object) else {
+        v.fail(
+            "the signature is incomplete: the manifest and manifest.sig must both be there".into(),
+        );
+        return Ok(());
+    };
+    if block.get("algorithm").and_then(Value::as_str) != Some("ed25519") || !sig_path.is_file() {
         v.fail(
             "the signature is incomplete: the manifest and manifest.sig must both be there".into(),
         );
         return Ok(());
     }
-    let block = block.unwrap();
     if block.get("public_key").and_then(Value::as_str) != Some(public_hex.as_str()) {
         v.fail("signed with a different key from the one you trust".into());
         return Ok(());
     }
-    let Ok(sig_text) = fs::read_to_string(sig_path) else {
+    let Ok(sig_text) = read_bounded_utf8_limit(sig_path, MAX_KEY_SIG_BYTES) else {
         v.fail("the signature does not match the manifest".into());
         return Ok(());
     };
@@ -296,9 +337,8 @@ fn check_signature(
         return Ok(());
     };
     let signature = Signature::from_bytes(&sig_array);
-    let Ok(key) = VerifyingKey::from_bytes(&raw_key) else {
-        return Err(());
-    };
+    let key =
+        VerifyingKey::from_bytes(&raw_key).map_err(|e| format!("{}: {e}", public_key.display()))?;
     if key.verify(&canonical_bytes(manifest), &signature).is_err() {
         v.fail("the signature does not match the manifest".into());
         return Ok(());
@@ -308,18 +348,34 @@ fn check_signature(
 }
 
 fn walk_entries(root: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
+    walk_entries_depth(root, 0, out)
+}
+
+fn walk_entries_depth(root: &Path, depth: usize, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
+    if depth > MAX_WALK_DEPTH {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "bundle directory nesting exceeds maximum depth",
+        ));
+    }
     let mut entries: Vec<PathBuf> = fs::read_dir(root)?
         .filter_map(Result::ok)
         .map(|e| e.path())
         .collect();
     entries.sort();
     for path in entries {
+        if out.len() >= MAX_WALK_ENTRIES {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "bundle directory exceeds maximum entry count",
+            ));
+        }
         let is_dir = fs::symlink_metadata(&path)
             .map(|m| m.is_dir())
             .unwrap_or(false);
         out.push(path.clone());
         if is_dir {
-            walk_entries(&path, out)?;
+            walk_entries_depth(&path, depth + 1, out)?;
         }
     }
     Ok(())
@@ -341,13 +397,13 @@ pub fn verify_bundle(folder: &Path, public_key: Option<&Path>) -> VerifyOutcome 
         ));
         return VerifyOutcome::Checked(v);
     }
-    let text = match fs::read_to_string(&manifest_path) {
+    let text = match read_bounded_utf8(&manifest_path) {
         Ok(text) => text,
-        Err(_) => return VerifyOutcome::Fallback,
+        Err(e) => return VerifyOutcome::Error(format!("{}: {e}", manifest_path.display())),
     };
     let manifest: Value = match serde_json::from_str(&text) {
         Ok(value) => value,
-        Err(_) => return VerifyOutcome::Fallback,
+        Err(e) => return VerifyOutcome::Error(format!("{MANIFEST}: {e}")),
     };
     if let Some(problem) = manifest_problem(&manifest) {
         v.fail(problem);
@@ -423,8 +479,8 @@ pub fn verify_bundle(folder: &Path, public_key: Option<&Path>) -> VerifyOutcome 
     }
 
     let mut all: Vec<PathBuf> = Vec::new();
-    if walk_entries(&root, &mut all).is_err() {
-        return VerifyOutcome::Fallback;
+    if let Err(e) = walk_entries(&root, &mut all) {
+        return VerifyOutcome::Error(format!("{}: {e}", root.display()));
     }
     for p in all {
         let Ok(rel) = p.strip_prefix(&root) else {
@@ -450,7 +506,7 @@ pub fn verify_bundle(folder: &Path, public_key: Option<&Path>) -> VerifyOutcome 
         if inv_path.is_file() && !is_symlink(&inv_path) {
             let inv_doc = match yaml_rs::load_document(&inv_path) {
                 Ok(doc) => doc,
-                Err(_) => return VerifyOutcome::Fallback,
+                Err(e) => return VerifyOutcome::Error(format!("{inv_name}: {e}")),
             };
             let recorded = manifest["report"]["inventory_hash"].as_str().unwrap_or("");
             if !inventory_hash_matches(&inv_doc, recorded) {
@@ -486,10 +542,50 @@ pub fn verify_bundle(folder: &Path, public_key: Option<&Path>) -> VerifyOutcome 
                 .into(),
         ),
         (true, Some(key)) => {
-            if check_signature(&mut v, &manifest, &sig_path, key).is_err() {
-                return VerifyOutcome::Fallback;
+            if let Err(e) = check_signature(&mut v, &manifest, &sig_path, key) {
+                return VerifyOutcome::Error(e);
             }
         }
     }
     VerifyOutcome::Checked(v)
+}
+
+fn read_bounded_utf8(path: &Path) -> Result<String, String> {
+    use std::io::Read as _;
+    let file = fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut buf = Vec::new();
+    file.take(MAX_DOCUMENT_BYTES + 1)
+        .read_to_end(&mut buf)
+        .map_err(|e| e.to_string())?;
+    if buf.len() as u64 > MAX_DOCUMENT_BYTES {
+        return Err(format!("exceeds {MAX_DOCUMENT_BYTES} byte limit"));
+    }
+    String::from_utf8(buf).map_err(|e| e.to_string())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cyclic_symlink_fails_cleanly() {
+        let dir = std::env::temp_dir().join(format!("evidex-symcycle-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let a = dir.join("a");
+        let b = dir.join("b");
+        std::os::unix::fs::symlink(&b, &a).unwrap();
+        std::os::unix::fs::symlink(&a, &b).unwrap();
+        let manifest = serde_json::json!({
+            "format": FORMAT,
+            "files": [{"path": "a", "sha256": "sha256:00", "role": "report"}]
+        });
+        fs::write(dir.join(MANIFEST), manifest.to_string()).unwrap();
+        let res = verify_bundle(&dir, None);
+        let _ = fs::remove_dir_all(&dir);
+        match res {
+            VerifyOutcome::Error(_) => {}
+            VerifyOutcome::Checked(v) => assert!(!v.ok),
+        }
+    }
 }

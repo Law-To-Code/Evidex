@@ -20,11 +20,12 @@ run_evidex() {
     "$EVIDEX_BIN" "$@"
 }
 
+expected_version="evidex $("$PY" -c 'import evidex; print(evidex.__version__)')"
 version="$(run_evidex --version)"
-case "$version" in
-    "evidex "*) ;;
-    *) echo "check: bad --version output: $version" >&2; exit 1 ;;
-esac
+if [ "$version" != "$expected_version" ]; then
+    echo "check: --version mismatch: got '$version', expected '$expected_version'" >&2
+    exit 1
+fi
 
 printf 'pack: 1\n' > "$TMP/pack.yaml"
 run_evidex signoff start --subject "$TMP/pack.yaml" --kind rule_pack --title "Check pack" \
@@ -73,5 +74,26 @@ verify_code=$?
 set -e
 test "$verify_code" -eq 1
 grep -q "changed after it was written" "$TMP/verify.err"
+
+run_evidex validate pack packs/eu-gdpr.yaml | grep -q "valid pack"
+run_evidex validate inventory "$TMP/inv.yaml" | grep -q "valid inventory"
+run_evidex laws packs/eu-gdpr.yaml | grep -qi "gdpr"
+set +e
+run_evidex signoff start --subject "$TMP/pack.yaml" --kind rule_pack --title "JSON pack" \
+    --roles lawyer,dpo --by "Sam Ortiz" -o "$TMP/signoff.json" >"$TMP/sj.out" 2>"$TMP/sj.err"
+sj_code=$?
+set -e
+test "$sj_code" -eq 1
+grep -q "not valid YAML or JSON" "$TMP/sj.err"
+run_evidex keygen -o "$TMP/test-key.pem" >/dev/null
+test -f "$TMP/test-key.pem"
+test -f "$TMP/test-key.pem.pub"
+run_evidex bundle --help | grep -q -- "--retention"
+set +e
+run_evidex validate pack "$TMP/inv.yaml" >"$TMP/vp.out" 2>"$TMP/vp.err"
+vp_code=$?
+set -e
+test "$vp_code" -eq 1
+grep -q "problem(s)" "$TMP/vp.err"
 
 echo "check ok"

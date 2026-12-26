@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use discover_rs::answers::{apply_answers, validate_inventory_ok};
+use discover_rs::answers::apply_answers;
 use discover_rs::questions::questions;
 use discover_rs::run::{FileSources, discover_files};
 use record_files_rs::date::parse_date_iso;
@@ -51,17 +51,16 @@ pub fn load_benchmark(folder: &Path) -> Result<Value, String> {
         }
     }
     let mut seen: BTreeSet<String> = BTreeSet::new();
-    let cases = obj
-        .get("cases")
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
+    let Some(cases) = obj.get("cases").and_then(Value::as_array).cloned() else {
+        return Err("cases.yaml: cases must be a list".to_string());
+    };
     for case in &cases {
-        let cid = case.get("id").and_then(Value::as_str).unwrap_or("");
+        let cid_val = case.get("id").unwrap_or(&Value::Null);
+        let cid = cid_val.as_str().unwrap_or("");
         if cid.is_empty() || !seen.insert(cid.to_string()) {
             return Err(format!(
                 "cases.yaml: case ids must be present and unique, got {}",
-                yaml_rs::py::py_repr_str(cid)
+                yaml_rs::py::py_repr(cid_val)
             ));
         }
         let expected = case.get("expected").and_then(Value::as_object);
@@ -189,7 +188,7 @@ fn discover_for_bench(bench: &Value, readers: bool) -> Result<Value, String> {
         scanned_on: Some(&run_date),
         version: Some(&version),
     };
-    let (inv, _) = discover_files(&fs).map_err(|e| format!("{e:?}"))?;
+    let (inv, _) = discover_files(&fs).map_err(|e| e.to_string())?;
     Ok(inv)
 }
 
@@ -219,7 +218,7 @@ pub fn run_case(
     if has_answers {
         let cid = case.get("id").and_then(Value::as_str).unwrap_or("");
         inv = apply_answers(&inv, &answers, &format!("cases.yaml#{cid}"), false, None)
-            .map_err(|e| format!("{e:?}"))?;
+            .map_err(|e| e.to_string())?;
     }
     let open_ids: Vec<Value> = questions(&inv)
         .into_iter()
@@ -228,8 +227,13 @@ pub fn run_case(
     if let Some(cov) = inv.get_mut("coverage").and_then(Value::as_object_mut) {
         cov.insert("open_questions".into(), Value::Array(open_ids));
     }
-    if !validate_inventory_ok(&inv) {
-        return Err("inventory validation failed".to_string());
+    if let Err(errs) = record_files_rs::inventory::validate_inventory_value(&inv) {
+        let mut msg = format!("inventory: {} problem(s)", errs.len());
+        for e in errs {
+            msg.push_str("\n  - ");
+            msg.push_str(&e);
+        }
+        return Err(msg);
     }
     let pack_path: PathBuf = folder.join(bench.get("pack").and_then(Value::as_str).unwrap_or(""));
     evaluate(&inv, &[(pack.clone(), pack_path)], Some(on), opa, None).map_err(|e| e.to_string())
@@ -487,7 +491,11 @@ pub fn score_readers(bench: &Value) -> Result<Option<Value>, String> {
     for e in expected {
         let kind = e.get("kind").and_then(Value::as_str).unwrap_or("");
         let id = e.get("id").and_then(Value::as_str).unwrap_or("");
-        let where_want = e.get("where").and_then(Value::as_str).unwrap_or("");
+        let Some(where_want) = e.get("where").and_then(Value::as_str) else {
+            return Err(format!(
+                "benchmark reader_expected item missing 'where' (id={id})"
+            ));
+        };
         planted_files.insert(where_want.to_string());
         let item = arr_slice(inv.get(kind_key(kind)))
             .iter()
@@ -497,7 +505,9 @@ pub fn score_readers(bench: &Value) -> Result<Option<Value>, String> {
             && let Some(field) = e.get("field").and_then(Value::as_str)
             && let Some(x) = item
         {
-            ok = x.get(field) == e.get("value");
+            let got = x.get(field).unwrap_or(&Value::Null);
+            let want = e.get("value").unwrap_or(&Value::Null);
+            ok = got == want;
         }
         if ok {
             found_count += 1;

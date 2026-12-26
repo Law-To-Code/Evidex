@@ -31,24 +31,31 @@ fn safe_system(inv: &Value) -> Value {
     Value::Object(out)
 }
 
+fn truthy_loc(v: &Value) -> Option<String> {
+    if !yaml_rs::py::is_truthy(v) {
+        return None;
+    }
+    Some(match v {
+        Value::String(s) => s.clone(),
+        other => yaml_rs::py::py_str(other),
+    })
+}
+
 fn collect_locators(inv: &Value) -> Vec<String> {
     let mut locs = Vec::new();
     for raw in arr_slice(inv.get("data_categories")) {
         for ev in arr_slice(raw.get("evidence")) {
-            if let Some(loc) = ev.get("locator").and_then(Value::as_str)
-                && !loc.is_empty()
-            {
-                locs.push(loc.to_string());
+            if let Some(loc) = ev.get("locator").and_then(truthy_loc) {
+                locs.push(loc);
             }
         }
         if let Some(loc) = raw
             .get("retention")
             .and_then(|r| r.get("provenance"))
             .and_then(|p| p.get("locator"))
-            .and_then(Value::as_str)
-            && !loc.is_empty()
+            .and_then(truthy_loc)
         {
-            locs.push(loc.to_string());
+            locs.push(loc);
         }
     }
     for key in [
@@ -65,20 +72,17 @@ fn collect_locators(inv: &Value) -> Vec<String> {
                 if let Some(loc) = raw
                     .get(meta_key)
                     .and_then(|m| m.get("locator"))
-                    .and_then(Value::as_str)
-                    && !loc.is_empty()
+                    .and_then(truthy_loc)
                 {
-                    locs.push(loc.to_string());
+                    locs.push(loc);
                 }
             }
             if key == "stores"
                 && let Some(ff) = raw.get("found_fields").and_then(Value::as_object)
             {
                 for v in ff.values() {
-                    if let Some(s) = v.as_str()
-                        && !s.is_empty()
-                    {
-                        let loc = s.split_once(": ").map_or(s, |(a, _)| a);
+                    if let Some(s) = truthy_loc(v) {
+                        let loc = s.split_once(": ").map_or(s.as_str(), |(a, _)| a);
                         locs.push(loc.to_string());
                     }
                 }

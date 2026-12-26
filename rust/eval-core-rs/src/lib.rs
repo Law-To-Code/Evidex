@@ -8,6 +8,7 @@ pub mod evaluate;
 pub mod explain;
 pub mod facts;
 pub mod packs;
+pub mod pbes2;
 pub mod report_ids;
 pub mod review_pack;
 pub mod run;

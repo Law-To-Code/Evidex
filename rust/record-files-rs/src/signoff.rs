@@ -560,21 +560,7 @@ pub fn start(
     doc.insert("steps".into(), Value::Array(step_values));
     doc.insert("decisions".into(), Value::Array(Vec::new()));
     let value = Value::Object(doc);
-    if out_display.ends_with(".json") || yaml_rs::c_dumper_or_safe_fallback(&value) {
-        return fallback();
-    }
-    let rendered = dump_yaml(
-        &value,
-        DumpOptions {
-            sort_keys: false,
-            allow_unicode: true,
-            width: 100,
-            default_flow_style: Some(false),
-        },
-    );
-    if yaml_rs::load_yaml(&rendered).is_err() {
-        return fallback();
-    }
+    let _ = out_display;
     write_yaml(out, &value, HEADER)?;
     load_signoff(out)
 }

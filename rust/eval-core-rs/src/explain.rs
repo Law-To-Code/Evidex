@@ -102,11 +102,8 @@ pub fn sentence_count(s: &str) -> usize {
             } else {
                 String::new()
             };
-            let before_digit = before
-                .chars()
-                .next_back()
-                .is_some_and(|c| c.is_ascii_digit());
-            let rest_digit = rest.chars().next().is_some_and(|c| c.is_ascii_digit());
+            let before_digit = before.chars().next_back().is_some_and(char::is_numeric);
+            let rest_digit = rest.chars().next().is_some_and(char::is_numeric);
             let trimmed_before = before.trim_end_matches('.');
             if (before_digit && rest_digit) || ABBREV.contains(&trimmed_before) {
                 continue;
@@ -413,7 +410,7 @@ pub fn apply_explanations(report: &mut Value, checked: &[Value]) -> Result<(), S
         let rid = e.get("rule_id").and_then(Value::as_str).unwrap_or("");
         let Some(row) = findings
             .iter_mut()
-            .find(|f| f.get("rule_id").and_then(Value::as_str) == Some(rid))
+            .rfind(|f| f.get("rule_id").and_then(Value::as_str) == Some(rid))
         else {
             return Err(format!(
                 "explanation for {rid}: no row in this report has that rule"
@@ -427,7 +424,9 @@ pub fn apply_explanations(report: &mut Value, checked: &[Value]) -> Result<(), S
                 }
             }
         }
-        let row_obj = row.as_object_mut().unwrap();
+        let Some(row_obj) = row.as_object_mut() else {
+            return Err("report finding is not an object".to_string());
+        };
         let list = row_obj
             .entry("explanations".to_string())
             .or_insert_with(|| Value::Array(Vec::new()));

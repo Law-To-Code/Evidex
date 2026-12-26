@@ -66,25 +66,50 @@ fn decode_pem(data: &[u8], expected_label: &str, label: &str) -> Result<Vec<u8>,
     let text = std::str::from_utf8(data).map_err(|_| format!("{label}: not a PEM key"))?;
     let begin = format!("-----BEGIN {expected_label}-----");
     let end = format!("-----END {expected_label}-----");
-    let Some(start) = text.find(&begin) else {
-        if text.contains("ENCRYPTED PRIVATE KEY") {
-            return Err(format!(
-                "{label}: encrypted private keys are not yet supported in the pure-Rust build; use an unencrypted Ed25519 PKCS#8 key"
-            ));
+    let mut inside = false;
+    let mut finished = false;
+    let mut b64 = String::new();
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if !inside {
+            if trimmed == begin {
+                inside = true;
+            }
+        } else if trimmed == end {
+            finished = true;
+            break;
+        } else {
+            b64.push_str(trimmed);
         }
+    }
+    if !inside || !finished {
         return Err(format!("{label}: not a PEM {expected_label}"));
-    };
-    let rest = &text[start + begin.len()..];
-    let Some(finish) = rest.find(&end) else {
-        return Err(format!("{label}: not a PEM {expected_label}"));
-    };
-    let b64: String = rest[..finish]
-        .chars()
-        .filter(|c| !c.is_ascii_whitespace())
-        .collect();
+    }
     base64::engine::general_purpose::STANDARD
         .decode(b64.as_bytes())
         .map_err(|_| format!("{label}: not a PEM {expected_label}"))
+}
+
+fn read_passphrase(label: &str) -> Result<Vec<u8>, String> {
+    if let Ok(pw) = std::env::var(PASSPHRASE_ENV)
+        && !pw.is_empty()
+    {
+        return Ok(pw.into_bytes());
+    }
+    Err(format!(
+        "{label} is protected by a passphrase; set {PASSPHRASE_ENV} or run this in a terminal"
+    ))
+}
+
+fn new_passphrase() -> Result<Vec<u8>, String> {
+    if let Ok(pw) = std::env::var(PASSPHRASE_ENV)
+        && !pw.is_empty()
+    {
+        return Ok(pw.into_bytes());
+    }
+    Err(format!(
+        "set {PASSPHRASE_ENV}, or run this in a terminal to type a passphrase"
+    ))
 }
 
 pub fn public_hex(key: &VerifyingKey) -> String {
@@ -97,34 +122,70 @@ pub fn public_hex(key: &VerifyingKey) -> String {
 }
 
 pub fn load_signing_key(data: &[u8], label: &str) -> Result<SigningKey, String> {
-    let der = decode_pem(data, "PRIVATE KEY", label)?;
-    if der.len() == ED25519_PKCS8_PREFIX.len() + 32 && der.starts_with(ED25519_PKCS8_PREFIX) {
-        let seed: [u8; 32] = der[ED25519_PKCS8_PREFIX.len()..]
-            .try_into()
-            .map_err(|_| format!("{label}: not an Ed25519 private key"))?;
-        return Ok(SigningKey::from_bytes(&seed));
-    }
-    Err(format!("{label}: not an Ed25519 private key"))
+    let text = std::str::from_utf8(data).map_err(|_| format!("{label}: not a PEM private key"))?;
+    let mut plain_der = if text
+        .lines()
+        .any(|l| l.trim() == "-----BEGIN ENCRYPTED PRIVATE KEY-----")
+    {
+        let enc_der = decode_pem(data, "ENCRYPTED PRIVATE KEY", label)?;
+        let mut pw = read_passphrase(label)?;
+        let res = crate::pbes2::decrypt_pkcs8_pbes2(&enc_der, &pw);
+        zeroize::Zeroize::zeroize(&mut pw);
+        res.map_err(|_| format!("{label}: wrong passphrase, or not a private key"))?
+    } else {
+        decode_pem(data, "PRIVATE KEY", label)?
+    };
+    let seed_res =
+        crate::pbes2::parse_ed25519_pkcs8_der(&plain_der).map_err(|e| format!("{label}: {e}"));
+    zeroize::Zeroize::zeroize(&mut plain_der);
+    let mut seed = seed_res?;
+    let key = SigningKey::from_bytes(&seed);
+    zeroize::Zeroize::zeroize(&mut seed);
+    Ok(key)
 }
 
 pub fn load_private_key(path: &Path) -> Result<SigningKey, String> {
-    let data = fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    load_signing_key(&data, &path.display().to_string())
+    const MAX_KEY_BYTES: u64 = 1_000_000;
+    let meta = fs::metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    if meta.len() > MAX_KEY_BYTES {
+        return Err(format!(
+            "{}: key file exceeds {MAX_KEY_BYTES} bytes",
+            path.display()
+        ));
+    }
+    use std::io::Read as _;
+    let file = fs::File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut data = Vec::new();
+    file.take(MAX_KEY_BYTES + 1)
+        .read_to_end(&mut data)
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    if data.len() as u64 > MAX_KEY_BYTES {
+        zeroize::Zeroize::zeroize(&mut data);
+        return Err(format!(
+            "{}: key file exceeds {MAX_KEY_BYTES} bytes",
+            path.display()
+        ));
+    }
+    let res = load_signing_key(&data, &path.display().to_string());
+    zeroize::Zeroize::zeroize(&mut data);
+    res
 }
 
 pub fn make_keys(
     private_path: &Path,
     passphrase: bool,
 ) -> Result<(PathBuf, PathBuf, String), String> {
-    if passphrase {
-        return Err(
-            "encrypted private keys (--passphrase) are not yet supported in the pure-Rust build; run `evidex keygen` without --passphrase"
-                .to_string(),
-        );
-    }
+    let mut pw = if passphrase {
+        Some(new_passphrase()?)
+    } else {
+        None
+    };
     let pub_path = PathBuf::from(format!("{}.pub", private_path.display()));
     for p in [private_path, pub_path.as_path()] {
         if p.exists() {
+            if let Some(ref mut b) = pw {
+                zeroize::Zeroize::zeroize(b);
+            }
             return Err(format!(
                 "{} already exists; not overwriting a key",
                 p.display()
@@ -132,14 +193,29 @@ pub fn make_keys(
         }
     }
     let mut seed = [0u8; 32];
-    getrandom::getrandom(&mut seed).map_err(|e| format!("random bytes failed: {e}"))?;
+    if let Err(e) = getrandom::getrandom(&mut seed) {
+        if let Some(ref mut b) = pw {
+            zeroize::Zeroize::zeroize(b);
+        }
+        return Err(format!("random bytes failed: {e}"));
+    }
     let sk = SigningKey::from_bytes(&seed);
     let pk = sk.verifying_key();
 
     let mut priv_der = Vec::with_capacity(ED25519_PKCS8_PREFIX.len() + 32);
     priv_der.extend_from_slice(ED25519_PKCS8_PREFIX);
     priv_der.extend_from_slice(&seed);
-    let priv_pem = encode_pem("PRIVATE KEY", &priv_der);
+    zeroize::Zeroize::zeroize(&mut seed);
+    let priv_pem = if let Some(ref mut pw_bytes) = pw {
+        let enc_res = crate::pbes2::encrypt_pkcs8_pbes2(&priv_der, pw_bytes);
+        zeroize::Zeroize::zeroize(pw_bytes);
+        zeroize::Zeroize::zeroize(&mut priv_der);
+        encode_pem("ENCRYPTED PRIVATE KEY", &enc_res?)
+    } else {
+        let pem = encode_pem("PRIVATE KEY", &priv_der);
+        zeroize::Zeroize::zeroize(&mut priv_der);
+        pem
+    };
 
     let mut pub_der = Vec::with_capacity(ED25519_SPKI_PREFIX.len() + 32);
     pub_der.extend_from_slice(ED25519_SPKI_PREFIX);
@@ -275,12 +351,14 @@ pub fn confirmations(inv: &Value, answers: &BTreeMap<String, Value>) -> (Vec<Val
     let mut rows = Vec::new();
     let mut open_ = 0usize;
     for (where_, node) in found {
-        let raw = node.get("confirmed_by");
-        if raw.is_none_or(|v| !yaml_rs::py::is_truthy(v)) {
+        let Some(raw) = node
+            .get("confirmed_by")
+            .filter(|v| yaml_rs::py::is_truthy(v))
+        else {
             open_ += 1;
             continue;
-        }
-        let raw_s = yaml_rs::py::py_str(raw.unwrap());
+        };
+        let raw_s = yaml_rs::py::py_str(raw);
         let (who, on) = split_who_on(&raw_s);
         let mut row = Map::new();
         row.insert("fact".into(), Value::String(where_));
@@ -366,7 +444,7 @@ fn check_imports(rep: &Value, files: &[PathBuf]) -> Result<(), String> {
     }
     let mut have: BTreeMap<String, Value> = BTreeMap::new();
     for p in files {
-        let doc = load_imports(p).map_err(|e| format!("{e:?}"))?;
+        let doc = load_imports(p).map_err(|e| e.to_string())?;
         for item in arr_slice(doc.get("items")) {
             if item.get("status").and_then(Value::as_str) == Some("linked")
                 && let Some(id) = item.get("id").and_then(Value::as_str)
@@ -418,7 +496,7 @@ fn check_retention(rep: &Value, files: &[PathBuf]) -> Result<(), String> {
     if files.len() != 1 {
         return Err("the report compares a retention schedule; add the one schedule file it used (--retention)".to_string());
     }
-    let sched = load_schedule(&files[0]).map_err(|e| format!("{e:?}"))?;
+    let sched = load_schedule(&files[0]).map_err(|e| e.to_string())?;
     let mut periods: BTreeMap<String, Option<i64>> = BTreeMap::new();
     for e in &sched.categories {
         periods.insert(e.category.clone(), Some(e.period_days));
@@ -453,8 +531,8 @@ fn check_duties(rep: &Value, files: &[PathBuf]) -> Result<(), String> {
         .and_then(Value::as_str)
         .ok_or_else(|| "periodic duty missing checked_on".to_string())?;
     let on = parse_date_iso(checked_on).ok_or_else(|| format!("invalid date {checked_on}"))?;
-    let doc = load_duties(&files[0]).map_err(|e| format!("{e:?}"))?;
-    let again = eval_duties(&doc, Some(on)).map_err(|e| format!("{e:?}"))?;
+    let doc = load_duties(&files[0]).map_err(|e| e.to_string())?;
+    let again = eval_duties(&doc, Some(on)).map_err(|e| e.to_string())?;
     let by_id: BTreeMap<String, &Value> = again
         .iter()
         .filter_map(|d| {
@@ -491,7 +569,7 @@ fn check_records(rep: &Value, copied: &[(String, PathBuf)]) -> Result<(), String
     }
     let mut have: BTreeMap<String, Value> = BTreeMap::new();
     if !acc_files.is_empty() {
-        for a in load_acceptances(&acc_files).map_err(|e| format!("{e:?}"))? {
+        for a in load_acceptances(&acc_files).map_err(|e| e.to_string())? {
             if let Some(id) = a.get("id").and_then(Value::as_str) {
                 have.insert(id.to_string(), a);
             }
@@ -544,7 +622,7 @@ fn check_signoffs(
 ) -> Result<(), String> {
     let mut loaded = Vec::new();
     for f in files {
-        loaded.push(load_signoff(f).map_err(|e| format!("{e:?}"))?);
+        loaded.push(load_signoff(f).map_err(|e| e.to_string())?);
     }
     let shown = arr_slice(rep.get("signoffs"));
     if !shown.is_empty() && files.is_empty() {
@@ -570,7 +648,7 @@ fn check_signoffs(
             ));
         };
         let again =
-            signoff_status(so, Some(Path::new("/nonexistent"))).map_err(|e| format!("{e:?}"))?;
+            signoff_status(so, Some(Path::new("/nonexistent"))).map_err(|e| e.to_string())?;
         let has_steps = s.get("steps").is_some();
         if !has_steps
             || again.get("kind") != s.get("kind")
@@ -642,11 +720,20 @@ fn add_live(
             .file_name()
             .and_then(|s| s.to_str())
             .unwrap_or("live-record.json");
-        if doc.get("evidex_live_record").and_then(Value::as_i64) != Some(1) {
+        if doc.get("format").and_then(Value::as_str) != Some("evidex-live-record/1") {
             return Err(format!("{fname}: not a supported live record file"));
         }
-        for src in arr_slice(doc.get("sources")) {
-            let target = src.get("target").and_then(Value::as_str).unwrap_or("");
+        let Some(sources) = doc.get("sources").and_then(Value::as_array) else {
+            return Err(format!("{fname}: not a supported live record file"));
+        };
+        for src in sources {
+            let Some(target) = src
+                .as_object()
+                .and_then(|o| o.get("target"))
+                .and_then(Value::as_str)
+            else {
+                return Err(format!("{fname}: not a supported live record file"));
+            };
             if !wanted.contains(target) {
                 return Err(format!(
                     "{fname}: the live record covers {target}, not named in the inventory"
@@ -730,7 +817,13 @@ pub fn make_bundle(req: &BundleRequest<'_>) -> Result<Value, String> {
             .map(|d| d.as_nanos())
             .unwrap_or(0)
     ));
-    fs::create_dir_all(&work).map_err(|e| e.to_string())?;
+    let mut builder = fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    builder.create(&work).map_err(|e| e.to_string())?;
 
     let built = build_bundle(&work, req, signer);
     match built {
@@ -760,7 +853,18 @@ fn build_bundle(
     let (rep_entry, rep_copy) = copy_into(req.report, work, "report", &mut used)?;
     let (inv_entry, inv_copy) = copy_into(req.inventory, work, "inventory", &mut used)?;
     let rep = load_document(&rep_copy).map_err(|e| e.to_string())?;
+    if !validation_rs::report::is_valid_report(&rep) {
+        return Err("report does not match the report schema".to_string());
+    }
     let inv = load_document(&inv_copy).map_err(|e| e.to_string())?;
+    if let Err(errs) = record_files_rs::inventory::validate_inventory_value(&inv) {
+        let mut msg = format!("inventory: {} problem(s)", errs.len());
+        for e in errs {
+            msg.push_str("\n  - ");
+            msg.push_str(&e);
+        }
+        return Err(msg);
+    }
     let have = inventory_hash(&inv);
     let made = rep
         .get("run")
@@ -815,8 +919,14 @@ fn build_bundle(
         .collect();
     report_ids.sort();
     if pack_ids != report_ids {
+        let fmt_list = |xs: &[String]| {
+            let inner: Vec<String> = xs.iter().map(|s| yaml_rs::py::py_repr_str(s)).collect();
+            format!("[{}]", inner.join(", "))
+        };
         return Err(format!(
-            "the report used packs {report_ids:?}, but these packs were given: {pack_ids:?}"
+            "the report used packs {}, but these packs were given: {}",
+            fmt_list(&report_ids),
+            fmt_list(&pack_ids)
         ));
     }
 

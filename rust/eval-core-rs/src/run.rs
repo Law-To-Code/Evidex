@@ -6,7 +6,6 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use discover_rs::answers::apply_answers_carefully;
 use discover_rs::questions::{Question, finding_statements, guess_statements, questions_document};
 use record_files_rs::acceptances::{
     acceptance_warnings, apply_acceptances, is_accepted, load_acceptances,
@@ -362,12 +361,16 @@ pub fn load_settings(path: &Path) -> Result<RunSettings, String> {
         .unwrap_or("settings.yaml");
     no_secrets(&doc, where_, "")?;
     check_known(obj, TOP_KEYS, where_)?;
-    if let Some(ver) = obj.get("evidex_run")
-        && ver.as_i64() != Some(FORMAT)
-    {
-        return Err(format!(
-            "{where_}: evidex_run: this version of Evidex reads settings format {FORMAT}"
-        ));
+    if let Some(ver) = obj.get("evidex_run") {
+        let is_one = match ver {
+            Value::Number(n) => n.as_i64() == Some(FORMAT) || n.as_f64() == Some(FORMAT as f64),
+            _ => false,
+        };
+        if !is_one {
+            return Err(format!(
+                "{where_}: evidex_run: this version of Evidex reads settings format {FORMAT}"
+            ));
+        }
     }
     let abs_path = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     let base = abs_path
@@ -465,11 +468,15 @@ pub fn load_settings(path: &Path) -> Result<RunSettings, String> {
         0,
         10_000,
     )?;
-    let detector = raw
-        .get("detector")
-        .and_then(Value::as_str)
-        .unwrap_or("patterns")
-        .to_string();
+    let detector = match raw.get("detector") {
+        None => "patterns".to_string(),
+        Some(Value::String(s)) => s.clone(),
+        Some(_) => {
+            return Err(format!(
+                "{where_}: sources.detector: use patterns or presidio"
+            ));
+        }
+    };
     if detector != "patterns" && detector != "presidio" {
         return Err(format!(
             "{where_}: sources.detector: use patterns or presidio"
@@ -1088,7 +1095,17 @@ fn compare_with_baseline(
         bp.to_path_buf()
     };
     let old = match load_document(&report_path) {
-        Ok(v) => v,
+        Ok(v) if validation_rs::report::is_valid_report(&v) => v,
+        Ok(_) => {
+            return (
+                None,
+                Some(format!(
+                    "the earlier report {} could not be read (invalid report schema), so nothing was compared: every failed rule counts as new",
+                    report_path.display()
+                )),
+                Vec::new(),
+            );
+        }
         Err(e) => {
             return (
                 None,
@@ -1113,8 +1130,20 @@ fn compare_with_baseline(
             );
         }
     };
-    let _ = fs::write(folder.join("diff.md"), diff_rs::to_markdown(&diff));
-    let _ = fs::write(folder.join("diff.json"), format_json_pretty(&diff));
+    if let Err(e) = fs::write(folder.join("diff.md"), diff_rs::to_markdown(&diff)) {
+        return (
+            None,
+            Some(format!("could not write diff.md: {e}")),
+            Vec::new(),
+        );
+    }
+    if let Err(e) = fs::write(folder.join("diff.json"), format_json_pretty(&diff)) {
+        return (
+            None,
+            Some(format!("could not write diff.json: {e}")),
+            Vec::new(),
+        );
+    }
     let base_open: Vec<String> = old
         .get("coverage")
         .and_then(|c| c.get("open_questions"))
@@ -1328,18 +1357,18 @@ where
     let accepted = if cfg.acceptances.is_empty() {
         Vec::new()
     } else {
-        load_acceptances(&cfg.acceptances).map_err(|e| format!("acceptances: {e:?}"))?
+        load_acceptances(&cfg.acceptances).map_err(|e| format!("acceptances: {e}"))?
     };
     let imported = match &cfg.imports {
-        Some(p) => Some(load_imports(p).map_err(|e| format!("imports: {e:?}"))?),
+        Some(p) => Some(load_imports(p).map_err(|e| format!("imports: {e}"))?),
         None => None,
     };
     let schedule = match &cfg.retention {
-        Some(p) => Some(load_schedule(p).map_err(|e| format!("retention: {e:?}"))?),
+        Some(p) => Some(load_schedule(p).map_err(|e| format!("retention: {e}"))?),
         None => None,
     };
     let duty_log = match &cfg.duties {
-        Some(p) => Some(load_duties(p).map_err(|e| format!("duties: {e:?}"))?),
+        Some(p) => Some(load_duties(p).map_err(|e| format!("duties: {e}"))?),
         None => None,
     };
     if opts.files_only && !cfg.has_file_sources() {
@@ -1386,8 +1415,6 @@ where
         };
         let (mut inv, open_qs, records) =
             discover_fn(&cfg, opts.files_only, &env_conns, &mut notes)?;
-        // Apply answers carefully if caller didn't already apply them
-        let _ = apply_answers_carefully;
         if !live_skipped.is_empty()
             && let Some(cov) = inv.get_mut("coverage").and_then(Value::as_object_mut)
         {
@@ -1403,6 +1430,9 @@ where
                     )),
                 );
             }
+        }
+        if let Err(inv_errs) = record_files_rs::inventory::validate_inventory_value(&inv) {
+            return Err(format!("inventory: {}", inv_errs[0]));
         }
         let yopts = DumpOptions {
             allow_unicode: true,
@@ -1460,13 +1490,13 @@ where
         let mut report = evaluate(&inv, &loaded_packs, cfg.date, binary.to_str(), None)
             .map_err(|e| e.to_string())?;
         if !accepted.is_empty() {
-            apply_acceptances(&mut report, &accepted).map_err(|e| format!("{e:?}"))?;
+            apply_acceptances(&mut report, &accepted).map_err(|e| e.to_string())?;
         }
         if let Some(ref imp) = imported {
-            apply_imports(&mut report, imp).map_err(|e| format!("{e:?}"))?;
+            apply_imports(&mut report, imp).map_err(|e| e.to_string())?;
         }
         if let Some(ref sched) = schedule {
-            apply_schedule(&mut report, sched, &inv).map_err(|e| format!("{e:?}"))?;
+            apply_schedule(&mut report, sched, &inv).map_err(|e| e.to_string())?;
             if let Some(rs) = report.get("retention_schedule").and_then(Value::as_array) {
                 for line in summary_lines(rs) {
                     say(&format!("  {line}"));
@@ -1474,7 +1504,7 @@ where
             }
         }
         if let Some(ref dl) = duty_log {
-            apply_duties(&mut report, dl, cfg.date).map_err(|e| format!("{e:?}"))?;
+            apply_duties(&mut report, dl, cfg.date).map_err(|e| e.to_string())?;
             if let Some(pds) = report.get("periodic_duties").and_then(Value::as_array) {
                 for d in pds {
                     if d.get("state").and_then(Value::as_str) != Some("on_time") {
@@ -1486,8 +1516,13 @@ where
                 }
             }
         }
+        if (!accepted.is_empty() || imported.is_some() || schedule.is_some() || duty_log.is_some())
+            && !validation_rs::report::is_valid_report(&report)
+        {
+            return Err("report after overlays does not match the report schema".to_string());
+        }
         let acc_notes = acceptance_warnings(&report, record_files_rs::acceptances::SOON_DAYS)
-            .map_err(|e| format!("{e:?}"))?;
+            .map_err(|e| e.to_string())?;
         fs::write(folder.join("report.json"), format_json_pretty(&report))
             .map_err(|e| e.to_string())?;
         let html = html_rs::render_html(&report)?;

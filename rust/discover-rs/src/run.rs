@@ -36,7 +36,7 @@ pub struct FileSources<'a> {
 
 fn read_ddl_file(path: &str, store_id: Option<&str>) -> Result<Collected> {
     let p = yaml_rs::py::py_path(Path::new(path));
-    let bytes = std::fs::read(&p).map_err(|_| Error::Fallback)?;
+    let bytes = std::fs::read(&p).map_err(|e| Error::Message(format!("{path}: {e}")))?;
     let raw = String::from_utf8_lossy(&bytes);
     let normalized = normalize_newlines(&raw);
     let display = display_path(&p);
@@ -68,12 +68,20 @@ fn read_ddl_file(path: &str, store_id: Option<&str>) -> Result<Collected> {
 }
 
 pub fn discover_files(src: &FileSources) -> Result<(Value, Vec<Question>)> {
+    discover_sources(src, &[])
+}
+
+pub fn discover_sources(
+    src: &FileSources,
+    extra_collected: &[Collected],
+) -> Result<(Value, Vec<Question>)> {
     if src.ddl.is_empty()
         && src.sqlite.is_empty()
         && src.models.is_empty()
         && src.code.is_empty()
         && src.iac.is_empty()
         && src.ui.is_empty()
+        && extra_collected.is_empty()
     {
         return Err(Error::Message(
             "give at least one --ddl, --sqlite, --models, --code, --iac, --ui, --postgres or --site source".into(),
@@ -89,6 +97,7 @@ pub fn discover_files(src: &FileSources) -> Result<(Value, Vec<Question>)> {
     for p in src.models {
         collected.push(read_models(p, src.store));
     }
+    collected.extend_from_slice(extra_collected);
     let mut inv = build_inventory(src.name, &collected, src.scanned_on, src.version);
     if !(src.code.is_empty() && src.iac.is_empty() && src.ui.is_empty()) {
         let mut found = Findings::default();
@@ -155,7 +164,7 @@ pub fn discover_files(src: &FileSources) -> Result<(Value, Vec<Question>)> {
     }
     for path in src.answers {
         let p = yaml_rs::py::py_path(Path::new(path));
-        let doc = yaml_rs::load_document(&p).map_err(|_| Error::Fallback)?;
+        let doc = yaml_rs::load_document(&p).map_err(|e| Error::Message(format!("{path}: {e}")))?;
         let name = p
             .file_name()
             .and_then(|s| s.to_str())
@@ -178,8 +187,8 @@ pub fn discover_files(src: &FileSources) -> Result<(Value, Vec<Question>)> {
             ),
         );
     }
-    if !crate::answers::validate_inventory_ok(&inv) {
-        return Err(Error::Fallback);
+    if let Err(inv_errs) = record_files_rs::inventory::validate_inventory_value(&inv) {
+        return Err(Error::Message(format!("inventory: {}", inv_errs[0])));
     }
     Ok((inv, open_qs))
 }

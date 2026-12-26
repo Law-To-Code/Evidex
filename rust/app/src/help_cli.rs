@@ -115,7 +115,7 @@ pub fn print_subcommand_help(cmd: &str, out: &mut impl Write) -> ExitCode {
             "usage: evidex sarif [-h] [-o OUT] [--source-root DIR] report\n\nturn a report into SARIF, so findings show up in code scanning tools\n"
         }
         "bundle" => {
-            "usage: evidex bundle [-h] --report FILE --inventory FILE [--answers FILE] [--pack FILE] [--live-record FILE] [--key FILE] -o DIR\n\nput the report and the files it rests on in one folder, with hashes and an optional signature\n"
+            "usage: evidex bundle [-h] --report FILE --inventory FILE [--answers FILE] [--pack FILE] [--live-record FILE] [--acceptances FILE] [--plan FILE] [--incident FILE] [--duties FILE] [--history FILE] [--imports FILE] [--signoff FILE] [--crosswalk FILE] [--retention FILE] [--key FILE] -o DIR\n\nput the report and the files it rests on in one folder, with hashes and an optional signature\n"
         }
         "verify" => {
             "usage: evidex verify [-h] [--public-key FILE] folder\n\ncheck that a bundle has not changed since it was made\n"
@@ -138,4 +138,56 @@ pub fn print_subcommand_help(cmd: &str, out: &mut impl Write) -> ExitCode {
         _ => return write_all(out, ROOT_HELP),
     };
     write_all(out, text)
+}
+
+pub fn print_nested_help(cmd: &str, sub: &str, out: &mut impl Write) -> Option<ExitCode> {
+    let text = match (cmd, sub) {
+        ("plan", "update") => {
+            "usage: evidex plan update [-h] --report FILE [--plan FILE]\n\nadd new findings and mark resolved rows in a fix plan\n"
+        }
+        ("plan", "list") => {
+            "usage: evidex plan list [-h] [--plan FILE] [--date DATE]\n\nshow open items in a fix plan\n"
+        }
+        ("plan", "set") => {
+            "usage: evidex plan set [-h] [--plan FILE] [--owner NAME] [--reviewer NAME] [--due DATE] item\n\nset owner, reviewer, or due date on one fix-plan item\n"
+        }
+        ("plan", "export") => {
+            "usage: evidex plan export [-h] [--plan FILE] [--format {csv,github}] [--date DATE] [-o FILE]\n\nexport a fix plan as CSV or GitHub issue JSON\n"
+        }
+        ("plan", "sync-github") => {
+            "usage: evidex plan sync-github [-h] [--plan FILE] --repo OWNER/REPO [--label LABEL] [--token-env VAR] [--date DATE] [--apply]\n\npreview or apply GitHub issue updates for a fix plan\n"
+        }
+        ("signoff", "start") => {
+            "usage: evidex signoff start [-h] --subject FILE --kind {rule_pack,dpia} --title TITLE --roles ROLES --by NAME -o FILE\n\nstart an ordered sign-off record\n"
+        }
+        ("signoff", "decide") => {
+            "usage: evidex signoff decide [-h] --step STEP --by NAME --role ROLE (--approve | --reject) [--note NOTE] file\n\nrecord one sign-off decision\n"
+        }
+        ("signoff", "check") => {
+            "usage: evidex signoff check [-h] file\n\ncheck whether a sign-off record is complete and matches its file\n"
+        }
+        ("history", "record") => {
+            "usage: evidex history record [-h] --inventory FILE [--history FILE] [--by NAME]\n\nappend confirmed facts from an inventory to a hash-chained history file\n"
+        }
+        ("history", "verify") => {
+            "usage: evidex history verify [-h] [--inventory FILE] history\n\nverify a hash-chained confirmation history file\n"
+        }
+        ("history", "show") => {
+            "usage: evidex history show [-h] [--fact FACT] history\n\nshow entries in a confirmation history file\n"
+        }
+        ("import-findings", "add") => {
+            "usage: evidex import-findings add [-h] [--imports FILE] [--on DATE] sarif\n\nimport candidate findings from a SARIF file\n"
+        }
+        ("import-findings", "link") => {
+            "usage: evidex import-findings link [-h] --rule RULE --by NAME --role ROLE [--note NOTE] [--on DATE] [--imports FILE] id\n\nlink an imported finding to a rule\n"
+        }
+        ("import-findings", "unlink") => {
+            "usage: evidex import-findings unlink [-h] [--imports FILE] id\n\nremove a link between an imported finding and a rule\n"
+        }
+        ("import-findings", "list") => {
+            "usage: evidex import-findings list [-h] [--imports FILE]\n\nlist imported findings and their links\n"
+        }
+        _ => return None,
+    };
+    Some(write_all(out, text))
 }

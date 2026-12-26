@@ -51,7 +51,15 @@ pub fn dispatch_pure_rust(
         let _ = writeln!(out, "evidex {EVIDEX_VERSION}");
         return ExitCode::SUCCESS;
     }
-    if rest.iter().any(|a| a == "-h" || a == "--help") && is_known_command(&cmd) {
+    if is_known_command(&cmd) && wants_help(rest) {
+        if matches!(
+            cmd.as_ref(),
+            "plan" | "signoff" | "history" | "import-findings"
+        ) && let Some(sub) = rest.first().and_then(|s| s.to_str())
+            && let Some(code) = help_cli::print_nested_help(&cmd, sub, out)
+        {
+            return code;
+        }
         return help_cli::print_subcommand_help(&cmd, out);
     }
     match cmd.as_ref() {
@@ -114,4 +122,56 @@ fn is_known_command(cmd: &str) -> bool {
             | "screen"
             | "review-pack"
     )
+}
+
+fn wants_help(rest: &[OsString]) -> bool {
+    for arg in rest {
+        if arg == "--" {
+            return false;
+        }
+        if arg == "-h" || arg == "--help" {
+            return true;
+        }
+    }
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn os(xs: &[&str]) -> Vec<OsString> {
+        xs.iter().map(OsString::from).collect()
+    }
+
+    #[test]
+    fn help_respects_double_dash_and_nested_subcommands() {
+        assert!(wants_help(&os(&["--help"])));
+        assert!(!wants_help(&os(&["--", "--help"])));
+        assert!(!wants_help(&os(&["--", "-h"])));
+
+        let mut out = Vec::new();
+        let mut err = Vec::new();
+        assert_eq!(
+            dispatch_pure_rust(&os(&["evidex", "bundle", "--help"]), &mut out, &mut err),
+            ExitCode::SUCCESS
+        );
+        let text = String::from_utf8(out).unwrap();
+        assert!(text.contains("--retention"));
+        assert!(text.contains("--crosswalk"));
+
+        let mut out = Vec::new();
+        let mut err = Vec::new();
+        assert_eq!(
+            dispatch_pure_rust(
+                &os(&["evidex", "signoff", "decide", "--help"]),
+                &mut out,
+                &mut err
+            ),
+            ExitCode::SUCCESS
+        );
+        let text = String::from_utf8(out).unwrap();
+        assert!(text.contains("--approve"));
+        assert!(text.contains("--reject"));
+    }
 }

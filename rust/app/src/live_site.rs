@@ -170,40 +170,23 @@ fn parse_url(raw: &str) -> Result<ParsedUrl, String> {
     })
 }
 
-fn resolve_url(base: &str, link: &str) -> String {
-    let trimmed = link.trim().split('#').next().unwrap_or("");
-    if trimmed.is_empty() {
-        return base.split('#').next().unwrap_or(base).to_string();
+fn has_scheme(s: &str) -> Option<&str> {
+    let (scheme, _) = s.split_once(':')?;
+    let mut chars = scheme.chars();
+    let first = chars.next()?;
+    if first.is_ascii_alphabetic()
+        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+    {
+        Some(scheme)
+    } else {
+        None
     }
-    if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
-        return trimmed.to_string();
-    }
-    let Ok(b) = parse_url(base) else {
-        return trimmed.to_string();
-    };
-    let origin = Origin {
-        scheme: b.scheme,
-        host: b.host.to_lowercase(),
-        port: b
-            .port
-            .unwrap_or(if base.starts_with("https") { 443 } else { 80 }),
-    };
-    if trimmed.starts_with("//") {
-        return format!("{}:{trimmed}", origin.scheme);
-    }
-    if trimmed.starts_with('/') {
-        return format!("{}{trimmed}", origin.text());
-    }
-    if trimmed.starts_with('?') {
-        return format!("{}{}{trimmed}", origin.text(), b.path);
-    }
-    let base_dir = match b.path.rfind('/') {
-        Some(idx) => &b.path[..=idx],
-        None => "/",
-    };
-    let joined = format!("{base_dir}{trimmed}");
+}
+
+fn normalize_path(path: &str) -> String {
     let mut parts: Vec<&str> = Vec::new();
-    for seg in joined.split('/') {
+    let ends_dot = path.ends_with("/.") || path.ends_with("/..") || path == "." || path == "..";
+    for seg in path.split('/') {
         match seg {
             "" | "." => {}
             ".." => {
@@ -212,16 +195,92 @@ fn resolve_url(base: &str, link: &str) -> String {
             other => parts.push(other),
         }
     }
-    let trailing = if joined.ends_with('/') && !parts.is_empty() {
+    let trailing = if (path.ends_with('/') || ends_dot) && !parts.is_empty() {
         "/"
     } else {
         ""
     };
-    format!("{}/{}{trailing}", origin.text(), parts.join("/"))
+    format!("/{}{trailing}", parts.join("/"))
+}
+
+fn resolve_url(base: &str, link: &str) -> String {
+    let trimmed = link.trim().split('#').next().unwrap_or("");
+    if trimmed.is_empty() {
+        return base.split('#').next().unwrap_or(base).to_string();
+    }
+    if let Some(scheme) = has_scheme(trimmed) {
+        let low = scheme.to_ascii_lowercase();
+        if low == "http" || low == "https" {
+            let normalized = format!("{low}{}", &trimmed[scheme.len()..]);
+            if let Ok(p) = parse_url(&normalized) {
+                let port = p
+                    .port
+                    .filter(|&pt| pt != 0)
+                    .unwrap_or(if p.scheme == "https" { 443 } else { 80 });
+                let origin = Origin {
+                    scheme: p.scheme,
+                    host: p.host.to_lowercase(),
+                    port,
+                };
+                if !p.has_userinfo {
+                    let norm_path = normalize_path(&p.path);
+                    return match p.query {
+                        Some(q) => format!("{}{norm_path}?{q}", origin.text()),
+                        None => format!("{}{norm_path}", origin.text()),
+                    };
+                }
+            }
+            return normalized;
+        }
+        return trimmed.to_string();
+    }
+    let Ok(b) = parse_url(base) else {
+        return trimmed.to_string();
+    };
+    let origin = Origin {
+        scheme: b.scheme.clone(),
+        host: b.host.to_lowercase(),
+        port: b
+            .port
+            .filter(|&p| p != 0)
+            .unwrap_or(if b.scheme == "https" { 443 } else { 80 }),
+    };
+    if trimmed.starts_with("//") {
+        return resolve_url(base, &format!("{}:{trimmed}", origin.scheme));
+    }
+    if trimmed.starts_with('/') {
+        let (path_part, query_part) = match trimmed.split_once('?') {
+            Some((p, q)) => (p, Some(q)),
+            None => (trimmed, None),
+        };
+        let norm_path = normalize_path(path_part);
+        return match query_part {
+            Some(q) => format!("{}{norm_path}?{q}", origin.text()),
+            None => format!("{}{norm_path}", origin.text()),
+        };
+    }
+    if trimmed.starts_with('?') {
+        return format!("{}{}{trimmed}", origin.text(), b.path);
+    }
+    let base_dir = match b.path.rfind('/') {
+        Some(idx) => &b.path[..=idx],
+        None => "/",
+    };
+    let (rel_path, query_part) = match trimmed.split_once('?') {
+        Some((p, q)) => (p, Some(q)),
+        None => (trimmed, None),
+    };
+    let norm_path = normalize_path(&format!("{base_dir}{rel_path}"));
+    match query_part {
+        Some(q) => format!("{}{norm_path}?{q}", origin.text()),
+        None => format!("{}{norm_path}", origin.text()),
+    }
 }
 
 fn check_url(url: &str) -> Result<(Origin, String), String> {
-    let p = parse_url(url).map_err(|e| format!("--site: not a web address ({e})"))?;
+    let p = parse_url(url).map_err(|_| {
+        "--site: give a full address that starts with https:// or http://".to_string()
+    })?;
     if p.scheme != "http" && p.scheme != "https" {
         return Err("--site: give a full address that starts with https:// or http://".to_string());
     }
@@ -231,7 +290,10 @@ fn check_url(url: &str) -> Result<(Origin, String), String> {
                 .to_string(),
         );
     }
-    let port = p.port.unwrap_or(if p.scheme == "https" { 443 } else { 80 });
+    let port = p
+        .port
+        .filter(|&pt| pt != 0)
+        .unwrap_or(if p.scheme == "https" { 443 } else { 80 });
     let origin = Origin {
         scheme: p.scheme,
         host: p.host.to_lowercase(),
@@ -252,7 +314,10 @@ fn host_of(url: &str) -> Option<String> {
 fn origin_of(url: &str) -> String {
     match parse_url(url) {
         Ok(p) => {
-            let port = p.port.unwrap_or(if p.scheme == "https" { 443 } else { 80 });
+            let port = p
+                .port
+                .filter(|&pt| pt != 0)
+                .unwrap_or(if p.scheme == "https" { 443 } else { 80 });
             Origin {
                 scheme: p.scheme,
                 host: p.host.to_lowercase(),
@@ -260,7 +325,7 @@ fn origin_of(url: &str) -> String {
             }
             .text()
         }
-        Err(_) => url.to_string(),
+        Err(_) => "invalid URL".to_string(),
     }
 }
 
@@ -275,10 +340,11 @@ fn sends_to_https(location: &str, host: &str) -> bool {
 }
 
 fn is_action_link(path: &str, query: Option<&str>) -> bool {
-    let combined = match query {
-        Some(q) => format!("{path}?{q}").to_lowercase(),
-        None => path.to_lowercase(),
+    let raw = match query {
+        Some(q) => format!("{path}?{q}"),
+        None => path.to_string(),
     };
+    let combined = percent_decode_lossy(&raw).to_lowercase();
     [
         "logout",
         "log-out",
@@ -298,7 +364,7 @@ fn is_action_link(path: &str, query: Option<&str>) -> bool {
 }
 
 fn is_not_page(path: &str) -> bool {
-    let low = path.to_lowercase();
+    let low = percent_decode_lossy(path).to_lowercase();
     [
         ".pdf", ".zip", ".gz", ".tar", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico",
         ".css", ".js", ".mjs", ".json", ".xml", ".txt", ".mp4", ".mp3", ".woff", ".woff2", ".ttf",
@@ -359,11 +425,11 @@ fn is_tracking_cookie(name: &str) -> bool {
         || low == "_clsk"
         || low.starts_with("ajs_")
         || low.starts_with("mp_")
-        || low == "_pk_id"
-        || low == "_pk_ses"
-        || low.starts_with("_ttp")
-        || low.starts_with("_uetsid")
-        || low.starts_with("_uetvid")
+        || low.starts_with("_pk_id.")
+        || low.starts_with("_pk_ses.")
+        || low == "_ttp"
+        || low == "_uetsid"
+        || low == "_uetvid"
         || low == "ide"
         || low == "test_cookie"
         || low.starts_with("li_")
@@ -371,6 +437,120 @@ fn is_tracking_cookie(name: &str) -> bool {
         || low.starts_with("_tt_")
         || low.starts_with("__hs")
         || low == "hubspotutk"
+}
+
+fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let mp = if m > 2 { m - 3 } else { m + 9 } as i64;
+    let doy = (153 * mp + 2) / 5 + (d as i64) - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+fn max_day_in_month(year: i64, month: u32) -> u32 {
+    match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            if (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 {
+                29
+            } else {
+                28
+            }
+        }
+        _ => 0,
+    }
+}
+
+fn parse_http_date_unix(s: &str) -> Option<i64> {
+    // Supports RFC 7231 IMF-fixdate / RFC 850 / asctime-ish cookie dates, e.g.
+    // "Wed, 21 Oct 2026 07:28:00 GMT" or "Thu, 01-Jan-1970 00:00:00 GMT".
+    let tokens: Vec<&str> = s
+        .split(|c: char| c.is_ascii_whitespace() || c == ',' || c == '-')
+        .filter(|t| !t.is_empty())
+        .collect();
+    let parse_month = |m: &str| -> Option<u32> {
+        match m.to_ascii_lowercase().get(..3)? {
+            "jan" => Some(1),
+            "feb" => Some(2),
+            "mar" => Some(3),
+            "apr" => Some(4),
+            "may" => Some(5),
+            "jun" => Some(6),
+            "jul" => Some(7),
+            "aug" => Some(8),
+            "sep" => Some(9),
+            "oct" => Some(10),
+            "nov" => Some(11),
+            "dec" => Some(12),
+            _ => None,
+        }
+    };
+    let parse_hms = |t: &str| -> Option<(i64, i64, i64)> {
+        let mut it = t.split(':');
+        let h: i64 = it.next()?.parse().ok()?;
+        let mi: i64 = it.next()?.parse().ok()?;
+        let se: i64 = it.next()?.parse().ok()?;
+        if it.next().is_some() {
+            return None;
+        }
+        if (0..24).contains(&h) && (0..60).contains(&mi) && (0..60).contains(&se) {
+            Some((h, mi, se))
+        } else {
+            None
+        }
+    };
+    let start = if tokens.len() >= 4
+        && tokens[0].chars().all(|c| c.is_ascii_alphabetic())
+        && parse_month(tokens[0]).is_none()
+    {
+        1
+    } else {
+        0
+    };
+    if tokens.len() < start + 4 {
+        return None;
+    }
+    let (day, month, year, hms) = if let Some(m) = parse_month(tokens[start]) {
+        // asctime: Mon Oct 21 07:28:00 2026
+        let d: u32 = tokens[start + 1].parse().ok()?;
+        let t = parse_hms(tokens[start + 2])?;
+        let y: i64 = tokens[start + 3].parse().ok()?;
+        (d, m, y, t)
+    } else {
+        // IMF-fixdate / RFC 850: Wed 21 Oct 2026 07:28:00 GMT
+        let d: u32 = tokens[start].parse().ok()?;
+        let m = parse_month(tokens[start + 1])?;
+        let mut y: i64 = tokens[start + 2].parse().ok()?;
+        if tokens[start + 2].len() == 2 {
+            y += if y >= 70 { 1900 } else { 2000 };
+        }
+        let t = parse_hms(tokens[start + 3])?;
+        (d, m, y, t)
+    };
+    if year < 1900 || !(1..=max_day_in_month(year, month)).contains(&day) {
+        return None;
+    }
+    // Check optional numeric timezone offset (+HHMM or -HHMM)
+    let mut tz_offset_secs = 0i64;
+    if let Some(tz_raw) = s.split_whitespace().last() {
+        let bytes = tz_raw.as_bytes();
+        if bytes.len() == 5
+            && (bytes[0] == b'+' || bytes[0] == b'-')
+            && bytes[1..].iter().all(u8::is_ascii_digit)
+        {
+            let oh: i64 = tz_raw[1..3].parse().ok()?;
+            let om: i64 = tz_raw[3..5].parse().ok()?;
+            if oh < 24 && om < 60 {
+                let mag = oh * 3600 + om * 60;
+                tz_offset_secs = if bytes[0] == b'+' { mag } else { -mag };
+            }
+        }
+    }
+    let days = days_from_civil(year, month, day);
+    Some(days * 86_400 + hms.0 * 3600 + hms.1 * 60 + hms.2 - tz_offset_secs)
 }
 
 fn parse_cookie(header: &str, host: &str) -> Option<Value> {
@@ -386,7 +566,8 @@ fn parse_cookie(header: &str, host: &str) -> Option<Value> {
     let mut http_only = false;
     let mut same_site: Option<String> = None;
     let mut max_age: Option<i64> = None;
-    let mut has_expires = false;
+    let mut bad_max_age = false;
+    let mut expires_raw: Option<String> = None;
 
     for p in parts.iter().skip(1) {
         if let Some((k, v)) = p.split_once('=') {
@@ -401,8 +582,11 @@ fn parse_cookie(header: &str, host: &str) -> Option<Value> {
                 }
                 "path" => path = vt.to_string(),
                 "samesite" => same_site = Some(vt.to_string()),
-                "max-age" => max_age = vt.parse::<i64>().ok(),
-                "expires" => has_expires = true,
+                "max-age" => match vt.parse::<i64>() {
+                    Ok(secs) => max_age = Some(secs),
+                    Err(_) => bad_max_age = true,
+                },
+                "expires" => expires_raw = Some(vt.to_string()),
                 _ => {}
             }
         } else {
@@ -421,8 +605,25 @@ fn parse_cookie(header: &str, host: &str) -> Option<Value> {
             let days = ((secs as f64) / 86400.0 * 10.0).round() / 10.0;
             (format!("{days} days"), json!(days))
         }
-        None if has_expires => ("unknown".to_string(), Value::Null),
-        None => ("until the browser closes".to_string(), Value::Null),
+        None if bad_max_age => ("unknown".to_string(), Value::Null),
+        None => match expires_raw {
+            Some(exp) => match parse_http_date_unix(&exp) {
+                Some(exp_ts) => {
+                    let now_ts = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.as_secs() as i64)
+                        .unwrap_or(0);
+                    let secs = exp_ts - now_ts;
+                    if secs <= 0 {
+                        return None;
+                    }
+                    let days = ((secs as f64) / 86400.0 * 10.0).round() / 10.0;
+                    (format!("{days} days"), json!(days))
+                }
+                None => ("unknown".to_string(), Value::Null),
+            },
+            None => ("until the browser closes".to_string(), Value::Null),
+        },
     };
     let mut m = Map::new();
     m.insert("name".into(), json!(name));
@@ -547,27 +748,154 @@ impl Robots {
         if self.disallow_all {
             return false;
         }
-        let path = parse_url(url)
-            .map(|p| p.path)
-            .unwrap_or_else(|_| "/".to_string());
+        let (norm_raw, norm_decoded) = parse_url(url)
+            .map(|p| {
+                let np = normalize_path(&p.path);
+                let raw = match p.query {
+                    Some(ref q) => format!("{np}?{q}"),
+                    None => np.clone(),
+                };
+                let dec_p = normalize_path(&percent_decode_lossy(&p.path));
+                let dec = match p.query {
+                    Some(ref q) => format!("{dec_p}?{}", percent_decode_lossy(q)),
+                    None => dec_p,
+                };
+                (raw, dec)
+            })
+            .unwrap_or_else(|_| ("/".to_string(), "/".to_string()));
+        let matches = |rule: &str| {
+            let decoded_rule = percent_decode_lossy(rule);
+            robots_match(rule, &norm_raw) || robots_match(&decoded_rule, &norm_decoded)
+        };
         let best_allow = self
             .allow
             .iter()
-            .filter(|r| path.starts_with(r.as_str()))
-            .map(|r| r.len())
+            .filter(|r| matches(r))
+            .map(|r| percent_decode_lossy(r).len())
             .max()
             .unwrap_or(0);
         let best_disallow = self
             .disallow
             .iter()
-            .filter(|r| path.starts_with(r.as_str()))
-            .map(|r| r.len())
+            .filter(|r| matches(r))
+            .map(|r| percent_decode_lossy(r).len())
             .max()
             .unwrap_or(0);
         if best_disallow == 0 {
             return true;
         }
         best_allow >= best_disallow
+    }
+}
+
+fn robots_match(pattern: &str, text: &str) -> bool {
+    let end_anchored = pattern.ends_with('$');
+    let pat = if end_anchored {
+        &pattern[..pattern.len() - 1]
+    } else {
+        pattern
+    };
+    let p = pat.as_bytes();
+    let t = text.as_bytes();
+    let (mut pi, mut ti) = (0usize, 0usize);
+    let mut star_pi: Option<usize> = None;
+    let mut star_ti: usize = 0;
+    while ti < t.len() {
+        if !end_anchored && pi == p.len() {
+            return true;
+        }
+        if pi < p.len() && p[pi] == b'*' {
+            star_pi = Some(pi);
+            pi += 1;
+            star_ti = ti;
+        } else if pi < p.len() && p[pi] == t[ti] {
+            pi += 1;
+            ti += 1;
+        } else if let Some(sp) = star_pi {
+            pi = sp + 1;
+            star_ti += 1;
+            ti = star_ti;
+        } else {
+            return false;
+        }
+    }
+    while pi < p.len() && p[pi] == b'*' {
+        pi += 1;
+    }
+    pi == p.len()
+}
+
+fn percent_decode_lossy(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%'
+            && i + 2 < bytes.len()
+            && let (Some(hi), Some(lo)) = (hex_val(bytes[i + 1]), hex_val(bytes[i + 2]))
+        {
+            out.push((hi << 4) | lo);
+            i += 3;
+            continue;
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn hex_val(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
+    }
+}
+
+fn extract_charset(content_type: &str) -> Option<String> {
+    for param in content_type.split(';').skip(1) {
+        let Some((k, v)) = param.split_once('=') else {
+            continue;
+        };
+        if k.trim().eq_ignore_ascii_case("charset") {
+            let cs = v.trim().trim_matches(|c| c == '"' || c == '\'').trim();
+            if !cs.is_empty() {
+                return Some(cs.to_ascii_lowercase());
+            }
+        }
+    }
+    None
+}
+
+fn decode_body(content_type: &str, body: &[u8]) -> String {
+    match extract_charset(content_type).as_deref() {
+        Some("iso-8859-1" | "iso8859-1" | "latin-1" | "latin1" | "l1") => {
+            body.iter().map(|&b| b as char).collect()
+        }
+        Some("windows-1252" | "cp1252") => {
+            const WIN1252: [char; 32] = [
+                '\u{20AC}', '\u{FFFD}', '\u{201A}', '\u{0192}', '\u{201E}', '\u{2026}', '\u{2020}',
+                '\u{2021}', '\u{02C6}', '\u{2030}', '\u{0160}', '\u{2039}', '\u{0152}', '\u{FFFD}',
+                '\u{017D}', '\u{FFFD}', '\u{FFFD}', '\u{2018}', '\u{2019}', '\u{201C}', '\u{201D}',
+                '\u{2022}', '\u{2013}', '\u{2014}', '\u{02DC}', '\u{2122}', '\u{0161}', '\u{203A}',
+                '\u{0153}', '\u{FFFD}', '\u{017E}', '\u{0178}',
+            ];
+            body.iter()
+                .map(|&b| {
+                    if (0x80..=0x9F).contains(&b) {
+                        WIN1252[(b - 0x80) as usize]
+                    } else {
+                        b as char
+                    }
+                })
+                .collect()
+        }
+        Some("ascii" | "us-ascii") => body
+            .iter()
+            .map(|&b| if b < 0x80 { b as char } else { '\u{FFFD}' })
+            .collect(),
+        _ => String::from_utf8_lossy(body).into_owned(),
     }
 }
 
@@ -626,6 +954,7 @@ fn probe_tls(origin: &Origin, tls_cfg: Arc<rustls::ClientConfig>) -> Value {
             });
         }
     };
+    let mut saw_tls_err = false;
     let mut last_err = String::from("no connection");
     for addr in addrs {
         let mut stream = match TcpStream::connect_timeout(&addr, Duration::from_secs(TIMEOUT_SECS))
@@ -645,7 +974,7 @@ fn probe_tls(origin: &Origin, tls_cfg: Arc<rustls::ClientConfig>) -> Value {
                     "trusted": false,
                     "tls_version": null,
                     "certificate_expires": null,
-                    "problem": e.to_string(),
+                    "problem": truncate_chars(&e.to_string(), 200),
                 });
             }
         };
@@ -656,7 +985,7 @@ fn probe_tls(origin: &Origin, tls_cfg: Arc<rustls::ClientConfig>) -> Value {
                     "trusted": false,
                     "tls_version": null,
                     "certificate_expires": null,
-                    "problem": e.to_string(),
+                    "problem": truncate_chars(&e.to_string(), 200),
                 });
             }
         };
@@ -667,28 +996,194 @@ fn probe_tls(origin: &Origin, tls_cfg: Arc<rustls::ClientConfig>) -> Value {
                     rustls::ProtocolVersion::TLSv1_2 => "TLSv1.2",
                     _ => "TLS",
                 });
-                return json!({
-                    "trusted": true,
-                    "tls_version": ver,
-                    "certificate_expires": null,
-                });
+                let mut out = Map::new();
+                out.insert("trusted".into(), json!(true));
+                out.insert("tls_version".into(), json!(ver));
+                if let Some(leaf) = conn.peer_certificates().and_then(|cs| cs.first()) {
+                    let (expires, days_left, issued_by) = parse_x509_meta(leaf.as_ref());
+                    out.insert("certificate_expires".into(), json!(expires));
+                    if let Some(d) = days_left {
+                        out.insert("certificate_days_left".into(), json!(d));
+                    }
+                    if let Some(ib) = issued_by {
+                        out.insert("issued_by".into(), json!(ib));
+                    }
+                } else {
+                    out.insert("certificate_expires".into(), Value::Null);
+                }
+                return Value::Object(out);
             }
             Err(e) => {
-                return json!({
-                    "trusted": false,
-                    "tls_version": null,
-                    "certificate_expires": null,
-                    "problem": e.to_string().lines().next().unwrap_or("TLS error"),
-                });
+                saw_tls_err = true;
+                last_err = e
+                    .to_string()
+                    .lines()
+                    .next()
+                    .unwrap_or("TLS error")
+                    .to_string();
             }
         }
     }
     json!({
-        "trusted": null,
+        "trusted": if saw_tls_err { Value::Bool(false) } else { Value::Null },
         "tls_version": null,
         "certificate_expires": null,
-        "problem": last_err.lines().next().unwrap_or("no connection"),
+        "problem": truncate_chars(last_err.lines().next().unwrap_or("no connection"), 200),
     })
+}
+
+fn truncate_chars(s: &str, max: usize) -> String {
+    s.chars().take(max).collect()
+}
+
+fn der_read_tlv(data: &[u8]) -> Option<(u8, &[u8], &[u8])> {
+    if data.len() < 2 {
+        return None;
+    }
+    let tag = data[0];
+    let first = data[1] as usize;
+    let (len, hdr) = if first < 0x80 {
+        (first, 2usize)
+    } else {
+        let count = first & 0x7f;
+        if count == 0 || count > 4 || data.len() < 2 + count {
+            return None;
+        }
+        let mut l = 0usize;
+        for &b in &data[2..2 + count] {
+            l = (l << 8) | (b as usize);
+        }
+        (l, 2 + count)
+    };
+    let end = hdr.checked_add(len)?;
+    if end > data.len() {
+        return None;
+    }
+    Some((tag, &data[hdr..end], &data[end..]))
+}
+
+fn parse_asn1_time(tag: u8, bytes: &[u8]) -> Option<(String, i64)> {
+    let s = std::str::from_utf8(bytes).ok()?;
+    let (y, m, d, hh, mm, ss) = if tag == 0x17 && s.len() == 13 && s.ends_with('Z') {
+        // UTCTime: YYMMDDHHMMSSZ
+        let yy: i64 = s.get(0..2)?.parse().ok()?;
+        let y = if yy >= 50 { 1900 + yy } else { 2000 + yy };
+        (
+            y,
+            s.get(2..4)?.parse::<u32>().ok()?,
+            s.get(4..6)?.parse::<u32>().ok()?,
+            s.get(6..8)?.parse::<i64>().ok()?,
+            s.get(8..10)?.parse::<i64>().ok()?,
+            s.get(10..12)?.parse::<i64>().ok()?,
+        )
+    } else if tag == 0x18 && s.len() == 15 && s.ends_with('Z') {
+        // GeneralizedTime: YYYYMMDDHHMMSSZ
+        (
+            s.get(0..4)?.parse::<i64>().ok()?,
+            s.get(4..6)?.parse::<u32>().ok()?,
+            s.get(6..8)?.parse::<u32>().ok()?,
+            s.get(8..10)?.parse::<i64>().ok()?,
+            s.get(10..12)?.parse::<i64>().ok()?,
+            s.get(12..14)?.parse::<i64>().ok()?,
+        )
+    } else {
+        return None;
+    };
+    if !(1..=12).contains(&m)
+        || !(1..=max_day_in_month(y, m)).contains(&d)
+        || !(0..24).contains(&hh)
+        || !(0..60).contains(&mm)
+        || !(0..=60).contains(&ss)
+    {
+        return None;
+    }
+    let ts = days_from_civil(y, m, d) * 86_400 + hh * 3600 + mm * 60 + ss;
+    Some((format!("{y:04}-{m:02}-{d:02}"), ts))
+}
+
+fn parse_issuer_name(der: &[u8]) -> Option<String> {
+    // Walk RDNSequence -> SET -> AttributeTypeAndValue -> OID + String
+    const OID_CN: &[u8] = &[0x55, 0x04, 0x03];
+    const OID_O: &[u8] = &[0x55, 0x04, 0x0a];
+    let mut cn = None;
+    let mut org = None;
+    let mut cur = der;
+    while !cur.is_empty() {
+        let (stag, rdn, rest) = der_read_tlv(cur)?;
+        cur = rest;
+        if stag != 0x31 {
+            continue;
+        }
+        let mut rdn_cur = rdn;
+        while !rdn_cur.is_empty() {
+            let (atag, atv, rrest) = der_read_tlv(rdn_cur)?;
+            rdn_cur = rrest;
+            if atag != 0x30 {
+                continue;
+            }
+            let (otag, oid, vrest) = der_read_tlv(atv)?;
+            if otag != 0x06 {
+                continue;
+            }
+            let (_, val_bytes, _) = der_read_tlv(vrest)?;
+            let text = std::str::from_utf8(val_bytes)
+                .ok()
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| String::from_utf8_lossy(val_bytes).into_owned());
+            if oid == OID_CN {
+                cn = Some(text);
+            } else if oid == OID_O {
+                org = Some(text);
+            }
+        }
+    }
+    org.or(cn)
+}
+
+fn parse_x509_meta(cert_der: &[u8]) -> (Option<String>, Option<i64>, Option<String>) {
+    let parsed = (|| -> Option<(Option<String>, Option<i64>, Option<String>)> {
+        let (ctag, cbody, _) = der_read_tlv(cert_der)?;
+        if ctag != 0x30 {
+            return None;
+        }
+        let (ttag, tbs, _) = der_read_tlv(cbody)?;
+        if ttag != 0x30 {
+            return None;
+        }
+        let mut cur = tbs;
+        // Optional [0] version
+        if !cur.is_empty() && cur[0] == 0xa0 {
+            let (_, _, rest) = der_read_tlv(cur)?;
+            cur = rest;
+        }
+        // serialNumber, signature
+        let (_, _, rest) = der_read_tlv(cur)?;
+        let (_, _, rest) = der_read_tlv(rest)?;
+        // issuer
+        let (itag, issuer_body, rest) = der_read_tlv(rest)?;
+        let issued_by = if itag == 0x30 {
+            parse_issuer_name(issuer_body)
+        } else {
+            None
+        };
+        // validity
+        let (vtag, validity_body, _) = der_read_tlv(rest)?;
+        if vtag != 0x30 {
+            return Some((None, None, issued_by));
+        }
+        let (_, _, after_not_before) = der_read_tlv(validity_body)?;
+        let (natag, not_after_bytes, _) = der_read_tlv(after_not_before)?;
+        let Some((date_s, exp_ts)) = parse_asn1_time(natag, not_after_bytes) else {
+            return Some((None, None, issued_by));
+        };
+        let now_ts = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
+        let days_left = (exp_ts - now_ts).div_euclid(86_400);
+        Some((Some(date_s), Some(days_left), issued_by))
+    })();
+    parsed.unwrap_or((None, None, None))
 }
 
 fn make_agent(cafile: Option<&str>) -> Result<ureq::Agent, String> {
@@ -703,12 +1198,16 @@ fn make_agent(cafile: Option<&str>) -> Result<ureq::Agent, String> {
                 item.map_err(|e| format!("--site-ca: invalid PEM in {ca_path}: {e}"))?;
             certs.push(ureq::tls::Certificate::from_der(cert.as_ref()).to_owned());
         }
+        if certs.is_empty() {
+            return Err(format!("--site-ca: {ca_path} contains no certificates"));
+        }
         builder = builder.root_certs(ureq::tls::RootCerts::Specific(Arc::new(certs)));
     } else {
         builder = builder.root_certs(ureq::tls::RootCerts::WebPki);
     }
     Ok(ureq::Agent::new_with_config(
         ureq::Agent::config_builder()
+            .proxy(None)
             .tls_config(builder.build())
             .max_redirects(0)
             .http_status_as_error(false)
@@ -769,23 +1268,38 @@ impl Reader {
         let mut content_type = String::new();
         for (k, v) in resp.headers() {
             let kl = k.as_str().to_lowercase();
-            let vs = v.to_str().unwrap_or("").to_string();
+            let vs = match v.to_str() {
+                Ok(s) => s.to_string(),
+                Err(_) => String::from_utf8_lossy(v.as_bytes()).into_owned(),
+            };
             if kl == "set-cookie" {
                 set_cookies.push(vs);
             } else if kl == "location" {
-                location = Some(vs);
+                if location.is_none() {
+                    location = Some(vs);
+                }
             } else if kl == "content-type" {
-                content_type = vs.to_lowercase();
+                if content_type.is_empty() {
+                    content_type = vs.to_lowercase();
+                }
             } else {
-                headers.insert(kl, vs);
+                headers.entry(kl).or_insert(vs);
             }
         }
         let mut body = Vec::new();
         let mut too_big = false;
+        let mut error = None;
         if status == 200 {
             let mut rdr = resp.into_body().into_reader().take((MAX_BYTES + 1) as u64);
-            let _ = rdr.read_to_end(&mut body);
-            if body.len() > MAX_BYTES {
+            if let Err(e) = rdr.read_to_end(&mut body) {
+                error = Some(
+                    e.to_string()
+                        .lines()
+                        .next()
+                        .unwrap_or("read error")
+                        .to_string(),
+                );
+            } else if body.len() > MAX_BYTES {
                 too_big = true;
                 body.truncate(MAX_BYTES);
             }
@@ -798,7 +1312,7 @@ impl Reader {
             headers,
             body,
             too_big,
-            error: None,
+            error,
         }
     }
 }
@@ -839,7 +1353,7 @@ fn fetch_robots(reader: &mut Reader) -> (Robots, String) {
     }
     match got.status {
         Some(200) => {
-            let text = String::from_utf8_lossy(&got.body);
+            let text = decode_body(&got.content_type, &got.body);
             (Robots::parse(&text), "followed".to_string())
         }
         Some(401 | 403) => (
@@ -971,7 +1485,7 @@ fn security_headers(headers: &BTreeMap<String, String>, https: bool) -> Value {
     let mut out = Map::new();
     for &name in SECURITY_HEADERS {
         let key = name.to_lowercase();
-        let val = headers.get(&key);
+        let val = headers.get(&key).filter(|s| !s.trim().is_empty());
         if name == "Strict-Transport-Security" && !https {
             out.insert(name.to_string(), json!("not applicable over plain HTTP"));
         } else if name == "X-Frame-Options" && val.is_none() && csp.contains("frame-ancestors") {
@@ -1032,13 +1546,6 @@ pub fn read_site(
                 COLLECTOR,
                 origin.text(),
                 "its certificate could not be checked, so no page was read",
-            ));
-            found.scans.push(scan_entry(
-                COLLECTOR,
-                "pages",
-                &[],
-                &std::collections::HashSet::new(),
-                1,
             ));
             found.not_seen.push(format!(
                 "pages of {}: its certificate could not be checked ({prob}), so no page was read",
@@ -1486,4 +1993,82 @@ fn finish_site(
     ));
 
     Ok((found, Value::Object(rec), Value::Object(check)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolve_url_preserves_non_http_and_normalizes_http() {
+        assert_eq!(
+            resolve_url("https://example.com/a/b", "mailto:hi@example.com"),
+            "mailto:hi@example.com"
+        );
+        assert_eq!(
+            resolve_url("https://example.com/a/b", "javascript:void(0)"),
+            "javascript:void(0)"
+        );
+        assert_eq!(
+            resolve_url("https://example.com/a/b", "HTTPS://example.com/x"),
+            "https://example.com/x"
+        );
+        assert_eq!(
+            resolve_url("https://example.com/a/b", ".."),
+            "https://example.com/"
+        );
+    }
+
+    #[test]
+    fn tracking_cookie_and_robots_percent_decoding() {
+        assert!(is_tracking_cookie("_pk_id.1.2"));
+        assert!(is_tracking_cookie("_ttp"));
+        assert!(!is_tracking_cookie("_ttp_other"));
+        let robots = Robots::parse("User-agent: *\nDisallow: /admin\n");
+        assert!(!robots.can_fetch("https://example.com/admin?x=1"));
+        assert!(!robots.can_fetch("https://example.com/%61dmin"));
+        assert!(robots.can_fetch("https://example.com/public"));
+    }
+
+    #[test]
+    fn decode_body_honors_content_type_charset() {
+        assert_eq!(
+            decode_body("text/html; charset=iso-8859-1", b"caf\xe9"),
+            "café"
+        );
+        assert_eq!(
+            decode_body("text/html; charset=\"windows-1252\"", b"\x80"),
+            "€"
+        );
+        assert_eq!(
+            decode_body("text/html; charset=utf-8", b"caf\xc3\xa9"),
+            "café"
+        );
+    }
+
+    #[test]
+    fn resolve_url_and_robots_handle_queries_dot_segments_and_wildcards() {
+        assert_eq!(
+            resolve_url("https://example.com/", "search?next=a/../b"),
+            "https://example.com/search?next=a/../b"
+        );
+        assert_eq!(
+            resolve_url(
+                "https://example.com/",
+                "https://example.com/public/../admin"
+            ),
+            "https://example.com/admin"
+        );
+        let robots = Robots::parse("User-agent: *\nDisallow: /admin\nDisallow: /*.json$\n");
+        assert!(!robots.can_fetch("https://example.com/public/../admin"));
+        assert!(!robots.can_fetch("https://example.com/a/b.json"));
+        assert!(robots.can_fetch("https://example.com/a/b.json?view=1"));
+    }
+
+    #[test]
+    fn parse_http_date_rejects_invalid_dates_and_extra_segments() {
+        assert!(parse_http_date_unix("Sun, 31 Feb 2027 00:00:00 GMT").is_none());
+        assert!(parse_http_date_unix("Wed, 21 Oct 2026 07:28:00:99 GMT").is_none());
+        assert!(parse_http_date_unix("Wed, 21 Oct 2026 07:28:00 GMT").is_some());
+    }
 }

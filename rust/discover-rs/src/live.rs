@@ -49,10 +49,10 @@ fn parse_conninfo(conninfo: &str) -> Option<Vec<(String, String)>> {
                 None => (userinfo, None),
             };
             if !user.is_empty() {
-                params.push(("user".into(), user.to_string()));
+                params.push(("user".into(), percent_decode(user)));
             }
             if let Some(p) = password {
-                params.push(("password".into(), p.to_string()));
+                params.push(("password".into(), percent_decode(p)));
             }
         }
         if !hostpart.is_empty() {
@@ -62,16 +62,16 @@ fn parse_conninfo(conninfo: &str) -> Option<Vec<(String, String)>> {
                         let h = &hostpart[1..pos];
                         let rest = &hostpart[pos + 1..];
                         let p = rest.strip_prefix(':');
-                        (h.to_string(), p.map(str::to_string))
+                        (percent_decode(h), p.map(str::to_string))
                     }
-                    None => (hostpart.to_string(), None),
+                    None => (percent_decode(hostpart), None),
                 }
             } else {
                 match hostpart.rsplit_once(':') {
                     Some((h, p)) if !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()) => {
-                        (h.to_string(), Some(p.to_string()))
+                        (percent_decode(h), Some(p.to_string()))
                     }
-                    _ => (hostpart.to_string(), None),
+                    _ => (percent_decode(hostpart), None),
                 }
             };
             if !host.is_empty() {
@@ -84,7 +84,7 @@ fn parse_conninfo(conninfo: &str) -> Option<Vec<(String, String)>> {
         if let Some(db) = path
             && !db.is_empty()
         {
-            params.push(("dbname".into(), db.to_string()));
+            params.push(("dbname".into(), percent_decode(db)));
         }
         if let Some(q) = query {
             for part in q.split('&') {
@@ -92,7 +92,7 @@ fn parse_conninfo(conninfo: &str) -> Option<Vec<(String, String)>> {
                     continue;
                 }
                 let (k, v) = part.split_once('=').unwrap_or((part, ""));
-                params.push((k.to_string(), v.to_string()));
+                params.push((percent_decode(k), percent_decode(v)));
             }
         }
         return Some(params);
@@ -121,6 +121,7 @@ fn parse_conninfo(conninfo: &str) -> Option<Vec<(String, String)>> {
         let mut val = String::new();
         if i < n && chars[i] == '\'' {
             i += 1;
+            let mut closed = false;
             while i < n {
                 if chars[i] == '\\' && i + 1 < n {
                     val.push(chars[i + 1]);
@@ -129,10 +130,14 @@ fn parse_conninfo(conninfo: &str) -> Option<Vec<(String, String)>> {
                 }
                 if chars[i] == '\'' {
                     i += 1;
+                    closed = true;
                     break;
                 }
                 val.push(chars[i]);
                 i += 1;
+            }
+            if !closed {
+                return None;
             }
         } else {
             while i < n && !chars[i].is_whitespace() {
@@ -145,9 +150,45 @@ fn parse_conninfo(conninfo: &str) -> Option<Vec<(String, String)>> {
     Some(params)
 }
 
+fn percent_decode(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%'
+            && i + 2 < bytes.len()
+            && let (Some(hi), Some(lo)) = (hex_val(bytes[i + 1]), hex_val(bytes[i + 2]))
+        {
+            out.push((hi << 4) | lo);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn hex_val(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
+    }
+}
+
 pub fn check_conninfo(conninfo: &str, password_allowed: bool) -> Result<Vec<(String, String)>> {
     let params = parse_conninfo(conninfo)
         .ok_or_else(|| Error::Live("the PostgreSQL connection string could not be read".into()))?;
+    if params
+        .iter()
+        .any(|(k, v)| k.contains('\0') || v.contains('\0'))
+    {
+        return Err(Error::Live(
+            "the PostgreSQL connection string must not contain NUL bytes".into(),
+        ));
+    }
     let has_password = params
         .iter()
         .any(|(k, v)| matches!(k.as_str(), "password" | "sslpassword") && !v.is_empty());
@@ -332,4 +373,34 @@ pub fn statement_log_notes(settings: &Map<String, Value>, extensions: &[Value]) 
 /// A live database connection needs the psycopg driver: native callers fall back to Python.
 pub fn read_postgres_fallback() -> Result<()> {
     Err(Error::Fallback)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_percent_encoded_password_in_uri() {
+        let err = check_conninfo("postgresql://alice@db.example/app?%70assword=secret", false)
+            .unwrap_err();
+        assert!(
+            format!("{err:?}").contains("password"),
+            "expected password rejection, got {err:?}"
+        );
+    }
+
+    #[test]
+    fn rejects_unclosed_single_quote_in_conninfo() {
+        assert!(parse_conninfo("host='db.example dbname=app").is_none());
+    }
+
+    #[test]
+    fn rejects_nul_byte_in_uri_params() {
+        let err = check_conninfo(
+            "postgresql://alice@db.example/app%00options%00-c%20x%3Dy",
+            false,
+        )
+        .unwrap_err();
+        assert!(format!("{err:?}").contains("NUL"));
+    }
 }

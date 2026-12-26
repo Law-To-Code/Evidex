@@ -10,7 +10,7 @@ use std::process::ExitCode;
 use discover_rs::detect::PatternDetector;
 use discover_rs::model::Error as DiscoverError;
 use discover_rs::questions::questions_document;
-use discover_rs::run::{FileSources, discover_files, names_line, unmatched_databases};
+use discover_rs::run::{FileSources, names_line, unmatched_databases};
 use serde_json::Value;
 use yaml_rs::{DumpOptions, dump_yaml};
 
@@ -28,6 +28,13 @@ fn text_args(args: &[OsString]) -> Option<Vec<String>> {
     args.iter().map(|a| a.clone().into_string().ok()).collect()
 }
 
+fn is_neg_number(s: &str) -> bool {
+    s.starts_with('-')
+        && s.len() > 1
+        && s[1..].starts_with(|c: char| c.is_ascii_digit() || c == '.')
+        && s.parse::<f64>().is_ok()
+}
+
 fn take_value(tokens: &[String], i: &mut usize, flag: &str) -> Option<Option<String>> {
     let tok = tokens.get(*i)?;
     if let Some(rest) = tok.strip_prefix(flag).and_then(|s| s.strip_prefix('=')) {
@@ -35,7 +42,7 @@ fn take_value(tokens: &[String], i: &mut usize, flag: &str) -> Option<Option<Str
     }
     if tok == flag {
         let next = tokens.get(*i + 1)?;
-        if next.starts_with('-') && next != "-" {
+        if next.starts_with('-') && next != "-" && !is_neg_number(next) {
             return None;
         }
         *i += 1;
@@ -380,16 +387,19 @@ pub fn run_discover(
             code: &parsed.code,
             iac: &parsed.iac,
             ui: &parsed.ui,
-            answers: &parsed.answers,
+            answers: &[],
             store: parsed.store.as_deref(),
             sample: parsed.sample,
             detector: detector.as_ref(),
             scanned_on: None,
             version: parsed.version.as_deref(),
         };
-        match discover_files(&src) {
+        match discover_rs::run::discover_sources(&src, &live_collected) {
             Ok(v) => v,
-            Err(DiscoverError::Fallback) => return None,
+            Err(DiscoverError::Fallback) => {
+                let _ = write_line(err, "discover: could not read input sources");
+                return Some(ExitCode::from(1));
+            }
             Err(DiscoverError::Message(msg)) => {
                 let _ = write_line(err, &format!("discover: {msg}"));
                 return Some(ExitCode::from(1));
@@ -400,12 +410,31 @@ pub fn run_discover(
             }
         }
     } else if !live_collected.is_empty() || has_site {
-        let inv = discover_rs::build::build_inventory(
+        let mut inv = discover_rs::build::build_inventory(
             &parsed.name,
             &live_collected,
             None,
             parsed.version.as_deref(),
         );
+        if parsed.sample != 0 {
+            let det_name = detector.as_ref().map(|d| d.name()).unwrap_or("patterns");
+            if let Some(cov) = inv.get_mut("coverage").and_then(Value::as_object_mut) {
+                let mut runs: std::collections::BTreeSet<String> = cov
+                    .get("collectors_run")
+                    .and_then(Value::as_array)
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|v| v.as_str().map(str::to_string))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                runs.insert(format!("values:{det_name}"));
+                cov.insert(
+                    "collectors_run".into(),
+                    Value::Array(runs.into_iter().map(Value::String).collect()),
+                );
+            }
+        }
         let qs = discover_rs::questions::questions(&inv);
         (inv, qs)
     } else {
@@ -467,16 +496,21 @@ pub fn run_discover(
             );
         }
     }
-    if !has_files && !parsed.answers.is_empty() {
+    if !parsed.answers.is_empty() {
         for a in &parsed.answers {
-            let doc = match yaml_rs::load_document(Path::new(a)) {
+            let ap = yaml_rs::py::py_path(Path::new(a));
+            let doc = match yaml_rs::load_document(&ap) {
                 Ok(v) => v,
                 Err(e) => {
                     let _ = write_line(err, &format!("discover: {e}"));
                     return Some(ExitCode::from(1));
                 }
             };
-            match discover_rs::answers::apply_answers(&inv, &doc, a, false, None) {
+            let label = ap
+                .file_name()
+                .and_then(|s| s.to_str())
+                .unwrap_or("answers.yaml");
+            match discover_rs::answers::apply_answers(&inv, &doc, label, false, None) {
                 Ok(updated) => inv = updated,
                 Err(e) => {
                     let _ = write_line(err, &format!("discover: {e}"));
@@ -485,7 +519,7 @@ pub fn run_discover(
             }
         }
     }
-    if has_site || (!has_files && (!live_collected.is_empty() || !parsed.answers.is_empty())) {
+    if has_site || !parsed.answers.is_empty() || (!has_files && !live_collected.is_empty()) {
         open_qs = discover_rs::questions::questions(&inv);
         if let Some(cov) = inv.get_mut("coverage").and_then(Value::as_object_mut) {
             cov.insert(
@@ -498,6 +532,10 @@ pub fn run_discover(
                 ),
             );
         }
+    }
+    if let Err(inv_errs) = record_files_rs::inventory::validate_inventory_value(&inv) {
+        let _ = write_line(err, &format!("discover: inventory: {}", inv_errs[0]));
+        return Some(ExitCode::from(1));
     }
     if !records.is_empty() {
         let lrec =
