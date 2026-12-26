@@ -1045,6 +1045,7 @@ pub fn apply_answers_carefully(
         );
         match got {
             Ok(v) if validate_inventory_ok(&v) => {
+                *notes = local_notes;
                 current = v;
             }
             Ok(_) => {
@@ -1135,4 +1136,46 @@ pub fn validate_inventory_ok(inv: &Value) -> bool {
         }
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn apply_answers_carefully_preserves_stale_and_short_form_notes() {
+        let inv = json!({
+            "system": {"name": "TestApp"},
+            "data_categories": [],
+            "stores": []
+        });
+        let answers = json!({
+            "answered_by": "Dana Lee",
+            "answered_on": "2026-12-26",
+            "answers": {
+                "confirm_findings": {
+                    "confirm": ["store:gone does not exist anymore"],
+                    "reject": []
+                },
+                "confirm_categories": "none"
+            }
+        });
+        let mut notes = Vec::new();
+        let _updated = apply_answers_carefully(&inv, &answers, "answers.yaml", &mut notes)
+            .expect("apply_answers_carefully should succeed");
+        assert!(
+            notes
+                .iter()
+                .any(|n| n.contains("answers.yaml#confirm_findings")
+                    && n.contains("the tool no longer finds exactly this")),
+            "expected stale-statement note, got: {notes:?}"
+        );
+        assert!(
+            notes
+                .iter()
+                .any(|n| n.contains("answers.yaml#confirm_categories") && n.contains("short form")),
+            "expected short-form note, got: {notes:?}"
+        );
+    }
 }

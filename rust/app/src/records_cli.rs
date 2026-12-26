@@ -489,9 +489,9 @@ pub fn run_accept(
         } else if tok == "--on" || tok.starts_with("--on=") {
             on = take_long_value(&tokens, &mut i, "--on")?;
         } else if tok == "-f" {
-            file = take_short_value(&tokens, &mut i, "-f")?.unwrap();
+            file = take_short_value(&tokens, &mut i, "-f")??;
         } else if tok == "--file" || tok.starts_with("--file=") {
-            file = take_long_value(&tokens, &mut i, "--file")?.unwrap();
+            file = take_long_value(&tokens, &mut i, "--file")??;
         } else {
             return None;
         }
@@ -581,7 +581,7 @@ fn parse_import_findings(args: &[String]) -> Option<ImportFindingsCmd> {
     while i < rest.len() {
         let tok = &rest[i];
         if tok == "--imports" || tok.starts_with("--imports=") {
-            imports = take_long_value(rest, &mut i, "--imports")?.unwrap();
+            imports = take_long_value(rest, &mut i, "--imports")??;
         } else if (sub == "add" || sub == "link") && (tok == "--on" || tok.starts_with("--on=")) {
             on = take_long_value(rest, &mut i, "--on")?;
         } else if sub == "link" && (tok == "--rule" || tok.starts_with("--rule=")) {

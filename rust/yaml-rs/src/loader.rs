@@ -1044,32 +1044,6 @@ pub fn load_yaml(text: &str) -> Result<Value, LoadError> {
     convert_node(root, &parsed.arena, &mut visiting)
 }
 
-fn max_bracket_nesting(text: &str) -> usize {
-    let mut depth = 0isize;
-    let mut max_depth = 0usize;
-    for c in text.chars() {
-        match c {
-            '[' | '{' => {
-                depth += 1;
-                max_depth = max_depth.max(depth as usize);
-            }
-            ']' | '}' => depth = (depth - 1).max(0),
-            _ => {}
-        }
-    }
-    max_depth
-}
-
-fn yaml_diagnostic(text: &str) -> String {
-    if text.len() > 32_768 || max_bracket_nesting(text) > 32 {
-        return String::new();
-    }
-    serde_yaml_ng::from_str::<serde_yaml_ng::Value>(text)
-        .err()
-        .map(|e| e.to_string())
-        .unwrap_or_default()
-}
-
 /// Read a YAML or JSON document, mirroring evidex._files.load_document.
 pub fn load_document(path: &Path) -> Result<Value, LoadError> {
     let path_buf = crate::py::py_path(path);
@@ -1093,16 +1067,6 @@ pub fn load_document(path: &Path) -> Result<Value, LoadError> {
     if display.ends_with(".json") {
         serde_json::from_str::<Value>(&text).map_err(|e| LoadError::Fallback(format!("json: {e}")))
     } else {
-        load_yaml(&text).map_err(|e| match e {
-            LoadError::Fallback(reason) => {
-                let diag = yaml_diagnostic(&text);
-                if diag.is_empty() {
-                    LoadError::Fallback(reason)
-                } else {
-                    LoadError::Fallback(format!("{reason}: {diag}"))
-                }
-            }
-            other => other,
-        })
+        load_yaml(&text)
     }
 }
