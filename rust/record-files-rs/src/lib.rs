@@ -2,6 +2,7 @@
 //! Pure-Rust ports of the Evidex record-file modules.
 
 pub mod acceptances;
+pub mod breach_clock;
 pub mod canon;
 pub mod crosswalk;
 pub mod date;

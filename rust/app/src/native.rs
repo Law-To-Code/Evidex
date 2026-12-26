@@ -705,6 +705,18 @@ fn dispatch_with_env(
         }
         return crate::records_cli::run_import_findings(&argv[2..], out, err);
     }
+    if argv.len() >= 2 && argv[1] == "breach-clock" {
+        if env_is_original(
+            &get_env,
+            &[
+                "RUST_ANYTHING_UNIT_BREACH_CLOCK",
+                "RUST_ANYTHING_UNIT_BREACH-CLOCK",
+            ],
+        ) {
+            return None;
+        }
+        return crate::breach_cli::run_breach_clock(&argv[2..], out, err);
+    }
     if argv.len() >= 2 && argv[1] == "screen" {
         if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_SCREEN"]) {
             return None;
@@ -850,6 +862,7 @@ mod tests {
             ("crosswalk", "RUST_ANYTHING_UNIT_CROSSWALK"),
             ("accept", "RUST_ANYTHING_UNIT_ACCEPT"),
             ("import-findings", "RUST_ANYTHING_UNIT_IMPORT_FINDINGS"),
+            ("breach-clock", "RUST_ANYTHING_UNIT_BREACH_CLOCK"),
             ("screen", "RUST_ANYTHING_UNIT_SCREEN"),
             ("validate", "RUST_ANYTHING_UNIT_VALIDATE"),
             ("verify", "RUST_ANYTHING_UNIT_VERIFY"),

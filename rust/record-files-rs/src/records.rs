@@ -35,6 +35,10 @@ impl std::fmt::Display for Error {
 
 pub type Result<T> = std::result::Result<T, Error>;
 
+pub fn is_truthy_pub(value: &Value) -> bool {
+    is_truthy(value)
+}
+
 pub fn record_error<T>(message: impl Into<String>) -> Result<T> {
     Err(Error::Record(message.into()))
 }

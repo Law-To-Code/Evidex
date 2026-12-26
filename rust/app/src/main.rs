@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+mod breach_cli;
 mod cli;
 mod native;
 mod original;
