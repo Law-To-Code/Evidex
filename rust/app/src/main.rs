@@ -5,6 +5,7 @@ mod native;
 mod original;
 mod records_cli;
 mod report_check;
+mod screen_cli;
 mod units;
 mod validation_cli;
 

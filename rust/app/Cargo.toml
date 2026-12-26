@@ -16,6 +16,7 @@ diff-rs = { path = "../diff-rs" }
 history-rs = { path = "../history-rs" }
 record-files-rs = { path = "../record-files-rs" }
 sarif-rs = { path = "../sarif-rs" }
+screen-rs = { path = "../screen-rs" }
 validation-rs = { path = "../validation-rs" }
 yaml-rs = { path = "../yaml-rs" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "arbitrary_precision"] }

@@ -705,6 +705,12 @@ fn dispatch_with_env(
         }
         return crate::records_cli::run_import_findings(&argv[2..], out, err);
     }
+    if argv.len() >= 2 && argv[1] == "screen" {
+        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_SCREEN"]) {
+            return None;
+        }
+        return crate::screen_cli::run_screen(&argv[2..], out, err);
+    }
     if argv.len() >= 2 && argv[1] == "validate" {
         if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_VALIDATE"]) {
             return None;
@@ -844,6 +850,7 @@ mod tests {
             ("crosswalk", "RUST_ANYTHING_UNIT_CROSSWALK"),
             ("accept", "RUST_ANYTHING_UNIT_ACCEPT"),
             ("import-findings", "RUST_ANYTHING_UNIT_IMPORT_FINDINGS"),
+            ("screen", "RUST_ANYTHING_UNIT_SCREEN"),
             ("validate", "RUST_ANYTHING_UNIT_VALIDATE"),
             ("verify", "RUST_ANYTHING_UNIT_VERIFY"),
         ] {
