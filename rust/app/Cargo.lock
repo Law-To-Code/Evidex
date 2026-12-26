@@ -250,6 +250,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "discover-rs"
+version = "0.1.0"
+dependencies = [
+ "core-data-rs",
+ "record-files-rs",
+ "serde_json",
+ "sql-ddl-rs",
+ "unicode-general-category",
+ "yaml-rs",
+]
+
+[[package]]
 name = "ed25519"
 version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -284,6 +296,7 @@ dependencies = [
  "clap",
  "core-data-rs",
  "diff-rs",
+ "discover-rs",
  "history-rs",
  "record-files-rs",
  "rustls",
@@ -684,6 +697,10 @@ name = "signature"
 version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "28d567dcbaf0049cb8ac2608a76cd95ff9e4412e1899d389ee400918ca7537f5"
+
+[[package]]
+name = "sql-ddl-rs"
+version = "0.1.0"
 
 [[package]]
 name = "strsim"

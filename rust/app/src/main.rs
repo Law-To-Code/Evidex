@@ -2,6 +2,7 @@
 
 mod breach_cli;
 mod cli;
+mod discover_cli;
 mod native;
 mod original;
 mod plan_cli;

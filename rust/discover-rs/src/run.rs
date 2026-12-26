@@ -1,0 +1,234 @@
+//! Port of `src/evidex/discover/run.py` for file-based sources.
+
+use std::collections::{BTreeSet, HashSet};
+use std::path::Path;
+
+use serde_json::Value;
+
+use crate::answers::apply_answers;
+use crate::build::build_inventory;
+use crate::detect::PatternDetector;
+use crate::findings::add_findings;
+use crate::forms::read_forms;
+use crate::ids::slug;
+use crate::model::{Collected, Column, Error, Findings, Result};
+use crate::models::read_models;
+use crate::questions::{Question, questions};
+use crate::sqlite::read_sqlite;
+use crate::terraform::read_terraform;
+use crate::walk::{display_path, normalize_newlines};
+
+pub struct FileSources<'a> {
+    pub name: &'a str,
+    pub ddl: &'a [String],
+    pub sqlite: &'a [String],
+    pub models: &'a [String],
+    pub code: &'a [String],
+    pub iac: &'a [String],
+    pub ui: &'a [String],
+    pub answers: &'a [String],
+    pub store: Option<&'a str>,
+    pub sample: i64,
+    pub detector: Option<&'a PatternDetector>,
+    pub scanned_on: Option<&'a str>,
+    pub version: Option<&'a str>,
+}
+
+fn read_ddl_file(path: &str, store_id: Option<&str>) -> Result<Collected> {
+    let p = yaml_rs::py::py_path(Path::new(path));
+    let bytes = std::fs::read(&p).map_err(|_| Error::Fallback)?;
+    let raw = String::from_utf8_lossy(&bytes);
+    let normalized = normalize_newlines(&raw);
+    let display = display_path(&p);
+    let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("unnamed");
+    let store = store_id
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| slug(stem));
+    let got = sql_ddl_rs::read_ddl_str(&normalized, &display, Some(&store));
+    let mut collected = Collected::new(
+        got.store_id.clone(),
+        got.store_type,
+        got.store_locator.clone(),
+        got.source,
+        got.collector,
+    );
+    for c in got.columns {
+        collected.columns.push(Column::new(
+            c.table,
+            c.name,
+            c.col_type,
+            c.locator,
+            c.source,
+            c.collector,
+            c.store,
+        ));
+    }
+    Ok(collected)
+}
+
+pub fn discover_files(src: &FileSources) -> Result<(Value, Vec<Question>)> {
+    if src.ddl.is_empty()
+        && src.sqlite.is_empty()
+        && src.models.is_empty()
+        && src.code.is_empty()
+        && src.iac.is_empty()
+        && src.ui.is_empty()
+    {
+        return Err(Error::Message(
+            "give at least one --ddl, --sqlite, --models, --code, --iac, --ui, --postgres or --site source".into(),
+        ));
+    }
+    let mut collected: Vec<Collected> = Vec::new();
+    for p in src.ddl {
+        collected.push(read_ddl_file(p, src.store)?);
+    }
+    for p in src.sqlite {
+        collected.push(read_sqlite(p, src.store, src.sample, src.detector)?);
+    }
+    for p in src.models {
+        collected.push(read_models(p, src.store));
+    }
+    let mut inv = build_inventory(src.name, &collected, src.scanned_on, src.version);
+    if !(src.code.is_empty() && src.iac.is_empty() && src.ui.is_empty()) {
+        let mut found = Findings::default();
+        let tables: HashSet<String> = collected
+            .iter()
+            .flat_map(|c| c.columns.iter().map(|col| col.table.clone()))
+            .collect();
+        for path in src.iac {
+            found.extend(read_terraform(path));
+        }
+        for path in src.code {
+            found.extend(crate::python_code::read_python(path, &tables)?);
+        }
+        for path in src.ui {
+            found.extend(read_forms(path));
+        }
+        let mut readers: Vec<String> = found.readers_run.clone();
+        readers.sort();
+        readers.dedup();
+        found.readers_run = readers;
+        inv = add_findings(&inv, &found);
+        let scope = inv
+            .get_mut("system")
+            .and_then(|s| s.get_mut("scan_scope"))
+            .and_then(Value::as_object_mut)
+            .unwrap();
+        let mut repos: BTreeSet<String> = scope
+            .get("repos")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default();
+        for path in src.code.iter().chain(src.iac.iter()).chain(src.ui.iter()) {
+            repos.insert(path.clone());
+        }
+        scope.insert(
+            "repos".into(),
+            Value::Array(repos.into_iter().map(Value::String).collect()),
+        );
+    }
+    if src.sample != 0 {
+        let det_name = src.detector.map(|d| d.name()).unwrap_or("patterns");
+        let cov = inv
+            .get_mut("coverage")
+            .and_then(Value::as_object_mut)
+            .unwrap();
+        let mut runs: BTreeSet<String> = cov
+            .get("collectors_run")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default();
+        runs.insert(format!("values:{det_name}"));
+        cov.insert(
+            "collectors_run".into(),
+            Value::Array(runs.into_iter().map(Value::String).collect()),
+        );
+    }
+    for path in src.answers {
+        let p = yaml_rs::py::py_path(Path::new(path));
+        let doc = yaml_rs::load_document(&p).map_err(|_| Error::Fallback)?;
+        let name = p
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("answers.yaml");
+        inv = apply_answers(&inv, &doc, name, false, None)?;
+    }
+    let open_qs = questions(&inv);
+    {
+        let cov = inv
+            .get_mut("coverage")
+            .and_then(Value::as_object_mut)
+            .unwrap();
+        cov.insert(
+            "open_questions".into(),
+            Value::Array(
+                open_qs
+                    .iter()
+                    .map(|q| Value::String(q.id.clone()))
+                    .collect(),
+            ),
+        );
+    }
+    if !crate::answers::validate_inventory_ok(&inv) {
+        return Err(Error::Fallback);
+    }
+    Ok((inv, open_qs))
+}
+
+pub fn unmatched_databases(inv: &Value) -> (Vec<String>, Vec<String>) {
+    let mut read = Vec::new();
+    let mut infra = Vec::new();
+    if let Some(stores) = inv.get("stores").and_then(Value::as_array) {
+        for s in stores {
+            if s.get("type").and_then(Value::as_str) != Some("relational_database") {
+                continue;
+            }
+            let source = s
+                .get("provenance")
+                .and_then(Value::as_object)
+                .and_then(|p| p.get("source"))
+                .and_then(Value::as_str);
+            let id = s
+                .get("id")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            if source == Some("iac") {
+                infra.push(id);
+            } else {
+                read.push(id);
+            }
+        }
+    }
+    if read.is_empty() || infra.is_empty() {
+        return (Vec::new(), Vec::new());
+    }
+    (read, infra)
+}
+
+pub fn make_detector(kind: &str, _model: Option<&str>) -> Result<PatternDetector> {
+    if kind == "presidio" {
+        return Err(Error::Fallback);
+    }
+    Ok(PatternDetector::new())
+}
+
+pub fn names_line(ids: &[String]) -> String {
+    if ids.is_empty() {
+        return String::new();
+    }
+    let joined = ids.join(", ");
+    match joined.rsplit_once(", ") {
+        Some((head, tail)) => format!("{head} and {tail}"),
+        None => joined,
+    }
+}

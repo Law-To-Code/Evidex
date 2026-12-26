@@ -747,6 +747,12 @@ fn dispatch_with_env(
         }
         return crate::plan_cli::run_plan(&argv[2..], out, err);
     }
+    if argv.len() >= 2 && argv[1] == "discover" {
+        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_DISCOVER"]) {
+            return None;
+        }
+        return crate::discover_cli::run_discover(&argv[2..], out, err);
+    }
     None
 }
 
@@ -873,6 +879,7 @@ mod tests {
             ("validate", "RUST_ANYTHING_UNIT_VALIDATE"),
             ("verify", "RUST_ANYTHING_UNIT_VERIFY"),
             ("plan", "RUST_ANYTHING_UNIT_PLAN"),
+            ("discover", "RUST_ANYTHING_UNIT_DISCOVER"),
         ] {
             assert_eq!(
                 dispatch_with_env(
