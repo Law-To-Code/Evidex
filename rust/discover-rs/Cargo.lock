@@ -183,6 +183,7 @@ name = "record-files-rs"
 version = "0.1.0"
 dependencies = [
  "caseless",
+ "core-data-rs",
  "serde_json",
  "sha2",
  "time",

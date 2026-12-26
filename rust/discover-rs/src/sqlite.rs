@@ -23,12 +23,9 @@ enum DbValue {
 
 fn varint(bytes: &[u8], pos: &mut usize) -> Option<u64> {
     let mut value: u64 = 0;
-    for i in 0..8 {
+    for _ in 0..8 {
         let b = *bytes.get(*pos)?;
         *pos += 1;
-        if i == 8 {
-            return Some((value << 8) | u64::from(b));
-        }
         value = (value << 7) | u64::from(b & 0x7f);
         if b & 0x80 == 0 {
             return Some(value);
@@ -369,16 +366,17 @@ pub fn read_sqlite(
         }
         if sample > 0
             && let Some(det) = detector
+            && cols.iter().any(|(_, ctype)| textish(ctype))
         {
+            let mut rows = Vec::new();
+            if db.walk_table(root as u32, &mut rows, 0).is_none() {
+                // A table it cannot read is reported as unreadable, like PRAGMA table_info failing.
+                found.unreadable.push(table);
+                continue;
+            }
             for (idx, (name, ctype)) in cols.iter().enumerate() {
                 if !textish(ctype) {
                     continue;
-                }
-                let mut rows = Vec::new();
-                if db.walk_table(root as u32, &mut rows, 0).is_none() {
-                    // A table it cannot read is reported as unreadable, like PRAGMA table_info failing.
-                    found.unreadable.push(table.clone());
-                    break;
                 }
                 let mut values: Vec<String> = Vec::new();
                 for row in &rows {
