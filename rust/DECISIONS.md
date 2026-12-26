@@ -455,3 +455,29 @@ Decision:
 Consequences: future Rust crates (including `report/html.py` and `rust/app`) can read core
 catalogues natively with zero YAML parser dependency, zero network access, and CI-verified
 exact byte parity with `src/evidex/core/*.yaml`.
+
+## ADR-029: Add a pure-Rust PyYAML layer and Wave 1 record-command crates
+
+- Date: 2026-12-26
+- Status: accepted (Wave 1 of the pure-Rust CLI migration)
+- Units: src/evidex/_records.py, signoff.py, duties.py, crosswalk.py, acceptances.py,
+  retention.py, imports.py, history.py, rust/yaml-rs, rust/record-files-rs
+
+Context: ADR-028 kept user-supplied YAML in Python while only the bundled core catalogues
+were compiled into Rust. Wave 1 needs native record commands to read and write record files
+offline without spawning Python, including exact PyYAML SafeDumper bytes and YAML 1.1
+scalars, duplicate-key last-wins, merge keys, and the alias-expansion cap.
+
+Decision:
+1. Add rust/yaml-rs, using saphyr-parser events plus a PyYAML 1.1 resolver and merge/alias
+   graph (with the 2,000,000-value cap) and a ported SafeDumper emitter; serde_yaml_ng is
+   included for parser diagnostics.
+2. Add rust/record-files-rs for _records.py and the six record modules, with pinned
+   Unicode normalisation/case folding matching CPython 3.14.
+3. Extend rust/history-rs with recording and unrecorded-fact checks, and wire signoff,
+   duties, crosswalk, accept, import-findings, history record and history verify --inventory
+   into rust/app/src/native.rs while keeping exact Python fallback for invalid YAML, schema
+   errors, rare report sections and argparse edge cases.
+
+Consequences: Wave 1 commands run natively for normal and record-validation errors with
+byte-for-byte CLI parity; future waves can reuse yaml-rs for validation and bundle work.

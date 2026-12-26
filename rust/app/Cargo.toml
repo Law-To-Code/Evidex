@@ -13,8 +13,15 @@ path = "src/main.rs"
 clap = "4"
 core-data-rs = { path = "../core-data-rs" }
 diff-rs = { path = "../diff-rs" }
+discover-rs = { path = "../discover-rs" }
 history-rs = { path = "../history-rs" }
+record-files-rs = { path = "../record-files-rs" }
 sarif-rs = { path = "../sarif-rs" }
-serde_json = { version = "1", features = ["preserve_order"] }
+screen-rs = { path = "../screen-rs" }
+validation-rs = { path = "../validation-rs" }
+yaml-rs = { path = "../yaml-rs" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "arbitrary_precision"] }
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 
 [workspace]

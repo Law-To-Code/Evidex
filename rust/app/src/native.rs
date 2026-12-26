@@ -326,10 +326,16 @@ fn run_diff(args: &[OsString], out: &mut impl Write, err: &mut impl Write) -> Op
 enum HistoryCmd {
     Verify {
         history: OsString,
+        inventory: Option<OsString>,
     },
     Show {
         history: OsString,
         fact: Option<String>,
+    },
+    Record {
+        inventory: OsString,
+        history: OsString,
+        by: Option<String>,
     },
 }
 
@@ -338,15 +344,31 @@ fn parse_history_args(args: &[OsString]) -> Option<HistoryCmd> {
     let rest = &args[1..];
     match sub {
         "verify" => {
-            if rest.len() != 1 {
-                return None;
-            }
-            let s = rest[0].to_str()?;
-            if s.starts_with('-') {
-                return None;
+            let mut history: Option<OsString> = None;
+            let mut inventory: Option<OsString> = None;
+            let mut i = 0;
+            while i < rest.len() {
+                let s = rest[i].to_str()?;
+                if s == "--" {
+                    return None;
+                }
+                if let Some(val) = take_opt_value(rest, &mut i, "--inventory") {
+                    if inventory.is_some() {
+                        return None;
+                    }
+                    inventory = Some(val);
+                } else if s.starts_with('-') {
+                    return None;
+                } else if history.is_none() {
+                    history = Some(rest[i].clone());
+                } else {
+                    return None;
+                }
+                i += 1;
             }
             Some(HistoryCmd::Verify {
-                history: rest[0].clone(),
+                history: history?,
+                inventory,
             })
         }
         "show" => {
@@ -377,6 +399,41 @@ fn parse_history_args(args: &[OsString]) -> Option<HistoryCmd> {
                 fact,
             })
         }
+        "record" => {
+            let mut inventory: Option<OsString> = None;
+            let mut history: Option<OsString> = None;
+            let mut by: Option<String> = None;
+            let mut i = 0;
+            while i < rest.len() {
+                let s = rest[i].to_str()?;
+                if s == "--" {
+                    return None;
+                }
+                if let Some(val) = take_opt_value(rest, &mut i, "--inventory") {
+                    if inventory.is_some() {
+                        return None;
+                    }
+                    inventory = Some(val);
+                } else if let Some(val) = take_opt_value(rest, &mut i, "--history") {
+                    if history.is_some() {
+                        return None;
+                    }
+                    history = Some(val);
+                } else {
+                    let val = take_opt_value(rest, &mut i, "--by")?;
+                    if by.is_some() {
+                        return None;
+                    }
+                    by = Some(val.to_str()?.to_string());
+                }
+                i += 1;
+            }
+            Some(HistoryCmd::Record {
+                inventory: inventory?,
+                history: history.unwrap_or_else(|| OsString::from("confirmations.jsonl")),
+                by,
+            })
+        }
         _ => None,
     }
 }
@@ -384,17 +441,60 @@ fn parse_history_args(args: &[OsString]) -> Option<HistoryCmd> {
 fn run_history(args: &[OsString], out: &mut impl Write, err: &mut impl Write) -> Option<ExitCode> {
     let cmd = parse_history_args(args)?;
     match cmd {
-        HistoryCmd::Verify { history } => {
+        HistoryCmd::Verify { history, inventory } => {
             let display = history.to_str()?;
+            if history_utf8_invalid(&history) {
+                return None;
+            }
+            let entries = match history_rs::read_history(Path::new(&history)) {
+                Ok(entries) => entries,
+                Err(msg) => {
+                    let _ = write_line_ignore_pipe(err, &format!("history: {msg}"));
+                    return Some(ExitCode::from(1));
+                }
+            };
+            if let Some(inv_path) = inventory.filter(|p| !p.is_empty()) {
+                let inv = match load_inventory_or_report(&inv_path, err) {
+                    Ok(Some(inv)) => inv,
+                    Ok(None) => return None,
+                    Err(code) => return code,
+                };
+                let problems = history_rs::unrecorded(&entries, &inv);
+                for line in &problems {
+                    let _ = write_line_ignore_pipe(err, &format!("history: {line}"));
+                }
+                if !problems.is_empty() {
+                    let _ = write_line_ignore_pipe(
+                        err,
+                        &format!(
+                            "history: {} confirmation(s) differ from the history",
+                            problems.len()
+                        ),
+                    );
+                    return Some(ExitCode::from(1));
+                }
+            }
+            let line = history_rs::format_verify(display, &entries);
+            let ok = write_line_ignore_pipe(out, &line);
+            Some(if ok {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            })
+        }
+        HistoryCmd::Show { history, fact } => {
+            if history_utf8_invalid(&history) {
+                return None;
+            }
             match history_rs::read_history(Path::new(&history)) {
                 Ok(entries) => {
-                    let line = history_rs::format_verify(display, &entries);
-                    let ok = write_line_ignore_pipe(out, &line);
-                    Some(if ok {
-                        ExitCode::SUCCESS
-                    } else {
-                        ExitCode::FAILURE
-                    })
+                    let fact = fact.as_deref().filter(|s| !s.is_empty());
+                    for line in history_rs::format_show(&entries, fact) {
+                        if !write_line_ignore_pipe(out, &line) {
+                            return Some(ExitCode::FAILURE);
+                        }
+                    }
+                    Some(ExitCode::SUCCESS)
                 }
                 Err(msg) => {
                     let _ = write_line_ignore_pipe(err, &format!("history: {msg}"));
@@ -402,21 +502,120 @@ fn run_history(args: &[OsString], out: &mut impl Write, err: &mut impl Write) ->
                 }
             }
         }
-        HistoryCmd::Show { history, fact } => match history_rs::read_history(Path::new(&history)) {
-            Ok(entries) => {
-                for line in history_rs::format_show(&entries, fact.as_deref()) {
-                    if !write_line_ignore_pipe(out, &line) {
-                        return Some(ExitCode::FAILURE);
-                    }
+        HistoryCmd::Record {
+            inventory,
+            history,
+            by,
+        } => {
+            let display = history.to_str()?;
+            let inv = match load_inventory_or_report(&inventory, err) {
+                Ok(Some(inv)) => inv,
+                Ok(None) => return None,
+                Err(code) => return code,
+            };
+            if history_utf8_invalid(&history) {
+                return None;
+            }
+            let path = Path::new(&history);
+            if path.is_dir() {
+                return None;
+            }
+            if let Some(parent) = path.parent()
+                && !parent.as_os_str().is_empty()
+                && !parent.is_dir()
+            {
+                return None;
+            }
+            let new = match history_rs::record(path, &inv, by.as_deref(), None) {
+                Ok(new) => new,
+                Err(msg) => {
+                    let _ = write_line_ignore_pipe(err, &format!("history: {msg}"));
+                    return Some(ExitCode::from(1));
                 }
-                Some(ExitCode::SUCCESS)
-            }
-            Err(msg) => {
-                let _ = write_line_ignore_pipe(err, &format!("history: {msg}"));
-                Some(ExitCode::from(1))
-            }
-        },
+            };
+            let count = |action: &str| -> usize {
+                new.iter()
+                    .filter(|e| e.get("action").and_then(Value::as_str) == Some(action))
+                    .count()
+            };
+            let confirmed = count("confirmed");
+            let changed = count("changed");
+            let withdrawn = count("withdrawn");
+            let word = if new.len() == 1 { "entry" } else { "entries" };
+            let line = format!(
+                "{display}: {} {word} added ({confirmed} confirmed, {changed} changed, {withdrawn} withdrawn)",
+                new.len()
+            );
+            let ok = write_line_ignore_pipe(out, &line);
+            Some(if ok {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            })
+        }
     }
+}
+
+fn inventory_io_error(path: &OsStr, err: &io::Error, errw: &mut impl Write) -> Option<ExitCode> {
+    let (code, text) = match err.kind() {
+        io::ErrorKind::NotFound => (2, "No such file or directory"),
+        io::ErrorKind::PermissionDenied => (13, "Permission denied"),
+        _ => return None,
+    };
+    let display = path.to_str()?;
+    let _ = write_line_ignore_pipe(
+        errw,
+        &format!(
+            "history: [Errno {code}] {text}: {}",
+            yaml_rs::py::py_repr_str(display)
+        ),
+    );
+    Some(ExitCode::from(1))
+}
+
+fn history_utf8_invalid(path: &OsStr) -> bool {
+    let p = yaml_rs::py::py_path(Path::new(path));
+    if !p.is_file() {
+        return false;
+    }
+    match fs::read(&p) {
+        Ok(bytes) => std::str::from_utf8(&bytes).is_err(),
+        Err(_) => false,
+    }
+}
+
+fn load_inventory_or_report(
+    path: &OsStr,
+    errw: &mut impl Write,
+) -> Result<Option<Value>, Option<ExitCode>> {
+    let p = yaml_rs::py::py_path(Path::new(path));
+    if let Err(err) = fs::metadata(&p) {
+        let norm = p.as_os_str();
+        return Err(inventory_io_error(norm, &err, errw));
+    }
+    if p.is_dir() {
+        let Some(display) = p.to_str() else {
+            return Ok(None);
+        };
+        let _ = write_line_ignore_pipe(
+            errw,
+            &format!(
+                "history: [Errno 21] Is a directory: {}",
+                yaml_rs::py::py_repr_str(display)
+            ),
+        );
+        return Err(Some(ExitCode::from(1)));
+    }
+    match record_files_rs::inventory::load_inventory_for_native(&p) {
+        Ok(Some(inv)) => Ok(Some(inv)),
+        _ => Ok(None),
+    }
+}
+
+fn env_is_original(get_env: &impl Fn(&str) -> Option<OsString>, names: &[&str]) -> bool {
+    names
+        .iter()
+        .any(|name| get_env(name).as_deref().is_some_and(|v| v == "original"))
 }
 
 fn dispatch_with_env(
@@ -463,14 +662,96 @@ fn dispatch_with_env(
         }
         return run_diff(&argv[2..], out, err);
     }
+    if argv.len() >= 2 && argv[1] == "signoff" {
+        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_SIGNOFF"]) {
+            return None;
+        }
+        return crate::records_cli::run_signoff(&argv[2..], out, err);
+    }
+    if argv.len() >= 2 && argv[1] == "duties" {
+        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_DUTIES"]) {
+            return None;
+        }
+        return crate::records_cli::run_duties(&argv[2..], out, err);
+    }
+    if argv.len() >= 2 && argv[1] == "crosswalk" {
+        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_CROSSWALK"]) {
+            return None;
+        }
+        return crate::records_cli::run_crosswalk(&argv[2..], out, err);
+    }
+    if argv.len() >= 2 && argv[1] == "accept" {
+        if env_is_original(
+            &get_env,
+            &[
+                "RUST_ANYTHING_UNIT_ACCEPT",
+                "RUST_ANYTHING_UNIT_ACCEPTANCES",
+            ],
+        ) {
+            return None;
+        }
+        return crate::records_cli::run_accept(&argv[2..], out, err);
+    }
+    if argv.len() >= 2 && argv[1] == "import-findings" {
+        if env_is_original(
+            &get_env,
+            &[
+                "RUST_ANYTHING_UNIT_IMPORT_FINDINGS",
+                "RUST_ANYTHING_UNIT_IMPORT-FINDINGS",
+                "RUST_ANYTHING_UNIT_IMPORTS",
+            ],
+        ) {
+            return None;
+        }
+        return crate::records_cli::run_import_findings(&argv[2..], out, err);
+    }
+    if argv.len() >= 2 && argv[1] == "breach-clock" {
+        if env_is_original(
+            &get_env,
+            &[
+                "RUST_ANYTHING_UNIT_BREACH_CLOCK",
+                "RUST_ANYTHING_UNIT_BREACH-CLOCK",
+            ],
+        ) {
+            return None;
+        }
+        return crate::breach_cli::run_breach_clock(&argv[2..], out, err);
+    }
+    if argv.len() >= 2 && argv[1] == "screen" {
+        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_SCREEN"]) {
+            return None;
+        }
+        return crate::screen_cli::run_screen(&argv[2..], out, err);
+    }
+    if argv.len() >= 2 && argv[1] == "validate" {
+        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_VALIDATE"]) {
+            return None;
+        }
+        return crate::validation_cli::run_validate(&argv[2..], out, err);
+    }
+    if argv.len() >= 2 && argv[1] == "verify" {
+        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_VERIFY"]) {
+            return None;
+        }
+        return crate::validation_cli::run_verify(&argv[2..], out, err);
+    }
     if argv.len() >= 2 && argv[1] == "history" {
-        if get_env("RUST_ANYTHING_UNIT_HISTORY")
-            .as_deref()
-            .is_some_and(|v| v == "original")
-        {
+        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_HISTORY"]) {
             return None;
         }
         return run_history(&argv[2..], out, err);
+    }
+    if argv.len() >= 2 && argv[1] == "plan" {
+        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_PLAN"]) {
+            return None;
+        }
+        return crate::plan_cli::run_plan(&argv[2..], out, err);
+    }
+    if argv.len() >= 2 && argv[1] == "discover" {
+        if env_is_original(&get_env, &["RUST_ANYTHING_UNIT_DISCOVER"]) {
+            return None;
+        }
+        return crate::discover_cli::run_discover(&argv[2..], out, err);
     }
     None
 }
@@ -587,6 +868,40 @@ mod tests {
             ),
             None
         );
+        for (command, env_name) in [
+            ("signoff", "RUST_ANYTHING_UNIT_SIGNOFF"),
+            ("duties", "RUST_ANYTHING_UNIT_DUTIES"),
+            ("crosswalk", "RUST_ANYTHING_UNIT_CROSSWALK"),
+            ("accept", "RUST_ANYTHING_UNIT_ACCEPT"),
+            ("import-findings", "RUST_ANYTHING_UNIT_IMPORT_FINDINGS"),
+            ("breach-clock", "RUST_ANYTHING_UNIT_BREACH_CLOCK"),
+            ("screen", "RUST_ANYTHING_UNIT_SCREEN"),
+            ("validate", "RUST_ANYTHING_UNIT_VALIDATE"),
+            ("verify", "RUST_ANYTHING_UNIT_VERIFY"),
+            ("plan", "RUST_ANYTHING_UNIT_PLAN"),
+            ("discover", "RUST_ANYTHING_UNIT_DISCOVER"),
+        ] {
+            assert_eq!(
+                dispatch_with_env(
+                    &args(&["evidex", command, "--help"]),
+                    None,
+                    |k| (k == env_name).then(|| OsString::from("original")),
+                    &mut buf,
+                    &mut err
+                ),
+                None
+            );
+            assert_eq!(
+                dispatch_with_env(
+                    &args(&["evidex", command, "--help"]),
+                    Some(OsStr::new("old")),
+                    |_| None,
+                    &mut buf,
+                    &mut err
+                ),
+                None
+            );
+        }
         assert!(buf.is_empty());
 
         let mut pipe = BrokenPipeWriter;
@@ -621,8 +936,21 @@ mod tests {
 
         assert!(parse_history_args(&args(&["record", "h.jsonl"])).is_none());
         assert!(
-            parse_history_args(&args(&["verify", "h.jsonl", "--inventory", "i.yaml"])).is_none()
+            parse_history_args(&args(&["verify", "h.jsonl", "--inventory", "i.yaml"])).is_some()
         );
+        assert!(
+            parse_history_args(&args(&[
+                "record",
+                "--inventory",
+                "i.yaml",
+                "--history",
+                "h.jsonl",
+                "--by",
+                "Sam"
+            ]))
+            .is_some()
+        );
+        assert!(parse_history_args(&args(&["record", "h.jsonl"])).is_none());
         assert!(parse_history_args(&args(&["verify", "--help"])).is_none());
         assert!(parse_history_args(&args(&["show", "h.jsonl", "--fact", "-x"])).is_none());
         assert!(

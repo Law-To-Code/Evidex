@@ -244,6 +244,69 @@ fn valid_accepted_risk(v: &Value) -> bool {
         && is_non_empty_str(a.get("note"))
 }
 
+fn valid_renamed_rules(v: &Value) -> bool {
+    let Some(list) = v.as_array() else {
+        return false;
+    };
+    list.iter().all(|entry| {
+        let Some(o) = entry.as_object() else {
+            return false;
+        };
+        has_only_keys(o, &["law", "from", "to", "date", "reason"])
+            && is_str(o.get("law"))
+            && is_str(o.get("from"))
+            && is_str(o.get("to"))
+            && o.get("date")
+                .and_then(Value::as_str)
+                .is_some_and(is_iso_date)
+            && o.get("reason").is_none_or(Value::is_string)
+    })
+}
+
+fn valid_risk_acceptances(v: &Value) -> bool {
+    let Some(list) = v.as_array() else {
+        return false;
+    };
+    list.iter().all(|entry| {
+        let Some(o) = entry.as_object() else {
+            return false;
+        };
+        has_only_keys(
+            o,
+            &[
+                "record",
+                "rule_id",
+                "finding_id",
+                "renamed_to",
+                "status",
+                "review_by",
+                "note",
+            ],
+        ) && is_str(o.get("record"))
+            && is_str(o.get("rule_id"))
+            && matches!(
+                o.get("finding_id"),
+                None | Some(Value::Null) | Some(Value::String(_))
+            )
+            && o.get("renamed_to").is_none_or(Value::is_string)
+            && matches!(
+                o.get("status").and_then(Value::as_str),
+                Some(
+                    "accepted"
+                        | "expired"
+                        | "lapsed"
+                        | "not_yet_given"
+                        | "not_needed"
+                        | "no_such_rule"
+                        | "duplicate"
+                )
+            )
+            && o.get("review_by")
+                .is_none_or(|d| d.as_str().is_some_and(is_iso_date))
+            && is_non_empty_str(o.get("note"))
+    })
+}
+
 fn valid_finding(f: &Map<String, Value>) -> bool {
     // Delegate rarer strict sub-schemas to Python's jsonschema.
     if f.contains_key("explanations") || f.contains_key("supporting_imports") {
@@ -401,14 +464,22 @@ pub fn is_valid_report(report: &Value) -> bool {
         "signoffs",
         "periodic_duties",
         "retention_schedule",
-        "risk_acceptances",
-        "renamed_rules",
         "crosswalks",
         "imported_findings",
     ] {
         if obj.contains_key(rare) {
             return false;
         }
+    }
+    if let Some(v) = obj.get("renamed_rules")
+        && !valid_renamed_rules(v)
+    {
+        return false;
+    }
+    if let Some(v) = obj.get("risk_acceptances")
+        && !valid_risk_acceptances(v)
+    {
+        return false;
     }
     let Some(rr) = obj.get("reading_rules").and_then(Value::as_array) else {
         return false;
