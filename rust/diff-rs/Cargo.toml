@@ -2,6 +2,7 @@
 name = "diff-rs"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
 rust-version = "1.97"
 publish = false
 description = "Pure-Rust report diff engine mirroring src/evidex/report/diff.py (zero Python/PyO3 dependencies)."

@@ -471,7 +471,8 @@ scalars, duplicate-key last-wins, merge keys, and the alias-expansion cap.
 Decision:
 1. Add rust/yaml-rs, using saphyr-parser events plus a PyYAML 1.1 resolver and merge/alias
    graph (with the 2,000,000-value cap) and a ported SafeDumper emitter; serde_yaml_ng is
-   included for parser diagnostics.
+   included for parser diagnostics. (Update: `serde_yaml_ng` was subsequently removed so
+   `unsafe-libyaml` is absent from every `Cargo.lock` under `rust/`.)
 2. Add rust/record-files-rs for _records.py and the six record modules, with pinned
    Unicode normalisation/case folding matching CPython 3.14.
 3. Extend rust/history-rs with recording and unrecorded-fact checks, and wire signoff,

@@ -2,6 +2,7 @@
 name = "discover-rs"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
 rust-version = "1.97"
 publish = false
 description = "Pure-Rust port of Evidex discovery readers, classification, questions and answers."

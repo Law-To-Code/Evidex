@@ -304,7 +304,7 @@ Open technical decisions:
 
 ## Wave 1 pure-Rust record commands
 
-- **`rust/yaml-rs`** (pure Rust, no PyO3; deps `saphyr-parser`, `serde_yaml_ng`, `serde_json`):
+- **`rust/yaml-rs`** (pure Rust, no PyO3; deps `saphyr-parser`, `serde_json`, `ryu`, `unicode-general-category`; `serde_yaml_ng` was later removed to drop `unsafe-libyaml`):
   PyYAML 1.1-compatible YAML/JSON document loading (booleans, octal, timestamps, duplicate-key
   last-wins, merge keys, alias-DAG expansion cap) and a SafeDumper-compatible emitter, with
   byte-for-byte output checks against PyYAML.

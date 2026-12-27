@@ -2,6 +2,7 @@
 name = "html-rs"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
 rust-version = "1.97"
 publish = false
 description = "Pure-Rust HTML report renderer mirroring src/evidex/report/html.py and packs/regime.py fact_lines (uses core-data-rs, zero Python/PyO3)."

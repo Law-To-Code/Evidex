@@ -99,7 +99,7 @@ benchmark/        HireFlow, a made-up recruitment app with planted problems, use
 examples/         an example inventory
 docs/             guides, reference pages and the design document
 tests/            automated tests
-rust/             additive shadow Rust ports (not yet imported by src/evidex/)
+rust/             pure-Rust CLI (`rust/app`, 25/26 commands) and shadow Rust ports
 ```
 
 ## Licensing

@@ -2,6 +2,7 @@
 name = "record-files-rs"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
 rust-version = "1.97"
 publish = false
 description = "Pure-Rust ports of Evidex record files: signoff, duties, crosswalk, acceptances, retention, and imports."
