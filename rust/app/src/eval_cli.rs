@@ -14,7 +14,7 @@ use eval_core_rs::evaluate::{evaluate, find_opa};
 use eval_core_rs::explain::{apply_explanations, check_file, problems, read_explanation};
 use eval_core_rs::format_json_pretty;
 use eval_core_rs::packs::{compare_text, load_pack, summary_line};
-use eval_core_rs::review_pack::build_review_pack;
+use eval_core_rs::review_pack::build_review_pack_with_recheck;
 use eval_core_rs::run::{RunOptions, RunSettings, execute_run};
 use eval_core_rs::setup::{default_pack, hireflow_dir};
 use record_files_rs::acceptances::{
@@ -259,11 +259,14 @@ pub fn run_review_pack(args: &[OsString], out: &mut impl Write, err: &mut impl W
     let mut source_root: Option<String> = None;
     let mut out_path: Option<String> = None;
     let mut with_git = false;
+    let mut with_recheck = false;
     let mut i = 0;
     while i < tokens.len() {
         let tok = &tokens[i];
         if tok == "--git" {
             with_git = true;
+        } else if tok == "--recheck" {
+            with_recheck = true;
         } else if let Some(v) = match take_opt(&tokens, &mut i, "--inventory") {
             Ok(x) => x,
             Err(e) => {
@@ -347,7 +350,8 @@ pub fn run_review_pack(args: &[OsString], out: &mut impl Write, err: &mut impl W
         None => None,
     };
     let sr = source_root.as_deref().map(Path::new);
-    let data = match build_review_pack(&inv, pack.as_ref(), sr, with_git) {
+    let data = match build_review_pack_with_recheck(&inv, pack.as_ref(), sr, with_git, with_recheck)
+    {
         Ok(d) => d,
         Err(e) => {
             let _ = write_line(err, &format!("review-pack: {e}"));

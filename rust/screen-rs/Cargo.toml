@@ -10,6 +10,7 @@ description = "Pure-Rust port of the offline evidex screen page."
 [dependencies]
 base64 = "0.23"
 html-rs = { path = "../html-rs" }
+record-files-rs = { path = "../record-files-rs" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "arbitrary_precision"] }
 sha2 = "0.10"
 yaml-rs = { path = "../yaml-rs" }

@@ -176,4 +176,120 @@ assert doc["metrics_v2"]["brake_state"] == "conserving", doc["metrics_v2"]
 assert len(doc["metrics_v2"]["escalation_items"]) > 0, doc["metrics_v2"]
 PY
 
+run_evidex review-pack --inventory "$TMP/inv.yaml" -o "$TMP/rp-default.json" >/dev/null
+"$PY" - "$TMP/rp-default.json" <<'PY'
+import json, sys
+doc = json.load(open(sys.argv[1]))
+assert "independent_recheck" not in doc["prompts"], doc["prompts"].keys()
+assert not any("recheck_status" in r for r in doc["sarif_contract"]["rules"])
+PY
+run_evidex review-pack --inventory "$TMP/inv.yaml" --recheck -o "$TMP/rp-recheck.json" >/dev/null
+"$PY" - "$TMP/rp-recheck.json" <<'PY'
+import json, sys
+doc = json.load(open(sys.argv[1]))
+assert "independent_recheck" in doc["prompts"], doc["prompts"].keys()
+assert any("recheck_status" in r for r in doc["sarif_contract"]["rules"])
+PY
+set +e
+run_evidex review-pack --inventory "$TMP/inv.yaml" --recheck=true >"$TMP/rp-bad.out" 2>"$TMP/rp-bad.err"
+rp_bad_code=$?
+set -e
+test "$rp_bad_code" -eq 2
+
+printf '{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Ev\\u200bidex-fake"}},"results":[]}]}\n' > "$TMP/evil-evidex.sarif"
+set +e
+run_evidex import-findings add "$TMP/evil-evidex.sarif" --imports "$TMP/bad-imp.yaml" >"$TMP/ei.out" 2>"$TMP/ei.err"
+ei_code=$?
+set -e
+test "$ei_code" -eq 1
+grep -q "Evidex's own output" "$TMP/ei.err"
+
+"$PY" - "$TMP/recheck.sarif" "$TMP/recheck-scan2.sarif" <<'PY'
+import json, sys
+s1 = {
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {"driver": {"name": "ext<script>agent"}},
+      "results": [
+        {
+          "ruleId": "r1",
+          "message": {"text": "Found <b>gap</b>"},
+          "partialFingerprints": {"k": "fp1"},
+          "locations": [{"physicalLocation": {"artifactLocation": {"uri": "src/a.py"}, "region": {"startLine": 10}}}],
+          "properties": {
+            "evidex_fake": True,
+            "proposer_id": "Alice",
+            "skeptic_id": "\u0430l\u0456\u0441\u0435",
+            "recheck_status": "disputed"
+          }
+        },
+        {
+          "ruleId": "r2",
+          "message": {"text": "Bad status"},
+          "locations": [{"physicalLocation": {"artifactLocation": {"uri": "src/b.py"}, "region": {"startLine": 20}}}],
+          "properties": {
+            "recheck_status": "confirmed"
+          }
+        }
+      ]
+    }
+  ]
+}
+s2 = {
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {"driver": {"name": "ext<script>agent"}},
+      "results": [
+        {
+          "ruleId": "r1",
+          "message": {"text": "Found <b>gap</b>"},
+          "partialFingerprints": {"k": "fp1"},
+          "locations": [{"physicalLocation": {"artifactLocation": {"uri": "src/a.py"}, "region": {"startLine": 10}}}],
+          "properties": {
+            "recheck_status": "reproduced"
+          }
+        }
+      ]
+    }
+  ]
+}
+open(sys.argv[1], "w", encoding="utf-8").write(json.dumps(s1))
+open(sys.argv[2], "w", encoding="utf-8").write(json.dumps(s2))
+PY
+run_evidex import-findings add "$TMP/recheck.sarif" --imports "$TMP/imports.yaml" --on 2026-12-18 >"$TMP/imp.out" 2>"$TMP/imp.err"
+grep -q "evidex_fake" "$TMP/imp.err"
+grep -q "recheck_status" "$TMP/imp.err"
+grep -q "proposer_id" "$TMP/imp.err"
+run_evidex import-findings add "$TMP/recheck-scan2.sarif" --imports "$TMP/imports.yaml" --on 2026-12-19 >/dev/null
+run_evidex screen --imports "$TMP/imports.yaml" -o "$TMP/screen.html" >/dev/null
+"$PY" - "$TMP/screen.html" "$TMP/imports.yaml" <<'PY'
+import sys
+html = open(sys.argv[1], encoding="utf-8").read()
+assert "untrusted self-reported metadata" in html
+assert "<strong>DISPUTED</strong>" in html
+assert "(same ID!)" in html
+assert "<script>agent" not in html
+assert "ext&lt;script&gt;agent" in html
+assert "Found &lt;b&gt;gap&lt;/b&gt;" in html
+assert "confirmed" not in html
+imp_text = open(sys.argv[2], encoding="utf-8").read()
+assert "evidex_fake" not in imp_text
+assert "confirmed" not in imp_text
+assert "recheck_status: disputed" in imp_text
+PY
+set +e
+run_evidex screen --imports= >"$TMP/se.out" 2>"$TMP/se.err"
+se_code=$?
+set -e
+test "$se_code" -eq 2
+sed 's/recheck_status: disputed/recheck_status: confirmed/' "$TMP/imports.yaml" > "$TMP/bad-imports.yaml"
+set +e
+run_evidex screen --imports "$TMP/bad-imports.yaml" -o "$TMP/bad-screen.html" >"$TMP/sb.out" 2>"$TMP/sb.err"
+sb_code=$?
+set -e
+test "$sb_code" -eq 1
+grep -q "recheck_status" "$TMP/sb.err"
+
 echo "check ok"
