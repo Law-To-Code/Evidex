@@ -75,6 +75,27 @@ pub fn discover_sources(
     src: &FileSources,
     extra_collected: &[Collected],
 ) -> Result<(Value, Vec<Question>)> {
+    let (inv, open_qs, _ir) = discover_sources_inner(src, extra_collected, false)?;
+    Ok((inv, open_qs))
+}
+
+/// Runs file-based discovery and returns the inventory, open questions, and internal typed 5-op
+/// adapter IR (`Collect`, `Read`, `Write`, `Transfer`, `Delete`) built from the raw reader
+/// outputs (before `answers.yaml` overrides). Call `five_op::from_inventory(&inv)` to inspect
+/// the post-answer inventory through the same IR. Default inventory JSON is unchanged.
+pub fn discover_sources_with_ir(
+    src: &FileSources,
+    extra_collected: &[Collected],
+) -> Result<(Value, Vec<Question>, crate::five_op::AdapterProgram)> {
+    let (inv, open_qs, ir) = discover_sources_inner(src, extra_collected, true)?;
+    Ok((inv, open_qs, ir.unwrap_or_default()))
+}
+
+fn discover_sources_inner(
+    src: &FileSources,
+    extra_collected: &[Collected],
+    build_ir: bool,
+) -> Result<(Value, Vec<Question>, Option<crate::five_op::AdapterProgram>)> {
     if src.ddl.is_empty()
         && src.sqlite.is_empty()
         && src.models.is_empty()
@@ -99,6 +120,7 @@ pub fn discover_sources(
     }
     collected.extend_from_slice(extra_collected);
     let mut inv = build_inventory(src.name, &collected, src.scanned_on, src.version);
+    let mut ir_findings: Option<Findings> = None;
     if !(src.code.is_empty() && src.iac.is_empty() && src.ui.is_empty()) {
         let mut found = Findings::default();
         let tables: HashSet<String> = collected
@@ -119,6 +141,9 @@ pub fn discover_sources(
         readers.dedup();
         found.readers_run = readers;
         inv = add_findings(&inv, &found);
+        if build_ir {
+            ir_findings = Some(found);
+        }
         let scope = inv
             .get_mut("system")
             .and_then(|s| s.get_mut("scan_scope"))
@@ -141,6 +166,7 @@ pub fn discover_sources(
             Value::Array(repos.into_iter().map(Value::String).collect()),
         );
     }
+    let ir = build_ir.then(|| crate::five_op::build_program(&collected, ir_findings.as_ref()));
     if src.sample != 0 {
         let det_name = src.detector.map(|d| d.name()).unwrap_or("patterns");
         let cov = inv
@@ -190,7 +216,7 @@ pub fn discover_sources(
     if let Err(inv_errs) = record_files_rs::inventory::validate_inventory_value(&inv) {
         return Err(Error::Message(format!("inventory: {}", inv_errs[0])));
     }
-    Ok((inv, open_qs))
+    Ok((inv, open_qs, ir))
 }
 
 pub fn unmatched_databases(inv: &Value) -> (Vec<String>, Vec<String>) {
