@@ -104,7 +104,7 @@ rust/             additive shadow Rust ports (not yet imported by src/evidex/)
 
 ## Licensing
 
-- **Code** under the [Apache License 2.0](LICENSE).
+- **Code** under the [MIT License](LICENSE).
 - **Rule packs** (files in `packs/`) under [Creative Commons Attribution 4.0 International](LICENSES/CC-BY-4.0.txt), so others can reuse them with credit.
 
 See [NOTICE](NOTICE). The repository stays private until a second lawyer has reviewed the first GDPR rules.

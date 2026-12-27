@@ -4,6 +4,6 @@ Copyright 2026 the Evidex authors
 This product is a data protection compliance evidence tool. Its reports are
 evidence for a qualified person to assess, not legal advice.
 
-Code is licensed under the Apache License, Version 2.0 (see LICENSE).
+Code is licensed under the MIT License (see LICENSE).
 Rule packs in packs/ are licensed under Creative Commons Attribution 4.0
 International (see LICENSES/CC-BY-4.0.txt).

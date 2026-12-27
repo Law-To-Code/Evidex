@@ -8,7 +8,7 @@ version = "0.1.0.dev0"
 description = "Data protection compliance evidence tool: one jurisdiction-neutral core, one rule pack per law."
 readme = "README.md"
 requires-python = ">=3.10"
-license = "Apache-2.0"
+license = "MIT"
 license-files = ["LICENSE", "LICENSES/*"]
 dependencies = [
   "PyYAML>=6.0",
