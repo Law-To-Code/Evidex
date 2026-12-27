@@ -1,0 +1,12 @@
+{
+  "answers": {
+    "tools": {
+      "skip": "Evidex is an offline CLI: README.md and docs/design/design.md say no telemetry or network calls beyond explicit get-opa/sync-github/site/postgres flags, and no external service is needed to run the tests or CLI.",
+      "on": "2026-12-26"
+    },
+    "upkeep": {
+      "skip": "No scheduled agent job is configured in this repository; .github/workflows/ci.yml runs the tests on push and pull_request only.",
+      "on": "2026-12-26"
+    }
+  }
+}

@@ -1,0 +1,884 @@
+#![allow(clippy::question_mark, clippy::collapsible_if)]
+//! Native handler for `evidex discover` (file-based sources).
+
+use std::ffi::OsString;
+use std::fs;
+use std::io::{self, Write};
+use std::path::Path;
+use std::process::ExitCode;
+
+use discover_rs::detect::PatternDetector;
+use discover_rs::model::Error as DiscoverError;
+use discover_rs::questions::questions_document;
+use discover_rs::run::{FileSources, names_line, unmatched_databases};
+use serde_json::Value;
+use yaml_rs::{DumpOptions, dump_yaml};
+
+const HEADER: &str = "# Draft inventory written by evidex discover: the personal data this system holds,\n# where it goes and what it is used for. A fact with confirmed_by: null is something the\n# tool read in a file and nobody has confirmed yet. Treat it as a lead, not a finding.\n";
+
+fn write_line(w: &mut impl Write, line: &str) -> bool {
+    match writeln!(w, "{line}") {
+        Ok(()) => true,
+        Err(err) if err.kind() == io::ErrorKind::BrokenPipe => true,
+        Err(_) => false,
+    }
+}
+
+fn text_args(args: &[OsString]) -> Option<Vec<String>> {
+    args.iter().map(|a| a.clone().into_string().ok()).collect()
+}
+
+fn is_neg_number(s: &str) -> bool {
+    s.starts_with('-')
+        && s.len() > 1
+        && s[1..].starts_with(|c: char| c.is_ascii_digit() || c == '.')
+        && s.parse::<f64>().is_ok()
+}
+
+fn take_value(tokens: &[String], i: &mut usize, flag: &str) -> Option<Option<String>> {
+    let tok = tokens.get(*i)?;
+    if let Some(rest) = tok.strip_prefix(flag).and_then(|s| s.strip_prefix('=')) {
+        return Some(Some(rest.to_string()));
+    }
+    if tok == flag {
+        let next = tokens.get(*i + 1)?;
+        if next.starts_with('-') && next != "-" && !is_neg_number(next) {
+            return None;
+        }
+        *i += 1;
+        return Some(Some(next.clone()));
+    }
+    Some(None)
+}
+
+struct Args {
+    name: String,
+    version: Option<String>,
+    ddl: Vec<String>,
+    sqlite: Vec<String>,
+    models: Vec<String>,
+    code: Vec<String>,
+    iac: Vec<String>,
+    ui: Vec<String>,
+    postgres: Vec<String>,
+    postgres_env: Vec<String>,
+    site: Vec<String>,
+    site_delay: f64,
+    site_pages: usize,
+    site_ca: Option<String>,
+    live_record: String,
+    answers: Vec<String>,
+    store: Option<String>,
+    sample: i64,
+    detector: String,
+    out: String,
+    questions: String,
+}
+
+fn parse_args(tokens: &[String]) -> Option<Args> {
+    let mut name: Option<String> = None;
+    let mut version = None;
+    let mut ddl = Vec::new();
+    let mut sqlite = Vec::new();
+    let mut models = Vec::new();
+    let mut code = Vec::new();
+    let mut iac = Vec::new();
+    let mut ui = Vec::new();
+    let mut postgres = Vec::new();
+    let mut postgres_env = Vec::new();
+    let mut site = Vec::new();
+    let mut site_delay: f64 = 1.0;
+    let mut site_pages: usize = 20;
+    let mut site_ca: Option<String> = None;
+    let mut live_record = "live-record.json".to_string();
+    let mut answers = Vec::new();
+    let mut store = None;
+    let mut sample: i64 = 0;
+    let mut detector = "patterns".to_string();
+    let mut out = "inventory.yaml".to_string();
+    let mut questions = "questions.yaml".to_string();
+    let mut i = 0usize;
+    while i < tokens.len() {
+        let tok = &tokens[i];
+        if tok == "--help" || tok == "-h" || tok == "--" {
+            return None;
+        }
+        if tok == "-o" {
+            let next = tokens.get(i + 1)?;
+            if next.starts_with('-') && next != "-" {
+                return None;
+            }
+            out = next.clone();
+            i += 2;
+            continue;
+        }
+        if let Some(v) = tok.strip_prefix("-o")
+            && !v.is_empty()
+            && !tok.starts_with("--")
+        {
+            out = v.to_string();
+            i += 1;
+            continue;
+        }
+        if !tok.starts_with("--") {
+            return None;
+        }
+        let flag = tok.split('=').next().unwrap_or(tok);
+        macro_rules! single {
+            ($slot:expr) => {{
+                match take_value(tokens, &mut i, flag)? {
+                    Some(v) => $slot = Some(v),
+                    None => return None,
+                }
+                i += 1;
+            }};
+        }
+        macro_rules! append {
+            ($slot:expr) => {{
+                match take_value(tokens, &mut i, flag)? {
+                    Some(v) => $slot.push(v),
+                    None => return None,
+                }
+                i += 1;
+            }};
+        }
+        match flag {
+            "--name" => single!(name),
+            "--version" => single!(version),
+            "--ddl" => append!(ddl),
+            "--sqlite" => append!(sqlite),
+            "--models" => append!(models),
+            "--code" => append!(code),
+            "--iac" => append!(iac),
+            "--ui" => append!(ui),
+            "--postgres" => append!(postgres),
+            "--postgres-env" => append!(postgres_env),
+            "--site" => append!(site),
+            "--answers" => append!(answers),
+            "--store" => single!(store),
+            "--live-record" => {
+                match take_value(tokens, &mut i, flag)? {
+                    Some(v) => live_record = v,
+                    None => return None,
+                }
+                i += 1;
+            }
+            "--site-ca" => single!(site_ca),
+            "--spacy-model" => {
+                match take_value(tokens, &mut i, flag)? {
+                    Some(_) => {}
+                    None => return None,
+                }
+                i += 1;
+            }
+            "--site-delay" => {
+                match take_value(tokens, &mut i, flag)? {
+                    Some(v) => {
+                        site_delay = v.trim().parse().ok()?;
+                    }
+                    None => return None,
+                }
+                i += 1;
+            }
+            "--site-pages" => {
+                match take_value(tokens, &mut i, flag)? {
+                    Some(v) => {
+                        let n: i64 = v.trim().parse().ok()?;
+                        site_pages = n.max(0) as usize;
+                    }
+                    None => return None,
+                }
+                i += 1;
+            }
+            "--sample" => match take_value(tokens, &mut i, flag)? {
+                Some(v) => {
+                    sample = v.trim().parse().ok()?;
+                    i += 1;
+                }
+                None => return None,
+            },
+            "--detector" => match take_value(tokens, &mut i, flag)? {
+                Some(v) => {
+                    if !matches!(v.as_str(), "patterns" | "presidio") {
+                        return None;
+                    }
+                    detector = v;
+                    i += 1;
+                }
+                None => return None,
+            },
+            "--out" => match take_value(tokens, &mut i, flag)? {
+                Some(v) => {
+                    out = v;
+                    i += 1;
+                }
+                None => return None,
+            },
+            "--questions" => match take_value(tokens, &mut i, flag)? {
+                Some(v) => {
+                    questions = v;
+                    i += 1;
+                }
+                None => return None,
+            },
+            _ => return None,
+        }
+    }
+    let name = name?;
+    Some(Args {
+        name,
+        version,
+        ddl,
+        sqlite,
+        models,
+        code,
+        iac,
+        ui,
+        postgres,
+        postgres_env,
+        site,
+        site_delay,
+        site_pages,
+        site_ca,
+        live_record,
+        answers,
+        store,
+        sample,
+        detector,
+        out,
+        questions,
+    })
+}
+
+fn is_unconfirmed(item: &Value) -> bool {
+    item.get("provenance")
+        .and_then(Value::as_object)
+        .and_then(|p| p.get("confirmed_by"))
+        .is_none_or(|v| !yaml_rs::py::is_truthy(v))
+}
+
+fn is_user_answer(item: &Value) -> bool {
+    item.get("provenance")
+        .and_then(Value::as_object)
+        .and_then(|p| p.get("source"))
+        .and_then(Value::as_str)
+        == Some("user_answer")
+}
+
+pub fn run_discover(
+    args: &[OsString],
+    out: &mut impl Write,
+    err: &mut impl Write,
+) -> Option<ExitCode> {
+    let tokens = text_args(args)?;
+    let parsed = parse_args(&tokens)?;
+    let mut pg_env_conns: Vec<String> = Vec::new();
+    for env_name in &parsed.postgres_env {
+        match std::env::var(env_name) {
+            Ok(v) if !v.is_empty() => pg_env_conns.push(v),
+            _ => {
+                let _ = write_line(
+                    err,
+                    &format!(
+                        "discover: --postgres-env {env_name}: the environment variable {env_name} is not set"
+                    ),
+                );
+                return Some(ExitCode::from(1));
+            }
+        }
+    }
+    if !parsed.site.is_empty() && !(0.2..=60.0).contains(&parsed.site_delay) {
+        let _ = write_line(
+            err,
+            "discover: --site-delay: give a number of seconds from 0.2 to 60",
+        );
+        return Some(ExitCode::from(1));
+    }
+    if !parsed.site.is_empty() && !(1..=200).contains(&parsed.site_pages) {
+        let _ = write_line(err, "discover: --site-pages: give a number from 1 to 200");
+        return Some(ExitCode::from(1));
+    }
+    if parsed.sample != 0 && parsed.detector == "presidio" {
+        let _ = write_line(
+            err,
+            "discover: Presidio is not available in the pure-Rust build; use --detector patterns",
+        );
+        return Some(ExitCode::from(1));
+    }
+    let detector = if parsed.sample != 0 {
+        Some(PatternDetector::new())
+    } else {
+        None
+    };
+
+    let mut live_collected = Vec::new();
+    let mut site_findings = discover_rs::model::Findings::default();
+    let mut has_site = false;
+    let mut records: Vec<Value> = Vec::new();
+    let mut web_checks: Vec<Value> = Vec::new();
+    for conn in &parsed.postgres {
+        match crate::live_postgres::read_postgres(
+            conn,
+            parsed.store.as_deref(),
+            parsed.sample,
+            detector.as_ref(),
+            false,
+        ) {
+            Ok((col, rec)) => {
+                live_collected.push(col);
+                records.push(rec);
+            }
+            Err(msg) => {
+                let _ = write_line(err, &format!("discover: {msg}. Nothing was written."));
+                return Some(ExitCode::from(1));
+            }
+        }
+    }
+    for conn in &pg_env_conns {
+        match crate::live_postgres::read_postgres(
+            conn,
+            parsed.store.as_deref(),
+            parsed.sample,
+            detector.as_ref(),
+            true,
+        ) {
+            Ok((col, rec)) => {
+                live_collected.push(col);
+                records.push(rec);
+            }
+            Err(msg) => {
+                let _ = write_line(err, &format!("discover: {msg}. Nothing was written."));
+                return Some(ExitCode::from(1));
+            }
+        }
+    }
+    for url in &parsed.site {
+        match crate::live_site::read_site(
+            url,
+            parsed.site_delay,
+            parsed.site_pages,
+            parsed.site_ca.as_deref(),
+        ) {
+            Ok((found, rec, check)) => {
+                site_findings.extend(found);
+                has_site = true;
+                records.push(rec);
+                web_checks.push(check);
+            }
+            Err(msg) => {
+                let _ = write_line(err, &format!("discover: {msg}. Nothing was written."));
+                return Some(ExitCode::from(1));
+            }
+        }
+    }
+
+    let has_files = !parsed.ddl.is_empty()
+        || !parsed.sqlite.is_empty()
+        || !parsed.models.is_empty()
+        || !parsed.code.is_empty()
+        || !parsed.iac.is_empty()
+        || !parsed.ui.is_empty();
+    let (mut inv, mut open_qs) = if has_files {
+        let src = FileSources {
+            name: &parsed.name,
+            ddl: &parsed.ddl,
+            sqlite: &parsed.sqlite,
+            models: &parsed.models,
+            code: &parsed.code,
+            iac: &parsed.iac,
+            ui: &parsed.ui,
+            answers: &[],
+            store: parsed.store.as_deref(),
+            sample: parsed.sample,
+            detector: detector.as_ref(),
+            scanned_on: None,
+            version: parsed.version.as_deref(),
+        };
+        match discover_rs::run::discover_sources(&src, &live_collected) {
+            Ok(v) => v,
+            Err(DiscoverError::Fallback) => {
+                let _ = write_line(err, "discover: could not read input sources");
+                return Some(ExitCode::from(1));
+            }
+            Err(DiscoverError::Message(msg)) => {
+                let _ = write_line(err, &format!("discover: {msg}"));
+                return Some(ExitCode::from(1));
+            }
+            Err(DiscoverError::Live(msg)) => {
+                let _ = write_line(err, &format!("discover: {msg}. Nothing was written."));
+                return Some(ExitCode::from(1));
+            }
+        }
+    } else if !live_collected.is_empty() || has_site {
+        let mut inv = discover_rs::build::build_inventory(
+            &parsed.name,
+            &live_collected,
+            None,
+            parsed.version.as_deref(),
+        );
+        if parsed.sample != 0 {
+            let det_name = detector.as_ref().map(|d| d.name()).unwrap_or("patterns");
+            if let Some(cov) = inv.get_mut("coverage").and_then(Value::as_object_mut) {
+                let mut runs: std::collections::BTreeSet<String> = cov
+                    .get("collectors_run")
+                    .and_then(Value::as_array)
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|v| v.as_str().map(str::to_string))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                runs.insert(format!("values:{det_name}"));
+                cov.insert(
+                    "collectors_run".into(),
+                    Value::Array(runs.into_iter().map(Value::String).collect()),
+                );
+            }
+        }
+        let qs = discover_rs::questions::questions(&inv);
+        (inv, qs)
+    } else {
+        let _ = write_line(
+            err,
+            "discover: give at least one --ddl, --sqlite, --models, --code, --iac, --ui, --postgres or --site source",
+        );
+        return Some(ExitCode::from(1));
+    };
+    if has_site {
+        site_findings.readers_run.sort();
+        site_findings.readers_run.dedup();
+        inv = discover_rs::findings::add_findings(&inv, &site_findings);
+    }
+    if !records.is_empty()
+        && let Some(scope) = inv
+            .get_mut("system")
+            .and_then(|s| s.get_mut("scan_scope"))
+            .and_then(Value::as_object_mut)
+    {
+        let live_reads: Vec<Value> = records
+            .iter()
+            .map(|r| {
+                serde_json::json!({
+                    "target": r.get("target").cloned().unwrap_or(Value::Null),
+                    "read_at": r.get("read_at").cloned().unwrap_or(Value::Null),
+                })
+            })
+            .collect();
+        scope.insert("live_reads".into(), Value::Array(live_reads));
+    }
+    if !web_checks.is_empty() {
+        if let Some(obj) = inv.as_object_mut() {
+            obj.insert("web_checks".into(), Value::Array(web_checks.clone()));
+        }
+        if let Some(scope) = inv
+            .get_mut("system")
+            .and_then(|s| s.get_mut("scan_scope"))
+            .and_then(Value::as_object_mut)
+        {
+            let mut envs: std::collections::BTreeSet<String> = scope
+                .get("environments")
+                .and_then(Value::as_array)
+                .map(|a| {
+                    a.iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect()
+                })
+                .unwrap_or_default();
+            for w in &web_checks {
+                if let Some(s) = w.get("site").and_then(Value::as_str) {
+                    envs.insert(s.to_string());
+                }
+            }
+            scope.insert(
+                "environments".into(),
+                Value::Array(envs.into_iter().map(Value::String).collect()),
+            );
+        }
+    }
+    if !parsed.answers.is_empty() {
+        for a in &parsed.answers {
+            let ap = yaml_rs::py::py_path(Path::new(a));
+            let doc = match yaml_rs::load_document(&ap) {
+                Ok(v) => v,
+                Err(e) => {
+                    let _ = write_line(err, &format!("discover: {e}"));
+                    return Some(ExitCode::from(1));
+                }
+            };
+            let label = ap
+                .file_name()
+                .and_then(|s| s.to_str())
+                .unwrap_or("answers.yaml");
+            match discover_rs::answers::apply_answers(&inv, &doc, label, false, None) {
+                Ok(updated) => inv = updated,
+                Err(e) => {
+                    let _ = write_line(err, &format!("discover: {e}"));
+                    return Some(ExitCode::from(1));
+                }
+            }
+        }
+    }
+    if has_site || !parsed.answers.is_empty() || (!has_files && !live_collected.is_empty()) {
+        open_qs = discover_rs::questions::questions(&inv);
+        if let Some(cov) = inv.get_mut("coverage").and_then(Value::as_object_mut) {
+            cov.insert(
+                "open_questions".into(),
+                Value::Array(
+                    open_qs
+                        .iter()
+                        .map(|q| Value::String(q.id.clone()))
+                        .collect(),
+                ),
+            );
+        }
+    }
+    if let Err(inv_errs) = record_files_rs::inventory::validate_inventory_value(&inv) {
+        let _ = write_line(err, &format!("discover: inventory: {}", inv_errs[0]));
+        return Some(ExitCode::from(1));
+    }
+    if !records.is_empty() {
+        let lrec =
+            discover_rs::live::live_record(&parsed.name, records.clone(), crate::EVIDEX_VERSION);
+        let lr_path = yaml_rs::py::py_path(Path::new(&parsed.live_record));
+        let lr_json = eval_core_rs::format_json_pretty(&lrec);
+        if let Err(e) = fs::write(&lr_path, lr_json.as_bytes()) {
+            let _ = write_line(err, &format!("discover: {e}"));
+            return Some(ExitCode::from(1));
+        }
+    }
+    let inv_dump = dump_yaml(
+        &inv,
+        DumpOptions {
+            sort_keys: false,
+            allow_unicode: true,
+            width: 80,
+            default_flow_style: Some(false),
+        },
+    );
+    let inv_out = format!("{HEADER}{inv_dump}");
+    let q_doc = questions_document(&open_qs);
+    let q_dump = dump_yaml(
+        &q_doc,
+        DumpOptions {
+            sort_keys: false,
+            allow_unicode: true,
+            width: 100,
+            default_flow_style: Some(false),
+        },
+    );
+    let out_path = yaml_rs::py::py_path(Path::new(&parsed.out));
+    let q_path = yaml_rs::py::py_path(Path::new(&parsed.questions));
+    if let Some(parent) = out_path.parent()
+        && !parent.as_os_str().is_empty()
+        && !parent.is_dir()
+    {
+        let _ = write_line(
+            err,
+            &format!(
+                "discover: [Errno 2] No such file or directory: '{}'",
+                parsed.out
+            ),
+        );
+        return Some(ExitCode::from(1));
+    }
+    if let Some(parent) = q_path.parent()
+        && !parent.as_os_str().is_empty()
+        && !parent.is_dir()
+    {
+        let _ = write_line(
+            err,
+            &format!(
+                "discover: [Errno 2] No such file or directory: '{}'",
+                parsed.questions
+            ),
+        );
+        return Some(ExitCode::from(1));
+    }
+    if let Err(e) = fs::write(&out_path, inv_out.as_bytes()) {
+        let _ = write_line(err, &format!("discover: {e}"));
+        return Some(ExitCode::from(1));
+    }
+    if let Err(e) = fs::write(&q_path, q_dump.as_bytes()) {
+        let _ = write_line(err, &format!("discover: {e}"));
+        return Some(ExitCode::from(1));
+    }
+    let cats = inv
+        .get("data_categories")
+        .and_then(Value::as_array)
+        .map(Vec::len)
+        .unwrap_or(0);
+    let stores = inv
+        .get("stores")
+        .and_then(Value::as_array)
+        .map(Vec::len)
+        .unwrap_or(0);
+    let columns = inv
+        .get("coverage")
+        .and_then(|c| c.get("columns_seen"))
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    if !write_line(
+        out,
+        &format!(
+            "{}: found {cats} kind(s) of personal data in {stores} data store(s), from {columns} database column(s)",
+            parsed.out
+        ),
+    ) {
+        return Some(ExitCode::FAILURE);
+    }
+    let kinds = [
+        "flows",
+        "automated_decisions",
+        "deletion_jobs",
+        "collection_points",
+    ];
+    let mut counts: Vec<usize> = Vec::new();
+    let mut open_count = 0usize;
+    let mut total = 0usize;
+    for kind in kinds {
+        let items: Vec<&Value> = inv
+            .get(kind)
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter(|x| !is_user_answer(x)).collect())
+            .unwrap_or_default();
+        counts.push(items.len());
+        for x in items {
+            total += 1;
+            if is_unconfirmed(x) {
+                open_count += 1;
+            }
+        }
+    }
+    if total > 0 {
+        let state = if open_count == total {
+            "none confirmed yet".to_string()
+        } else if open_count == 0 {
+            "all confirmed".to_string()
+        } else {
+            format!("{open_count} not confirmed yet")
+        };
+        if !write_line(
+            out,
+            &format!(
+                "  in the files: {} outside service(s), {} automated decision(s), {} deletion job(s), {} form(s); {state}",
+                counts[0], counts[1], counts[2], counts[3]
+            ),
+        ) {
+            return Some(ExitCode::FAILURE);
+        }
+    }
+    for rec in &records {
+        if !print_live(out, rec, &parsed.live_record) {
+            return Some(ExitCode::FAILURE);
+        }
+    }
+    let (read_dbs, infra_dbs) = unmatched_databases(&inv);
+    if !read_dbs.is_empty() && !infra_dbs.is_empty() {
+        if !write_line(
+            out,
+            &format!(
+                "  note: the database in your SQL or models is called {} here, and your Terraform sets up {}. If they are the same database, run this command again with --store {} so the tool treats them as one.",
+                names_line(&read_dbs),
+                names_line(&infra_dbs),
+                infra_dbs[0]
+            ),
+        ) {
+            return Some(ExitCode::FAILURE);
+        }
+    }
+    let line = if open_qs.is_empty() {
+        format!(
+            "{}: no open questions. Next: run `evidex evaluate --inventory {}`.",
+            parsed.questions, parsed.out
+        )
+    } else {
+        format!(
+            "{}: {} question(s) only a person can answer. Answer them in a new file, then run this command again with --answers FILE.",
+            parsed.questions,
+            open_qs.len()
+        )
+    };
+    if !write_line(out, &line) {
+        return Some(ExitCode::FAILURE);
+    }
+    Some(ExitCode::SUCCESS)
+}
+
+fn print_live(out: &mut impl Write, rec: &Value, path: &str) -> bool {
+    let kind = rec.get("kind").and_then(Value::as_str).unwrap_or("");
+    if kind == "postgres" {
+        let tables_count = rec
+            .get("tables")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter(|t| t.get("kind").and_then(Value::as_str) != Some("view"))
+                    .count()
+            })
+            .unwrap_or(0);
+        let conn = rec.get("connection");
+        let encrypted = conn
+            .and_then(|c| c.get("encrypted"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let tls = if encrypted {
+            let ver = conn
+                .and_then(|c| c.get("tls_version"))
+                .map(yaml_rs::py::py_str)
+                .unwrap_or_else(|| "None".to_string());
+            format!("encrypted ({ver})")
+        } else {
+            "NOT encrypted".to_string()
+        };
+        let target = rec.get("target").and_then(Value::as_str).unwrap_or("");
+        let connected_as = rec
+            .get("connected_as")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        if !write_line(
+            out,
+            &format!(
+                "  {target}: read {tables_count} table(s) as {connected_as} in a read-only transaction; connection {tls}. What it saw: {path}"
+            ),
+        ) {
+            return false;
+        }
+        let cert_checked = conn
+            .and_then(|c| c.get("certificate_checked"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        if encrypted && !cert_checked && !target.contains("localhost") {
+            let sslmode = conn
+                .and_then(|c| c.get("sslmode"))
+                .map(yaml_rs::py::py_str)
+                .unwrap_or_else(|| "None".to_string());
+            if !write_line(
+                out,
+                &format!(
+                    "  note: the server's certificate was not checked (sslmode={sslmode}). Add sslmode=verify-full to the connection string so nobody can pose as the server"
+                ),
+            ) {
+                return false;
+            }
+        }
+        let role = rec.get("your_role");
+        let superuser = role
+            .and_then(|r| r.get("superuser"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let changeable = role
+            .and_then(|r| r.get("tables_it_could_change"))
+            .and_then(Value::as_array)
+            .map(Vec::len)
+            .unwrap_or(0);
+        if superuser || changeable > 0 {
+            let what = if superuser {
+                "is a superuser".to_string()
+            } else {
+                format!("may change {changeable} table(s)")
+            };
+            if !write_line(
+                out,
+                &format!(
+                    "  note: {connected_as} {what}. Evidex only read, but a role that can only read is safer: see docs/live-sources.md"
+                ),
+            ) {
+                return false;
+            }
+        }
+        let not_sampled = rec
+            .get("sampling")
+            .and_then(|s| s.get("not_sampled"))
+            .and_then(Value::as_array)
+            .map(Vec::len)
+            .unwrap_or(0);
+        if not_sampled > 0
+            && !write_line(
+                out,
+                &format!("  note: {not_sampled} column(s) could not be sampled; see {path}"),
+            )
+        {
+            return false;
+        }
+    } else if kind == "site" {
+        let tls = rec.get("tls");
+        let is_https = rec.get("https").and_then(Value::as_bool).unwrap_or(false);
+        let https = if !is_https {
+            "plain HTTP".to_string()
+        } else if tls
+            .and_then(|t| t.get("trusted"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+        {
+            let ver = tls
+                .and_then(|t| t.get("tls_version"))
+                .map(yaml_rs::py::py_str)
+                .unwrap_or_else(|| "None".to_string());
+            let exp = tls
+                .and_then(|t| t.get("certificate_expires"))
+                .map(yaml_rs::py::py_str)
+                .unwrap_or_else(|| "None".to_string());
+            format!("HTTPS ({ver}, certificate expires {exp})")
+        } else {
+            let prob = tls
+                .and_then(|t| t.get("problem"))
+                .and_then(Value::as_str)
+                .unwrap_or("unknown");
+            format!("HTTPS certificate could not be checked ({prob})")
+        };
+        let target = rec.get("target").and_then(Value::as_str).unwrap_or("");
+        let pages_read = rec.get("pages_read").and_then(Value::as_u64).unwrap_or(0);
+        let reqs = rec
+            .get("requests_made")
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        let cookies = rec
+            .get("cookies_before_consent")
+            .and_then(Value::as_array)
+            .map(Vec::len)
+            .unwrap_or(0);
+        let other_hosts = rec
+            .get("other_hosts")
+            .and_then(Value::as_array)
+            .map(Vec::len)
+            .unwrap_or(0);
+        if !write_line(
+            out,
+            &format!(
+                "  {target}: read {pages_read} page(s) with {reqs} request(s); {https}; {cookies} cookie(s) set before any choice; content from {other_hosts} other host(s). What it saw: {path}"
+            ),
+        ) {
+            return false;
+        }
+        if let Some(sec) = rec.get("security_headers").and_then(Value::as_object) {
+            let missing: Vec<&str> = sec
+                .iter()
+                .filter(|(_, v)| !yaml_rs::py::is_truthy(v))
+                .map(|(k, _)| k.as_str())
+                .collect();
+            if !missing.is_empty()
+                && !write_line(
+                    out,
+                    &format!("  note: security headers missing: {}", missing.join(", ")),
+                )
+            {
+                return false;
+            }
+        }
+        let not_read = rec
+            .get("pages_not_read")
+            .and_then(Value::as_array)
+            .map(Vec::len)
+            .unwrap_or(0);
+        if not_read > 0
+            && !write_line(
+                out,
+                &format!("  note: {not_read} page(s) not read; the reasons are in {path}"),
+            )
+        {
+            return false;
+        }
+    }
+    true
+}

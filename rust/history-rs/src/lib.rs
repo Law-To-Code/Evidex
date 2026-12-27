@@ -1,8 +1,9 @@
 #![forbid(unsafe_code)]
-//! Pure-Rust confirmation history chain verifier and formatter mirroring `src/evidex/history.py`.
+//! Pure-Rust confirmation history chain verifier, recorder and formatter mirroring src/evidex/history.py.
 
 use std::collections::BTreeMap;
 use std::fs;
+use std::io::Write as _;
 use std::path::Path;
 
 use serde_json::{Map, Value};
@@ -23,29 +24,21 @@ pub const ENTRY_KEYS: &[&str] = &[
     "hash",
 ];
 
-fn sort_value(v: &Value) -> Value {
-    match v {
-        Value::Object(map) => {
-            let sorted: BTreeMap<&String, Value> =
-                map.iter().map(|(k, val)| (k, sort_value(val))).collect();
-            let mut out = Map::with_capacity(sorted.len());
-            for (k, val) in sorted {
-                out.insert(k.clone(), val);
-            }
-            Value::Object(out)
-        }
-        Value::Array(arr) => Value::Array(arr.iter().map(sort_value).collect()),
-        other => other.clone(),
-    }
-}
+const RECORD_KEYS: &[&str] = &[
+    "confirmed_by",
+    "source",
+    "locator",
+    "collector",
+    "confidence",
+    "note",
+];
 
-/// Mirror `evidex._canon.canonical_bytes`: sorted keys, compact separators, UTF-8.
+/// Mirror evidex._canon.canonical_bytes: sorted keys, compact separators, UTF-8.
 pub fn canonical_bytes(data: &Value) -> Vec<u8> {
-    let sorted = sort_value(data);
-    serde_json::to_vec(&sorted).expect("serde_json::Value serialization cannot fail")
+    yaml_rs::py::canonical_bytes(data)
 }
 
-/// Mirror `evidex._canon.sha256_of`: `"sha256:"` + lowercase hex SHA-256 of canonical bytes.
+/// Mirror evidex._canon.sha256_of: "sha256:" + lowercase hex SHA-256 of canonical bytes.
 pub fn sha256_of(data: &Value) -> String {
     let digest = Sha256::digest(canonical_bytes(data));
     let mut hex = String::with_capacity(7 + 64);
@@ -57,15 +50,111 @@ pub fn sha256_of(data: &Value) -> String {
     hex
 }
 
+fn python_os_error(err: &std::io::Error, path: &Path) -> String {
+    let code = err.raw_os_error().unwrap_or(1);
+    let text = err.to_string();
+    let text = text.split(" (os error").next().unwrap_or(&text);
+    format!(
+        "[Errno {code}] {text}: {}",
+        yaml_rs::py::py_repr_str(&path.to_string_lossy())
+    )
+}
+
 fn py_str(v: &Value) -> String {
-    match v {
-        Value::Null => "None".to_string(),
-        Value::Bool(true) => "True".to_string(),
-        Value::Bool(false) => "False".to_string(),
-        Value::String(s) => s.clone(),
-        Value::Number(n) => n.to_string(),
-        other => other.to_string(),
+    yaml_rs::py::py_str(v)
+}
+
+fn py_repr(v: &Value) -> String {
+    yaml_rs::py::py_repr(v)
+}
+
+/// Python json.dumps(value, ensure_ascii=False, sort_keys=False): default ", " and ": ".
+pub fn json_line(value: &Value) -> String {
+    let mut out = String::new();
+    write_json_line(value, &mut out);
+    out
+}
+
+fn write_json_line(value: &Value, out: &mut String) {
+    match value {
+        Value::Null => out.push_str("null"),
+        Value::Bool(true) => out.push_str("true"),
+        Value::Bool(false) => out.push_str("false"),
+        Value::Number(n) => out.push_str(&n.to_string()),
+        Value::String(s) => out.push_str(&yaml_rs::py::json_quote(s, false)),
+        Value::Array(items) => {
+            out.push('[');
+            for (i, item) in items.iter().enumerate() {
+                if i > 0 {
+                    out.push_str(", ");
+                }
+                write_json_line(item, out);
+            }
+            out.push(']');
+        }
+        Value::Object(map) => {
+            out.push('{');
+            for (i, (k, v)) in map.iter().enumerate() {
+                if i > 0 {
+                    out.push_str(", ");
+                }
+                out.push_str(&yaml_rs::py::json_quote(k, false));
+                out.push_str(": ");
+                write_json_line(v, out);
+            }
+            out.push('}');
+        }
     }
+}
+
+fn io_message(error: &std::io::Error) -> String {
+    match error.kind() {
+        std::io::ErrorKind::NotFound => "No such file or directory".to_string(),
+        std::io::ErrorKind::PermissionDenied => "Permission denied".to_string(),
+        std::io::ErrorKind::IsADirectory => "Is a directory".to_string(),
+        std::io::ErrorKind::NotADirectory => "Not a directory".to_string(),
+        _ => {
+            let text = error.to_string();
+            text.split(" (os error").next().unwrap_or(&text).to_string()
+        }
+    }
+}
+
+fn py_splitlines(text: &str) -> Vec<String> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut lines = Vec::new();
+    let mut start = 0usize;
+    let mut i = 0usize;
+    while i < chars.len() {
+        let c = chars[i];
+        let is_break = matches!(
+            c,
+            '\n' | '\r'
+                | '\x0b'
+                | '\x0c'
+                | '\x1c'
+                | '\x1d'
+                | '\x1e'
+                | '\u{85}'
+                | '\u{2028}'
+                | '\u{2029}'
+        );
+        if is_break {
+            lines.push(chars[start..i].iter().collect());
+            if c == '\r' && i + 1 < chars.len() && chars[i + 1] == '\n' {
+                i += 2;
+            } else {
+                i += 1;
+            }
+            start = i;
+        } else {
+            i += 1;
+        }
+    }
+    if start < chars.len() {
+        lines.push(chars[start..].iter().collect());
+    }
+    lines
 }
 
 fn has_exact_entry_keys(map: &Map<String, Value>) -> bool {
@@ -73,25 +162,31 @@ fn has_exact_entry_keys(map: &Map<String, Value>) -> bool {
 }
 
 /// Read and verify every link in a confirmation history JSONL file.
-/// A missing file returns an empty list, matching `evidex.history.read_history`.
+/// A missing file returns an empty list, matching evidex.history.read_history.
+pub fn normalize_path(path: &Path) -> std::path::PathBuf {
+    yaml_rs::py::py_path(path)
+}
+
 pub fn read_history(path: &Path) -> Result<Vec<Value>, String> {
+    let path_buf = normalize_path(path);
+    let path = path_buf.as_path();
     let display = path.display();
     if !path.exists() {
         return Ok(Vec::new());
     }
-    let text = fs::read_to_string(path).map_err(|e| format!("{display}: cannot be read ({e})"))?;
+    let text = fs::read_to_string(path)
+        .map_err(|e| format!("{display}: cannot be read ({})", io_message(&e)))?;
     let mut entries = Vec::new();
     let mut prev = Value::Null;
 
-    for (idx, raw_line) in text.lines().enumerate() {
+    for (idx, line) in py_splitlines(&text).into_iter().enumerate() {
         let n = idx + 1;
-        let line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
-        if line.trim().is_empty() {
+        if yaml_rs::py::py_strip(&line).is_empty() {
             return Err(format!(
                 "{display}: line {n} is empty; an entry was removed or the file was edited"
             ));
         }
-        let val: Value = serde_json::from_str(line)
+        let val: Value = serde_json::from_str(&line)
             .map_err(|_| format!("{display}: line {n} is not a JSON entry"))?;
         let Some(obj) = val.as_object() else {
             return Err(format!(
@@ -114,7 +209,7 @@ pub fn read_history(path: &Path) -> Result<Vec<Value>, String> {
         if !action_val.as_str().is_some_and(|a| ACTIONS.contains(&a)) {
             return Err(format!(
                 "{display}: line {n}: unknown action {}",
-                action_val
+                py_repr(action_val)
             ));
         }
         if obj["prev"] != prev {
@@ -140,7 +235,7 @@ pub fn read_history(path: &Path) -> Result<Vec<Value>, String> {
     Ok(entries)
 }
 
-/// Format the summary line printed by `evidex history verify`.
+/// Format the summary line printed by evidex history verify.
 pub fn format_verify(path_display: &str, entries: &[Value]) -> String {
     let tail = entries
         .last()
@@ -158,7 +253,7 @@ pub fn format_verify(path_display: &str, entries: &[Value]) -> String {
     )
 }
 
-/// Format the lines printed by `evidex history show`.
+/// Format the lines printed by evidex history show.
 pub fn format_show(entries: &[Value], fact_filter: Option<&str>) -> Vec<String> {
     let mut lines = Vec::new();
     for e in entries {
@@ -176,7 +271,9 @@ pub fn format_show(entries: &[Value], fact_filter: Option<&str>) -> Vec<String> 
             None | Some(Value::Null) => false,
             Some(Value::String(s)) => !s.is_empty(),
             Some(Value::Bool(b)) => *b,
-            _ => true,
+            Some(Value::Number(n)) => n.as_f64().is_some_and(|f| f != 0.0),
+            Some(Value::Array(a)) => !a.is_empty(),
+            Some(Value::Object(m)) => !m.is_empty(),
         };
         let who = if has_cb {
             let who_str = cb.map(py_str).unwrap_or_default();
@@ -191,6 +288,364 @@ pub fn format_show(entries: &[Value], fact_filter: Option<&str>) -> Vec<String> 
         lines.push(format!("{seq:>4}  {at}  {action:<9}  {fact}{who}"));
     }
     lines
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fact {
+    pub value_sha256: Value,
+    pub confirmed_by: Value,
+    pub confirmed_on: Value,
+}
+
+fn is_fact_record_map(obj: &Map<String, Value>) -> bool {
+    obj.contains_key("confirmed_by")
+        || (obj.contains_key("source")
+            && obj.contains_key("locator")
+            && obj.contains_key("collector"))
+}
+
+fn is_fact_record(value: &Value) -> bool {
+    value.as_object().is_some_and(is_fact_record_map)
+}
+
+fn is_record_list(value: &Value) -> bool {
+    let Some(list) = value.as_array() else {
+        return false;
+    };
+    !list.is_empty() && list.iter().all(is_fact_record)
+}
+
+fn plain_node(node: &Map<String, Value>) -> Value {
+    let mut out = Map::new();
+    for (k, v) in node {
+        let drop = (v.is_object() && is_fact_record(v)) || is_record_list(v);
+        if !drop {
+            out.insert(k.clone(), v.clone());
+        }
+    }
+    Value::Object(out)
+}
+
+fn step_key(node: &Value, key: usize) -> String {
+    if let Some(obj) = node.as_object()
+        && let Some(Value::String(id)) = obj.get("id")
+    {
+        return id.clone();
+    }
+    key.to_string()
+}
+
+fn who_on(raw: &str) -> (String, Value) {
+    let candidate = raw.strip_suffix('\n').unwrap_or(raw);
+    if candidate.contains('\n') || !candidate.ends_with(')') {
+        return (raw.to_string(), Value::Null);
+    }
+    let chars: Vec<char> = candidate.chars().collect();
+    if chars.len() < 13 {
+        return (raw.to_string(), Value::Null);
+    }
+    let split_at = chars.len() - 12;
+    if chars[split_at - 1] != ' ' || chars[split_at] != '(' {
+        return (raw.to_string(), Value::Null);
+    }
+    let prefix: String = chars[..split_at - 1].iter().collect();
+    let date: Vec<char> = chars[split_at + 1..chars.len() - 1].to_vec();
+    let valid_date = date.len() == 10
+        && date[4] == '-'
+        && date[7] == '-'
+        && date
+            .iter()
+            .enumerate()
+            .all(|(i, c)| matches!(i, 4 | 7) || yaml_rs::py::decimal_digit_value(*c).is_some());
+    if prefix.is_empty()
+        || prefix
+            .chars()
+            .last()
+            .is_some_and(|c| yaml_rs::py::py_space(c) || c.is_whitespace())
+        || !valid_date
+    {
+        return (raw.to_string(), Value::Null);
+    }
+    (prefix, Value::String(date.iter().collect::<String>()))
+}
+
+fn add_fact(
+    out: &mut BTreeMap<String, Fact>,
+    fact: String,
+    plain: &Value,
+    record: &Map<String, Value>,
+) {
+    let raw = record.get("confirmed_by").map(py_str).unwrap_or_default();
+    let (who, on) = who_on(&raw);
+    let mut extra = Map::new();
+    for (k, v) in record {
+        if !RECORD_KEYS.contains(&k.as_str()) {
+            extra.insert(k.clone(), v.clone());
+        }
+    }
+    let mut data = Map::new();
+    data.insert("value".into(), plain.clone());
+    data.insert("record".into(), Value::Object(extra));
+    let fp = sha256_of(&Value::Object(data));
+    out.insert(
+        fact,
+        Fact {
+            value_sha256: Value::String(fp),
+            confirmed_by: Value::String(who),
+            confirmed_on: on,
+        },
+    );
+}
+
+fn collect(node: &Value, path: &str, out: &mut BTreeMap<String, Fact>) {
+    match node {
+        Value::Object(obj) => {
+            let superseded = obj
+                .get("confirmed")
+                .and_then(Value::as_object)
+                .and_then(|m| m.get("confirmed_by"))
+                .is_some_and(yaml_truthy);
+            for (key, value) in obj {
+                if superseded && key == "provenance" {
+                    continue;
+                }
+                let at = format!("{path}/{key}").trim_start_matches('/').to_string();
+                if value.is_object() && is_fact_record(value) {
+                    let rec = value.as_object().unwrap();
+                    if rec.get("confirmed_by").is_some_and(yaml_truthy) {
+                        add_fact(out, at, &plain_node(obj), rec);
+                    }
+                } else if is_record_list(value) {
+                    if let Some(list) = value.as_array() {
+                        for (i, rec_val) in list.iter().enumerate() {
+                            if let Some(rec) = rec_val.as_object()
+                                && rec.get("confirmed_by").is_some_and(yaml_truthy)
+                            {
+                                add_fact(out, format!("{at}/{i}"), &plain_node(obj), rec);
+                            }
+                        }
+                    }
+                } else if value.is_object() || value.is_array() {
+                    collect(value, &format!("{path}/{key}"), out);
+                }
+            }
+        }
+        Value::Array(list) => {
+            for (i, value) in list.iter().enumerate() {
+                let key = step_key(value, i);
+                collect(value, &format!("{path}/{key}"), out);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn yaml_truthy(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
+        Value::String(s) => !s.is_empty(),
+        Value::Array(a) => !a.is_empty(),
+        Value::Object(m) => !m.is_empty(),
+    }
+}
+
+/// Every confirmed fact in an inventory, keyed by a path that uses ids where there are ids.
+pub fn facts(inv: &Value) -> BTreeMap<String, Fact> {
+    let mut out = BTreeMap::new();
+    collect(inv, "", &mut out);
+    out
+}
+
+/// What the history says is confirmed now: the last entry for each fact, unless withdrawn.
+pub fn state(entries: &[Value]) -> Vec<(String, Fact)> {
+    let mut out: Vec<(String, Fact)> = Vec::new();
+    for e in entries {
+        let Some(obj) = e.as_object() else { continue };
+        let Some(fact) = obj.get("fact").and_then(Value::as_str) else {
+            continue;
+        };
+        let action = obj.get("action").and_then(Value::as_str).unwrap_or("");
+        if action == "withdrawn" {
+            out.retain(|(f, _)| f != fact);
+        } else {
+            let f = Fact {
+                value_sha256: obj.get("value_sha256").cloned().unwrap_or(Value::Null),
+                confirmed_by: obj.get("confirmed_by").cloned().unwrap_or(Value::Null),
+                confirmed_on: obj.get("confirmed_on").cloned().unwrap_or(Value::Null),
+            };
+            if let Some((_, slot)) = out.iter_mut().find(|(k, _)| k == fact) {
+                *slot = f;
+            } else {
+                out.push((fact.to_string(), f));
+            }
+        }
+    }
+    out
+}
+
+/// What would be appended to bring the history up to the inventory: (action, fact, now).
+pub fn changes(entries: &[Value], inv: &Value) -> Vec<(String, String, Option<Fact>)> {
+    let was = state(entries);
+    let now = facts(inv);
+    let mut out = Vec::new();
+    for (fact, f) in &now {
+        match was.iter().find(|(k, _)| k == fact) {
+            None => out.push(("confirmed".to_string(), fact.clone(), Some(f.clone()))),
+            Some((_, was_fact)) if was_fact != f => {
+                out.push(("changed".to_string(), fact.clone(), Some(f.clone())))
+            }
+            _ => {}
+        }
+    }
+    for (fact, _) in &was {
+        if !now.contains_key(fact) {
+            out.push(("withdrawn".to_string(), fact.clone(), None));
+        }
+    }
+    out
+}
+
+fn format_utc(seconds: i64) -> String {
+    let days = seconds.div_euclid(86_400);
+    let secs = seconds.rem_euclid(86_400);
+    let (year, month, day) = civil_from_days(days);
+    let hour = secs / 3600;
+    let minute = (secs % 3600) / 60;
+    let second = secs % 60;
+    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}Z")
+}
+
+fn civil_from_days(days: i64) -> (i64, i64, i64) {
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = if m <= 2 { y + 1 } else { y };
+    (year, m, d)
+}
+
+pub fn now_utc_stamp() -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default();
+    format_utc(now.as_secs() as i64)
+}
+
+/// Append an entry for each confirmation that is new, changed or withdrawn.
+pub fn record(
+    path: &Path,
+    inv: &Value,
+    recorded_by: Option<&str>,
+    at: Option<&str>,
+) -> Result<Vec<Value>, String> {
+    let path_buf = normalize_path(path);
+    let path = path_buf.as_path();
+    let display = path.display();
+    let entries = read_history(path)?;
+    let stamp = match at {
+        Some(a) => a.to_string(),
+        None => now_utc_stamp(),
+    };
+    if let Some(last) = entries.last() {
+        let last_at = last.get("at").and_then(Value::as_str).unwrap_or("");
+        if stamp.as_str() < last_at {
+            return Err(format!(
+                "{display}: the time {stamp} is before the last entry ({last_at})"
+            ));
+        }
+    }
+    let mut prev = entries
+        .last()
+        .and_then(|e| e.get("hash"))
+        .cloned()
+        .unwrap_or(Value::Null);
+    let mut new_entries: Vec<Value> = Vec::new();
+    for (action, fact, f) in changes(&entries, inv) {
+        let mut body = Map::new();
+        body.insert(
+            "seq".into(),
+            Value::from((entries.len() + new_entries.len() + 1) as u64),
+        );
+        body.insert("at".into(), Value::String(stamp.clone()));
+        body.insert("action".into(), Value::String(action));
+        body.insert("fact".into(), Value::String(fact));
+        body.insert(
+            "value_sha256".into(),
+            f.as_ref()
+                .map(|x| x.value_sha256.clone())
+                .unwrap_or(Value::Null),
+        );
+        body.insert(
+            "confirmed_by".into(),
+            f.as_ref()
+                .map(|x| x.confirmed_by.clone())
+                .unwrap_or(Value::Null),
+        );
+        body.insert(
+            "confirmed_on".into(),
+            f.as_ref()
+                .map(|x| x.confirmed_on.clone())
+                .unwrap_or(Value::Null),
+        );
+        body.insert(
+            "recorded_by".into(),
+            recorded_by
+                .map(|s| Value::String(s.to_string()))
+                .unwrap_or(Value::Null),
+        );
+        body.insert("prev".into(), prev);
+        let hash = sha256_of(&Value::Object(body.clone()));
+        body.insert("hash".into(), Value::String(hash.clone()));
+        prev = Value::String(hash);
+        new_entries.push(Value::Object(body));
+    }
+    if !new_entries.is_empty() {
+        let ends_open = if path.exists() {
+            let bytes = fs::read(path)
+                .map_err(|e| format!("{display}: cannot be read ({})", io_message(&e)))?;
+            !bytes.is_empty() && !bytes.ends_with(b"\n")
+        } else {
+            false
+        };
+        let mut buffer = String::new();
+        if ends_open {
+            buffer.push('\n');
+        }
+        for e in &new_entries {
+            buffer.push_str(&json_line(e));
+            buffer.push('\n');
+        }
+        let mut file = fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .map_err(|e| python_os_error(&e, path))?;
+        file.write_all(buffer.as_bytes())
+            .map_err(|e| python_os_error(&e, path))?;
+    }
+    Ok(new_entries)
+}
+
+/// Plain lines for each confirmation in the inventory that the history does not hold as it is.
+pub fn unrecorded(entries: &[Value], inv: &Value) -> Vec<String> {
+    changes(entries, inv)
+        .into_iter()
+        .map(|(action, fact, _)| {
+            let words = match action.as_str() {
+                "confirmed" => "is confirmed in the inventory but not in the history",
+                "changed" => "differs from the last confirmation in the history",
+                _ => "is confirmed in the history but not in the inventory",
+            };
+            format!("{fact} {words}")
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -260,11 +715,7 @@ mod tests {
             Value::Null,
             e1["hash"].clone(),
         );
-        let content = format!(
-            "{}\n{}\n",
-            serde_json::to_string(&e1).unwrap(),
-            serde_json::to_string(&e2).unwrap()
-        );
+        let content = format!("{}\n{}\n", json_line(&e1), json_line(&e2));
         fs::write(&path, content).unwrap();
 
         let entries = read_history(&path).unwrap();
@@ -283,19 +734,15 @@ mod tests {
         );
         assert_eq!(format_show(&entries, Some("other")).len(), 0);
 
-        // Tamper with line 2.
         let tampered = format!(
             "{}\n{}\n",
-            serde_json::to_string(&e1).unwrap(),
-            serde_json::to_string(&e2)
-                .unwrap()
-                .replace("withdrawn", "changed")
+            json_line(&e1),
+            json_line(&e2).replace("withdrawn", "changed")
         );
         fs::write(&path, tampered).unwrap();
         let err = read_history(&path).unwrap_err();
         assert!(err.contains("line 2 was changed after it was written"));
 
-        // Missing file returns empty history.
         let missing = dir.join("missing.jsonl");
         let empty = read_history(&missing).unwrap();
         assert!(empty.is_empty());
@@ -305,5 +752,71 @@ mod tests {
         );
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn records_confirmed_changed_and_withdrawn_entries() {
+        let dir = env::temp_dir().join(format!("evidex-history-rs-rec-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("h.jsonl");
+        let inv = json!({
+            "stores": [{
+                "id": "s3",
+                "region": "eu",
+                "provenance": {"source": "iac", "locator": "s.tf:1", "collector": "c", "confirmed_by": "Dara (2026-03-03)"}
+            }],
+            "data_categories": [{
+                "id": "cv",
+                "evidence": [{"fact_id": "f1", "locator": "a:1", "confirmed_by": "Dara (2026-03-03)"}]
+            }]
+        });
+        let new = record(&path, &inv, Some("Sam"), Some("2026-03-03T09:00:00Z")).unwrap();
+        assert_eq!(new.len(), 2);
+        assert_eq!(new[0]["action"], "confirmed");
+        assert_eq!(new[0]["confirmed_by"], "Dara");
+        assert_eq!(new[0]["confirmed_on"], "2026-03-03");
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(text.starts_with("{\"seq\": 1, \"at\": \"2026-03-03T09:00:00Z\""));
+        let entries = read_history(&path).unwrap();
+        assert_eq!(entries.len(), 2);
+        assert!(unrecorded(&entries, &inv).is_empty());
+        let mut later = inv.clone();
+        later["stores"][0]["region"] = json!("us");
+        later["data_categories"][0]["evidence"][0]["confirmed_by"] = json!(null);
+        let new = record(&path, &later, None, Some("2026-04-01T09:00:00Z")).unwrap();
+        let actions: Vec<&str> = new.iter().map(|e| e["action"].as_str().unwrap()).collect();
+        assert_eq!(actions, vec!["changed", "withdrawn"]);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn regression_canonical_float_and_who_on() {
+        let v: Value = serde_json::from_str(r#"{"x":1e-5}"#).unwrap();
+        assert_eq!(
+            String::from_utf8(canonical_bytes(&v)).unwrap(),
+            r#"{"x":1e-05}"#
+        );
+        assert_eq!(
+            who_on("Dara (2026-03-03)\n"),
+            ("Dara".to_string(), json!("2026-03-03"))
+        );
+        assert_eq!(
+            who_on("Dara (\u{0662}\u{0660}\u{0662}\u{0666}-\u{0660}\u{0663}-\u{0660}\u{0663})"),
+            (
+                "Dara".to_string(),
+                json!("\u{0662}\u{0660}\u{0662}\u{0666}-\u{0660}\u{0663}-\u{0660}\u{0663}")
+            )
+        );
+        let e = vec![json!({
+            "seq": 1, "at": "x", "action": "confirmed", "fact": "f",
+            "value_sha256": "v", "confirmed_by": "a", "confirmed_on": "d",
+            "recorded_by": null, "prev": null, "hash": "h"
+        })];
+        let inv = json!({});
+        assert_eq!(
+            unrecorded(&e, &inv),
+            vec!["f is confirmed in the history but not in the inventory"]
+        );
     }
 }

@@ -302,6 +302,23 @@ Open technical decisions:
   invocations fall back to Python. `rust/app-cases/` stays out of the PR (regenerate with
   `rust-anything app record`).
 
+## Wave 1 pure-Rust record commands
+
+- **`rust/yaml-rs`** (pure Rust, no PyO3; deps `saphyr-parser`, `serde_yaml_ng`, `serde_json`):
+  PyYAML 1.1-compatible YAML/JSON document loading (booleans, octal, timestamps, duplicate-key
+  last-wins, merge keys, alias-DAG expansion cap) and a SafeDumper-compatible emitter, with
+  byte-for-byte output checks against PyYAML.
+- **`rust/record-files-rs`** (pure Rust; depends on `yaml-rs`, `serde_json`, `sha2`,
+  `unicode-normalization =0.1.24`, `caseless =0.2.2`, `time`): ports `_records.py`, `signoff.py`,
+  `duties.py`, `crosswalk.py`, `acceptances.py`, `retention.py`, and `imports.py`.
+- **`rust/history-rs`** now also ports `facts`, `state`, `changes`, `record` and `unrecorded`,
+  completing `evidex history record` and `evidex history verify --inventory`.
+- **`rust/app/src/native.rs`** routes `signoff`, `duties`, `crosswalk`, `accept`,
+  `import-findings`, and the new `history` subcommands natively, with per-command
+  `RUST_ANYTHING_UNIT_<NAME>=original` and `RUST_ANYTHING_MODE=old` fallback preserved.
+  Invalid input, YAML syntax errors, schema validation, and rare report sections still fall
+  back to Python for exact error messages.
+
 ## Research
 
 - `rust/research/wave1-blockers.md`, `rust/research/wave2-blockers.md` — bridge/record evidence

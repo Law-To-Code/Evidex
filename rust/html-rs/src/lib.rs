@@ -548,6 +548,16 @@ fn site_section(site: &Value) -> Result<Vec<String>, String> {
 }
 
 /// Render an Evidex JSON report into a self-contained, CSP-locked HTML document.
+/// Python report/html.py _CSS, for evidex screen to embed.
+pub fn report_css() -> &'static str {
+    CSS
+}
+
+/// Python html.escape(s, quote=True) used by the screen page.
+pub fn escape_html(s: &str) -> String {
+    html_escape(s)
+}
+
 pub fn render_html(report: &Value) -> Result<String, String> {
     let run = report
         .get("run")
