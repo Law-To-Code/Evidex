@@ -176,4 +176,48 @@ assert doc["metrics_v2"]["brake_state"] == "conserving", doc["metrics_v2"]
 assert len(doc["metrics_v2"]["escalation_items"]) > 0, doc["metrics_v2"]
 PY
 
+run_evidex discover --help | grep -q -- "--five-op-ir"
+cat > "$TMP/ir-schema.sql" <<'SQL'
+CREATE TABLE users (
+  id INT PRIMARY KEY,
+  email TEXT
+);
+SQL
+mkdir -p "$TMP/ir-code"
+cat > "$TMP/ir-code/cleanup.py" <<'PY'
+def delete_user(conn, uid):
+    conn.execute("DELETE FROM users WHERE id = %s", (uid,))
+PY
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" --code "$TMP/ir-code" \
+    -o "$TMP/ir-inv-default.yaml" --questions "$TMP/ir-q-default.yaml" >/dev/null
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" --code "$TMP/ir-code" \
+    -o "$TMP/ir-inv.yaml" --questions "$TMP/ir-q.yaml" --five-op-ir "$TMP/five-op.json" >/dev/null
+cmp -s "$TMP/ir-inv-default.yaml" "$TMP/ir-inv.yaml"
+"$PY" - "$TMP/five-op.json" <<'PY'
+import json, sys
+doc = json.load(open(sys.argv[1]))
+assert doc["format"] == "evidex-five-op-ir/1", doc
+assert doc["system"]["name"] == "FiveOpCheck", doc
+assert "truncated" in doc and "dropped_ops" in doc, doc
+kinds = {op["op"] for op in doc["ops"]}
+assert {"write", "read", "delete"}.issubset(kinds), kinds
+assert any(op["op"] == "delete" and "mode" in op for op in doc["ops"]), doc["ops"]
+PY
+ln -s "$TMP" "$TMP/ir-link-dir"
+set +e
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" \
+    -o "$TMP/ir-col.yaml" --questions "$TMP/ir-col-q.yaml" --five-op-ir "$TMP/ir-link-dir/ir-col.yaml" >"$TMP/irc.out" 2>"$TMP/irc.err"
+irc_code=$?
+set -e
+test "$irc_code" -eq 1
+test ! -e "$TMP/ir-col.yaml"
+set +e
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" \
+    -o "$TMP/ir-dup.yaml" --questions "$TMP/ir-dup-q.yaml" --five-op-ir "$TMP/a.json" --five-op-ir "$TMP/b.json" >"$TMP/ird.out" 2>"$TMP/ird.err"
+ird_code=$?
+set -e
+test "$ird_code" -eq 2
+test ! -e "$TMP/a.json"
+test ! -e "$TMP/b.json"
+
 echo "check ok"
