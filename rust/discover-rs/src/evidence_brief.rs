@@ -12,92 +12,121 @@ use crate::classify;
 use crate::ids::tokens;
 use crate::model::Collected;
 
-/// Fields that represent prior human verdicts, answers, or imported links.
+/// Maximum nesting depth allowed when masking untrusted JSON values.
+pub const MAX_MASK_DEPTH: usize = 64;
+
+/// Unambiguous human-verdict, answer, and review-link keys stripped at any depth.
 ///
-/// These MUST be masked before generating classification briefs, running
-/// classification benchmarks, or proposing candidate rules so prior labels
-/// never leak circularly into recommendations.
+/// Ambiguous keys such as `"status"` and `"note"` are NOT in this list; they are
+/// path-scoped in [`mask_recursive`] so non-verdict metadata (e.g. `law_status.status`,
+/// `known_changes[].status`, `currency.status`, HTTP page `status`, Terraform rule
+/// `status: "Enabled"`) is preserved.
 pub const CIRCULAR_FIELDS: &[&str] = &[
+    "accepted_by",
+    "accepted_on",
     "answered",
     "answered_by",
     "answered_on",
     "answers",
+    "answers_file",
     "confirmed",
     "confirmed_by",
     "confirmed_on",
+    "history",
     "holds_personal_data",
     "imported_findings",
     "linked_by",
     "linked_on",
     "linked_to",
+    "linked_to_missing_rule",
+    "linked_to_renamed_rule",
     "review_status",
-    "status",
+    "risk_acceptances",
+    "signoffs",
     "supporting_imports",
+    "verdict",
 ];
 
+/// Keys identifying an object as a review/import/acceptance record where `"status"`
+/// and `"note"` carry human verdicts and must be masked.
+const VERDICT_RECORD_MARKERS: &[&str] = &[
+    "accepted_by",
+    "accepted_on",
+    "confirmed",
+    "confirmed_by",
+    "linked_by",
+    "linked_on",
+    "linked_to",
+    "review_status",
+    "rule_id",
+    "supporting_imports",
+    "verdict",
+];
+
+const VERDICT_ARRAY_KEYS: &[&str] = &["imported_findings", "risk_acceptances", "signoffs"];
+
 const PEOPLE_TABLES: &[&str] = &[
-    "candidate",
-    "candidates",
+    "account",
+    "accounts",
     "applicant",
     "applicants",
-    "employee",
-    "employees",
-    "user",
-    "users",
-    "customer",
-    "customers",
-    "person",
-    "people",
-    "persons",
-    "member",
-    "members",
+    "application",
+    "applications",
+    "candidate",
+    "candidates",
     "contact",
     "contacts",
+    "customer",
+    "customers",
+    "employee",
+    "employees",
+    "member",
+    "members",
     "patient",
     "patients",
+    "people",
+    "person",
+    "persons",
+    "profile",
+    "profiles",
     "student",
     "students",
     "staff",
-    "profile",
-    "profiles",
-    "account",
-    "accounts",
+    "user",
+    "users",
 ];
 
 const NON_PEOPLE_TABLES: &[&str] = &[
+    "asset",
+    "assets",
     "cache",
     "caches",
+    "catalog",
+    "catalogue",
     "config",
     "configs",
-    "setting",
-    "settings",
-    "metric",
-    "metrics",
-    "telemetry",
     "flag",
     "flags",
+    "metric",
+    "metrics",
     "migration",
     "migrations",
     "product",
     "products",
-    "catalog",
-    "catalogue",
-    "sku",
-    "skus",
-    "inventory",
-    "asset",
-    "assets",
-    "job",
-    "jobs",
     "queue",
     "queues",
-    "rate",
-    "limits",
+    "setting",
+    "settings",
+    "sku",
+    "skus",
+    "telemetry",
 ];
 
-const DURATION_OR_UNIT_SUFFIXES: &[&str] = &[
+/// Unambiguous duration/time-unit suffixes used to spot technical duration columns
+/// (such as `ttl_secs`, `age_ms`, `cache_duration`).
+const DURATION_SUFFIXES: &[&str] = &[
     "sec", "secs", "second", "seconds", "ms", "millis", "ttl", "timeout", "duration", "days",
-    "hours", "minutes", "mins", "bytes", "size", "count", "version", "seq", "limit",
+    "hours", "minutes", "mins", "bytes",
 ];
 
 const NOISY_ENTITIES: &[&str] = &["PERSON", "LOCATION", "NRP"];
@@ -164,55 +193,190 @@ pub struct EvidenceBrief {
 
 /// Recursively remove circular human-verdict fields from an inventory JSON value.
 ///
+/// Path-scopes ambiguous keys (`"status"`, `"note"`, `"open_questions"`, and
+/// questionnaire `"provenance"` fields) so non-verdict metadata is preserved.
+/// Stops recursing past [`MAX_MASK_DEPTH`] to protect against deeply nested inputs.
+///
 /// Returns `(masked_value, sorted_unique_removed_field_names)`.
 pub fn mask_circular_fields(value: &Value) -> (Value, Vec<String>) {
     let mut removed = BTreeSet::new();
-    let masked = mask_recursive(value, &mut removed);
+    let masked = mask_recursive(value, None, false, 0, &mut removed);
     (masked, removed.into_iter().collect())
 }
 
-fn mask_recursive(value: &Value, removed: &mut BTreeSet<String>) -> Value {
+fn is_verdict_object(map: &Map<String, Value>, in_verdict_array: bool) -> bool {
+    in_verdict_array || VERDICT_RECORD_MARKERS.iter().any(|k| map.contains_key(*k))
+}
+
+fn is_questionnaire_provenance(map: &Map<String, Value>) -> bool {
+    let source = map.get("source").and_then(Value::as_str);
+    let collector = map.get("collector").and_then(Value::as_str);
+    source == Some("user_answer") || collector == Some("questionnaire")
+}
+
+fn mask_recursive(
+    value: &Value,
+    parent_key: Option<&str>,
+    in_verdict_array: bool,
+    depth: usize,
+    removed: &mut BTreeSet<String>,
+) -> Value {
+    if depth >= MAX_MASK_DEPTH {
+        removed.insert("_depth_limit_truncated".to_string());
+        return Value::Null;
+    }
     match value {
         Value::Object(map) => {
+            let verdict_obj = is_verdict_object(map, in_verdict_array);
+            let in_coverage = parent_key == Some("coverage");
+            let in_questionnaire_prov =
+                parent_key == Some("provenance") && is_questionnaire_provenance(map);
+
             let mut out = Map::new();
             for (k, v) in map {
                 if CIRCULAR_FIELDS.contains(&k.as_str()) {
                     removed.insert(k.clone());
                     continue;
                 }
-                out.insert(k.clone(), mask_recursive(v, removed));
+                if verdict_obj && matches!(k.as_str(), "status" | "note") {
+                    removed.insert(k.clone());
+                    continue;
+                }
+                if in_coverage && k == "open_questions" {
+                    removed.insert("coverage.open_questions".to_string());
+                    continue;
+                }
+                if in_questionnaire_prov
+                    && matches!(k.as_str(), "source" | "collector" | "locator" | "note")
+                {
+                    removed.insert(format!("provenance.{k}"));
+                    continue;
+                }
+                let child_in_verdict_array = VERDICT_ARRAY_KEYS.contains(&k.as_str());
+                out.insert(
+                    k.clone(),
+                    mask_recursive(
+                        v,
+                        Some(k.as_str()),
+                        child_in_verdict_array,
+                        depth + 1,
+                        removed,
+                    ),
+                );
             }
             Value::Object(out)
         }
-        Value::Array(items) => {
-            Value::Array(items.iter().map(|v| mask_recursive(v, removed)).collect())
-        }
+        Value::Array(items) => Value::Array(
+            items
+                .iter()
+                .map(|v| mask_recursive(v, parent_key, in_verdict_array, depth + 1, removed))
+                .collect(),
+        ),
         other => other.clone(),
     }
 }
 
+/// Normalize a SQL/ORM column type to its base type token (lowercased, stripped of
+/// array brackets, length/precision suffixes, and trailing constraints).
+fn base_type(col_type: &str) -> String {
+    let mut s = col_type.trim().to_ascii_lowercase();
+    for suffix in [" not null", " null", " primary key", " unique", " unsigned"] {
+        if let Some(stripped) = s.strip_suffix(suffix) {
+            s = stripped.trim().to_string();
+        }
+    }
+    if let Some(stripped) = s.strip_suffix("[]") {
+        s = stripped.trim().to_string();
+    }
+    let s = s.split('(').next().unwrap_or(&s).trim();
+    s.to_string()
+}
+
 fn is_bool_type(col_type: &str) -> bool {
-    let lower = col_type.trim().to_ascii_lowercase();
-    matches!(lower.as_str(), "bool" | "boolean" | "bit" | "tinyint(1)")
+    let raw = col_type.trim().to_ascii_lowercase();
+    if raw.starts_with("tinyint(1)") || raw.starts_with("bit(1)") {
+        return true;
+    }
+    matches!(base_type(col_type).as_str(), "bool" | "boolean" | "bit")
+}
+
+fn is_interval_type(col_type: &str) -> bool {
+    let b = base_type(col_type);
+    b == "interval" || b.starts_with("interval ") || b == "timedelta"
 }
 
 fn is_date_type(col_type: &str) -> bool {
-    let lower = col_type.trim().to_ascii_lowercase();
-    lower.contains("date") || lower.contains("time")
+    let b = base_type(col_type);
+    matches!(
+        b.as_str(),
+        "date"
+            | "datetime"
+            | "datetime2"
+            | "smalldatetime"
+            | "timestamp"
+            | "timestamptz"
+            | "timestamp with time zone"
+            | "timestamp without time zone"
+    )
 }
 
-fn is_text_type(col_type: &str) -> bool {
-    let lower = col_type.trim().to_ascii_lowercase();
-    lower.contains("char") || lower.contains("text") || lower.contains("string") || lower == "str"
+fn is_text_type(col_type: &str, category: &str) -> bool {
+    let b = base_type(col_type);
+    let text = matches!(
+        b.as_str(),
+        "char"
+            | "nchar"
+            | "varchar"
+            | "nvarchar"
+            | "character varying"
+            | "character"
+            | "text"
+            | "tinytext"
+            | "mediumtext"
+            | "longtext"
+            | "clob"
+            | "nclob"
+            | "string"
+            | "str"
+    );
+    if text {
+        return true;
+    }
+    if category == "cv_document" && matches!(b.as_str(), "bytea" | "blob" | "mediumblob" | "bytes")
+    {
+        return true;
+    }
+    matches!(category, "interview_notes" | "contact_details")
+        && matches!(b.as_str(), "json" | "jsonb")
 }
 
 fn is_numeric_type(col_type: &str) -> bool {
-    let lower = col_type.trim().to_ascii_lowercase();
-    lower.contains("int")
-        || lower.contains("float")
-        || lower.contains("double")
-        || lower.contains("decimal")
-        || lower.contains("numeric")
+    let b = base_type(col_type);
+    matches!(
+        b.as_str(),
+        "int"
+            | "int2"
+            | "int4"
+            | "int8"
+            | "integer"
+            | "bigint"
+            | "smallint"
+            | "tinyint"
+            | "mediumint"
+            | "serial"
+            | "bigserial"
+            | "smallserial"
+            | "float"
+            | "float4"
+            | "float8"
+            | "double"
+            | "double precision"
+            | "real"
+            | "decimal"
+            | "numeric"
+            | "number"
+            | "money"
+    )
 }
 
 fn type_signals(category: &str, col_type: &str, locator: &str) -> Vec<Signal> {
@@ -234,13 +398,13 @@ fn type_signals(category: &str, col_type: &str, locator: &str) -> Vec<Signal> {
             source: locator.to_string(),
             detail: format!("boolean column type contradicts text category '{category}'"),
         });
-    } else if is_contact_or_text && is_text_type(col_type) {
+    } else if is_contact_or_text && is_text_type(col_type, category) {
         out.push(Signal {
             kind: SignalKind::ColumnType,
             polarity: SignalPolarity::Supporting,
             weight: 1,
             source: locator.to_string(),
-            detail: format!("text column type matches category '{category}'"),
+            detail: format!("text/compatible column type matches category '{category}'"),
         });
     } else if is_birth_date_or_age && is_bool_type(col_type) {
         out.push(Signal {
@@ -250,13 +414,22 @@ fn type_signals(category: &str, col_type: &str, locator: &str) -> Vec<Signal> {
             source: locator.to_string(),
             detail: format!("boolean column type contradicts category '{category}'"),
         });
+    } else if is_birth_date_or_age && is_interval_type(col_type) {
+        out.push(Signal {
+            kind: SignalKind::UnitSuffix,
+            polarity: SignalPolarity::Contradicting,
+            weight: 3,
+            source: locator.to_string(),
+            detail: "interval/duration column type contradicts personal birth date or age"
+                .to_string(),
+        });
     } else if is_birth_date_or_age && is_date_type(col_type) {
         out.push(Signal {
             kind: SignalKind::ColumnType,
             polarity: SignalPolarity::Supporting,
             weight: 2,
             source: locator.to_string(),
-            detail: format!("date/time column type supports '{category}'"),
+            detail: format!("date/timestamp column type supports '{category}'"),
         });
     } else if is_birth_date_or_age && is_numeric_type(col_type) {
         out.push(Signal {
@@ -264,7 +437,8 @@ fn type_signals(category: &str, col_type: &str, locator: &str) -> Vec<Signal> {
             polarity: SignalPolarity::Supporting,
             weight: 1,
             source: locator.to_string(),
-            detail: "numeric column type is compatible with age (but also durations)".to_string(),
+            detail: "numeric column type is compatible with age/birth year (but also durations)"
+                .to_string(),
         });
     }
     out
@@ -276,7 +450,7 @@ fn value_hit_signal(
     sampled: u64,
     locator: &str,
 ) -> Option<(Signal, &'static str)> {
-    if sampled == 0 {
+    if sampled == 0 || hits.is_empty() {
         return None;
     }
     let mut best_share = 0.0_f64;
@@ -323,9 +497,10 @@ fn score_to_confidence(
     net_score: i32,
     has_contradiction: bool,
     fragile: bool,
+    weak_only_no_context: bool,
     base_conf: &str,
 ) -> String {
-    if has_contradiction || net_score <= 1 {
+    if has_contradiction || net_score <= 1 || weak_only_no_context {
         "low".to_string()
     } else if !fragile && (net_score >= 5 || base_conf == "high") {
         "high".to_string()
@@ -344,6 +519,8 @@ fn is_fragile_under_masking(supporting: &[Signal], contradicting: &[Signal]) -> 
     (total_supp - max_supp - total_contra) <= 0
 }
 
+type TableKey = (String, String, String);
+
 /// Build deterministic, structure-only evidence briefs for every classified column match.
 ///
 /// The brief never reads raw sampled values and records contradicting signals,
@@ -357,20 +534,33 @@ pub fn build_evidence_briefs_with_masked(
     collected: &Collected,
     masked_fields: &[String],
 ) -> Vec<EvidenceBrief> {
-    // Pre-index strong named personal-data categories and ALL column names per table.
-    let mut table_named: BTreeMap<String, Vec<(String, String, String)>> = BTreeMap::new();
-    let mut table_all_cols: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    // Precompute per-column classifications and per-table indexes once (O(C), keyed by source+store+table).
+    let mut col_named: Vec<BTreeMap<String, String>> = Vec::with_capacity(collected.columns.len());
+    let mut table_strong_cats: BTreeMap<TableKey, Vec<(String, String)>> = BTreeMap::new();
+    let mut table_duration_cols: BTreeMap<TableKey, Vec<String>> = BTreeMap::new();
+
     for col in &collected.columns {
-        table_all_cols
-            .entry(col.table.clone())
-            .or_default()
-            .push(col.name.clone());
-        for (cat, conf) in classify::by_name(col) {
-            table_named
-                .entry(col.table.clone())
-                .or_default()
-                .push((col.name.clone(), cat, conf));
+        let tkey: TableKey = (col.source.clone(), col.store.clone(), col.table.clone());
+        let named: BTreeMap<String, String> = classify::by_name(col).into_iter().collect();
+        for (cat, conf) in &named {
+            if conf == "medium" || conf == "high" {
+                table_strong_cats
+                    .entry(tkey.clone())
+                    .or_default()
+                    .push((col.name.clone(), cat.clone()));
+            }
         }
+        let toks = tokens(&col.name);
+        if toks
+            .last()
+            .is_some_and(|t| DURATION_SUFFIXES.contains(&t.as_str()))
+        {
+            table_duration_cols
+                .entry(tkey)
+                .or_default()
+                .push(col.name.clone());
+        }
+        col_named.push(named);
     }
 
     let mut briefs = Vec::new();
@@ -379,47 +569,59 @@ pub fn build_evidence_briefs_with_masked(
     masked_sorted.dedup();
 
     let empty_hits = BTreeMap::new();
-    for col in &collected.columns {
-        let named: BTreeMap<String, String> = classify::by_name(col).into_iter().collect();
+    for (col, named) in collected.columns.iter().zip(col_named.iter()) {
+        let tkey: TableKey = (col.source.clone(), col.store.clone(), col.table.clone());
         let key = (col.table.clone(), col.name.clone());
         let hits = collected.entity_hits.get(&key).unwrap_or(&empty_hits);
         let sampled = collected.sampled.get(&key).copied().unwrap_or(0);
 
-        let mut candidate_cats: BTreeSet<String> = named.keys().cloned().collect();
-        for cat in core_data_rs::DATA_CATEGORIES {
-            if value_hit_signal(cat.id, hits, sampled, &col.locator).is_some() {
-                candidate_cats.insert(cat.id.to_string());
+        // Precompute value-hit signals once per column.
+        let mut value_signals: BTreeMap<String, (Signal, &'static str)> = BTreeMap::new();
+        if sampled > 0 && !hits.is_empty() {
+            for cat in core_data_rs::DATA_CATEGORIES {
+                if let Some(vs) = value_hit_signal(cat.id, hits, sampled, &col.locator) {
+                    value_signals.insert(cat.id.to_string(), vs);
+                }
             }
         }
+
+        let mut candidate_cats: BTreeSet<String> = named.keys().cloned().collect();
+        candidate_cats.extend(value_signals.keys().cloned());
 
         let col_toks = tokens(&col.name);
         let table_toks = tokens(&col.table);
         let is_people_table = table_toks
             .iter()
             .any(|t| PEOPLE_TABLES.contains(&t.as_str()));
-        let is_non_people_table = table_toks
-            .iter()
-            .any(|t| NON_PEOPLE_TABLES.contains(&t.as_str()));
-        let has_unit_suffix = col_toks
+        // Never mark a compound people+technical table (e.g. user_settings, job_applications)
+        // as non-people so TableContext and NonPeopleTable cannot collide.
+        let is_non_people_table = !is_people_table
+            && table_toks
+                .iter()
+                .any(|t| NON_PEOPLE_TABLES.contains(&t.as_str()));
+        let has_duration_suffix = col_toks
             .last()
-            .is_some_and(|t| DURATION_OR_UNIT_SUFFIXES.contains(&t.as_str()));
-
-        let siblings = table_named.get(&col.table);
-        let all_table_cols = table_all_cols.get(&col.table);
+            .is_some_and(|t| DURATION_SUFFIXES.contains(&t.as_str()));
+        let has_other_duration_sibling = table_duration_cols
+            .get(&tkey)
+            .is_some_and(|cols| cols.iter().any(|sn| sn != &col.name));
+        let strong_siblings = table_strong_cats.get(&tkey);
 
         for cat in candidate_cats {
             let mut supporting = Vec::new();
             let mut contradicting = Vec::new();
             let mut base_conf = "low";
+            let mut has_strong_value_hit = false;
 
-            if let Some(nc) = named.get(&cat) {
-                let w = match nc.as_str() {
+            let name_conf = named.get(&cat).map(String::as_str);
+            if let Some(nc) = name_conf {
+                let w = match nc {
                     "high" => 3,
                     "medium" => 2,
                     _ => 1,
                 };
-                if nc == "medium" {
-                    base_conf = "medium";
+                if matches!(nc, "medium" | "high") {
+                    base_conf = nc;
                 }
                 supporting.push(Signal {
                     kind: SignalKind::NamePattern,
@@ -430,11 +632,14 @@ pub fn build_evidence_briefs_with_masked(
                 });
             }
 
-            if let Some((sig, vconf)) = value_hit_signal(&cat, hits, sampled, &col.locator) {
-                if vconf == "high" || (vconf == "medium" && base_conf == "low") {
-                    base_conf = vconf;
+            if let Some((sig, vconf)) = value_signals.get(&cat) {
+                if *vconf == "high" || (*vconf == "medium" && base_conf == "low") {
+                    base_conf = *vconf;
                 }
-                supporting.push(sig);
+                if matches!(*vconf, "medium" | "high") {
+                    has_strong_value_hit = true;
+                }
+                supporting.push(sig.clone());
             }
 
             if is_people_table {
@@ -447,10 +652,10 @@ pub fn build_evidence_briefs_with_masked(
                 });
             }
 
-            if let Some(sibs) = siblings {
+            if let Some(sibs) = strong_siblings {
                 let mut strong_sib_cats: BTreeSet<&str> = BTreeSet::new();
-                for (sib_name, sib_cat, sib_conf) in sibs {
-                    if sib_name != &col.name && (sib_conf == "medium" || sib_conf == "high") {
+                for (sib_name, sib_cat) in sibs {
+                    if sib_name != &col.name {
                         strong_sib_cats.insert(sib_cat.as_str());
                     }
                 }
@@ -477,16 +682,10 @@ pub fn build_evidence_briefs_with_masked(
                 }
             }
 
-            // Contradicting context signals for ambiguous weak names or duration/unit fields.
-            let sibling_unit_hint = all_table_cols.is_some_and(|cols| {
-                cols.iter().any(|sn| {
-                    sn != &col.name
-                        && tokens(sn)
-                            .iter()
-                            .any(|t| DURATION_OR_UNIT_SUFFIXES.contains(&t.as_str()))
-                })
-            });
-            if has_unit_suffix
+            // Contradicting duration/unit signals: only downgrade weak matches or explicit
+            // duration-suffixed columns (never downgrade strong `date_of_birth DATE` due to
+            // unrelated sibling metadata like `schema_version`).
+            if has_duration_suffix
                 && matches!(
                     cat.as_str(),
                     "date_of_birth" | "name" | "assessment_result" | "location"
@@ -502,20 +701,26 @@ pub fn build_evidence_briefs_with_masked(
                         col.name
                     ),
                 });
-            } else if cat == "date_of_birth" && sibling_unit_hint && !is_people_table {
+            } else if cat == "date_of_birth"
+                && name_conf == Some("low")
+                && has_other_duration_sibling
+                && !is_people_table
+            {
                 contradicting.push(Signal {
                     kind: SignalKind::UnitSuffix,
                     polarity: SignalPolarity::Contradicting,
                     weight: 2,
                     source: format!("table:{}", col.table),
                     detail: format!(
-                        "non-people table '{}' contains duration/unit sibling columns",
+                        "non-people table '{}' contains duration-unit sibling columns",
                         col.table
                     ),
                 });
             }
 
-            if is_non_people_table && named.get(&cat).map(String::as_str) == Some("low") {
+            let is_weak_match =
+                name_conf == Some("low") || (name_conf.is_none() && base_conf == "low");
+            if is_non_people_table && is_weak_match {
                 contradicting.push(Signal {
                     kind: SignalKind::NonPeopleTable,
                     polarity: SignalPolarity::Contradicting,
@@ -535,8 +740,14 @@ pub fn build_evidence_briefs_with_masked(
             let net_score: i32 = supporting.iter().map(Signal::signed_weight).sum::<i32>()
                 + contradicting.iter().map(Signal::signed_weight).sum::<i32>();
             let fragile = is_fragile_under_masking(&supporting, &contradicting);
-            let confidence =
-                score_to_confidence(net_score, !contradicting.is_empty(), fragile, base_conf);
+            let weak_only_no_context = is_weak_match && !is_people_table && !has_strong_value_hit;
+            let confidence = score_to_confidence(
+                net_score,
+                !contradicting.is_empty(),
+                fragile,
+                weak_only_no_context,
+                base_conf,
+            );
 
             let mut escalation_reasons = Vec::new();
             if !contradicting.is_empty() {
@@ -633,6 +844,85 @@ mod tests {
     }
 
     #[test]
+    fn compound_people_tables_never_collide_with_non_people_signal() {
+        let mut c = Collected::new("hr", "db", "hr.sql:1", "sql", "sql");
+        c.columns
+            .push(col("job_applications", "notes", "text", "hr.sql:2"));
+        c.columns
+            .push(col("user_settings", "age", "integer", "hr.sql:3"));
+        let briefs = build_evidence_briefs(&c);
+        for b in &briefs {
+            assert!(
+                !b.contradicting
+                    .iter()
+                    .any(|s| s.kind == SignalKind::NonPeopleTable),
+                "unexpected NonPeopleTable contradiction on {}.{}",
+                b.table,
+                b.column
+            );
+            assert!(
+                b.supporting
+                    .iter()
+                    .any(|s| s.kind == SignalKind::TableContext),
+                "expected TableContext support on {}.{}",
+                b.table,
+                b.column
+            );
+        }
+    }
+
+    #[test]
+    fn strong_date_of_birth_not_downgraded_by_schema_version_sibling() {
+        let mut c = Collected::new("crm", "db", "crm.sql:1", "sql", "sql");
+        c.columns
+            .push(col("leads", "date_of_birth", "date", "crm.sql:2"));
+        c.columns
+            .push(col("leads", "schema_version", "integer", "crm.sql:3"));
+        let briefs = build_evidence_briefs(&c);
+        let dob = briefs
+            .iter()
+            .find(|b| b.column == "date_of_birth" && b.category == "date_of_birth")
+            .expect("expected date_of_birth brief");
+        assert!(dob.contradicting.is_empty());
+        assert_ne!(dob.confidence, "low");
+    }
+
+    #[test]
+    fn interval_type_contradicts_age_instead_of_matching_int() {
+        let mut c = Collected::new("ev", "db", "ev.sql:1", "sql", "sql");
+        c.columns.push(col("events", "age", "interval", "ev.sql:2"));
+        let briefs = build_evidence_briefs(&c);
+        let b = briefs
+            .iter()
+            .find(|b| b.column == "age" && b.category == "date_of_birth")
+            .expect("expected events.age brief");
+        assert!(
+            b.contradicting
+                .iter()
+                .any(|s| s.kind == SignalKind::UnitSuffix)
+        );
+        assert!(
+            !b.supporting
+                .iter()
+                .any(|s| s.kind == SignalKind::ColumnType)
+        );
+        assert_eq!(b.confidence, "low");
+    }
+
+    #[test]
+    fn weak_age_integer_without_context_stays_low_confidence() {
+        let mut c = Collected::new("ev", "db", "ev.sql:1", "sql", "sql");
+        c.columns.push(col("events", "age", "integer", "ev.sql:2"));
+        let briefs = build_evidence_briefs(&c);
+        let b = briefs
+            .iter()
+            .find(|b| b.column == "age" && b.category == "date_of_birth")
+            .expect("expected events.age brief");
+        assert_eq!(b.confidence, "low");
+        assert!(b.escalation_reasons.contains(&"low_confidence".to_string()));
+    }
+
+    #[test]
     fn unit_suffix_contradicts_age_secs() {
         let mut c = Collected::new("db", "db", "s.sql:1", "sql", "sql");
         c.columns
@@ -652,29 +942,29 @@ mod tests {
     }
 
     #[test]
-    fn boolean_type_contradicts_email() {
+    fn boolean_type_contradicts_email_and_dob() {
         let mut c = Collected::new("db", "db", "s.sql:1", "sql", "sql");
         c.columns.push(col("users", "email", "boolean", "s.sql:2"));
+        c.columns
+            .push(col("users", "date_of_birth", "bit(1)", "s.sql:3"));
         let briefs = build_evidence_briefs(&c);
-        let b = briefs
-            .iter()
-            .find(|b| b.column == "email" && b.category == "contact_details")
-            .expect("expected email brief");
-        assert!(
-            b.contradicting
+        for name in ["email", "date_of_birth"] {
+            let b = briefs
                 .iter()
-                .any(|s| s.kind == SignalKind::TypeMismatch)
-        );
-        assert!(
-            b.escalation_reasons
-                .contains(&"contradicting_signal".to_string())
-        );
+                .find(|b| b.column == name)
+                .expect("expected brief");
+            assert!(
+                b.contradicting
+                    .iter()
+                    .any(|s| s.kind == SignalKind::TypeMismatch)
+            );
+        }
     }
 
     #[test]
     fn single_signal_weak_field_is_fragile() {
         let mut c = Collected::new("db", "db", "s.sql:1", "sql", "sql");
-        c.columns.push(col("records", "notes", "jsonb", "s.sql:2"));
+        c.columns.push(col("records", "notes", "blob", "s.sql:2"));
         let briefs = build_evidence_briefs(&c);
         let b = briefs
             .iter()
@@ -713,77 +1003,79 @@ mod tests {
     }
 
     #[test]
-    fn circular_field_masking_strips_prior_human_verdicts() {
+    fn sibling_context_does_not_leak_across_sources() {
+        let mut c = Collected::new("multi", "db", "s.sql:1", "sql", "sql");
+        c.columns.push(Column::new(
+            "events", "age", "integer", "a.sql:1", "sql", "sql", "store_a",
+        ));
+        c.columns.push(Column::new(
+            "events", "ttl_secs", "integer", "b.sql:1", "sql", "sql", "store_b",
+        ));
+        let briefs = build_evidence_briefs(&c);
+        let age = briefs
+            .iter()
+            .find(|b| b.column == "age" && b.category == "date_of_birth")
+            .expect("expected events.age brief");
+        assert!(
+            !age.contradicting
+                .iter()
+                .any(|s| s.kind == SignalKind::UnitSuffix)
+        );
+    }
+
+    #[test]
+    fn mask_circular_fields_preserves_non_verdict_status_and_strips_verdicts() {
         let inv_a = json!({
-            "organisation": { "answered": true },
-            "columns": [
-                {
-                    "table": "candidates",
-                    "name": "email",
-                    "confirmed": true,
-                    "confirmed_by": "Sam Lee",
-                    "confirmed_on": "2026-12-01",
-                    "answered_by": "Sam Lee",
-                    "answered_on": "2026-12-01",
-                    "holds_personal_data": true,
-                    "review_status": "approved",
-                    "status": "linked",
-                    "linked_to": ["eu-gdpr/A13"],
-                    "linked_by": "Sam Lee",
-                    "linked_on": "2026-12-02",
-                    "supporting_imports": [{ "id": "imp-1" }]
-                }
-            ],
-            "answers": { "q1": true },
-            "imported_findings": [{ "id": "imp-1" }]
+            "law_status": { "status": "in_force" },
+            "pages": [{ "url": "https://example.test", "status": 200 }],
+            "coverage": { "open_questions": ["q1"], "files_read": 3 },
+            "provenance": { "source": "user_answer", "collector": "questionnaire", "locator": "cases.yaml#c1" },
+            "finding": { "rule_id": "eu-gdpr/A13", "status": "linked", "note": "checked" },
+            "imported_findings": [{ "id": "imp-1", "status": "linked", "note": "checked", "linked_to": ["eu-gdpr/A13"] }],
+            "risk_acceptances": [{ "rule_id": "eu-gdpr/A32", "status": "active", "accepted_by": "Sam", "accepted_on": "2026-12-01", "note": "risk" }],
+            "columns": [{
+                "table": "candidates",
+                "name": "email",
+                "confirmed": true,
+                "confirmed_by": "Sam Lee",
+                "holds_personal_data": true
+            }],
+            "answers": { "q1": true }
         });
         let inv_b = json!({
-            "organisation": { "answered": false },
-            "columns": [
-                {
-                    "table": "candidates",
-                    "name": "email",
-                    "confirmed": false,
-                    "confirmed_by": "Other Reviewer",
-                    "confirmed_on": "2025-01-01",
-                    "answered_by": "Other Reviewer",
-                    "answered_on": "2025-01-01",
-                    "holds_personal_data": false,
-                    "review_status": "rejected",
-                    "status": "candidate",
-                    "linked_to": ["eu-gdpr/A32"],
-                    "linked_by": "Other",
-                    "linked_on": "2025-01-02",
-                    "supporting_imports": []
-                }
-            ],
-            "answers": { "q1": false, "q2": "nope" },
-            "imported_findings": []
+            "law_status": { "status": "in_force" },
+            "pages": [{ "url": "https://example.test", "status": 200 }],
+            "coverage": { "open_questions": [], "files_read": 3 },
+            "provenance": { "source": "user_answer", "collector": "questionnaire", "locator": "cases.yaml#c2" },
+            "finding": { "rule_id": "eu-gdpr/A13", "status": "candidate", "note": "other" },
+            "imported_findings": [{ "id": "imp-2", "status": "candidate", "note": "other", "linked_to": [] }],
+            "risk_acceptances": [{ "rule_id": "eu-gdpr/A32", "status": "expired", "accepted_by": "Other", "accepted_on": "2025-01-01", "note": "old" }],
+            "columns": [{
+                "table": "candidates",
+                "name": "email",
+                "confirmed": false,
+                "confirmed_by": "Other Reviewer",
+                "holds_personal_data": false
+            }],
+            "answers": { "q1": false }
         });
         let (masked_a, removed_a) = mask_circular_fields(&inv_a);
         let (masked_b, removed_b) = mask_circular_fields(&inv_b);
         assert_eq!(masked_a, masked_b);
         assert_eq!(removed_a, removed_b);
-        assert_eq!(
-            removed_a,
-            vec![
-                "answered",
-                "answered_by",
-                "answered_on",
-                "answers",
-                "confirmed",
-                "confirmed_by",
-                "confirmed_on",
-                "holds_personal_data",
-                "imported_findings",
-                "linked_by",
-                "linked_on",
-                "linked_to",
-                "review_status",
-                "status",
-                "supporting_imports",
-            ]
-        );
+        // Non-verdict status fields are preserved.
+        assert_eq!(masked_a["law_status"]["status"], "in_force");
+        assert_eq!(masked_a["pages"][0]["status"], 200);
+        assert_eq!(masked_a["coverage"]["files_read"], 3);
+        // Whole verdict arrays and scoped status/note fields are stripped.
+        assert!(masked_a.get("imported_findings").is_none());
+        assert!(masked_a.get("risk_acceptances").is_none());
+        assert!(removed_a.contains(&"coverage.open_questions".to_string()));
+        assert!(removed_a.contains(&"provenance.source".to_string()));
+        assert!(removed_a.contains(&"status".to_string()));
+        assert!(removed_a.contains(&"note".to_string()));
+        assert!(removed_a.contains(&"confirmed".to_string()));
+        assert!(removed_a.contains(&"holds_personal_data".to_string()));
     }
 
     #[test]
@@ -801,5 +1093,15 @@ mod tests {
             .push(col("candidates", "email", "text", "hr.sql:2"));
 
         assert_eq!(build_evidence_briefs(&c1), build_evidence_briefs(&c2));
+    }
+
+    #[test]
+    fn mask_circular_fields_caps_deep_nesting() {
+        let mut deep = json!({ "confirmed": true });
+        for _ in 0..(MAX_MASK_DEPTH + 10) {
+            deep = json!({ "nested": deep });
+        }
+        let (_masked, removed) = mask_circular_fields(&deep);
+        assert!(removed.contains(&"_depth_limit_truncated".to_string()));
     }
 }

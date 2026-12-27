@@ -146,6 +146,12 @@ fi
 exit 1
 SH
 chmod +x "$TMP/fake-opa"
+run_evidex benchmark --opa "$TMP/fake-opa" --metrics v1 -o "$TMP/bm-v1.json" "$TMP/bench" >/dev/null
+"$PY" - "$TMP/bm-v1.json" <<'PY'
+import json, sys
+doc = json.load(open(sys.argv[1]))
+assert "metrics_v2" not in doc, doc
+PY
 run_evidex benchmark --opa "$TMP/fake-opa" --metrics v2 -o "$TMP/bm-v2.json" "$TMP/bench" | grep -q "metrics v2: brake=observing"
 "$PY" - "$TMP/bm-v2.json" <<'PY'
 import json, sys
@@ -153,6 +159,21 @@ doc = json.load(open(sys.argv[1]))
 assert doc["ok"] is True, doc
 assert doc["metrics_v2"]["brake_state"] == "observing", doc["metrics_v2"]
 assert doc["metrics_v2"]["escalation_items"] == [], doc["metrics_v2"]
+PY
+sed 's/eu-gdpr\/A13: needs_review/eu-gdpr\/A13: failed/' "$TMP/bench/cases.yaml" > "$TMP/bench/cases-bad.yaml"
+mv "$TMP/bench/cases-bad.yaml" "$TMP/bench/cases.yaml"
+set +e
+bm_bad_out="$(run_evidex benchmark --opa "$TMP/fake-opa" --metrics v2 -o "$TMP/bm-bad.json" "$TMP/bench" 2>&1)"
+bm_bad_code=$?
+set -e
+test "$bm_bad_code" -eq 1
+printf '%s\n' "$bm_bad_out" | grep -q "metrics v2: brake=conserving"
+"$PY" - "$TMP/bm-bad.json" <<'PY'
+import json, sys
+doc = json.load(open(sys.argv[1]))
+assert doc["ok"] is False, doc
+assert doc["metrics_v2"]["brake_state"] == "conserving", doc["metrics_v2"]
+assert len(doc["metrics_v2"]["escalation_items"]) > 0, doc["metrics_v2"]
 PY
 
 echo "check ok"
