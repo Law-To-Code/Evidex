@@ -379,7 +379,7 @@ def build_release(
         "law": law,
         "digests": {"citations_sha256": digest},
         "changelog": f"Exported from Evidex pack {pack_id}",
-        "licences": {"code": "Apache-2.0", "pack": "CC-BY-4.0"},
+        "licences": {"code": "MIT", "pack": "CC-BY-4.0"},
         "compatibility": {"lexproof": "0.1", "evidex_pack_schema": "1"},
     }
 

@@ -11,7 +11,7 @@ abstract: >-
 authors:
   - name: "The Evidex authors"
 repository-code: "https://github.com/Law-To-Code/Evidex"
-license: Apache-2.0
+license: MIT
 version: "0.1.0.dev0"
 keywords:
   - data protection

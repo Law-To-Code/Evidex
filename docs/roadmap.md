@@ -19,7 +19,7 @@ What is done and what comes next. The tool covers the GDPR first. Each step ends
 
 ## Decided
 
-- Licensing (14 December 2026): Apache-2.0 for code, CC BY 4.0 for rule packs.
+- Licensing (14 December 2026; updated 27 December 2026): MIT for code (changed from Apache-2.0), CC BY 4.0 for rule packs.
 
 ## Open decisions (from the design)
 

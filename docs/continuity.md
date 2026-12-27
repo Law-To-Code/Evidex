@@ -4,7 +4,7 @@ A security team will ask what happens if the people who keep Evidex stop. This p
 
 ## Who keeps Evidex
 
-- The code lives in the GitHub organisation **Law-To-Code**, repository `Law-To-Code/Evidex`, under the Apache 2.0 licence. Anyone may fork it and carry on.
+- The code lives in the GitHub organisation **Law-To-Code**, repository `Law-To-Code/Evidex`, under the MIT licence. Anyone may fork it and carry on.
 - Maintainers: **to fill in** (at least two people with admin rights, so one person's absence does not lock the project).
 - Rule pack reviewers: **to fill in** (the lawyer or lawyers who sign off each pack).
 
