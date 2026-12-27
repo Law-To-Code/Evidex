@@ -90,12 +90,14 @@ struct SarifArgs {
     report: OsString,
     out: OsString,
     source_root: Option<OsString>,
+    lineage: Option<OsString>,
 }
 
 fn parse_sarif_args(args: &[OsString]) -> Option<SarifArgs> {
     let mut report: Option<OsString> = None;
     let mut out: Option<OsString> = None;
     let mut source_root: Option<OsString> = None;
+    let mut lineage: Option<OsString> = None;
     let mut i = 0;
     while i < args.len() {
         let s = args[i].to_str()?;
@@ -114,6 +116,11 @@ fn parse_sarif_args(args: &[OsString]) -> Option<SarifArgs> {
                 return None;
             }
             source_root = Some(val);
+        } else if let Some(val) = take_opt_value(args, &mut i, "--lineage") {
+            if lineage.is_some() || val.is_empty() {
+                return None;
+            }
+            lineage = Some(val);
         } else if s.starts_with('-') {
             return None;
         } else if report.is_none() {
@@ -127,18 +134,93 @@ fn parse_sarif_args(args: &[OsString]) -> Option<SarifArgs> {
         report: report?,
         out: out.unwrap_or_else(|| OsString::from("evidex.sarif")),
         source_root,
+        lineage,
     })
+}
+
+fn attach_lineage_code_flows(
+    report: &mut serde_json::Value,
+    lineage_path: &Path,
+) -> Result<(), String> {
+    const MAX_LINEAGE_BYTES: u64 = 20_000_000;
+    use std::io::Read as _;
+    let smeta = std::fs::symlink_metadata(lineage_path)
+        .map_err(|e| format!("{}: {e}", lineage_path.display()))?;
+    if smeta.file_type().is_symlink() {
+        return Err(format!(
+            "{}: refusing symlink lineage file",
+            lineage_path.display()
+        ));
+    }
+    if !smeta.is_file() {
+        return Err(format!("{}: not a regular file", lineage_path.display()));
+    }
+    let file = std::fs::File::open(lineage_path)
+        .map_err(|e| format!("{}: {e}", lineage_path.display()))?;
+    let mut buf = Vec::new();
+    file.take(MAX_LINEAGE_BYTES + 1)
+        .read_to_end(&mut buf)
+        .map_err(|e| format!("{}: {e}", lineage_path.display()))?;
+    if (buf.len() as u64) > MAX_LINEAGE_BYTES {
+        return Err(format!(
+            "{}: exceeds {MAX_LINEAGE_BYTES}-byte limit",
+            lineage_path.display()
+        ));
+    }
+    let doc: serde_json::Value = serde_json::from_slice(&buf)
+        .map_err(|e| format!("{}: invalid JSON ({e})", lineage_path.display()))?;
+    if doc.get("format").and_then(serde_json::Value::as_str) != Some("evidex-lineage/1") {
+        return Err(format!(
+            "{}: expected format evidex-lineage/1",
+            lineage_path.display()
+        ));
+    }
+    let flows = doc
+        .get("code_flows")
+        .and_then(serde_json::Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
+    let Some(findings) = report
+        .get_mut("findings")
+        .and_then(serde_json::Value::as_array_mut)
+    else {
+        return Ok(());
+    };
+    for finding in findings.iter_mut() {
+        let Some(fobj) = finding.as_object_mut() else {
+            continue;
+        };
+        let rule_id = fobj
+            .get("rule_id")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("");
+        let matching: Vec<serde_json::Value> = flows
+            .iter()
+            .filter(|fl| fl.get("rule_id").and_then(serde_json::Value::as_str) == Some(rule_id))
+            .cloned()
+            .collect();
+        if !matching.is_empty() {
+            fobj.insert("code_flows".into(), serde_json::Value::Array(matching));
+        }
+    }
+    Ok(())
 }
 
 fn run_sarif(args: &[OsString], out: &mut impl Write, err: &mut impl Write) -> Option<ExitCode> {
     let parsed = parse_sarif_args(args)?;
-    let report = match load_valid_json_report(&parsed.report, "sarif") {
+    let mut report = match load_valid_json_report(&parsed.report, "sarif") {
         Ok(r) => r,
         Err(msg) => {
             let _ = write_line_ignore_pipe(err, &msg);
             return Some(ExitCode::from(1));
         }
     };
+    if let Some(ref lp) = parsed.lineage
+        && let Err(msg) = attach_lineage_code_flows(&mut report, Path::new(lp))
+    {
+        let _ = write_line_ignore_pipe(err, &format!("sarif: {msg}"));
+        return Some(ExitCode::from(1));
+    }
     let src_root = parsed.source_root.as_deref().map(Path::new);
     let sarif = match sarif_rs::to_sarif(&report, src_root, EVIDEX_VERSION) {
         Ok(s) => s,
