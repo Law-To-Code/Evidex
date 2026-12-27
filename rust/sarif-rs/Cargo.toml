@@ -2,6 +2,7 @@
 name = "sarif-rs"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
 rust-version = "1.97"
 publish = false
 description = "Pure-Rust SARIF 2.1.0 renderer mirroring src/evidex/report/sarif.py (zero Python/PyO3 dependencies)."

@@ -5,6 +5,15 @@ source and hash, a named reviewer's signature over a release, and whether the so
 since. Evidex can export records for its rule packs and hand them, inside a bundle, to the
 `lexproof` verifier.
 
+> Note: Lexproof integration is currently Python-only (`evidex lexproof export` in
+> `src/evidex/lexproof.py`, `evidex bundle --lexproof` and adjacent `lexproof-eu-gdpr/` /
+> `lexproof/` auto-discovery in `src/evidex/bundle.py`, `evidex doctor`'s Lexproof check in
+> `src/evidex/setup.py`, and verification helpers in `src/evidex/lexproof_check.py`). It is
+> not yet ported to the pure-Rust CLI (`rust/app`) or `rust/validation-rs`, and pure-Rust
+> `evidex verify` currently rejects Python-built bundles containing `lexproof/` files because
+> `"lexproof"` is not in `ROLES` in `rust/validation-rs/src/bundle.rs` (reporting both a
+> disallowed manifest entry and an unexpected file on disk).
+
 ## Export
 
 ```sh

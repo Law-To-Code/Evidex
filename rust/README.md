@@ -293,18 +293,15 @@ Open technical decisions:
   Invalid reports, YAML reports, reports containing rarer optional schema sections, ambiguous
   flags, or `RUST_ANYTHING_MODE=old` fall back seamlessly to Python for exact canonical error
   messages. `rust/app-cases/` stays out of the PR (regenerate with `rust-anything app record`).
-- **`rust/app`** is the clap binary `evidex` built by `rust-anything app front-door` from the
-  recorded examples, with commands `demo`, `discover`, `doctor`, `get-opa`, `history`, `signoff`
-  (baseline replay: **346/346** at 100 % fallback before native `--version`).
-  `evidex --version` is now handled natively by `rust/app/src/native.rs` (kept separate from the
-  generated `units/mod.rs`; version guarded against `src/evidex/__init__.py` and `pyproject.toml`;
-  set `RUST_ANYTHING_UNIT_VERSION=original` or `RUST_ANYTHING_MODE=old` to force Python); all other
-  invocations fall back to Python. `rust/app-cases/` stays out of the PR (regenerate with
-  `rust-anything app record`).
+- **`rust/app`** (historical Wave 0 note: originally generated as a 6-command clap front door
+  with `RUST_ANYTHING_MODE=old` Python fallback). **Current status:** `rust/app` now serves
+  25/26 commands natively with no Python fallback (`lexproof` remains Python-only);
+  `RUST_ANYTHING_UNIT_*` / `RUST_ANYTHING_MODE` fallback was removed. `rust/app-cases/` stays
+  out of the PR (regenerate with `rust-anything app record`).
 
 ## Wave 1 pure-Rust record commands
 
-- **`rust/yaml-rs`** (pure Rust, no PyO3; deps `saphyr-parser`, `serde_yaml_ng`, `serde_json`):
+- **`rust/yaml-rs`** (pure Rust, no PyO3; deps `saphyr-parser`, `serde_json`, `ryu`, `unicode-general-category`; `serde_yaml_ng` was later removed to drop `unsafe-libyaml`):
   PyYAML 1.1-compatible YAML/JSON document loading (booleans, octal, timestamps, duplicate-key
   last-wins, merge keys, alias-DAG expansion cap) and a SafeDumper-compatible emitter, with
   byte-for-byte output checks against PyYAML.
@@ -314,10 +311,9 @@ Open technical decisions:
 - **`rust/history-rs`** now also ports `facts`, `state`, `changes`, `record` and `unrecorded`,
   completing `evidex history record` and `evidex history verify --inventory`.
 - **`rust/app/src/native.rs`** routes `signoff`, `duties`, `crosswalk`, `accept`,
-  `import-findings`, and the new `history` subcommands natively, with per-command
-  `RUST_ANYTHING_UNIT_<NAME>=original` and `RUST_ANYTHING_MODE=old` fallback preserved.
-  Invalid input, YAML syntax errors, schema validation, and rare report sections still fall
-  back to Python for exact error messages.
+  `import-findings`, and the `history` subcommands natively with no Python fallback
+  (the historical Wave 1 `RUST_ANYTHING_UNIT_*` / `RUST_ANYTHING_MODE=old` fallback has since
+  been removed).
 
 ## Research
 

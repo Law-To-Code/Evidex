@@ -2,6 +2,7 @@
 name = "validation-rs"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
 rust-version = "1.97"
 publish = false
 description = "Pure-Rust validation and evidence-bundle verification mirroring the Python validate and verify commands."
