@@ -553,6 +553,203 @@ pub fn score_readers(bench: &Value) -> Result<Option<Value>, String> {
 }
 
 pub fn run_benchmark(folder: &Path, opa: Option<&str>) -> Result<Value, String> {
+    run_benchmark_with_metrics(folder, opa, false)
+}
+
+fn is_positive_label(label: Option<&str>) -> bool {
+    matches!(label, Some("failed" | "needs_review"))
+}
+
+fn compute_f1(tp: i64, fp: i64, fn_: i64) -> Option<f64> {
+    let denom = 2.0 * (tp as f64) + (fp as f64) + (fn_ as f64);
+    if denom <= 0.0 {
+        None
+    } else {
+        Some((2.0 * (tp as f64)) / denom)
+    }
+}
+
+fn compute_mcc(tp: i64, fp: i64, fn_: i64, tn: i64) -> Option<f64> {
+    let (tp_f, fp_f, fn_f, tn_f) = (tp as f64, fp as f64, fn_ as f64, tn as f64);
+    let denom = (tp_f + fp_f) * (tp_f + fn_f) * (tn_f + fp_f) * (tn_f + fn_f);
+    if denom <= 0.0 {
+        None
+    } else {
+        Some((tp_f * tn_f - fp_f * fn_f) / denom.sqrt())
+    }
+}
+
+/// Summarise benchmark results with PAI-style decoupled v2 metrics:
+/// per-rule confusion matrices, F1, MCC, macro-F1, rare-class flags,
+/// explicit human-escalation items, and deterministic `brake_state`.
+///
+/// Positive class: `failed` or `needs_review`.
+/// Legacy [`summarise`] stays unchanged for byte-compatibility.
+pub fn summarise_v2(bench: &Value, scored: &[Value]) -> Value {
+    let mut out = summarise(bench, scored);
+    let cases: BTreeMap<String, &Value> = arr_slice(bench.get("cases"))
+        .iter()
+        .filter_map(|c| {
+            c.get("id")
+                .and_then(Value::as_str)
+                .map(|id| (id.to_string(), c))
+        })
+        .collect();
+
+    // (tp, fp, fn, tn) per rule
+    let mut cm: BTreeMap<String, (i64, i64, i64, i64)> = BTreeMap::new();
+    for s in scored {
+        let cid = s.get("id").and_then(Value::as_str).unwrap_or("");
+        let Some(case) = cases.get(cid).copied() else {
+            continue;
+        };
+        let Some(exp_map) = case.get("expected").and_then(Value::as_object) else {
+            continue;
+        };
+        let res_map = s.get("results").and_then(Value::as_object);
+        for (rule, want_val) in exp_map {
+            let exp_pos = is_positive_label(want_val.as_str());
+            let got_pos =
+                is_positive_label(res_map.and_then(|m| m.get(rule)).and_then(Value::as_str));
+            let entry = cm.entry(rule.clone()).or_insert((0, 0, 0, 0));
+            match (exp_pos, got_pos) {
+                (true, true) => entry.0 += 1,
+                (false, true) => entry.1 += 1,
+                (true, false) => entry.2 += 1,
+                (false, false) => entry.3 += 1,
+            }
+        }
+    }
+
+    // Union expected rules with legacy scored rules so extra scored-only rules
+    // (e.g. unexpected unsafe passes) are never silently dropped from brake_state.
+    let mut all_rules: BTreeSet<String> = cm.keys().cloned().collect();
+    if let Some(legacy_rules) = out.get("rules").and_then(Value::as_object) {
+        all_rules.extend(legacy_rules.keys().cloned());
+    }
+
+    let mut total_tp = 0i64;
+    let mut total_fp = 0i64;
+    let mut total_fn = 0i64;
+    let mut total_tn = 0i64;
+    let mut f1_values = Vec::new();
+    let mut rare_classes = Vec::new();
+    let mut escalation_items = Vec::new();
+    let mut per_rule_v2 = Map::new();
+    let mut any_unsafe = false;
+    let mut any_missed_or_rare = false;
+    let mut any_mismatch = false;
+
+    for rule in all_rules {
+        let (tp, fp, fn_, tn) = cm.get(&rule).copied().unwrap_or((0, 0, 0, 0));
+        total_tp += tp;
+        total_fp += fp;
+        total_fn += fn_;
+        total_tn += tn;
+        let support = tp + fn_;
+        let rare = support > 0 && support <= 2;
+        if rare {
+            rare_classes.push(Value::String(rule.clone()));
+        }
+        let class_recall = if support > 0 {
+            Some(tp as f64 / support as f64)
+        } else {
+            None
+        };
+        let f1 = compute_f1(tp, fp, fn_);
+        if let Some(v) = f1 {
+            f1_values.push(v);
+        }
+        let mcc = compute_mcc(tp, fp, fn_, tn);
+        let legacy = out
+            .get("rules")
+            .and_then(|r| r.get(&rule))
+            .and_then(Value::as_object);
+        let unsafe_passes = legacy
+            .and_then(|m| m.get("unsafe_passes"))
+            .and_then(Value::as_i64)
+            .unwrap_or(0);
+        let mismatches = legacy
+            .and_then(|m| m.get("mismatches"))
+            .and_then(Value::as_i64)
+            .unwrap_or(0);
+        let planted_recall = legacy.and_then(|m| m.get("recall")).and_then(Value::as_f64);
+
+        if unsafe_passes > 0 {
+            any_unsafe = true;
+            escalation_items.push(json!({ "rule": rule, "reason": "unsafe_pass" }));
+        }
+        if rare && class_recall.is_some_and(|r| r < 1.0 - f64::EPSILON) {
+            any_missed_or_rare = true;
+            escalation_items.push(json!({ "rule": rule, "reason": "rare_class_missed" }));
+        }
+        if planted_recall.is_some_and(|r| r < 1.0 - f64::EPSILON) {
+            any_missed_or_rare = true;
+            escalation_items.push(json!({ "rule": rule, "reason": "planted_missed" }));
+        }
+        if mismatches > 0 {
+            any_mismatch = true;
+            escalation_items.push(json!({ "rule": rule, "reason": "result_mismatch" }));
+        }
+        if mcc.is_some_and(|v| v < 1.0 - f64::EPSILON) {
+            escalation_items.push(json!({ "rule": rule, "reason": "imperfect_mcc" }));
+        }
+
+        per_rule_v2.insert(
+            rule,
+            json!({
+                "tp": tp,
+                "fp": fp,
+                "fn": fn_,
+                "tn": tn,
+                "support": support,
+                "rare_class": rare,
+                "class_recall": class_recall,
+                "f1": f1,
+                "mcc": mcc,
+            }),
+        );
+    }
+
+    let macro_f1 = if f1_values.is_empty() {
+        None
+    } else {
+        Some(f1_values.iter().sum::<f64>() / f1_values.len() as f64)
+    };
+    let overall_mcc = compute_mcc(total_tp, total_fp, total_fn, total_tn);
+    let brake_state = if any_unsafe {
+        "diagnosing"
+    } else if any_missed_or_rare {
+        "pausing"
+    } else if any_mismatch || macro_f1.is_some_and(|v| v < 1.0 - f64::EPSILON) {
+        "conserving"
+    } else {
+        "observing"
+    };
+
+    if let Some(obj) = out.as_object_mut() {
+        obj.insert(
+            "metrics_v2".into(),
+            json!({
+                "positive_labels": ["failed", "needs_review"],
+                "rare_class_max_support": 2,
+                "per_rule": Value::Object(per_rule_v2),
+                "macro_f1": macro_f1,
+                "overall_mcc": overall_mcc,
+                "rare_classes": rare_classes,
+                "escalation_items": escalation_items,
+                "brake_state": brake_state,
+            }),
+        );
+    }
+    out
+}
+
+pub fn run_benchmark_with_metrics(
+    folder: &Path,
+    opa: Option<&str>,
+    metrics_v2: bool,
+) -> Result<Value, String> {
     let bench = load_benchmark(folder)?;
     let pack_path = folder.join(bench.get("pack").and_then(Value::as_str).unwrap_or(""));
     let pack = load_pack(&pack_path)?;
@@ -561,7 +758,11 @@ pub fn run_benchmark(folder: &Path, opa: Option<&str>) -> Result<Value, String> 
         let rep = run_case(&bench, c, &pack, opa)?;
         scored.push(score_case(c, &rep));
     }
-    let mut out = summarise(&bench, &scored);
+    let mut out = if metrics_v2 {
+        summarise_v2(&bench, &scored)
+    } else {
+        summarise(&bench, &scored)
+    };
     if let Some(readers) = score_readers(&bench)? {
         let recall_ok = readers
             .get("recall")
@@ -569,14 +770,165 @@ pub fn run_benchmark(folder: &Path, opa: Option<&str>) -> Result<Value, String> 
             .is_some_and(|r| (r - 1.0).abs() <= f64::EPSILON);
         let no_fa = arr_slice(readers.get("false_alarms")).is_empty();
         let no_missed = arr_slice(readers.get("unresolved_missed")).is_empty();
+        let readers_ok = recall_ok && no_fa && no_missed;
         let prev_ok = out.get("ok").and_then(Value::as_bool).unwrap_or(false);
         if let Some(obj) = out.as_object_mut() {
             obj.insert("readers".into(), readers);
-            obj.insert(
-                "ok".into(),
-                Value::Bool(prev_ok && recall_ok && no_fa && no_missed),
-            );
+            obj.insert("ok".into(), Value::Bool(prev_ok && readers_ok));
+            if !readers_ok
+                && let Some(m2) = obj.get_mut("metrics_v2").and_then(Value::as_object_mut)
+            {
+                if let Some(items) = m2.get_mut("escalation_items").and_then(Value::as_array_mut) {
+                    items.push(json!({ "rule": "_readers", "reason": "readers_regression" }));
+                }
+                if m2.get("brake_state").and_then(Value::as_str) != Some("diagnosing") {
+                    m2.insert("brake_state".into(), Value::String("pausing".to_string()));
+                }
+            }
         }
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn summarise_v2_flags_rare_class_regression_and_brake_state() {
+        let mut cases = Vec::new();
+        let mut scored = Vec::new();
+        // 9 majority-class cases pass cleanly; 1 rare special-category case unsafely passes.
+        for i in 0..9 {
+            let cid = format!("c{i}");
+            let exp_common = if i < 5 { "failed" } else { "passed" };
+            cases.push(json!({
+                "id": cid,
+                "expected": { "common": exp_common, "rare_health": "passed" },
+                "planted": if i < 5 { json!([{ "rule": "common", "result": "failed" }]) } else { json!([]) }
+            }));
+            scored.push(json!({
+                "id": cid,
+                "results": { "common": exp_common, "rare_health": "passed" },
+                "planted": if i < 5 { json!([{ "rule": "common", "caught": true }]) } else { json!([]) },
+                "mismatches": {}
+            }));
+        }
+        cases.push(json!({
+            "id": "c_rare",
+            "expected": { "common": "passed", "rare_health": "failed" },
+            "planted": [{ "rule": "rare_health", "result": "failed" }]
+        }));
+        scored.push(json!({
+            "id": "c_rare",
+            "results": { "common": "passed", "rare_health": "passed" },
+            "planted": [{ "rule": "rare_health", "caught": false }],
+            "mismatches": { "rare_health": { "expected": "failed", "got": "passed" } }
+        }));
+
+        let bench = json!({
+            "benchmark": "test",
+            "law": "eu-gdpr",
+            "cases": cases
+        });
+
+        // Legacy summarise stays free of metrics_v2.
+        let v1 = summarise(&bench, &scored);
+        assert!(v1.get("metrics_v2").is_none());
+
+        let v2 = summarise_v2(&bench, &scored);
+        let m = v2.get("metrics_v2").expect("metrics_v2 present");
+        assert_eq!(m["brake_state"], "diagnosing");
+        assert_eq!(m["rare_classes"], json!(["rare_health"]));
+        assert_eq!(m["per_rule"]["rare_health"]["rare_class"], true);
+        assert_eq!(m["per_rule"]["rare_health"]["class_recall"], 0.0);
+        assert!(m["macro_f1"].as_f64().unwrap() < 0.6);
+        assert!(m["overall_mcc"].as_f64().unwrap() < 0.9);
+        let reasons: Vec<&str> = m["escalation_items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|e| e["reason"].as_str())
+            .collect();
+        assert!(reasons.contains(&"unsafe_pass"));
+        assert!(reasons.contains(&"rare_class_missed"));
+    }
+
+    #[test]
+    fn summarise_v2_perfect_run_stays_observing() {
+        let bench = json!({
+            "benchmark": "test",
+            "law": "eu-gdpr",
+            "cases": [
+                {
+                    "id": "c1",
+                    "expected": { "r1": "failed", "r2": "passed" },
+                    "planted": [{ "rule": "r1", "result": "failed" }]
+                },
+                {
+                    "id": "c2",
+                    "expected": { "r1": "passed", "r2": "needs_review" },
+                    "planted": []
+                }
+            ]
+        });
+        let scored = vec![
+            json!({
+                "id": "c1",
+                "results": { "r1": "failed", "r2": "passed" },
+                "planted": [{ "rule": "r1", "caught": true }],
+                "mismatches": {}
+            }),
+            json!({
+                "id": "c2",
+                "results": { "r1": "passed", "r2": "needs_review" },
+                "planted": [],
+                "mismatches": {}
+            }),
+        ];
+        let v2 = summarise_v2(&bench, &scored);
+        let m = v2.get("metrics_v2").expect("metrics_v2 present");
+        assert_eq!(m["brake_state"], "observing");
+        assert!((m["macro_f1"].as_f64().unwrap() - 1.0).abs() < 1e-12);
+        assert!((m["overall_mcc"].as_f64().unwrap() - 1.0).abs() < 1e-12);
+        assert_eq!(m["escalation_items"], json!([]));
+    }
+
+    #[test]
+    fn compute_mcc_does_not_overflow_i64() {
+        let mcc = compute_mcc(4_000_000_000, 0, 0, 4_000_000_000).expect("mcc defined");
+        assert!((mcc - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn summarise_v2_escalates_scored_only_extra_rule_unsafe_pass() {
+        let bench = json!({
+            "benchmark": "test",
+            "law": "eu-gdpr",
+            "cases": [
+                {
+                    "id": "c1",
+                    "expected": { "r1": "passed" },
+                    "planted": []
+                }
+            ]
+        });
+        let scored = vec![json!({
+            "id": "c1",
+            "results": { "r1": "passed", "extra_rule": "passed" },
+            "planted": [],
+            "mismatches": {}
+        })];
+        let v2 = summarise_v2(&bench, &scored);
+        assert_eq!(v2["ok"], false);
+        let m = v2.get("metrics_v2").expect("metrics_v2 present");
+        assert_eq!(m["brake_state"], "diagnosing");
+        assert!(
+            m["escalation_items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|e| e["rule"] == "extra_rule" && e["reason"] == "unsafe_pass")
+        );
+    }
 }
