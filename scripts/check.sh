@@ -167,13 +167,38 @@ bm_bad_out="$(run_evidex benchmark --opa "$TMP/fake-opa" --metrics v2 -o "$TMP/b
 bm_bad_code=$?
 set -e
 test "$bm_bad_code" -eq 1
-printf '%s\n' "$bm_bad_out" | grep -q "metrics v2: brake=conserving"
+printf '%s\n' "$bm_bad_out" | grep -q "metrics v2: brake=pausing"
 "$PY" - "$TMP/bm-bad.json" <<'PY'
 import json, sys
 doc = json.load(open(sys.argv[1]))
 assert doc["ok"] is False, doc
-assert doc["metrics_v2"]["brake_state"] == "conserving", doc["metrics_v2"]
-assert len(doc["metrics_v2"]["escalation_items"]) > 0, doc["metrics_v2"]
+m2 = doc["metrics_v2"]
+assert m2["brake_state"] == "pausing", m2
+assert m2["failed_to_review_regressions"] == 1, m2
+assert any(e["reason"] == "failed_to_review_regression" for e in m2["escalation_items"]), m2
 PY
+
+run_evidex discover --name CheckBriefs --ddl tests/fixtures/discover/hr_schema.sql \
+    -o "$TMP/brief-inv.yaml" --questions "$TMP/brief-q.yaml" --briefs "$TMP/briefs.json" >/dev/null
+run_evidex discover --name CheckBriefs --ddl tests/fixtures/discover/hr_schema.sql \
+    --answers tests/fixtures/discover/answers.yaml \
+    -o "$TMP/brief-inv-ans.yaml" --questions "$TMP/brief-q-ans.yaml" --briefs "$TMP/briefs-ans.json" >/dev/null
+"$PY" - "$TMP/briefs.json" "$TMP/briefs-ans.json" <<'PY'
+import json, sys
+doc1 = json.load(open(sys.argv[1]))
+doc2 = json.load(open(sys.argv[2]))
+assert doc1["format"] == "evidex-evidence-briefs/1", doc1
+assert len(doc1["briefs"]) > 0, doc1
+assert doc1["structure_only"] is True, doc1
+assert doc1["briefs"] == doc2["briefs"], "human answers leaked into evidence briefs"
+PY
+set +e
+run_evidex discover --name CheckBriefs --ddl tests/fixtures/discover/hr_schema.sql \
+    -o "$TMP/partial-inv.yaml" --questions "$TMP/partial-q.yaml" --briefs "$TMP" >"$TMP/bd.out" 2>"$TMP/bd.err"
+bd_code=$?
+set -e
+test "$bd_code" -eq 1
+test ! -e "$TMP/partial-inv.yaml"
+test ! -e "$TMP/partial-q.yaml"
 
 echo "check ok"

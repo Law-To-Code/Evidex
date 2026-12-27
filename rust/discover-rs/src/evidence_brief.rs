@@ -63,8 +63,6 @@ const VERDICT_RECORD_MARKERS: &[&str] = &[
     "verdict",
 ];
 
-const VERDICT_ARRAY_KEYS: &[&str] = &["imported_findings", "risk_acceptances", "signoffs"];
-
 const PEOPLE_TABLES: &[&str] = &[
     "account",
     "accounts",
@@ -137,6 +135,15 @@ pub enum SignalPolarity {
     Contradicting,
 }
 
+impl SignalPolarity {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            SignalPolarity::Supporting => "supporting",
+            SignalPolarity::Contradicting => "contradicting",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum SignalKind {
     NamePattern,
@@ -147,6 +154,21 @@ pub enum SignalKind {
     UnitSuffix,
     NonPeopleTable,
     TypeMismatch,
+}
+
+impl SignalKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            SignalKind::NamePattern => "name_pattern",
+            SignalKind::TableContext => "table_context",
+            SignalKind::ColumnType => "column_type",
+            SignalKind::SiblingColumn => "sibling_column",
+            SignalKind::ValueEntity => "value_entity",
+            SignalKind::UnitSuffix => "unit_suffix",
+            SignalKind::NonPeopleTable => "non_people_table",
+            SignalKind::TypeMismatch => "type_mismatch",
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -167,6 +189,16 @@ impl Signal {
             SignalPolarity::Supporting => self.weight,
             SignalPolarity::Contradicting => -self.weight,
         }
+    }
+
+    pub fn to_json(&self) -> Value {
+        serde_json::json!({
+            "kind": self.kind.as_str(),
+            "polarity": self.polarity.as_str(),
+            "weight": self.weight,
+            "source": self.source,
+            "detail": self.detail,
+        })
     }
 }
 
@@ -191,6 +223,86 @@ pub struct EvidenceBrief {
     pub escalation_reasons: Vec<String>,
 }
 
+impl EvidenceBrief {
+    pub fn to_json(&self) -> Value {
+        serde_json::json!({
+            "table": self.table,
+            "column": self.column,
+            "col_type": self.col_type,
+            "locator": self.locator,
+            "source": self.source,
+            "category": self.category,
+            "confidence": self.confidence,
+            "net_score": self.net_score,
+            "supporting": self.supporting.iter().map(Signal::to_json).collect::<Vec<_>>(),
+            "contradicting": self.contradicting.iter().map(Signal::to_json).collect::<Vec<_>>(),
+            "fragile": self.fragile,
+            "masked_fields": self.masked_fields,
+            "escalation_reasons": self.escalation_reasons,
+        })
+    }
+}
+
+/// Typed wrapper guaranteeing circular human-verdict fields have been stripped.
+///
+/// Use this type instead of raw `serde_json::Value` at classification, benchmark,
+/// and unconfirmed review-pack boundaries so prior confirmations cannot leak back in.
+#[derive(Clone, Debug, PartialEq)]
+pub struct UnconfirmedInventory {
+    inner: Value,
+    masked_fields: Vec<String>,
+}
+
+impl UnconfirmedInventory {
+    /// Construct by running [`mask_circular_fields`] on any untrusted inventory JSON.
+    pub fn from_raw(value: &Value) -> Self {
+        let (inner, masked_fields) = mask_circular_fields(value);
+        Self {
+            inner,
+            masked_fields,
+        }
+    }
+
+    pub fn as_value(&self) -> &Value {
+        &self.inner
+    }
+
+    pub fn masked_fields(&self) -> &[String] {
+        &self.masked_fields
+    }
+
+    pub fn into_value(self) -> Value {
+        self.inner
+    }
+}
+
+/// Typed wrapper for an inventory that may carry human confirmations and review verdicts.
+///
+/// Convert via [`ConfirmedInventory::mask`] before passing to any classification or
+/// lead-generation step.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ConfirmedInventory {
+    inner: Value,
+}
+
+impl ConfirmedInventory {
+    pub fn new(value: Value) -> Self {
+        Self { inner: value }
+    }
+
+    pub fn as_value(&self) -> &Value {
+        &self.inner
+    }
+
+    pub fn mask(&self) -> UnconfirmedInventory {
+        UnconfirmedInventory::from_raw(&self.inner)
+    }
+
+    pub fn into_value(self) -> Value {
+        self.inner
+    }
+}
+
 /// Recursively remove circular human-verdict fields from an inventory JSON value.
 ///
 /// Path-scopes ambiguous keys (`"status"`, `"note"`, `"open_questions"`, and
@@ -200,12 +312,12 @@ pub struct EvidenceBrief {
 /// Returns `(masked_value, sorted_unique_removed_field_names)`.
 pub fn mask_circular_fields(value: &Value) -> (Value, Vec<String>) {
     let mut removed = BTreeSet::new();
-    let masked = mask_recursive(value, None, false, 0, &mut removed);
+    let masked = mask_recursive(value, None, 0, &mut removed);
     (masked, removed.into_iter().collect())
 }
 
-fn is_verdict_object(map: &Map<String, Value>, in_verdict_array: bool) -> bool {
-    in_verdict_array || VERDICT_RECORD_MARKERS.iter().any(|k| map.contains_key(*k))
+fn is_verdict_object(map: &Map<String, Value>) -> bool {
+    VERDICT_RECORD_MARKERS.iter().any(|k| map.contains_key(*k))
 }
 
 fn is_questionnaire_provenance(map: &Map<String, Value>) -> bool {
@@ -217,7 +329,6 @@ fn is_questionnaire_provenance(map: &Map<String, Value>) -> bool {
 fn mask_recursive(
     value: &Value,
     parent_key: Option<&str>,
-    in_verdict_array: bool,
     depth: usize,
     removed: &mut BTreeSet<String>,
 ) -> Value {
@@ -227,7 +338,7 @@ fn mask_recursive(
     }
     match value {
         Value::Object(map) => {
-            let verdict_obj = is_verdict_object(map, in_verdict_array);
+            let verdict_obj = is_verdict_object(map);
             let in_coverage = parent_key == Some("coverage");
             let in_questionnaire_prov =
                 parent_key == Some("provenance") && is_questionnaire_provenance(map);
@@ -252,16 +363,9 @@ fn mask_recursive(
                     removed.insert(format!("provenance.{k}"));
                     continue;
                 }
-                let child_in_verdict_array = VERDICT_ARRAY_KEYS.contains(&k.as_str());
                 out.insert(
                     k.clone(),
-                    mask_recursive(
-                        v,
-                        Some(k.as_str()),
-                        child_in_verdict_array,
-                        depth + 1,
-                        removed,
-                    ),
+                    mask_recursive(v, Some(k.as_str()), depth + 1, removed),
                 );
             }
             Value::Object(out)
@@ -269,24 +373,39 @@ fn mask_recursive(
         Value::Array(items) => Value::Array(
             items
                 .iter()
-                .map(|v| mask_recursive(v, parent_key, in_verdict_array, depth + 1, removed))
+                .map(|v| mask_recursive(v, parent_key, depth + 1, removed))
                 .collect(),
         ),
         other => other.clone(),
     }
 }
 
-/// Normalize a SQL/ORM column type to its base type token (lowercased, stripped of
-/// array brackets, length/precision suffixes, and trailing constraints).
+/// Normalize a SQL/ORM column type to its base type token (lowercased, whitespace-collapsed,
+/// stripped of array brackets, length/precision suffixes, and trailing constraints in any order).
 fn base_type(col_type: &str) -> String {
-    let mut s = col_type.trim().to_ascii_lowercase();
-    for suffix in [" not null", " null", " primary key", " unique", " unsigned"] {
-        if let Some(stripped) = s.strip_suffix(suffix) {
-            s = stripped.trim().to_string();
+    let mut s = col_type
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_ascii_lowercase();
+    loop {
+        let mut changed = false;
+        for suffix in [
+            " not null",
+            " null",
+            " primary key",
+            " unique",
+            " unsigned",
+            "[]",
+        ] {
+            if let Some(stripped) = s.strip_suffix(suffix) {
+                s = stripped.trim().to_string();
+                changed = true;
+            }
         }
-    }
-    if let Some(stripped) = s.strip_suffix("[]") {
-        s = stripped.trim().to_string();
+        if !changed {
+            break;
+        }
     }
     let s = s.split('(').next().unwrap_or(&s).trim();
     s.to_string()
@@ -1103,5 +1222,45 @@ mod tests {
         }
         let (_masked, removed) = mask_circular_fields(&deep);
         assert!(removed.contains(&"_depth_limit_truncated".to_string()));
+    }
+
+    #[test]
+    fn base_type_strips_trailing_constraints_in_any_order() {
+        assert_eq!(base_type("INT NOT NULL UNIQUE"), "int");
+        assert_eq!(base_type("INTEGER NOT NULL PRIMARY KEY"), "integer");
+        assert_eq!(base_type("VARCHAR(255) UNIQUE NOT NULL"), "varchar");
+        assert_eq!(base_type("BIGINT UNSIGNED NOT NULL PRIMARY KEY"), "bigint");
+        assert_eq!(base_type("BOOLEAN NOT NULL"), "boolean");
+        assert_eq!(base_type("INT NOT  NULL"), "int");
+        assert_eq!(base_type("BOOLEAN\tNOT\tNULL"), "boolean");
+        assert_eq!(base_type("TEXT[][]"), "text");
+        assert!(is_bool_type("BOOLEAN NOT NULL UNIQUE"));
+        assert!(is_bool_type("BOOLEAN NOT  NULL"));
+    }
+
+    #[test]
+    fn typed_inventory_wrappers_strip_circular_fields() {
+        let confirmed = ConfirmedInventory::new(json!({
+            "columns": [{ "table": "candidates", "name": "email", "confirmed": true }],
+            "law_status": { "status": "in_force" },
+            "answers": { "q1": true }
+        }));
+        let unconfirmed = confirmed.mask();
+        assert!(unconfirmed.as_value().get("answers").is_none());
+        assert_eq!(unconfirmed.as_value()["law_status"]["status"], "in_force");
+        assert!(
+            unconfirmed
+                .as_value()
+                .get("columns")
+                .and_then(|c| c.get(0))
+                .and_then(|c| c.get("confirmed"))
+                .is_none()
+        );
+        assert!(unconfirmed.masked_fields().contains(&"answers".to_string()));
+        assert!(
+            unconfirmed
+                .masked_fields()
+                .contains(&"confirmed".to_string())
+        );
     }
 }

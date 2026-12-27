@@ -73,6 +73,7 @@ struct Args {
     detector: String,
     out: String,
     questions: String,
+    briefs: Option<String>,
 }
 
 fn parse_args(tokens: &[String]) -> Option<Args> {
@@ -97,6 +98,7 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
     let mut detector = "patterns".to_string();
     let mut out = "inventory.yaml".to_string();
     let mut questions = "questions.yaml".to_string();
+    let mut briefs: Option<String> = None;
     let mut i = 0usize;
     while i < tokens.len() {
         let tok = &tokens[i];
@@ -221,6 +223,7 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
                 }
                 None => return None,
             },
+            "--briefs" => single!(briefs),
             _ => return None,
         }
     }
@@ -247,6 +250,7 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
         detector,
         out,
         questions,
+        briefs,
     })
 }
 
@@ -378,7 +382,8 @@ pub fn run_discover(
         || !parsed.code.is_empty()
         || !parsed.iac.is_empty()
         || !parsed.ui.is_empty();
-    let (mut inv, mut open_qs) = if has_files {
+    let want_briefs = parsed.briefs.is_some();
+    let (mut inv, mut open_qs, briefs) = if has_files {
         let src = FileSources {
             name: &parsed.name,
             ddl: &parsed.ddl,
@@ -394,7 +399,7 @@ pub fn run_discover(
             scanned_on: None,
             version: parsed.version.as_deref(),
         };
-        match discover_rs::run::discover_sources(&src, &live_collected) {
+        match discover_rs::run::discover_sources_with_briefs(&src, &live_collected, want_briefs) {
             Ok(v) => v,
             Err(DiscoverError::Fallback) => {
                 let _ = write_line(err, "discover: could not read input sources");
@@ -410,6 +415,16 @@ pub fn run_discover(
             }
         }
     } else if !live_collected.is_empty() || has_site {
+        let briefs = if want_briefs {
+            let mut all = Vec::new();
+            for c in &live_collected {
+                all.extend(discover_rs::evidence_brief::build_evidence_briefs(c));
+            }
+            discover_rs::run::sort_evidence_briefs(&mut all);
+            all
+        } else {
+            Vec::new()
+        };
         let mut inv = discover_rs::build::build_inventory(
             &parsed.name,
             &live_collected,
@@ -436,7 +451,7 @@ pub fn run_discover(
             }
         }
         let qs = discover_rs::questions::questions(&inv);
-        (inv, qs)
+        (inv, qs, briefs)
     } else {
         let _ = write_line(
             err,
@@ -595,6 +610,41 @@ pub fn run_discover(
         );
         return Some(ExitCode::from(1));
     }
+    let briefs_path = match parsed.briefs.as_deref() {
+        Some(raw) => {
+            if raw.is_empty() {
+                let _ = write_line(err, "discover: --briefs: path must not be empty");
+                return Some(ExitCode::from(1));
+            }
+            let bp = yaml_rs::py::py_path(Path::new(raw));
+            if bp.is_dir() {
+                let _ = write_line(
+                    err,
+                    &format!("discover: [Errno 21] Is a directory: '{raw}'"),
+                );
+                return Some(ExitCode::from(1));
+            }
+            if bp == out_path || bp == q_path {
+                let _ = write_line(
+                    err,
+                    "discover: --briefs path must differ from --out and --questions",
+                );
+                return Some(ExitCode::from(1));
+            }
+            if let Some(parent) = bp.parent()
+                && !parent.as_os_str().is_empty()
+                && !parent.is_dir()
+            {
+                let _ = write_line(
+                    err,
+                    &format!("discover: [Errno 2] No such file or directory: '{raw}'"),
+                );
+                return Some(ExitCode::from(1));
+            }
+            Some(bp)
+        }
+        None => None,
+    };
     if let Err(e) = fs::write(&out_path, inv_out.as_bytes()) {
         let _ = write_line(err, &format!("discover: {e}"));
         return Some(ExitCode::from(1));
@@ -602,6 +652,21 @@ pub fn run_discover(
     if let Err(e) = fs::write(&q_path, q_dump.as_bytes()) {
         let _ = write_line(err, &format!("discover: {e}"));
         return Some(ExitCode::from(1));
+    }
+    if let Some(ref bp) = briefs_path {
+        let masked_inv = discover_rs::evidence_brief::UnconfirmedInventory::from_raw(&inv);
+        let briefs_doc = serde_json::json!({
+            "format": "evidex-evidence-briefs/1",
+            "structure_only": true,
+            "system": { "name": parsed.name },
+            "masked_fields": masked_inv.masked_fields(),
+            "briefs": briefs.iter().map(|b| b.to_json()).collect::<Vec<_>>(),
+        });
+        let briefs_json = eval_core_rs::format_json_pretty(&briefs_doc);
+        if let Err(e) = fs::write(bp, briefs_json.as_bytes()) {
+            let _ = write_line(err, &format!("discover: {e}"));
+            return Some(ExitCode::from(1));
+        }
     }
     let cats = inv
         .get("data_categories")

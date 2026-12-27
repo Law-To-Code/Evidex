@@ -72,7 +72,7 @@ pub fn print_subcommand_help(cmd: &str, out: &mut impl Write) -> ExitCode {
             "usage: evidex demo [-h] [-o OUT] [--opa OPA]\n\nrun every step on HireFlow, a made-up recruitment app\n"
         }
         "discover" => {
-            "usage: evidex discover [-h] --name NAME [--version VERSION] [--ddl FILE] [--sqlite FILE] [--models PATH] [--code PATH] [--iac PATH] [--ui PATH] [--postgres CONN] [--postgres-env NAME] [--site URL] [--site-delay SECONDS] [--site-pages N] [--site-ca FILE] [--live-record FILE] [--answers FILE] [--store STORE] [--sample N] [--detector {patterns,presidio}] [--spacy-model MODEL] [-o OUT] [--questions QUESTIONS]\n\nstep 1: read a system's files and list the questions for a person\n"
+            "usage: evidex discover [-h] --name NAME [--version VERSION] [--ddl FILE] [--sqlite FILE] [--models PATH] [--code PATH] [--iac PATH] [--ui PATH] [--postgres CONN] [--postgres-env NAME] [--site URL] [--site-delay SECONDS] [--site-pages N] [--site-ca FILE] [--live-record FILE] [--answers FILE] [--store STORE] [--sample N] [--detector {patterns,presidio}] [--spacy-model MODEL] [-o OUT] [--questions QUESTIONS] [--briefs FILE]\n\nstep 1: read a system's files and list the questions for a person\n"
         }
         "evaluate" => {
             "usage: evidex evaluate [-h] --inventory FILE [--pack FILE] [--date DATE] [--opa OPA] [--max-source-age DAYS] [-o OUT] [--html FILE] [--sarif FILE] [--source-root DIR] [--acceptances FILE] [--crosswalk FILE] [--imports FILE] [--explanation FILE] [--signoff FILE] [--duties FILE] [--retention FILE]\n\nstep 2: check an inventory against the GDPR rules and write the report\n"
