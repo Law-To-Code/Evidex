@@ -228,24 +228,15 @@ pub fn compute_lexproof_release_id(release_doc: &Value) -> Option<String> {
     Some(out)
 }
 
-/// Deterministically compute `pack_currency_digest` over sorted rule-pack currency metadata
-/// and file SHA-256 hashes. Each element in `pack_entries` is `(file_sha256, path_to_pack_yaml)`.
-pub fn compute_pack_currency_digest(pack_entries: &[(String, PathBuf)]) -> Result<String, String> {
-    if pack_entries.is_empty() {
+fn pack_currency_digest_from_docs(pack_docs: &[(String, Value)]) -> Result<String, String> {
+    if pack_docs.is_empty() {
         return Err("pack_currency_digest requires at least one rule pack".into());
     }
-    let mut rows: Vec<(String, String, Value)> = Vec::with_capacity(pack_entries.len());
-    for (file_sha, path) in pack_entries {
+    let mut rows: Vec<(String, String, Value)> = Vec::with_capacity(pack_docs.len());
+    for (file_sha, doc) in pack_docs {
         if !is_valid_sha256_digest(file_sha) {
             return Err(format!("invalid pack sha256 digest: {file_sha}"));
         }
-        if fs::symlink_metadata(path)
-            .map(|m| m.file_type().is_symlink())
-            .unwrap_or(false)
-        {
-            return Err(format!("{}: symlink not allowed", path.display()));
-        }
-        let doc = yaml_rs::load_document(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let meta = doc.get("pack").and_then(Value::as_object);
         let id = meta
             .and_then(|m| m.get("id"))
@@ -267,6 +258,29 @@ pub fn compute_pack_currency_digest(pack_entries: &[(String, PathBuf)]) -> Resul
     rows.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
     let arr: Vec<Value> = rows.into_iter().map(|(_, _, v)| v).collect();
     Ok(sha256_of(&Value::Array(arr)))
+}
+
+/// Deterministically compute `pack_currency_digest` over sorted rule-pack currency metadata
+/// and file SHA-256 hashes. Each element in `pack_entries` is `(file_sha256, path_to_pack_yaml)`.
+pub fn compute_pack_currency_digest(pack_entries: &[(String, PathBuf)]) -> Result<String, String> {
+    if pack_entries.is_empty() {
+        return Err("pack_currency_digest requires at least one rule pack".into());
+    }
+    let mut docs: Vec<(String, Value)> = Vec::with_capacity(pack_entries.len());
+    for (file_sha, path) in pack_entries {
+        if !is_valid_sha256_digest(file_sha) {
+            return Err(format!("invalid pack sha256 digest: {file_sha}"));
+        }
+        if fs::symlink_metadata(path)
+            .map(|m| m.file_type().is_symlink())
+            .unwrap_or(false)
+        {
+            return Err(format!("{}: symlink not allowed", path.display()));
+        }
+        let doc = yaml_rs::load_document(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        docs.push((file_sha.clone(), doc));
+    }
+    pack_currency_digest_from_docs(&docs)
 }
 
 fn is_leap_year(year: i32) -> bool {
@@ -700,7 +714,8 @@ pub fn verify_bundle_with_options(folder: &Path, opts: &VerifyOptions<'_>) -> Ve
     }
 
     let mut listed = std::collections::HashSet::new();
-    let mut verified_packs: Vec<(String, PathBuf)> = Vec::new();
+    let expected_pcd = manifest.get("pack_currency_digest").and_then(Value::as_str);
+    let mut verified_pack_docs: Vec<(String, Value)> = Vec::new();
     let mut verified_inventory: Option<(String, PathBuf)> = None;
     let mut verified_histories: Vec<PathBuf> = Vec::new();
     let mut verified_lexproof_files: std::collections::HashSet<String> =
@@ -759,6 +774,44 @@ pub fn verify_bundle_with_options(folder: &Path, opts: &VerifyOptions<'_>) -> Ve
                 lp_failed = true;
             }
             v.fail(format!("{name}: missing"));
+        } else if role == Some("pack") && expected_pcd.is_some() {
+            let expected = eo.get("sha256").and_then(Value::as_str).unwrap_or("");
+            match read_bounded_utf8(&path) {
+                Err(e) => {
+                    pack_failed = true;
+                    v.fail(format!("{name}: {e}"));
+                }
+                Ok(raw_text) => {
+                    let sum = Sha256::digest(raw_text.as_bytes());
+                    let mut digest = String::with_capacity(7 + 64);
+                    digest.push_str("sha256:");
+                    for byte in sum {
+                        use std::fmt::Write as _;
+                        let _ = write!(digest, "{byte:02x}");
+                    }
+                    if digest != expected {
+                        pack_failed = true;
+                        v.fail(format!("{name}: changed since the bundle was made"));
+                    } else {
+                        let parsed = if path
+                            .extension()
+                            .and_then(|e| e.to_str())
+                            .is_some_and(|e| e.eq_ignore_ascii_case("json"))
+                        {
+                            serde_json::from_str::<Value>(&raw_text).map_err(|e| e.to_string())
+                        } else {
+                            yaml_rs::load_yaml(&raw_text).map_err(|e| e.to_string())
+                        };
+                        match parsed {
+                            Ok(doc) => verified_pack_docs.push((digest, doc)),
+                            Err(e) => {
+                                pack_failed = true;
+                                v.fail(format!("pack_currency_digest could not parse {name}: {e}"));
+                            }
+                        }
+                    }
+                }
+            }
         } else {
             let expected = eo.get("sha256").and_then(Value::as_str).unwrap_or("");
             match sha256_file(&path) {
@@ -780,8 +833,7 @@ pub fn verify_bundle_with_options(folder: &Path, opts: &VerifyOptions<'_>) -> Ve
                     }
                     v.fail(format!("{name}: missing"));
                 }
-                Ok(digest) => match role {
-                    Some("pack") => verified_packs.push((digest, path)),
+                Ok(_) => match role {
                     Some("inventory") if verified_inventory.is_none() => {
                         verified_inventory = Some((name.to_string(), path));
                     }
@@ -795,13 +847,13 @@ pub fn verify_bundle_with_options(folder: &Path, opts: &VerifyOptions<'_>) -> Ve
         }
     }
 
-    if let Some(expected_pcd) = manifest.get("pack_currency_digest").and_then(Value::as_str)
+    if let Some(expected_pcd) = expected_pcd
         && !pack_failed
     {
-        if verified_packs.is_empty() {
+        if verified_pack_docs.is_empty() {
             v.fail("pack_currency_digest is set, but no valid pack files were verified".into());
         } else {
-            match compute_pack_currency_digest(&verified_packs) {
+            match pack_currency_digest_from_docs(&verified_pack_docs) {
                 Ok(actual_pcd) if !ct_eq(actual_pcd.as_bytes(), expected_pcd.as_bytes()) => {
                     v.fail(
                         "pack_currency_digest does not match the rule pack files in this bundle"
