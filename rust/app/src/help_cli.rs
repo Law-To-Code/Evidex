@@ -115,10 +115,10 @@ pub fn print_subcommand_help(cmd: &str, out: &mut impl Write) -> ExitCode {
             "usage: evidex sarif [-h] [-o OUT] [--source-root DIR] report\n\nturn a report into SARIF, so findings show up in code scanning tools\n"
         }
         "bundle" => {
-            "usage: evidex bundle [-h] --report FILE --inventory FILE [--answers FILE] [--pack FILE] [--live-record FILE] [--acceptances FILE] [--plan FILE] [--incident FILE] [--duties FILE] [--history FILE] [--imports FILE] [--signoff FILE] [--crosswalk FILE] [--retention FILE] [--key FILE] -o DIR\n\nput the report and the files it rests on in one folder, with hashes and an optional signature\n"
+            "usage: evidex bundle [-h] --report FILE --inventory FILE [--answers FILE] [--pack FILE] [--live-record FILE] [--acceptances FILE] [--plan FILE] [--incident FILE] [--duties FILE] [--history FILE] [--imports FILE] [--signoff FILE] [--crosswalk FILE] [--retention FILE] [--key FILE] [--bundle-seq N] [--pack-currency-digest] -o DIR\n\nput the report and the files it rests on in one folder, with hashes and an optional signature\n"
         }
         "verify" => {
-            "usage: evidex verify [-h] [--public-key FILE] folder\n\ncheck that a bundle has not changed since it was made\n"
+            "usage: evidex verify [-h] [--public-key FILE] [--max-age-days N] [--expect-history-tip HASH] [--require-lexproof] folder\n\ncheck that a bundle has not changed since it was made\n"
         }
         "keygen" => {
             "usage: evidex keygen [-h] [-o FILE] [--passphrase]\n\nmake an Ed25519 key pair for signing bundles\n"

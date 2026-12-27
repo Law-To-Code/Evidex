@@ -10,8 +10,12 @@ use sha2::{Digest, Sha256};
 use yaml_rs::py::{canonical_bytes, py_path, py_repr, py_strip};
 
 pub const FORMAT: &str = "evidex-bundle/1";
+pub const FORMAT_V2: &str = "evidex-bundle/2";
 pub const MANIFEST: &str = "manifest.json";
 pub const SIGNATURE: &str = "manifest.sig";
+pub const MAX_AGE_DAYS_LIMIT: u64 = 36_500;
+pub const SIG_DOMAIN_PREFIX_V2: &[u8] = b"evidex-bundle/sig/v2\0";
+pub const HYBRID_PQ_RESERVED_ALGORITHMS: &[&str] = &["ed25519+ml-dsa-65"];
 pub const ROLES: &[&str] = &[
     "report",
     "inventory",
@@ -28,7 +32,21 @@ pub const ROLES: &[&str] = &[
     "signoff",
     "crosswalk",
     "retention",
+    "lexproof",
 ];
+
+#[derive(Debug, Default, Clone)]
+pub struct VerifyOptions<'a> {
+    pub public_key: Option<&'a Path>,
+    /// Maximum allowed age in days, comparing signer-claimed `made_on` against the local UTC clock.
+    pub max_age_days: Option<u64>,
+    /// Expected tip hash (`sha256:<64 lowercase hex>`) of the bundle's history chain, supplied externally.
+    pub expect_history_tip: Option<&'a str>,
+    /// Require a valid `lexproof/` release directory (hashes and `release.json` consistency).
+    pub require_lexproof: bool,
+    /// Deterministic local UTC date override `(year, month, day)` for unit tests only.
+    pub today_override: Option<(i32, u32, u32)>,
+}
 
 #[derive(Debug, Default)]
 pub struct Verification {
@@ -151,11 +169,192 @@ pub fn inventory_hash_matches(inv: &Value, recorded: &str) -> bool {
     recorded == sha256_of(inv) || recorded == legacy_sha256(inv)
 }
 
+/// Returns true iff `s` is `"sha256:"` followed by exactly 64 lowercase ASCII hex digits.
+pub fn is_valid_sha256_digest(s: &str) -> bool {
+    let Some(hex) = s.strip_prefix("sha256:") else {
+        return false;
+    };
+    hex.len() == 64
+        && hex
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+fn ct_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (x, y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
+/// Domain-separated signing message for future non-legacy signature schemes
+/// (for example hybrid PQ schemes such as `"ed25519+ml-dsa-65"`).
+/// Uses a 4-byte big-endian length prefix for `algorithm` to prevent delimiter collisions.
+/// Legacy `"ed25519"` continues to sign raw `canonical_bytes(manifest)` for
+/// byte-for-byte compatibility with existing bundles.
+pub fn domain_separated_message(algorithm: &str, canonical_manifest: &[u8]) -> Vec<u8> {
+    let alg_bytes = algorithm.as_bytes();
+    let alg_len = u32::try_from(alg_bytes.len()).unwrap_or(u32::MAX);
+    let mut msg = Vec::with_capacity(
+        SIG_DOMAIN_PREFIX_V2.len() + 4 + alg_bytes.len() + canonical_manifest.len(),
+    );
+    msg.extend_from_slice(SIG_DOMAIN_PREFIX_V2);
+    msg.extend_from_slice(&alg_len.to_be_bytes());
+    msg.extend_from_slice(alg_bytes);
+    msg.extend_from_slice(canonical_manifest);
+    msg
+}
+
+/// Compute a Lexproof release ID matching `src/evidex/lexproof_check.py`:
+/// lowercase hex SHA-256 of canonical JSON bytes of `release.json` with `"signature"` removed.
+pub fn compute_lexproof_release_id(release_doc: &Value) -> Option<String> {
+    let obj = release_doc.as_object()?;
+    let mut body = serde_json::Map::with_capacity(obj.len());
+    for (k, v) in obj {
+        if k != "signature" {
+            body.insert(k.clone(), v.clone());
+        }
+    }
+    let digest = Sha256::digest(canonical_bytes(&Value::Object(body)));
+    let mut out = String::with_capacity(64);
+    for byte in digest {
+        use std::fmt::Write as _;
+        let _ = write!(out, "{byte:02x}");
+    }
+    Some(out)
+}
+
+/// Deterministically compute `pack_currency_digest` over sorted rule-pack currency metadata
+/// and file SHA-256 hashes. Each element in `pack_entries` is `(file_sha256, path_to_pack_yaml)`.
+pub fn compute_pack_currency_digest(pack_entries: &[(String, PathBuf)]) -> Result<String, String> {
+    if pack_entries.is_empty() {
+        return Err("pack_currency_digest requires at least one rule pack".into());
+    }
+    let mut rows: Vec<(String, String, Value)> = Vec::with_capacity(pack_entries.len());
+    for (file_sha, path) in pack_entries {
+        if !is_valid_sha256_digest(file_sha) {
+            return Err(format!("invalid pack sha256 digest: {file_sha}"));
+        }
+        if fs::symlink_metadata(path)
+            .map(|m| m.file_type().is_symlink())
+            .unwrap_or(false)
+        {
+            return Err(format!("{}: symlink not allowed", path.display()));
+        }
+        let doc = yaml_rs::load_document(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let meta = doc.get("pack").and_then(Value::as_object);
+        let id = meta
+            .and_then(|m| m.get("id"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let field = |k: &str| meta.and_then(|m| m.get(k)).cloned().unwrap_or(Value::Null);
+        let row = serde_json::json!({
+            "id": id,
+            "sha256": file_sha,
+            "effective_from": field("effective_from"),
+            "effective_to": field("effective_to"),
+            "law_status": field("law_status"),
+            "known_changes": field("known_changes"),
+            "sign_off": field("sign_off"),
+        });
+        rows.push((id, file_sha.clone(), row));
+    }
+    rows.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+    let arr: Vec<Value> = rows.into_iter().map(|(_, _, v)| v).collect();
+    Ok(sha256_of(&Value::Array(arr)))
+}
+
+fn is_leap_year(year: i32) -> bool {
+    (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)
+}
+
+fn days_in_month(year: i32, month: u32) -> u32 {
+    match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if is_leap_year(year) => 29,
+        2 => 28,
+        _ => 0,
+    }
+}
+
+/// Strict `YYYY-MM-DD` parser (exact 10 ASCII bytes, valid calendar date).
+pub fn parse_iso_date(s: &str) -> Option<(i32, u32, u32)> {
+    let b = s.as_bytes();
+    if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
+        return None;
+    }
+    let digits = |slice: &[u8]| -> Option<u32> {
+        if !slice.iter().all(u8::is_ascii_digit) {
+            return None;
+        }
+        std::str::from_utf8(slice).ok()?.parse().ok()
+    };
+    let year = i32::try_from(digits(&b[0..4])?).ok()?;
+    let month = digits(&b[5..7])?;
+    let day = digits(&b[8..10])?;
+    if !(1..=12).contains(&month) || day == 0 || day > days_in_month(year, month) {
+        return None;
+    }
+    Some((year, month, day))
+}
+
+/// Howard Hinnant's civil-to-days conversion (days since 1970-01-01).
+fn days_from_civil(year: i32, month: u32, day: u32) -> i64 {
+    let y = i64::from(year) - if month <= 2 { 1 } else { 0 };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400; // [0, 399]
+    let m = i64::from(month);
+    let d = i64::from(day);
+    let doy = (153 * (m + if m > 2 { -3 } else { 9 }) + 2) / 5 + d - 1; // [0, 365]
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy; // [0, 146096]
+    era * 146_097 + doe - 719_468
+}
+
+/// Howard Hinnant's days-to-civil conversion from days since 1970-01-01.
+fn civil_from_days(z: i64) -> (i32, u32, u32) {
+    let z = z + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097; // [0, 146096]
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365; // [0, 399]
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100); // [0, 365]
+    let mp = (5 * doy + 2) / 153; // [0, 11]
+    let d = doy - (153 * mp + 2) / 5 + 1; // [1, 31]
+    let m = mp + if mp < 10 { 3 } else { -9 }; // [1, 12]
+    let year = y + if m <= 2 { 1 } else { 0 };
+    (year as i32, m as u32, d as u32)
+}
+
+fn today_utc_date() -> (i32, u32, u32) {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    civil_from_days(secs.div_euclid(86_400))
+}
+
+fn parse_strict_positive_u64(val: &Value) -> Option<u64> {
+    let num = val.as_number()?;
+    let n = num.as_u64()?;
+    // Reject floats like 1.0 (arbitrary_precision preserves them as non-u64 or strings).
+    if num.to_string().contains(['.', 'e', 'E']) || n == 0 {
+        return None;
+    }
+    Some(n)
+}
+
 fn manifest_problem(manifest: &Value) -> Option<String> {
     let Some(obj) = manifest.as_object() else {
         return Some(format!("{MANIFEST} is not a JSON object"));
     };
-    if obj.get("format").and_then(Value::as_str) != Some(FORMAT) {
+    let fmt = obj.get("format").and_then(Value::as_str);
+    if fmt != Some(FORMAT) && fmt != Some(FORMAT_V2) {
         return Some(format!(
             "unknown bundle format {}",
             py_repr(obj.get("format").unwrap_or(&Value::Null))
@@ -180,6 +379,16 @@ fn manifest_problem(manifest: &Value) -> Option<String> {
         return Some(format!(
             "{MANIFEST} does not record which inventory the report came from"
         ));
+    }
+    if let Some(seq_val) = obj.get("bundle_seq")
+        && parse_strict_positive_u64(seq_val).is_none()
+    {
+        return Some("bundle_seq must be a positive integer (>= 1)".into());
+    }
+    if let Some(pcd_val) = obj.get("pack_currency_digest")
+        && !pcd_val.as_str().is_some_and(is_valid_sha256_digest)
+    {
+        return Some("pack_currency_digest must be a sha256:<64 lowercase hex> digest".into());
     }
     None
 }
@@ -254,6 +463,7 @@ fn load_public_key(path: &Path) -> Option<[u8; 32]> {
     let text = read_bounded_utf8_limit(path, MAX_KEY_SIG_BYTES).ok()?;
     let mut b64 = String::new();
     let mut inside = false;
+    let mut finished = false;
     for line in text.lines() {
         let line = line.trim();
         if line == "-----BEGIN PUBLIC KEY-----" {
@@ -261,13 +471,14 @@ fn load_public_key(path: &Path) -> Option<[u8; 32]> {
             continue;
         }
         if line == "-----END PUBLIC KEY-----" {
+            finished = inside;
             break;
         }
         if inside {
             b64.push_str(line);
         }
     }
-    if !inside {
+    if !inside || !finished {
         return None;
     }
     let der = base64::engine::general_purpose::STANDARD.decode(b64).ok()?;
@@ -283,12 +494,58 @@ fn load_public_key(path: &Path) -> Option<[u8; 32]> {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SignatureScheme {
+    Ed25519,
+    ReservedHybridPq(&'static str),
+}
+
+impl SignatureScheme {
+    fn parse(alg: &str) -> Result<Self, String> {
+        if alg == "ed25519" {
+            return Ok(Self::Ed25519);
+        }
+        if let Some(&reserved) = HYBRID_PQ_RESERVED_ALGORITHMS.iter().find(|&&a| a == alg) {
+            return Ok(Self::ReservedHybridPq(reserved));
+        }
+        Err(format!(
+            "unsupported signature algorithm {}",
+            py_repr(&Value::String(alg.to_string()))
+        ))
+    }
+}
+
 fn check_signature(
     v: &mut Verification,
     manifest: &Value,
     sig_path: &Path,
     public_key: &Path,
 ) -> Result<(), String> {
+    let Some(block) = manifest.get("signature").and_then(Value::as_object) else {
+        v.fail(
+            "the signature is incomplete: the manifest and manifest.sig must both be there".into(),
+        );
+        return Ok(());
+    };
+    let Some(alg) = block.get("algorithm").and_then(Value::as_str) else {
+        v.fail(
+            "the signature is incomplete: the manifest and manifest.sig must both be there".into(),
+        );
+        return Ok(());
+    };
+    let scheme = match SignatureScheme::parse(alg) {
+        Ok(s) => s,
+        Err(msg) => {
+            v.fail(msg);
+            return Ok(());
+        }
+    };
+    if let SignatureScheme::ReservedHybridPq(name) = scheme {
+        v.fail(format!(
+            "hybrid PQ signature scheme {name} is reserved but not yet enabled; refusing until an audited #![forbid(unsafe_code)] verifier is pinned"
+        ));
+        return Ok(());
+    }
     let raw_key = load_public_key(public_key).ok_or_else(|| {
         format!(
             "{}: not a valid Ed25519 public key PEM file",
@@ -302,13 +559,7 @@ fn check_signature(
             .map(|b| format!("{b:02x}"))
             .collect::<String>()
     );
-    let Some(block) = manifest.get("signature").and_then(Value::as_object) else {
-        v.fail(
-            "the signature is incomplete: the manifest and manifest.sig must both be there".into(),
-        );
-        return Ok(());
-    };
-    if block.get("algorithm").and_then(Value::as_str) != Some("ed25519") || !sig_path.is_file() {
+    if !sig_path.is_file() {
         v.fail(
             "the signature is incomplete: the manifest and manifest.sig must both be there".into(),
         );
@@ -382,6 +633,16 @@ fn walk_entries_depth(root: &Path, depth: usize, out: &mut Vec<PathBuf>) -> std:
 }
 
 pub fn verify_bundle(folder: &Path, public_key: Option<&Path>) -> VerifyOutcome {
+    verify_bundle_with_options(
+        folder,
+        &VerifyOptions {
+            public_key,
+            ..Default::default()
+        },
+    )
+}
+
+pub fn verify_bundle_with_options(folder: &Path, opts: &VerifyOptions<'_>) -> VerifyOutcome {
     let root = resolve_root(folder);
     let mut v = Verification::new();
     let manifest_path = root.join(MANIFEST);
@@ -396,6 +657,9 @@ pub fn verify_bundle(folder: &Path, public_key: Option<&Path>) -> VerifyOutcome 
             "{MANIFEST} or {SIGNATURE} is a symlink, not a file in the bundle"
         ));
         return VerifyOutcome::Checked(v);
+    }
+    if !manifest_path.is_file() {
+        return VerifyOutcome::Error(format!("{}: not a regular file", manifest_path.display()));
     }
     let text = match read_bounded_utf8(&manifest_path) {
         Ok(text) => text,
@@ -436,6 +700,13 @@ pub fn verify_bundle(folder: &Path, public_key: Option<&Path>) -> VerifyOutcome 
     }
 
     let mut listed = std::collections::HashSet::new();
+    let mut verified_packs: Vec<(String, PathBuf)> = Vec::new();
+    let mut verified_inventory: Option<(String, PathBuf)> = None;
+    let mut verified_histories: Vec<PathBuf> = Vec::new();
+    let mut verified_lexproof_files: std::collections::HashSet<String> =
+        std::collections::HashSet::new();
+    let mut pack_failed = false;
+    let mut lp_failed = false;
     for entry in &files {
         let Some(eo) = entry.as_object() else {
             continue;
@@ -451,29 +722,94 @@ pub fn verify_bundle(folder: &Path, public_key: Option<&Path>) -> VerifyOutcome 
             || raw_parts.iter().any(|p| matches!(*p, ".." | "." | ""))
             || name.contains('\\');
         if bad {
+            if role == Some("pack") {
+                pack_failed = true;
+            }
+            if role == Some("lexproof") {
+                lp_failed = true;
+            }
             v.fail(format!("{name}: not a file this bundle may list"));
             continue;
         }
         if !listed.insert(name.to_string()) {
+            if role == Some("pack") {
+                pack_failed = true;
+            }
+            if role == Some("lexproof") {
+                lp_failed = true;
+            }
             v.fail(format!("{name}: listed more than once in {MANIFEST}"));
             continue;
         }
         if is_symlink(&path) {
+            if role == Some("pack") {
+                pack_failed = true;
+            }
+            if role == Some("lexproof") {
+                lp_failed = true;
+            }
             v.fail(format!(
                 "{name}: is a link to another file, not a file in the bundle"
             ));
         } else if !path.is_file() {
+            if role == Some("pack") {
+                pack_failed = true;
+            }
+            if role == Some("lexproof") {
+                lp_failed = true;
+            }
             v.fail(format!("{name}: missing"));
         } else {
             let expected = eo.get("sha256").and_then(Value::as_str).unwrap_or("");
             match sha256_file(&path) {
                 Ok(digest) if digest != expected => {
+                    if role == Some("pack") {
+                        pack_failed = true;
+                    }
+                    if role == Some("lexproof") {
+                        lp_failed = true;
+                    }
                     v.fail(format!("{name}: changed since the bundle was made"));
                 }
                 Err(_) => {
+                    if role == Some("pack") {
+                        pack_failed = true;
+                    }
+                    if role == Some("lexproof") {
+                        lp_failed = true;
+                    }
                     v.fail(format!("{name}: missing"));
                 }
-                _ => {}
+                Ok(digest) => match role {
+                    Some("pack") => verified_packs.push((digest, path)),
+                    Some("inventory") if verified_inventory.is_none() => {
+                        verified_inventory = Some((name.to_string(), path));
+                    }
+                    Some("history") => verified_histories.push(path),
+                    Some("lexproof") => {
+                        verified_lexproof_files.insert(name.to_string());
+                    }
+                    _ => {}
+                },
+            }
+        }
+    }
+
+    if let Some(expected_pcd) = manifest.get("pack_currency_digest").and_then(Value::as_str)
+        && !pack_failed
+    {
+        if verified_packs.is_empty() {
+            v.fail("pack_currency_digest is set, but no valid pack files were verified".into());
+        } else {
+            match compute_pack_currency_digest(&verified_packs) {
+                Ok(actual_pcd) if !ct_eq(actual_pcd.as_bytes(), expected_pcd.as_bytes()) => {
+                    v.fail(
+                        "pack_currency_digest does not match the rule pack files in this bundle"
+                            .into(),
+                    );
+                }
+                Err(e) => v.fail(format!("pack_currency_digest could not be checked: {e}")),
+                Ok(_) => {}
             }
         }
     }
@@ -491,48 +827,52 @@ pub fn verify_bundle(folder: &Path, public_key: Option<&Path>) -> VerifyOutcome 
             continue;
         }
         if is_symlink(&p) {
+            if rel_str == "lexproof" || rel_str.starts_with("lexproof/") {
+                lp_failed = true;
+            }
             v.fail(format!("{rel_str}: a link added after the bundle was made"));
         } else if p.is_file() {
+            if rel_str.starts_with("lexproof/") {
+                lp_failed = true;
+            }
             v.fail(format!("{rel_str}: added after the bundle was made"));
         }
     }
 
-    if let Some(inv_entry) = files
-        .iter()
-        .find(|e| e.get("role").and_then(Value::as_str) == Some("inventory"))
-    {
-        let inv_name = inv_entry.get("name").and_then(Value::as_str).unwrap_or("");
-        let inv_path = root.join(inv_name);
-        if inv_path.is_file() && !is_symlink(&inv_path) {
-            let inv_doc = match yaml_rs::load_document(&inv_path) {
-                Ok(doc) => doc,
-                Err(e) => return VerifyOutcome::Error(format!("{inv_name}: {e}")),
-            };
-            let recorded = manifest["report"]["inventory_hash"].as_str().unwrap_or("");
-            if !inventory_hash_matches(&inv_doc, recorded) {
-                v.fail("the report was not written from the inventory in this bundle".into());
-            }
-            for e in &files {
-                if e.get("role").and_then(Value::as_str) == Some("history") {
-                    let name = e.get("name").and_then(Value::as_str).unwrap_or("");
-                    let hp = root.join(name);
-                    if hp.is_file() && !is_symlink(&hp) {
-                        match history_rs::read_history(&hp) {
-                            Ok(entries) => {
-                                for line in history_rs::unrecorded(&entries, &inv_doc) {
-                                    v.fail(format!("confirmation history: {line}"));
-                                }
-                            }
-                            Err(err) => v.fail(err),
-                        }
+    // Only inspect inventory and history entries that passed containment, symlink,
+    // duplicate, and SHA-256 verification in the validated loop above.
+    let mut history_tip: Option<String> = None;
+    let mut history_checked = false;
+    if let Some((inv_name, inv_path)) = verified_inventory {
+        let inv_doc = match yaml_rs::load_document(&inv_path) {
+            Ok(doc) => doc,
+            Err(e) => return VerifyOutcome::Error(format!("{inv_name}: {e}")),
+        };
+        let recorded = manifest["report"]["inventory_hash"].as_str().unwrap_or("");
+        if !inventory_hash_matches(&inv_doc, recorded) {
+            v.fail("the report was not written from the inventory in this bundle".into());
+        }
+        if verified_histories.len() == 1 {
+            let hp = &verified_histories[0];
+            match history_rs::read_history(hp) {
+                Ok(entries) => {
+                    history_checked = true;
+                    history_tip = entries
+                        .last()
+                        .and_then(|entry| entry.get("hash"))
+                        .and_then(Value::as_str)
+                        .map(str::to_string);
+                    for line in history_rs::unrecorded(&entries, &inv_doc) {
+                        v.fail(format!("confirmation history: {line}"));
                     }
                 }
+                Err(err) => v.fail(err),
             }
         }
     }
 
     v.signed = manifest.get("signature").is_some() || sig_path.exists();
-    match (v.signed, public_key) {
+    match (v.signed, opts.public_key) {
         (false, Some(_)) => v.fail("not signed, but you asked to check a signature".into()),
         (false, None) => v.notes.push(
             "not signed: the hashes show the files match the manifest, not who made it".into(),
@@ -547,6 +887,167 @@ pub fn verify_bundle(folder: &Path, public_key: Option<&Path>) -> VerifyOutcome 
             }
         }
     }
+
+    // Check optional freshness bound (--max-age-days).
+    if let Some(max_days) = opts.max_age_days {
+        if max_days > MAX_AGE_DAYS_LIMIT {
+            v.fail(format!(
+                "max-age-days {max_days} exceeds maximum allowed limit ({MAX_AGE_DAYS_LIMIT})"
+            ));
+        } else {
+            v.notes.push(
+                "freshness check compares signer-claimed made_on against the local clock (not a monotonic or trusted timestamp)"
+                    .into(),
+            );
+            let made_on = manifest.get("made_on").and_then(Value::as_str);
+            match made_on.and_then(parse_iso_date) {
+                None => v.fail(
+                    "made_on is missing or not a valid YYYY-MM-DD date; cannot check --max-age-days"
+                        .into(),
+                ),
+                Some((my, mm, md)) => {
+                    let (ty, tm, td) = opts.today_override.unwrap_or_else(today_utc_date);
+                    let made_days = days_from_civil(my, mm, md);
+                    let today_days = days_from_civil(ty, tm, td);
+                    if made_days > today_days {
+                        v.fail(format!(
+                            "made_on ({:04}-{:02}-{:02}) is in the future relative to local UTC date ({:04}-{:02}-{:02})",
+                            my, mm, md, ty, tm, td
+                        ));
+                    } else {
+                        let age = (today_days - made_days) as u64;
+                        if age > max_days {
+                            v.fail(format!(
+                                "bundle is {age} day(s) old (signer-claimed made_on {:04}-{:02}-{:02}), exceeding --max-age-days {max_days}",
+                                my, mm, md
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Check optional external history tip anchor (--expect-history-tip).
+    if let Some(expected_tip) = opts.expect_history_tip {
+        if !is_valid_sha256_digest(expected_tip) {
+            v.fail("expected history tip must be a sha256:<64 lowercase hex> digest".into());
+        } else if verified_histories.len() != 1 || !history_checked {
+            v.fail(
+                "no single verified confirmation history file in bundle to match --expect-history-tip"
+                    .into(),
+            );
+        } else {
+            match history_tip.as_deref() {
+                None => v.fail(
+                    "confirmation history is empty; cannot match --expect-history-tip".into(),
+                ),
+                Some(actual) if !ct_eq(actual.as_bytes(), expected_tip.as_bytes()) => {
+                    v.fail("confirmation history tip does not match --expect-history-tip".into())
+                }
+                Some(_) => v.notes.push(
+                    "history tip matches caller-supplied expected tip (external anchor)".into(),
+                ),
+            }
+        }
+    }
+
+    // Check lexproof/ metadata and optional --require-lexproof.
+    // Release ID matches Python `src/evidex/lexproof_check.py`:
+    // sha256(canonical_bytes(release.json without "signature")).hexdigest().
+    let lp_meta = manifest.get("lexproof");
+    let lp_dir = root.join("lexproof");
+    let has_verified_lp_release = verified_lexproof_files.contains("lexproof/release.json");
+    let mut lp_release_ok = false;
+    if is_symlink(&lp_dir) {
+        lp_failed = true;
+        v.fail("lexproof: is a link, not a directory in the bundle".into());
+    } else if lp_dir.is_dir() || lp_meta.is_some() || !verified_lexproof_files.is_empty() {
+        let release_path = lp_dir.join("release.json");
+        let mut release_id_from_dir: Option<String> = None;
+        if is_symlink(&release_path) {
+            lp_failed = true;
+            v.fail("lexproof/release.json: is a link, not a file in the bundle".into());
+        } else if has_verified_lp_release && release_path.is_file() {
+            match read_bounded_utf8(&release_path) {
+                Ok(raw) => match serde_json::from_str::<Value>(&raw) {
+                    Ok(doc) => {
+                        release_id_from_dir = compute_lexproof_release_id(&doc);
+                        if release_id_from_dir.is_none() {
+                            lp_failed = true;
+                            v.fail("lexproof/release.json must be a JSON object".into());
+                        }
+                    }
+                    Err(e) => {
+                        lp_failed = true;
+                        v.fail(format!("lexproof/release.json: {e}"));
+                    }
+                },
+                Err(e) => {
+                    lp_failed = true;
+                    v.fail(format!("lexproof/release.json: {e}"));
+                }
+            }
+        } else if opts.require_lexproof || lp_meta.is_some() || !verified_lexproof_files.is_empty()
+        {
+            lp_failed = true;
+            v.fail("lexproof/release.json: missing or unverified".into());
+        }
+        if let Some(meta) = lp_meta {
+            let meta_obj = meta.as_object();
+            let dir_ok = meta_obj
+                .and_then(|o| o.get("dir"))
+                .is_none_or(|d| d.as_str() == Some("lexproof"));
+            let meta_id = meta_obj
+                .and_then(|o| o.get("release_id"))
+                .and_then(Value::as_str)
+                .filter(|s| {
+                    s.len() == 64
+                        && s.bytes()
+                            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+                });
+            match (dir_ok, meta_id) {
+                (false, _) | (_, None) => {
+                    lp_failed = true;
+                    v.fail("the manifest's lexproof block is not usable".into());
+                }
+                (true, Some(meta_id)) => {
+                    if let Some(ref dir_id) = release_id_from_dir {
+                        if !ct_eq(dir_id.as_bytes(), meta_id.as_bytes()) {
+                            lp_failed = true;
+                            v.fail("the Lexproof release id does not match the manifest".into());
+                        } else {
+                            lp_release_ok = true;
+                        }
+                    }
+                }
+            }
+        } else if opts.require_lexproof {
+            lp_failed = true;
+            v.fail("the manifest is missing its lexproof block (--require-lexproof)".into());
+        } else if release_id_from_dir.is_some() {
+            lp_release_ok = true;
+        }
+        if !lp_failed && lp_release_ok && !verified_lexproof_files.is_empty() {
+            v.notes.push(
+                "lexproof: directory hashes and release_id checked; external Lexproof verifier did NOT run (run Python `evidex verify` to invoke it)"
+                    .into(),
+            );
+        }
+    }
+    if opts.require_lexproof
+        && (lp_failed
+            || !has_verified_lp_release
+            || !lp_dir.is_dir()
+            || is_symlink(&lp_dir)
+            || !lp_release_ok)
+    {
+        v.fail(
+            "bundle does not include a valid lexproof/ release directory (--require-lexproof)"
+                .into(),
+        );
+    }
+
     VerifyOutcome::Checked(v)
 }
 
@@ -563,15 +1064,65 @@ fn read_bounded_utf8(path: &Path) -> Result<String, String> {
     String::from_utf8(buf).map_err(|e| e.to_string())
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
-    #[test]
-    fn cyclic_symlink_fails_cleanly() {
-        let dir = std::env::temp_dir().join(format!("evidex-symcycle-{}", std::process::id()));
+    static COUNTER: AtomicUsize = AtomicUsize::new(0);
+
+    fn temp_dir(tag: &str) -> PathBuf {
+        let n = COUNTER.fetch_add(1, Ordering::SeqCst);
+        let dir = std::env::temp_dir().join(format!("evidex-b4a-{tag}-{}-{n}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn write_minimal_bundle(
+        dir: &Path,
+        format: &str,
+        extra_manifest: serde_json::Map<String, Value>,
+    ) {
+        fs::create_dir_all(dir.join("report")).unwrap();
+        fs::create_dir_all(dir.join("inventory")).unwrap();
+        fs::create_dir_all(dir.join("pack")).unwrap();
+        let inv_yaml = "system:\n  name: Test\ndata_categories: []\nstores: []\n";
+        let pack_yaml = "pack:\n  id: eu-gdpr\n  effective_from: '2018-05-25'\n  law_status:\n    status: in_force\n  known_changes: []\n  sign_off: null\n";
+        fs::write(dir.join("inventory/inv.yaml"), inv_yaml).unwrap();
+        fs::write(dir.join("pack/eu-gdpr.yaml"), pack_yaml).unwrap();
+        let inv_doc = yaml_rs::load_document(&dir.join("inventory/inv.yaml")).unwrap();
+        let inv_hash = sha256_of(&inv_doc);
+        let rep_json = format!("{{\"run\":{{\"inventory_hash\":\"{inv_hash}\"}}}}\n");
+        fs::write(dir.join("report/report.json"), rep_json).unwrap();
+
+        let files = vec![
+            serde_json::json!({"role":"report","name":"report/report.json","sha256":sha256_file(&dir.join("report/report.json")).unwrap()}),
+            serde_json::json!({"role":"inventory","name":"inventory/inv.yaml","sha256":sha256_file(&dir.join("inventory/inv.yaml")).unwrap()}),
+            serde_json::json!({"role":"pack","name":"pack/eu-gdpr.yaml","sha256":sha256_file(&dir.join("pack/eu-gdpr.yaml")).unwrap()}),
+        ];
+        let mut m = serde_json::Map::new();
+        m.insert("format".into(), Value::String(format.into()));
+        m.insert("made_on".into(), Value::String("2026-12-20".into()));
+        m.insert(
+            "report".into(),
+            serde_json::json!({"inventory_hash": inv_hash}),
+        );
+        m.insert("files".into(), Value::Array(files));
+        for (k, v) in extra_manifest {
+            m.insert(k, v);
+        }
+        fs::write(
+            dir.join(MANIFEST),
+            serde_json::to_string_pretty(&Value::Object(m)).unwrap(),
+        )
+        .unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cyclic_symlink_fails_cleanly() {
+        let dir = temp_dir("symcycle");
         let a = dir.join("a");
         let b = dir.join("b");
         std::os::unix::fs::symlink(&b, &a).unwrap();
@@ -587,5 +1138,318 @@ mod tests {
             VerifyOutcome::Error(_) => {}
             VerifyOutcome::Checked(v) => assert!(!v.ok),
         }
+    }
+
+    #[test]
+    fn dual_format_v1_v2_and_bundle_seq_validation() {
+        let dir_v2 = temp_dir("v2");
+        let mut extra = serde_json::Map::new();
+        extra.insert("bundle_seq".into(), serde_json::json!(7));
+        write_minimal_bundle(&dir_v2, FORMAT_V2, extra);
+        let VerifyOutcome::Checked(v) = verify_bundle(&dir_v2, None) else {
+            panic!("expected Checked");
+        };
+        assert!(v.ok, "problems: {:?}", v.problems);
+        let _ = fs::remove_dir_all(&dir_v2);
+
+        for bad_seq in [
+            serde_json::json!(0),
+            serde_json::json!(-1),
+            serde_json::json!("7"),
+            serde_json::json!(true),
+            serde_json::json!(1.5),
+            serde_json::json!(1.0),
+        ] {
+            let dir = temp_dir("badseq");
+            let mut extra = serde_json::Map::new();
+            extra.insert("bundle_seq".into(), bad_seq.clone());
+            write_minimal_bundle(&dir, FORMAT, extra);
+            let VerifyOutcome::Checked(v) = verify_bundle(&dir, None) else {
+                panic!("expected Checked");
+            };
+            assert!(!v.ok, "expected failure for bundle_seq={bad_seq}");
+            let _ = fs::remove_dir_all(&dir);
+        }
+
+        let dir_v3 = temp_dir("v3");
+        write_minimal_bundle(&dir_v3, "evidex-bundle/3", serde_json::Map::new());
+        let VerifyOutcome::Checked(v) = verify_bundle(&dir_v3, None) else {
+            panic!("expected Checked");
+        };
+        assert!(!v.ok);
+        let _ = fs::remove_dir_all(&dir_v3);
+    }
+
+    #[test]
+    fn pack_currency_digest_verified_and_tamper_detected() {
+        let dir = temp_dir("pcd");
+        write_minimal_bundle(&dir, FORMAT, serde_json::Map::new());
+        let p_path = dir.join("pack/eu-gdpr.yaml");
+        let p_sha = sha256_file(&p_path).unwrap();
+        let digest = compute_pack_currency_digest(&[(p_sha, p_path)]).unwrap();
+
+        let mut extra = serde_json::Map::new();
+        extra.insert("pack_currency_digest".into(), Value::String(digest));
+        write_minimal_bundle(&dir, FORMAT, extra);
+        let VerifyOutcome::Checked(v) = verify_bundle(&dir, None) else {
+            panic!("expected Checked");
+        };
+        assert!(v.ok, "problems: {:?}", v.problems);
+
+        let mut bad_extra = serde_json::Map::new();
+        bad_extra.insert(
+            "pack_currency_digest".into(),
+            Value::String(format!("sha256:{}", "0".repeat(64))),
+        );
+        write_minimal_bundle(&dir, FORMAT, bad_extra);
+        let VerifyOutcome::Checked(v) = verify_bundle(&dir, None) else {
+            panic!("expected Checked");
+        };
+        assert!(!v.ok);
+        assert!(
+            v.problems
+                .iter()
+                .any(|p| p.contains("pack_currency_digest"))
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn max_age_days_checks_fresh_stale_and_future() {
+        let dir = temp_dir("age");
+        write_minimal_bundle(&dir, FORMAT, serde_json::Map::new()); // made_on: 2026-12-20
+
+        let VerifyOutcome::Checked(v) = verify_bundle_with_options(
+            &dir,
+            &VerifyOptions {
+                max_age_days: Some(10),
+                today_override: Some((2026, 12, 27)),
+                ..Default::default()
+            },
+        ) else {
+            panic!("expected Checked");
+        };
+        assert!(v.ok, "problems: {:?}", v.problems);
+        assert!(v.notes.iter().any(|n| n.contains("local clock")));
+
+        let VerifyOutcome::Checked(v) = verify_bundle_with_options(
+            &dir,
+            &VerifyOptions {
+                max_age_days: Some(6),
+                today_override: Some((2026, 12, 27)),
+                ..Default::default()
+            },
+        ) else {
+            panic!("expected Checked");
+        };
+        assert!(!v.ok);
+        assert!(
+            v.problems
+                .iter()
+                .any(|p| p.contains("exceeding --max-age-days"))
+        );
+
+        let VerifyOutcome::Checked(v) = verify_bundle_with_options(
+            &dir,
+            &VerifyOptions {
+                max_age_days: Some(30),
+                today_override: Some((2026, 12, 19)),
+                ..Default::default()
+            },
+        ) else {
+            panic!("expected Checked");
+        };
+        assert!(!v.ok);
+        assert!(v.problems.iter().any(|p| p.contains("in the future")));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn lexproof_role_and_require_lexproof() {
+        let dir = temp_dir("lp");
+        write_minimal_bundle(&dir, FORMAT, serde_json::Map::new());
+        let VerifyOutcome::Checked(v) = verify_bundle_with_options(
+            &dir,
+            &VerifyOptions {
+                require_lexproof: true,
+                ..Default::default()
+            },
+        ) else {
+            panic!("expected Checked");
+        };
+        assert!(!v.ok);
+
+        fs::create_dir_all(dir.join("lexproof")).unwrap();
+        let rel_path = dir.join("lexproof/release.json");
+        let rel_doc = serde_json::json!({"pack": "eu-gdpr", "version": "1", "signature": "sig"});
+        fs::write(&rel_path, serde_json::to_string(&rel_doc).unwrap()).unwrap();
+        let rel_id = compute_lexproof_release_id(&rel_doc).unwrap();
+        let rel_doc_no_sig = serde_json::json!({"pack": "eu-gdpr", "version": "1"});
+        assert_eq!(
+            rel_id,
+            compute_lexproof_release_id(&rel_doc_no_sig).unwrap()
+        );
+
+        let mut m: Value =
+            serde_json::from_str(&fs::read_to_string(dir.join(MANIFEST)).unwrap()).unwrap();
+        m["files"].as_array_mut().unwrap().push(serde_json::json!({
+            "role": "lexproof",
+            "name": "lexproof/release.json",
+            "sha256": sha256_file(&rel_path).unwrap()
+        }));
+        // Missing manifest.lexproof must fail --require-lexproof.
+        fs::write(
+            dir.join(MANIFEST),
+            serde_json::to_string_pretty(&m).unwrap(),
+        )
+        .unwrap();
+        let VerifyOutcome::Checked(v) = verify_bundle_with_options(
+            &dir,
+            &VerifyOptions {
+                require_lexproof: true,
+                ..Default::default()
+            },
+        ) else {
+            panic!("expected Checked");
+        };
+        assert!(!v.ok);
+
+        // Matching computed release_id passes and emits truthful note.
+        m["lexproof"] = serde_json::json!({"dir": "lexproof", "release_id": rel_id});
+        fs::write(
+            dir.join(MANIFEST),
+            serde_json::to_string_pretty(&m).unwrap(),
+        )
+        .unwrap();
+        let VerifyOutcome::Checked(v) = verify_bundle_with_options(
+            &dir,
+            &VerifyOptions {
+                require_lexproof: true,
+                ..Default::default()
+            },
+        ) else {
+            panic!("expected Checked");
+        };
+        assert!(v.ok, "problems: {:?}", v.problems);
+        assert!(
+            v.notes
+                .iter()
+                .any(|n| n.contains("external Lexproof verifier did NOT run"))
+        );
+
+        // Bad dir in manifest.lexproof must fail.
+        m["lexproof"] = serde_json::json!({"dir": "../evil", "release_id": rel_id});
+        fs::write(
+            dir.join(MANIFEST),
+            serde_json::to_string_pretty(&m).unwrap(),
+        )
+        .unwrap();
+        let VerifyOutcome::Checked(v) = verify_bundle_with_options(
+            &dir,
+            &VerifyOptions {
+                require_lexproof: true,
+                ..Default::default()
+            },
+        ) else {
+            panic!("expected Checked");
+        };
+        assert!(!v.ok);
+
+        // Mismatched release_id must fail and must NOT emit verified note.
+        m["lexproof"] = serde_json::json!({"dir": "lexproof", "release_id": "0".repeat(64)});
+        fs::write(
+            dir.join(MANIFEST),
+            serde_json::to_string_pretty(&m).unwrap(),
+        )
+        .unwrap();
+        let VerifyOutcome::Checked(v) = verify_bundle_with_options(
+            &dir,
+            &VerifyOptions {
+                require_lexproof: true,
+                ..Default::default()
+            },
+        ) else {
+            panic!("expected Checked");
+        };
+        assert!(!v.ok);
+        assert!(
+            !v.notes
+                .iter()
+                .any(|n| n.contains("external Lexproof verifier did NOT run"))
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn traversal_history_entry_never_read_or_anchored() {
+        let base = temp_dir("trav");
+        let dir = base.join("bundle");
+        fs::create_dir_all(&dir).unwrap();
+        write_minimal_bundle(&dir, FORMAT, serde_json::Map::new());
+        let outside = base.join("outside.jsonl");
+        let mut h_entry = serde_json::json!({
+            "seq": 1,
+            "fact": "stores.db",
+            "action": "confirmed",
+            "value_sha256": format!("sha256:{}", "a".repeat(64)),
+            "confirmed_by": "Alice",
+            "confirmed_on": "2026-12-20",
+            "recorded_by": "Test",
+            "prev": Value::Null,
+        });
+        let tip = sha256_of(&h_entry);
+        h_entry["hash"] = Value::String(tip.clone());
+        fs::write(
+            &outside,
+            format!("{}\n", serde_json::to_string(&h_entry).unwrap()),
+        )
+        .unwrap();
+
+        let mut m: Value =
+            serde_json::from_str(&fs::read_to_string(dir.join(MANIFEST)).unwrap()).unwrap();
+        m["files"].as_array_mut().unwrap().push(serde_json::json!({
+            "role": "history",
+            "name": "history/../../outside.jsonl",
+            "sha256": sha256_file(&outside).unwrap()
+        }));
+        fs::write(
+            dir.join(MANIFEST),
+            serde_json::to_string_pretty(&m).unwrap(),
+        )
+        .unwrap();
+
+        let VerifyOutcome::Checked(v) = verify_bundle_with_options(
+            &dir,
+            &VerifyOptions {
+                expect_history_tip: Some(&tip),
+                ..Default::default()
+            },
+        ) else {
+            panic!("expected Checked");
+        };
+        assert!(!v.ok);
+        assert!(!v.notes.iter().any(|n| n.contains("history tip matches")));
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn hybrid_pq_reserved_and_domain_separation() {
+        let m1 = domain_separated_message("ed25519+ml-dsa-65", b"{\"a\":1}");
+        let m2 = domain_separated_message("other-alg", b"{\"a\":1}");
+        let m3 = domain_separated_message("a\0b", b"c");
+        let m4 = domain_separated_message("a", b"b\0c");
+        assert!(m1.starts_with(SIG_DOMAIN_PREFIX_V2));
+        assert_ne!(m1, m2);
+        assert_ne!(m3, m4);
+        assert_eq!(
+            SignatureScheme::parse("ed25519"),
+            Ok(SignatureScheme::Ed25519)
+        );
+        assert_eq!(
+            SignatureScheme::parse("ed25519+ml-dsa-65"),
+            Ok(SignatureScheme::ReservedHybridPq("ed25519+ml-dsa-65"))
+        );
+        assert!(SignatureScheme::parse("ED25519").is_err());
+        assert!(SignatureScheme::parse("none").is_err());
     }
 }

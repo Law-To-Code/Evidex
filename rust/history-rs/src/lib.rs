@@ -168,14 +168,34 @@ pub fn normalize_path(path: &Path) -> std::path::PathBuf {
 }
 
 pub fn read_history(path: &Path) -> Result<Vec<Value>, String> {
+    const MAX_HISTORY_BYTES: u64 = 20_000_000;
     let path_buf = normalize_path(path);
     let path = path_buf.as_path();
     let display = path.display();
     if !path.exists() {
         return Ok(Vec::new());
     }
-    let text = fs::read_to_string(path)
+    let meta = fs::metadata(path)
         .map_err(|e| format!("{display}: cannot be read ({})", io_message(&e)))?;
+    if !meta.is_file() {
+        return Err(format!("{display}: cannot be read (not a regular file)"));
+    }
+    if meta.len() > MAX_HISTORY_BYTES {
+        return Err(format!("{display}: exceeds {MAX_HISTORY_BYTES} byte limit"));
+    }
+    let file = fs::File::open(path)
+        .map_err(|e| format!("{display}: cannot be read ({})", io_message(&e)))?;
+    let mut buf = Vec::new();
+    std::io::Read::read_to_end(
+        &mut std::io::Read::take(file, MAX_HISTORY_BYTES + 1),
+        &mut buf,
+    )
+    .map_err(|e| format!("{display}: cannot be read ({})", io_message(&e)))?;
+    if buf.len() as u64 > MAX_HISTORY_BYTES {
+        return Err(format!("{display}: exceeds {MAX_HISTORY_BYTES} byte limit"));
+    }
+    let text =
+        String::from_utf8(buf).map_err(|_| format!("{display}: cannot be read (invalid UTF-8)"))?;
     let mut entries = Vec::new();
     let mut prev = Value::Null;
 

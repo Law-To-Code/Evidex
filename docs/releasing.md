@@ -47,6 +47,8 @@ python -m sigstore verify github evidex-0.1.0-py3-none-any.whl \
 
 Packages installed from PyPI through trusted publishing also carry PyPI's own attestations, shown on the project's PyPI page.
 
+For evidence-bundle freshness (`--max-age-days`, `--expect-history-tip`, `bundle_seq`, `pack_currency_digest`) and hybrid PQ crypto-agility limits, see [docs/threat-model.md](threat-model.md#5-reports-and-evidence-bundles).
+
 ## Set up once, by a maintainer
 
 These steps are done in GitHub's and PyPI's own settings. They are not done by the workflow.

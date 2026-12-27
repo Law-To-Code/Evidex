@@ -176,4 +176,66 @@ assert doc["metrics_v2"]["brake_state"] == "conserving", doc["metrics_v2"]
 assert len(doc["metrics_v2"]["escalation_items"]) > 0, doc["metrics_v2"]
 PY
 
+run_evidex bundle --help | grep -q -- "--bundle-seq"
+run_evidex bundle --help | grep -q -- "--pack-currency-digest"
+run_evidex verify --help | grep -q -- "--max-age-days"
+run_evidex verify --help | grep -q -- "--expect-history-tip"
+run_evidex verify --help | grep -q -- "--require-lexproof"
+
+run_evidex evaluate --opa "$TMP/fake-opa" --pack packs/eu-gdpr.yaml --inventory "$TMP/inv.yaml" -o "$TMP/b4a-report.json" >/dev/null
+run_evidex bundle --report "$TMP/b4a-report.json" --inventory "$TMP/inv.yaml" --pack packs/eu-gdpr.yaml \
+    --history "$TMP/h.jsonl" --key "$TMP/test-key.pem" \
+    --bundle-seq 3 --pack-currency-digest -o "$TMP/b4a-bundle" >/dev/null
+"$PY" - "$TMP/b4a-bundle/manifest.json" <<'PY'
+import json, sys
+m = json.load(open(sys.argv[1]))
+assert m["format"] == "evidex-bundle/1", m["format"]
+assert m["bundle_seq"] == 3, m
+assert m["pack_currency_digest"].startswith("sha256:") and len(m["pack_currency_digest"]) == 71, m
+assert "made_on" in m and "created_at" not in m, m
+assert m["signature"]["algorithm"] == "ed25519" and "signature_alg" not in m, m
+PY
+TIP="$("$PY" - "$TMP/h.jsonl" <<'PY'
+import json, sys
+lines = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+print(lines[-1]["hash"])
+PY
+)"
+run_evidex verify --public-key "$TMP/test-key.pem.pub" --max-age-days 7 \
+    --expect-history-tip "$TIP" "$TMP/b4a-bundle" | grep -q "signature checked"
+set +e
+run_evidex verify --expect-history-tip "sha256:0000000000000000000000000000000000000000000000000000000000000000" \
+    "$TMP/b4a-bundle" >"$TMP/b4a-tip.out" 2>"$TMP/b4a-tip.err"
+b4a_tip_code=$?
+set -e
+test "$b4a_tip_code" -eq 1
+set +e
+run_evidex verify --require-lexproof "$TMP/b4a-bundle" >"$TMP/b4a-lp.out" 2>"$TMP/b4a-lp.err"
+b4a_lp_code=$?
+set -e
+test "$b4a_lp_code" -eq 1
+
+# Also check unsigned bundle with realistic Lexproof release.json (no literal release_id field)
+mkdir -p "$TMP/b4a-lp-bundle"
+cp -R "$TMP/b4a-bundle/." "$TMP/b4a-lp-bundle/"
+rm -f "$TMP/b4a-lp-bundle/manifest.sig"
+mkdir -p "$TMP/b4a-lp-bundle/lexproof"
+printf '{"pack":"eu-gdpr","version":"1"}\n' > "$TMP/b4a-lp-bundle/lexproof/release.json"
+"$PY" - "$TMP/b4a-lp-bundle" <<'PY'
+import hashlib, json, pathlib, sys
+from evidex._canon import canonical_bytes
+root = pathlib.Path(sys.argv[1])
+rel = root / "lexproof" / "release.json"
+sha = "sha256:" + hashlib.sha256(rel.read_bytes()).hexdigest()
+rel_doc = json.loads(rel.read_text())
+body = {k: v for k, v in rel_doc.items() if k != "signature"}
+rel_id = hashlib.sha256(canonical_bytes(body)).hexdigest()
+m = json.loads((root / "manifest.json").read_text())
+m.pop("signature", None)
+m["files"].append({"role": "lexproof", "name": "lexproof/release.json", "sha256": sha})
+m["lexproof"] = {"dir": "lexproof", "release_id": rel_id}
+(root / "manifest.json").write_text(json.dumps(m, indent=2))
+PY
+run_evidex verify --require-lexproof "$TMP/b4a-lp-bundle" | grep -q "external Lexproof verifier did NOT run"
+
 echo "check ok"
