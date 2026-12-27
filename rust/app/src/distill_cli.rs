@@ -68,17 +68,33 @@ fn resolve_abs_path(path: &Path) -> PathBuf {
             .unwrap_or_else(|_| PathBuf::from("."))
             .join(path)
     };
-    let mut out = PathBuf::new();
+    let mut norm = PathBuf::new();
     for comp in abs.components() {
         match comp {
             Component::CurDir => {}
             Component::ParentDir => {
-                out.pop();
+                norm.pop();
             }
-            other => out.push(other),
+            other => norm.push(other),
         }
     }
-    out
+    // Canonicalize the deepest existing ancestor so symlinked parents cannot bypass checks.
+    let mut cur = norm.as_path();
+    let mut tail: Vec<OsString> = Vec::new();
+    while let Some(parent) = cur.parent() {
+        if let Ok(canon) = fs::canonicalize(cur) {
+            let mut out = canon;
+            for part in tail.iter().rev() {
+                out.push(part);
+            }
+            return out;
+        }
+        if let Some(name) = cur.file_name() {
+            tail.push(name.to_os_string());
+        }
+        cur = parent;
+    }
+    norm
 }
 
 fn file_sha256(path: &Path) -> Result<String, String> {
@@ -109,9 +125,26 @@ fn file_sha256(path: &Path) -> Result<String, String> {
 }
 
 fn is_under_packs_dir(path: &Path) -> bool {
-    resolve_abs_path(path)
-        .components()
-        .any(|c| c.as_os_str() == "packs")
+    let resolved = resolve_abs_path(path);
+    let cwd_packs = std::env::current_dir()
+        .ok()
+        .map(|d| resolve_abs_path(&d.join("packs")));
+    if let Some(ref cp) = cwd_packs
+        && resolved.starts_with(cp)
+    {
+        return true;
+    }
+    for anc in resolved.ancestors() {
+        if anc.file_name().is_some_and(|n| n == "packs")
+            && let Some(parent) = anc.parent()
+            && (parent.join(".git").exists()
+                || parent.join("pyproject.toml").exists()
+                || parent.join("Cargo.toml").exists())
+        {
+            return true;
+        }
+    }
+    false
 }
 
 pub fn run_distill(

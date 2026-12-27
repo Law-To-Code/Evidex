@@ -339,17 +339,32 @@ pub fn run_discover(
                     .unwrap_or_else(|_| std::path::PathBuf::from("."))
                     .join(p)
             };
-            let mut out = std::path::PathBuf::new();
+            let mut norm = std::path::PathBuf::new();
             for comp in abs.components() {
                 match comp {
                     std::path::Component::CurDir => {}
                     std::path::Component::ParentDir => {
-                        out.pop();
+                        norm.pop();
                     }
-                    other => out.push(other),
+                    other => norm.push(other),
                 }
             }
-            out
+            let mut cur = norm.as_path();
+            let mut tail: Vec<OsString> = Vec::new();
+            while let Some(parent) = cur.parent() {
+                if let Ok(c) = fs::canonicalize(cur) {
+                    let mut out = c;
+                    for part in tail.iter().rev() {
+                        out.push(part);
+                    }
+                    return out;
+                }
+                if let Some(name) = cur.file_name() {
+                    tail.push(name.to_os_string());
+                }
+                cur = parent;
+            }
+            norm
         };
         let trace_abs = canon_or_abs(&tp_buf);
         let out_abs = canon_or_abs(&yaml_rs::py::py_path(Path::new(&parsed.out)));
