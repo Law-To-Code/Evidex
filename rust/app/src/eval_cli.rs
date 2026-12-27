@@ -10,11 +10,12 @@ use std::process::ExitCode;
 use discover_rs::questions::questions_document;
 use discover_rs::run::{FileSources, discover_files, make_detector};
 use eval_core_rs::bench::{case_answers, load_benchmark, run_benchmark_with_metrics};
+use eval_core_rs::diff_scope::{read_diff_file, read_git_diff};
 use eval_core_rs::evaluate::{evaluate, find_opa};
 use eval_core_rs::explain::{apply_explanations, check_file, problems, read_explanation};
 use eval_core_rs::format_json_pretty;
 use eval_core_rs::packs::{compare_text, load_pack, summary_line};
-use eval_core_rs::review_pack::build_review_pack;
+use eval_core_rs::review_pack::build_review_pack_with_diff;
 use eval_core_rs::run::{RunOptions, RunSettings, execute_run};
 use eval_core_rs::setup::{default_pack, hireflow_dir};
 use record_files_rs::acceptances::{
@@ -259,6 +260,8 @@ pub fn run_review_pack(args: &[OsString], out: &mut impl Write, err: &mut impl W
     let mut source_root: Option<String> = None;
     let mut out_path: Option<String> = None;
     let mut with_git = false;
+    let mut diff_range: Option<String> = None;
+    let mut diff_file: Option<String> = None;
     let mut i = 0;
     while i < tokens.len() {
         let tok = &tokens[i];
@@ -288,6 +291,22 @@ pub fn run_review_pack(args: &[OsString], out: &mut impl Write, err: &mut impl W
             }
         } {
             source_root = Some(v);
+        } else if let Some(v) = match take_opt(&tokens, &mut i, "--diff") {
+            Ok(x) => x,
+            Err(e) => {
+                let _ = write_line(err, &format!("evidex review-pack: error: {e}"));
+                return ExitCode::from(2);
+            }
+        } {
+            diff_range = Some(v);
+        } else if let Some(v) = match take_opt(&tokens, &mut i, "--diff-file") {
+            Ok(x) => x,
+            Err(e) => {
+                let _ = write_line(err, &format!("evidex review-pack: error: {e}"));
+                return ExitCode::from(2);
+            }
+        } {
+            diff_file = Some(v);
         } else if let Some(v) = match take_opt(&tokens, &mut i, "-o") {
             Ok(Some(v)) => Some(v),
             Ok(None) => match take_opt(&tokens, &mut i, "--out") {
@@ -319,14 +338,25 @@ pub fn run_review_pack(args: &[OsString], out: &mut impl Write, err: &mut impl W
         );
         return ExitCode::from(2);
     };
+    if diff_range.is_some() && diff_file.is_some() {
+        let _ = write_line(
+            err,
+            "review-pack: --diff and --diff-file are mutually exclusive",
+        );
+        return ExitCode::from(2);
+    }
     if with_git && source_root.is_none() {
         let _ = write_line(err, "review-pack: --git requires --source-root");
         return ExitCode::from(1);
     }
-    if source_root.is_some() && !with_git {
+    if diff_range.is_some() && source_root.is_none() {
+        let _ = write_line(err, "review-pack: --diff requires --source-root");
+        return ExitCode::from(1);
+    }
+    if source_root.is_some() && !with_git && diff_range.is_none() {
         let _ = write_line(
             err,
-            "review-pack: note: --source-root has no effect without --git",
+            "review-pack: note: --source-root has no effect without --git or --diff",
         );
     }
     let inv = match load_document(Path::new(&inventory)) {
@@ -347,13 +377,34 @@ pub fn run_review_pack(args: &[OsString], out: &mut impl Write, err: &mut impl W
         None => None,
     };
     let sr = source_root.as_deref().map(Path::new);
-    let data = match build_review_pack(&inv, pack.as_ref(), sr, with_git) {
-        Ok(d) => d,
-        Err(e) => {
-            let _ = write_line(err, &format!("review-pack: {e}"));
-            return ExitCode::from(1);
+    let diff_patch: Option<String> = if let Some(ref df) = diff_file {
+        match read_diff_file(Path::new(df)) {
+            Ok(p) => Some(p),
+            Err(e) => {
+                let _ = write_line(err, &format!("review-pack: {e}"));
+                return ExitCode::from(1);
+            }
         }
+    } else if let Some(ref dr) = diff_range {
+        match read_git_diff(sr.unwrap(), dr) {
+            Ok(p) => Some(p),
+            Err(e) => {
+                let _ = write_line(err, &format!("review-pack: {e}"));
+                return ExitCode::from(1);
+            }
+        }
+    } else {
+        None
     };
+    let data =
+        match build_review_pack_with_diff(&inv, pack.as_ref(), sr, with_git, diff_patch.as_deref())
+        {
+            Ok(d) => d,
+            Err(e) => {
+                let _ = write_line(err, &format!("review-pack: {e}"));
+                return ExitCode::from(1);
+            }
+        };
     let json = format_json_pretty(&data);
     if let Some(op) = out_path {
         if let Err(e) = fs::write(&op, &json) {

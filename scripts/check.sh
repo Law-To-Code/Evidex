@@ -176,4 +176,56 @@ assert doc["metrics_v2"]["brake_state"] == "conserving", doc["metrics_v2"]
 assert len(doc["metrics_v2"]["escalation_items"]) > 0, doc["metrics_v2"]
 PY
 
+cat > "$TMP/rp-inv.yaml" <<'YAML'
+system: {name: Check}
+data_categories: []
+stores:
+  - id: db
+    type: relational_database
+    provenance: {source: schema, locator: "db/001.sql:1", collector: check, confidence: high, confirmed_by: null}
+deletion_jobs:
+  - id: cleanup
+    deletes: [candidates]
+    provenance: {source: code, locator: "jobs/cleanup.py:1", collector: check, confidence: high, confirmed_by: null}
+YAML
+cat > "$TMP/change.patch" <<'PATCH'
+diff --git a/db/002.sql b/db/002.sql
+--- a/db/002.sql
++++ b/db/002.sql
+@@ -1,0 +1,2 @@
++CREATE TABLE IF NOT EXISTS candidates (id bigint PRIMARY KEY);
++CREATE TABLE IF NOT EXISTS candidate_photos (id bigint PRIMARY KEY);
+diff --git a/../../etc/passwd b/../../etc/passwd
+--- a/../../etc/passwd
++++ b/../../etc/passwd
+@@ -1,1 +1,1 @@
++CREATE TABLE IF NOT EXISTS evil_tbl (id int);
+PATCH
+run_evidex review-pack --inventory "$TMP/rp-inv.yaml" -o "$TMP/rp-plain.json" >/dev/null
+run_evidex review-pack --inventory "$TMP/rp-inv.yaml" --diff-file "$TMP/change.patch" -o "$TMP/rp-diff.json" >/dev/null
+"$PY" - "$TMP/rp-plain.json" "$TMP/rp-diff.json" <<'PY'
+import json, sys
+plain = json.load(open(sys.argv[1]))
+diffp = json.load(open(sys.argv[2]))
+assert "diff_scope" not in plain, plain
+assert "intent_aware_risk" not in plain["prompts"]
+uncov = diffp["diff_scope"]["new_tables_without_deletion_job"]
+assert "candidate_photos" in uncov, uncov
+assert "candidates" not in uncov, uncov
+assert "evil_tbl" not in diffp["diff_scope"]["new_sql_tables"]
+assert len(diffp["diff_scope"]["rejected_paths"]) >= 1, diffp["diff_scope"]
+assert "intent_aware_risk" in diffp["prompts"] and "dodgy_diff_delta" in diffp["prompts"]
+assert diffp["verification_stubs"]["auto_executed"] is False
+assert len(diffp["verification_stubs"]["sql"]) == 1
+PY
+ln -s "$TMP/change.patch" "$TMP/change-link.patch"
+set +e
+run_evidex review-pack --inventory "$TMP/rp-inv.yaml" --diff-file "$TMP/change-link.patch" >"$TMP/sl.out" 2>"$TMP/sl.err"
+sl_code=$?
+run_evidex review-pack --inventory "$TMP/rp-inv.yaml" --diff main..HEAD --diff-file "$TMP/change.patch" >"$TMP/mx.out" 2>"$TMP/mx.err"
+mx_code=$?
+set -e
+test "$sl_code" -eq 1
+test "$mx_code" -eq 2
+
 echo "check ok"
