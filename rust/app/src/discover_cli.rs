@@ -314,6 +314,100 @@ pub fn run_discover(
     } else {
         None
     };
+    let briefs_path = match parsed.briefs.as_deref() {
+        Some(raw) => {
+            if raw.is_empty() {
+                let _ = write_line(err, "discover: --briefs: path must not be empty");
+                return Some(ExitCode::from(1));
+            }
+            let bp = yaml_rs::py::py_path(Path::new(raw));
+            if let Ok(meta) = fs::symlink_metadata(&bp)
+                && meta.file_type().is_symlink()
+            {
+                let _ = write_line(err, "discover: --briefs: refusing to write to a symlink");
+                return Some(ExitCode::from(1));
+            }
+            if bp.is_dir() {
+                let _ = write_line(
+                    err,
+                    &format!("discover: [Errno 21] Is a directory: '{raw}'"),
+                );
+                return Some(ExitCode::from(1));
+            }
+            if let Some(parent) = bp.parent()
+                && !parent.as_os_str().is_empty()
+                && !parent.is_dir()
+            {
+                let _ = write_line(
+                    err,
+                    &format!("discover: [Errno 2] No such file or directory: '{raw}'"),
+                );
+                return Some(ExitCode::from(1));
+            }
+            let canon_with_ancestor = |p: &Path| -> std::path::PathBuf {
+                if let Ok(c) = fs::canonicalize(p) {
+                    return c;
+                }
+                let abs = if p.is_absolute() {
+                    p.to_path_buf()
+                } else {
+                    std::env::current_dir()
+                        .unwrap_or_else(|_| std::path::PathBuf::from("."))
+                        .join(p)
+                };
+                let mut norm = std::path::PathBuf::new();
+                for comp in abs.components() {
+                    match comp {
+                        std::path::Component::CurDir => {}
+                        std::path::Component::ParentDir => {
+                            norm.pop();
+                        }
+                        other => norm.push(other),
+                    }
+                }
+                let mut cur = norm.as_path();
+                let mut tail: Vec<std::ffi::OsString> = Vec::new();
+                while let Some(parent) = cur.parent() {
+                    if let Ok(c) = fs::canonicalize(cur) {
+                        let mut out = c;
+                        for part in tail.iter().rev() {
+                            out.push(part);
+                        }
+                        return out;
+                    }
+                    if let Some(name) = cur.file_name() {
+                        tail.push(name.to_os_string());
+                    }
+                    cur = parent;
+                }
+                norm
+            };
+            let bp_abs = canon_with_ancestor(&bp);
+            let out_abs = canon_with_ancestor(&yaml_rs::py::py_path(Path::new(&parsed.out)));
+            let q_abs = canon_with_ancestor(&yaml_rs::py::py_path(Path::new(&parsed.questions)));
+            if bp_abs == out_abs || bp_abs == q_abs {
+                let _ = write_line(
+                    err,
+                    "discover: --briefs path must differ from --out and --questions",
+                );
+                return Some(ExitCode::from(1));
+            }
+            let has_live =
+                !parsed.postgres.is_empty() || !pg_env_conns.is_empty() || !parsed.site.is_empty();
+            if has_live
+                && bp_abs
+                    == canon_with_ancestor(&yaml_rs::py::py_path(Path::new(&parsed.live_record)))
+            {
+                let _ = write_line(
+                    err,
+                    "discover: --briefs path must differ from --live-record",
+                );
+                return Some(ExitCode::from(1));
+            }
+            Some(bp)
+        }
+        None => None,
+    };
 
     let mut live_collected = Vec::new();
     let mut site_findings = discover_rs::model::Findings::default();
@@ -610,41 +704,6 @@ pub fn run_discover(
         );
         return Some(ExitCode::from(1));
     }
-    let briefs_path = match parsed.briefs.as_deref() {
-        Some(raw) => {
-            if raw.is_empty() {
-                let _ = write_line(err, "discover: --briefs: path must not be empty");
-                return Some(ExitCode::from(1));
-            }
-            let bp = yaml_rs::py::py_path(Path::new(raw));
-            if bp.is_dir() {
-                let _ = write_line(
-                    err,
-                    &format!("discover: [Errno 21] Is a directory: '{raw}'"),
-                );
-                return Some(ExitCode::from(1));
-            }
-            if bp == out_path || bp == q_path {
-                let _ = write_line(
-                    err,
-                    "discover: --briefs path must differ from --out and --questions",
-                );
-                return Some(ExitCode::from(1));
-            }
-            if let Some(parent) = bp.parent()
-                && !parent.as_os_str().is_empty()
-                && !parent.is_dir()
-            {
-                let _ = write_line(
-                    err,
-                    &format!("discover: [Errno 2] No such file or directory: '{raw}'"),
-                );
-                return Some(ExitCode::from(1));
-            }
-            Some(bp)
-        }
-        None => None,
-    };
     if let Err(e) = fs::write(&out_path, inv_out.as_bytes()) {
         let _ = write_line(err, &format!("discover: {e}"));
         return Some(ExitCode::from(1));

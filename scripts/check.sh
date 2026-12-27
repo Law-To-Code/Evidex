@@ -201,4 +201,22 @@ test "$bd_code" -eq 1
 test ! -e "$TMP/partial-inv.yaml"
 test ! -e "$TMP/partial-q.yaml"
 
+ln -s "$TMP" "$TMP/link-tmp"
+set +e
+run_evidex discover --name CheckBriefs --ddl tests/fixtures/discover/hr_schema.sql \
+    -o "$TMP/col-inv.yaml" --questions "$TMP/col-q.yaml" --briefs "$TMP/link-tmp/col-inv.yaml" >"$TMP/bc.out" 2>"$TMP/bc.err"
+bc_code=$?
+set -e
+test "$bc_code" -eq 1
+test ! -e "$TMP/col-inv.yaml"
+
+ln -s "$TMP/briefs.json" "$TMP/briefs-link.json"
+set +e
+run_evidex discover --name CheckBriefs --ddl tests/fixtures/discover/hr_schema.sql \
+    -o "$TMP/sl-inv.yaml" --questions "$TMP/sl-q.yaml" --briefs "$TMP/briefs-link.json" >"$TMP/bs.out" 2>"$TMP/bs.err"
+bs_code=$?
+set -e
+test "$bs_code" -eq 1
+test ! -e "$TMP/sl-inv.yaml"
+
 echo "check ok"
