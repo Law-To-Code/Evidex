@@ -1,4 +1,4 @@
-# Recorded front-door cases (346 cases, 1,108 files, 4.6 MB) are kept out of the PR;
-# regenerate with `rust-anything app record`. Everything else under rust/ is tracked.
+# Recorded front-door cases (346 cases, 1,108 files, 4.6 MB) and per-crate target/ build
+# directories are kept out of the PR; regenerate cases with `rust-anything app record`.
 /app-cases/
 /*/target/
