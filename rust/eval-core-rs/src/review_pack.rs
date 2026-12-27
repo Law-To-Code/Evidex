@@ -92,6 +92,24 @@ fn collect_locators(inv: &Value) -> Vec<String> {
     locs
 }
 
+fn redact_str(s: &str, label: &str, marker: &str) -> String {
+    let mut lr = validation_rs::leak_lint::LeakReport::default();
+    validation_rs::leak_lint::scan_text(label, s, &mut lr);
+    if lr.is_clean() {
+        s.to_string()
+    } else {
+        marker.to_string()
+    }
+}
+
+fn redact_field(val: Option<&Value>, label: &str) -> Value {
+    match val {
+        Some(Value::String(s)) => json!(redact_str(s, label, "[redacted: possible secret or PII]")),
+        Some(other) => other.clone(),
+        None => Value::Null,
+    }
+}
+
 fn inventory_summary(inv: &Value) -> Value {
     let data_categories: Vec<Value> = arr_slice(inv.get("data_categories"))
         .iter()
@@ -151,7 +169,7 @@ fn inventory_summary(inv: &Value) -> Value {
             json!({
                 "id": f.get("id").cloned().unwrap_or(Value::Null),
                 "from": f.get("from").cloned().unwrap_or(Value::Null),
-                "to": f.get("to").cloned().unwrap_or(Value::Null),
+                "to": redact_field(f.get("to"), "flow_to"),
                 "destination_country": f.get("destination_country").cloned().unwrap_or(Value::Null),
                 "data_categories": f.get("data_categories").and_then(Value::as_array).cloned().unwrap_or_default(),
                 "mechanism": f.get("mechanism").cloned().unwrap_or(Value::Null),
@@ -189,7 +207,7 @@ fn inventory_summary(inv: &Value) -> Value {
         .map(|d| {
             json!({
                 "kind": d.get("kind").cloned().unwrap_or(Value::Null),
-                "path_or_url": d.get("path_or_url").cloned().unwrap_or(Value::Null),
+                "path_or_url": redact_field(d.get("path_or_url"), "document_path_or_url"),
                 "version": d.get("version").cloned().unwrap_or(Value::Null),
                 "shown_before_submit": d.get("shown_before_submit").cloned().unwrap_or(Value::Null),
                 "items_present": d.get("items_present").and_then(Value::as_array).cloned().unwrap_or_default(),
@@ -235,7 +253,7 @@ fn inventory_summary(inv: &Value) -> Value {
                 "id": p.get("id").cloned().unwrap_or(Value::Null),
                 "kind": p.get("kind").cloned().unwrap_or(Value::Null),
                 "fields": p.get("fields").and_then(Value::as_array).cloned().unwrap_or_default(),
-                "notice_link": p.get("notice_link").cloned().unwrap_or(Value::Null),
+                "notice_link": redact_field(p.get("notice_link"), "notice_link"),
                 "notice_link_seen": p.get("notice_link_seen").cloned().unwrap_or(Value::Null),
                 "locator": p.get("provenance").and_then(|p| p.get("locator")).cloned().unwrap_or(Value::Null),
             })
@@ -352,7 +370,7 @@ pub fn build_review_pack(
             json!({
                 "reader": f.get("reader").cloned().unwrap_or(Value::Null),
                 "target": f.get("target").cloned().unwrap_or(Value::Null),
-                "problem": f.get("problem").cloned().unwrap_or(Value::Null),
+                "problem": redact_field(f.get("problem"), "read_failure_problem"),
             })
         })
         .collect();
@@ -439,16 +457,14 @@ pub fn build_review_pack(
                 m.insert("date".into(), json!(d));
             }
             if let Some(s) = info.summary {
-                let mut lr = validation_rs::leak_lint::LeakReport::default();
-                validation_rs::leak_lint::scan_text("git_commit_summary", &s, &mut lr);
-                if lr.is_clean() {
-                    m.insert("summary".into(), json!(s));
-                } else {
-                    m.insert(
-                        "summary".into(),
-                        json!("[redacted: possible secret or PII in commit summary]"),
-                    );
-                }
+                m.insert(
+                    "summary".into(),
+                    json!(redact_str(
+                        &s,
+                        "git_commit_summary",
+                        "[redacted: possible secret or PII in commit summary]"
+                    )),
+                );
             }
             git_map.insert(loc, Value::Object(m));
         }

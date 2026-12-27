@@ -173,6 +173,15 @@ fn planted_canaries_never_appear_across_all_outputs() {
         false
     };
 
+    assert!(
+        sqlite_ok,
+        "python3 sqlite3 must succeed to test live SQLite sampling"
+    );
+    assert!(
+        with_git,
+        "git commit must succeed to test git_commits redaction"
+    );
+
     let canaries = vec![
         canary_aws.clone(),
         canary_gh.clone(),
@@ -183,11 +192,7 @@ fn planted_canaries_never_appear_across_all_outputs() {
     ];
 
     let ddl = vec![sql_path.to_string_lossy().into_owned()];
-    let sqlite = if sqlite_ok {
-        vec![db_path.to_string_lossy().into_owned()]
-    } else {
-        Vec::new()
-    };
+    let sqlite = vec![db_path.to_string_lossy().into_owned()];
     let code = vec![py_path.to_string_lossy().into_owned()];
     let iac = vec![tf_path.to_string_lossy().into_owned()];
     let ui = vec![ui_path.to_string_lossy().into_owned()];
@@ -213,6 +218,10 @@ fn planted_canaries_never_appear_across_all_outputs() {
     .unwrap();
 
     let inv_json = serde_json::to_string_pretty(&inv).unwrap();
+    assert!(
+        inv_json.contains("members"),
+        "expected SQLite members table to be discovered and sampled"
+    );
     let q_text = format!("{questions:?}");
     assert_no_canaries("discover inventory", &inv_json, &canaries);
     assert_no_canaries("discover questions", &q_text, &canaries);
@@ -295,4 +304,43 @@ fn planted_canaries_never_appear_across_all_outputs() {
     assert!(formatted_clean.contains(LINT_DISCLAIMER));
 
     let _ = fs::remove_dir_all(&tmp);
+}
+
+#[test]
+fn review_pack_redacts_untrusted_inventory_strings() {
+    let aws = format!("{}{}", "AKIA", "CANARYTEST999999");
+    let email = format!("secret.{}@corp.test", "owner");
+    let inv = serde_json::json!({
+        "system": { "name": "RedactTest" },
+        "data_categories": [],
+        "stores": [],
+        "flows": [{
+            "id": "f1",
+            "from": "app",
+            "to": format!("https://svc:{aws}@hook.internal/events"),
+            "provenance": { "source": "code", "locator": "a.py:1", "collector": "test", "confidence": "low" }
+        }],
+        "documents": [{
+            "kind": "privacy_notice",
+            "path_or_url": format!("mailto:{email}"),
+            "provenance": { "source": "ui", "locator": "index.html:1", "collector": "test", "confidence": "low" }
+        }],
+        "collection_points": [{
+            "id": "cp1",
+            "kind": "form",
+            "notice_link": format!("https://svc:{aws}@notice.internal/p"),
+            "provenance": { "source": "ui", "locator": "form.html:1", "collector": "test", "confidence": "low" }
+        }],
+        "coverage": {
+            "read_failures": [{
+                "reader": "pg",
+                "target": "db",
+                "problem": format!("failed with {email}")
+            }]
+        }
+    });
+    let rp = build_review_pack(&inv, None, None, false).unwrap();
+    let json = serde_json::to_string_pretty(&rp).unwrap();
+    assert_no_canaries("review-pack summary fields", &json, &[aws, email]);
+    assert!(json.contains("[redacted: possible secret or PII]"));
 }
