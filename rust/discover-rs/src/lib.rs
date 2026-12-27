@@ -20,6 +20,7 @@ pub mod answers;
 pub mod build;
 pub mod classify;
 pub mod detect;
+pub mod evidence_brief;
 pub mod findings;
 pub mod forms;
 pub mod hcl;

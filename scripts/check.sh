@@ -96,4 +96,84 @@ set -e
 test "$vp_code" -eq 1
 grep -q "problem(s)" "$TMP/vp.err"
 
+run_evidex benchmark --help | grep -q -- "--metrics {v1,v2}"
+set +e
+run_evidex benchmark --metrics invalid benchmark/hireflow >"$TMP/bm.out" 2>"$TMP/bm.err"
+bm_code=$?
+set -e
+test "$bm_code" -eq 2
+grep -q "invalid choice: 'invalid'" "$TMP/bm.err"
+
+mkdir -p "$TMP/bench"
+cp packs/eu-gdpr.yaml packs/eu-gdpr.rego "$TMP/bench/"
+cat > "$TMP/bench/schema.sql" <<'SQL'
+CREATE TABLE candidates (id integer PRIMARY KEY, email text);
+SQL
+cat > "$TMP/bench/cases.yaml" <<'YAML'
+benchmark: check-bench
+law: eu-gdpr
+pack: eu-gdpr.yaml
+run_date: "2026-12-18"
+system:
+  name: Check
+  version: "1"
+sources:
+  ddl:
+    - schema.sql
+base_answers:
+  answers: {}
+cases:
+  - id: c1
+    expected:
+      eu-gdpr/A5-1-e: needs_review
+      eu-gdpr/A13: needs_review
+      eu-gdpr/A22: needs_review
+      eu-gdpr/A32: needs_review
+      eu-gdpr/A44-46: needs_review
+    planted: []
+YAML
+cat > "$TMP/fake-opa" <<'SH'
+#!/usr/bin/env bash
+if [ "$1" = "capabilities" ]; then
+  printf '{"builtins":[]}\n'
+  exit 0
+fi
+if [ "$1" = "eval" ]; then
+  rule='{"applies":true,"not_applicable_reason":null,"failed_on":[],"gaps":[],"passed_on":[],"review":["check"],"about":[]}'
+  printf '{"result":[{"expressions":[{"value":{"scope":{"applies":"yes","reason":"check"},"rules":{"eu-gdpr/A5-1-e":%s,"eu-gdpr/A13":%s,"eu-gdpr/A22":%s,"eu-gdpr/A32":%s,"eu-gdpr/A44-46":%s}}}]}]}\n' "$rule" "$rule" "$rule" "$rule" "$rule"
+  exit 0
+fi
+exit 1
+SH
+chmod +x "$TMP/fake-opa"
+run_evidex benchmark --opa "$TMP/fake-opa" --metrics v1 -o "$TMP/bm-v1.json" "$TMP/bench" >/dev/null
+"$PY" - "$TMP/bm-v1.json" <<'PY'
+import json, sys
+doc = json.load(open(sys.argv[1]))
+assert "metrics_v2" not in doc, doc
+PY
+run_evidex benchmark --opa "$TMP/fake-opa" --metrics v2 -o "$TMP/bm-v2.json" "$TMP/bench" | grep -q "metrics v2: brake=observing"
+"$PY" - "$TMP/bm-v2.json" <<'PY'
+import json, sys
+doc = json.load(open(sys.argv[1]))
+assert doc["ok"] is True, doc
+assert doc["metrics_v2"]["brake_state"] == "observing", doc["metrics_v2"]
+assert doc["metrics_v2"]["escalation_items"] == [], doc["metrics_v2"]
+PY
+sed 's/eu-gdpr\/A13: needs_review/eu-gdpr\/A13: failed/' "$TMP/bench/cases.yaml" > "$TMP/bench/cases-bad.yaml"
+mv "$TMP/bench/cases-bad.yaml" "$TMP/bench/cases.yaml"
+set +e
+bm_bad_out="$(run_evidex benchmark --opa "$TMP/fake-opa" --metrics v2 -o "$TMP/bm-bad.json" "$TMP/bench" 2>&1)"
+bm_bad_code=$?
+set -e
+test "$bm_bad_code" -eq 1
+printf '%s\n' "$bm_bad_out" | grep -q "metrics v2: brake=conserving"
+"$PY" - "$TMP/bm-bad.json" <<'PY'
+import json, sys
+doc = json.load(open(sys.argv[1]))
+assert doc["ok"] is False, doc
+assert doc["metrics_v2"]["brake_state"] == "conserving", doc["metrics_v2"]
+assert len(doc["metrics_v2"]["escalation_items"]) > 0, doc["metrics_v2"]
+PY
+
 echo "check ok"

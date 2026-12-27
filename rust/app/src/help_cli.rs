@@ -127,7 +127,7 @@ pub fn print_subcommand_help(cmd: &str, out: &mut impl Write) -> ExitCode {
             "usage: evidex validate [-h] KIND FILE [FILE ...]\n\ncheck that a file has the right shape\n"
         }
         "benchmark" => {
-            "usage: evidex benchmark [-h] [--opa OPA] [-o OUT] folder\n\nfor developers: score the tool on an app with planted problems\n"
+            "usage: evidex benchmark [-h] [--opa OPA] [-o OUT] [--metrics {v1,v2}] folder\n\nfor developers: score the tool on an app with planted problems\n"
         }
         "screen" => {
             "usage: evidex screen [-h] [--report REPORT] [--questions QUESTIONS] [--review-pack REVIEW_PACK] [-o OUT]\n\nwrite one offline page to read a report and answer the open questions, with no terminal\n"

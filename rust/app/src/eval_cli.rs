@@ -9,7 +9,7 @@ use std::process::ExitCode;
 
 use discover_rs::questions::questions_document;
 use discover_rs::run::{FileSources, discover_files, make_detector};
-use eval_core_rs::bench::{case_answers, load_benchmark, run_benchmark};
+use eval_core_rs::bench::{case_answers, load_benchmark, run_benchmark_with_metrics};
 use eval_core_rs::evaluate::{evaluate, find_opa};
 use eval_core_rs::explain::{apply_explanations, check_file, problems, read_explanation};
 use eval_core_rs::format_json_pretty;
@@ -696,6 +696,7 @@ pub fn run_benchmark_cli(
     let mut folder: Option<String> = None;
     let mut opa: Option<String> = None;
     let mut out_path: Option<String> = None;
+    let mut metrics_v2 = false;
     let mut i = 0;
     while i < tokens.len() {
         let tok = &tokens[i];
@@ -707,6 +708,26 @@ pub fn run_benchmark_cli(
             }
         } {
             opa = Some(v);
+        } else if let Some(v) = match take_opt(&tokens, &mut i, "--metrics") {
+            Ok(x) => x,
+            Err(e) => {
+                let _ = write_line(err, &format!("evidex benchmark: error: {e}"));
+                return ExitCode::from(2);
+            }
+        } {
+            match v.as_str() {
+                "v1" => metrics_v2 = false,
+                "v2" => metrics_v2 = true,
+                other => {
+                    let _ = write_line(
+                        err,
+                        &format!(
+                            "evidex benchmark: error: argument --metrics: invalid choice: '{other}' (choose from 'v1', 'v2')"
+                        ),
+                    );
+                    return ExitCode::from(2);
+                }
+            }
         } else if let Some(v) = match take_opt(&tokens, &mut i, "-o") {
             Ok(Some(v)) => Some(v),
             Ok(None) => match take_opt(&tokens, &mut i, "--out") {
@@ -746,7 +767,7 @@ pub fn run_benchmark_cli(
         );
         return ExitCode::from(2);
     };
-    let result = match run_benchmark(Path::new(&folder), opa.as_deref()) {
+    let result = match run_benchmark_with_metrics(Path::new(&folder), opa.as_deref(), metrics_v2) {
         Ok(r) => r,
         Err(e) => {
             let _ = write_line(err, &format!("benchmark: {e}"));
@@ -891,6 +912,32 @@ pub fn run_benchmark_cli(
                 );
             }
         }
+    }
+    if let Some(m2) = result.get("metrics_v2") {
+        let fmt_opt = |k: &str| match m2.get(k).and_then(Value::as_f64) {
+            Some(v) => format!("{v:.3}"),
+            None => "n/a".to_string(),
+        };
+        let brake = m2
+            .get("brake_state")
+            .and_then(Value::as_str)
+            .unwrap_or("unknown");
+        let rare_n = m2
+            .get("rare_classes")
+            .and_then(Value::as_array)
+            .map_or(0, Vec::len);
+        let esc_n = m2
+            .get("escalation_items")
+            .and_then(Value::as_array)
+            .map_or(0, Vec::len);
+        let _ = write_line(
+            out,
+            &format!(
+                "metrics v2: brake={brake} macro_f1={} overall_mcc={} rare_classes={rare_n} escalations={esc_n}",
+                fmt_opt("macro_f1"),
+                fmt_opt("overall_mcc"),
+            ),
+        );
     }
     let ok = result.get("ok").and_then(Value::as_bool).unwrap_or(false);
     if ok {
