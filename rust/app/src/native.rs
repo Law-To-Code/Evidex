@@ -640,6 +640,7 @@ fn dispatch(argv: &[OsString], out: &mut impl Write, err: &mut impl Write) -> Op
         "history" => run_history(&argv[2..], out, err),
         "plan" => crate::plan_cli::run_plan(&argv[2..], out, err),
         "discover" => crate::discover_cli::run_discover(&argv[2..], out, err),
+        "distill" => crate::distill_cli::run_distill(&argv[2..], out, err),
         _ => None,
     }
 }

@@ -176,4 +176,91 @@ assert doc["metrics_v2"]["brake_state"] == "conserving", doc["metrics_v2"]
 assert len(doc["metrics_v2"]["escalation_items"]) > 0, doc["metrics_v2"]
 PY
 
+run_evidex discover --name TraceCheck --ddl "$TMP/bench/schema.sql" -o "$TMP/t-inv1.yaml" --questions "$TMP/t-q1.yaml" --trace "$TMP/trace1.json" >/dev/null
+run_evidex discover --name TraceCheck --ddl "$TMP/bench/schema.sql" -o "$TMP/t-inv2.yaml" --questions "$TMP/t-q2.yaml" --trace "$TMP/trace2.json" >/dev/null
+cmp -s "$TMP/trace1.json" "$TMP/trace2.json"
+"$PY" - "$TMP/trace1.json" <<'PY'
+import json, sys
+doc = json.load(open(sys.argv[1]))
+assert doc["format"] == "evidex-trace/1"
+assert doc["versions"]["classifier_catalog_version"].startswith("sha256:")
+assert len(doc["entries"]) >= 1
+assert doc["entries"][0]["matched_rule"]
+assert doc["entries"][0]["decision_trace"]
+PY
+
+cat > "$TMP/d-inv.yaml" <<'YAML'
+system: {name: DistillCheck}
+data_categories:
+  - id: contact_details
+    stores: [db]
+    evidence:
+      - source: schema
+        locator: "schema.sql:1 (candidates.work_email)"
+        collector: sql-ddl
+        confidence: medium
+        confirmed_by: "Alice (2026-12-18)"
+  - id: government_id
+    stores: [db]
+    evidence:
+      - source: schema
+        locator: "schema.sql:2 (holdout_tbl.cell_num)"
+        collector: sql-ddl
+        confidence: medium
+        confirmed_by: "Alice (2026-12-18)"
+stores:
+  - id: db
+    type: relational_database
+    provenance:
+      source: schema
+      locator: "schema.sql"
+      collector: sql-ddl
+      confidence: medium
+      confirmed_by: "Alice (2026-12-18)"
+YAML
+run_evidex distill --help | grep -q "propose,check-promote"
+run_evidex distill propose --help | grep -q -- "--history"
+run_evidex distill check-promote --help | grep -q -- "--candidate"
+run_evidex history record --inventory "$TMP/d-inv.yaml" --history "$TMP/d-hist.jsonl" --by RecCheck >/dev/null
+printf '["holdout_tbl.cell_num"]\n' > "$TMP/d-holdout.json"
+run_evidex distill propose --history "$TMP/d-hist.jsonl" --inventory "$TMP/d-inv.yaml" --holdout "$TMP/d-holdout.json" -o "$TMP/d-cand.yaml" >/dev/null
+"$PY" - "$TMP/d-cand.yaml" <<'PY'
+import sys, yaml
+doc = yaml.safe_load(open(sys.argv[1]))
+assert doc["mode"] == "shadow"
+assert doc["active"] is False
+assert doc["auto_apply"] is False
+assert doc["holdout_excluded_count"] == 1
+assert len(doc["stage1_rules"]) >= 1
+for r in doc["stage1_rules"] + doc["stage2_rules"]:
+    assert "cell" not in r["pattern"] and "holdout_tbl" not in r.get("table_token", ""), r
+PY
+sed 's/"action": "confirmed"/"action": "changed"/' "$TMP/d-hist.jsonl" > "$TMP/d-hist-bad.jsonl"
+set +e
+run_evidex distill propose --history "$TMP/d-hist-bad.jsonl" --inventory "$TMP/d-inv.yaml" >"$TMP/db.out" 2>"$TMP/db.err"
+db_code=$?
+set -e
+test "$db_code" -eq 1
+cat > "$TMP/d-holdout-ok.json" <<'JSON'
+{"ok": true, "cases": 2, "planted_recall": 1.0, "metrics_v2": {"brake_state": "observing", "holdout_mismatches": 0, "holdout_count": 1}}
+JSON
+run_evidex signoff start --subject "$TMP/d-cand.yaml" --kind rule_pack --title "Distill self" \
+    --roles lawyer,dpo --by "Coord" -o "$TMP/d-so-self.yaml" >/dev/null
+run_evidex signoff decide "$TMP/d-so-self.yaml" --step step1 --by $'\u0430l\u0456\u0441\u0435' --role lawyer --approve >/dev/null
+run_evidex signoff decide "$TMP/d-so-self.yaml" --step step2 --by "Bob" --role dpo --approve >/dev/null
+set +e
+run_evidex distill check-promote --candidate "$TMP/d-cand.yaml" --signoff "$TMP/d-so-self.yaml" \
+    --history "$TMP/d-hist.jsonl" --holdout-report "$TMP/d-holdout-ok.json" >"$TMP/dp1.out" 2>"$TMP/dp1.err"
+dp1_code=$?
+set -e
+test "$dp1_code" -eq 1
+grep -q "label-poisoning" "$TMP/dp1.err"
+
+run_evidex signoff start --subject "$TMP/d-cand.yaml" --kind rule_pack --title "Distill ok" \
+    --roles lawyer,dpo --by "Coord" -o "$TMP/d-so-ok.yaml" >/dev/null
+run_evidex signoff decide "$TMP/d-so-ok.yaml" --step step1 --by "Dana Lee" --role lawyer --approve >/dev/null
+run_evidex signoff decide "$TMP/d-so-ok.yaml" --step step2 --by "Kim Tran" --role dpo --approve >/dev/null
+run_evidex distill check-promote --candidate "$TMP/d-cand.yaml" --signoff "$TMP/d-so-ok.yaml" \
+    --history "$TMP/d-hist.jsonl" --holdout-report "$TMP/d-holdout-ok.json" | grep -q "promotion checks passed"
+
 echo "check ok"

@@ -75,6 +75,26 @@ pub fn discover_sources(
     src: &FileSources,
     extra_collected: &[Collected],
 ) -> Result<(Value, Vec<Question>)> {
+    let (inv, open_qs, _trace) = discover_sources_inner(src, extra_collected, None)?;
+    Ok((inv, open_qs))
+}
+
+/// Runs file-based discovery and returns the inventory, open questions, and an opt-in
+/// replayable `evidex-trace/1` sidecar document. Default inventory JSON is unchanged.
+pub fn discover_sources_with_trace(
+    src: &FileSources,
+    extra_collected: &[Collected],
+    versions: &crate::trace::TraceVersions,
+) -> Result<(Value, Vec<Question>, Value)> {
+    let (inv, open_qs, trace) = discover_sources_inner(src, extra_collected, Some(versions))?;
+    Ok((inv, open_qs, trace.unwrap_or(Value::Null)))
+}
+
+fn discover_sources_inner(
+    src: &FileSources,
+    extra_collected: &[Collected],
+    trace_versions: Option<&crate::trace::TraceVersions>,
+) -> Result<(Value, Vec<Question>, Option<Value>)> {
     if src.ddl.is_empty()
         && src.sqlite.is_empty()
         && src.models.is_empty()
@@ -98,6 +118,7 @@ pub fn discover_sources(
         collected.push(read_models(p, src.store));
     }
     collected.extend_from_slice(extra_collected);
+    let trace_doc = trace_versions.map(|v| crate::trace::build_trace_document(&collected, v));
     let mut inv = build_inventory(src.name, &collected, src.scanned_on, src.version);
     if !(src.code.is_empty() && src.iac.is_empty() && src.ui.is_empty()) {
         let mut found = Findings::default();
@@ -190,7 +211,7 @@ pub fn discover_sources(
     if let Err(inv_errs) = record_files_rs::inventory::validate_inventory_value(&inv) {
         return Err(Error::Message(format!("inventory: {}", inv_errs[0])));
     }
-    Ok((inv, open_qs))
+    Ok((inv, open_qs, trace_doc))
 }
 
 pub fn unmatched_databases(inv: &Value) -> (Vec<String>, Vec<String>) {

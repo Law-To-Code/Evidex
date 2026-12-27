@@ -73,6 +73,7 @@ struct Args {
     detector: String,
     out: String,
     questions: String,
+    trace: Option<String>,
 }
 
 fn parse_args(tokens: &[String]) -> Option<Args> {
@@ -97,6 +98,7 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
     let mut detector = "patterns".to_string();
     let mut out = "inventory.yaml".to_string();
     let mut questions = "questions.yaml".to_string();
+    let mut trace: Option<String> = None;
     let mut i = 0usize;
     while i < tokens.len() {
         let tok = &tokens[i];
@@ -221,6 +223,7 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
                 }
                 None => return None,
             },
+            "--trace" => single!(trace),
             _ => return None,
         }
     }
@@ -247,6 +250,7 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
         detector,
         out,
         questions,
+        trace,
     })
 }
 
@@ -305,6 +309,80 @@ pub fn run_discover(
         );
         return Some(ExitCode::from(1));
     }
+    let trace_path_opt = if let Some(ref tp) = parsed.trace {
+        if tp.is_empty() {
+            let _ = write_line(err, "discover: --trace path cannot be empty");
+            return Some(ExitCode::from(2));
+        }
+        let tp_buf = yaml_rs::py::py_path(Path::new(tp));
+        if let Ok(meta) = fs::symlink_metadata(&tp_buf)
+            && meta.file_type().is_symlink()
+        {
+            let _ = write_line(
+                err,
+                &format!("discover: --trace {tp}: refusing to write to symlink"),
+            );
+            return Some(ExitCode::from(1));
+        }
+        if tp_buf.is_dir() {
+            let _ = write_line(err, &format!("discover: --trace {tp}: Is a directory"));
+            return Some(ExitCode::from(1));
+        }
+        let canon_or_abs = |p: &Path| -> std::path::PathBuf {
+            if let Ok(c) = fs::canonicalize(p) {
+                return c;
+            }
+            let abs = if p.is_absolute() {
+                p.to_path_buf()
+            } else {
+                std::env::current_dir()
+                    .unwrap_or_else(|_| std::path::PathBuf::from("."))
+                    .join(p)
+            };
+            let mut out = std::path::PathBuf::new();
+            for comp in abs.components() {
+                match comp {
+                    std::path::Component::CurDir => {}
+                    std::path::Component::ParentDir => {
+                        out.pop();
+                    }
+                    other => out.push(other),
+                }
+            }
+            out
+        };
+        let trace_abs = canon_or_abs(&tp_buf);
+        let out_abs = canon_or_abs(&yaml_rs::py::py_path(Path::new(&parsed.out)));
+        let q_abs = canon_or_abs(&yaml_rs::py::py_path(Path::new(&parsed.questions)));
+        if trace_abs == out_abs || trace_abs == q_abs {
+            let _ = write_line(
+                err,
+                "discover: --trace path must differ from --out and --questions",
+            );
+            return Some(ExitCode::from(1));
+        }
+        let has_live =
+            !parsed.postgres.is_empty() || !pg_env_conns.is_empty() || !parsed.site.is_empty();
+        if has_live
+            && trace_abs == canon_or_abs(&yaml_rs::py::py_path(Path::new(&parsed.live_record)))
+        {
+            let _ = write_line(err, "discover: --trace path must differ from --live-record");
+            return Some(ExitCode::from(1));
+        }
+        if let Some(parent) = tp_buf.parent()
+            && !parent.as_os_str().is_empty()
+            && !parent.is_dir()
+        {
+            let _ = write_line(
+                err,
+                &format!("discover: [Errno 2] No such file or directory: '{tp}'"),
+            );
+            return Some(ExitCode::from(1));
+        }
+        Some(tp_buf)
+    } else {
+        None
+    };
     let detector = if parsed.sample != 0 {
         Some(PatternDetector::new())
     } else {
@@ -378,6 +456,7 @@ pub fn run_discover(
         || !parsed.code.is_empty()
         || !parsed.iac.is_empty()
         || !parsed.ui.is_empty();
+    let mut trace_doc: Option<Value> = None;
     let (mut inv, mut open_qs) = if has_files {
         let src = FileSources {
             name: &parsed.name,
@@ -394,8 +473,18 @@ pub fn run_discover(
             scanned_on: None,
             version: parsed.version.as_deref(),
         };
-        match discover_rs::run::discover_sources(&src, &live_collected) {
-            Ok(v) => v,
+        let res = if parsed.trace.is_some() {
+            let versions = discover_rs::trace::TraceVersions::new(crate::EVIDEX_VERSION, None);
+            discover_rs::run::discover_sources_with_trace(&src, &live_collected, &versions)
+                .map(|(i, q, t)| (i, q, Some(t)))
+        } else {
+            discover_rs::run::discover_sources(&src, &live_collected).map(|(i, q)| (i, q, None))
+        };
+        match res {
+            Ok((i, q, t)) => {
+                trace_doc = t;
+                (i, q)
+            }
             Err(DiscoverError::Fallback) => {
                 let _ = write_line(err, "discover: could not read input sources");
                 return Some(ExitCode::from(1));
@@ -410,6 +499,13 @@ pub fn run_discover(
             }
         }
     } else if !live_collected.is_empty() || has_site {
+        if parsed.trace.is_some() {
+            let versions = discover_rs::trace::TraceVersions::new(crate::EVIDEX_VERSION, None);
+            trace_doc = Some(discover_rs::trace::build_trace_document(
+                &live_collected,
+                &versions,
+            ));
+        }
         let mut inv = discover_rs::build::build_inventory(
             &parsed.name,
             &live_collected,
@@ -602,6 +698,13 @@ pub fn run_discover(
     if let Err(e) = fs::write(&q_path, q_dump.as_bytes()) {
         let _ = write_line(err, &format!("discover: {e}"));
         return Some(ExitCode::from(1));
+    }
+    if let (Some(tp_buf), Some(td)) = (trace_path_opt, trace_doc) {
+        let t_json = eval_core_rs::format_json_pretty(&td);
+        if let Err(e) = fs::write(&tp_buf, t_json.as_bytes()) {
+            let _ = write_line(err, &format!("discover: {e}"));
+            return Some(ExitCode::from(1));
+        }
     }
     let cats = inv
         .get("data_categories")
