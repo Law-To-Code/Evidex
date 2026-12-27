@@ -6,7 +6,7 @@
 //! external runner to review — Evidex **never** executes them automatically.
 
 use std::collections::BTreeSet;
-use std::fs::{self, File};
+use std::fs;
 use std::io::Read;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -184,7 +184,32 @@ pub fn read_diff_file(path: &Path) -> Result<String, String> {
             MAX_DIFF_BYTES
         ));
     }
-    let file = File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut opts = fs::OpenOptions::new();
+    opts.read(true);
+    #[cfg(all(
+        any(target_os = "linux", target_os = "android"),
+        any(target_arch = "aarch64", target_arch = "arm")
+    ))]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.custom_flags(0o100_000 | 0o4_000); // O_NOFOLLOW | O_NONBLOCK (arm/aarch64)
+    }
+    #[cfg(all(
+        any(target_os = "linux", target_os = "android"),
+        not(any(target_arch = "aarch64", target_arch = "arm"))
+    ))]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.custom_flags(0o400_000 | 0o4_000); // O_NOFOLLOW | O_NONBLOCK (x86_64/generic)
+    }
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.custom_flags(0x0100 | 0x0004); // O_NOFOLLOW | O_NONBLOCK
+    }
+    let file = opts
+        .open(path)
+        .map_err(|e| format!("{}: {e}", path.display()))?;
     let post = file
         .metadata()
         .map_err(|e| format!("{}: cannot stat opened patch file: {e}", path.display()))?;
@@ -246,6 +271,7 @@ pub fn read_git_diff(source_root: &Path, spec: &str) -> Result<String, String> {
     }
     let mut child = cmd
         .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_OPTIONAL_LOCKS", "0")
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_PAGER", "cat")
