@@ -2,6 +2,7 @@
 //! Pure-Rust ports for evidex validate and evidex verify.
 
 pub mod bundle;
+pub mod leak_lint;
 pub mod pack;
 pub mod report;
 

@@ -6,6 +6,9 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use validation_rs::bundle::{VerifyOutcome, verify_bundle};
+use validation_rs::leak_lint::{
+    format_report as format_leak_report, scan_path as scan_output_leaks,
+};
 use validation_rs::pack::{PackOutcome, validate_pack_path};
 use yaml_rs::load_document;
 
@@ -42,14 +45,29 @@ pub fn run_validate(
     err: &mut impl Write,
 ) -> Option<ExitCode> {
     let tokens = text_args(args)?;
-    let kind = tokens.first()?.as_str();
-    if !matches!(kind, "inventory" | "pack" | "report") || tokens.len() < 2 {
+    let mut check_leaks = false;
+    let mut positional: Vec<String> = Vec::new();
+    for tok in &tokens {
+        if tok == "--check-output-leaks" {
+            if check_leaks {
+                let _ = write_line(
+                    err,
+                    "evidex validate: error: duplicate --check-output-leaks",
+                );
+                return Some(ExitCode::from(2));
+            }
+            check_leaks = true;
+        } else if tok.starts_with('-') {
+            return None;
+        } else {
+            positional.push(tok.clone());
+        }
+    }
+    let kind = positional.first()?.as_str();
+    if !matches!(kind, "inventory" | "pack" | "report") || positional.len() < 2 {
         return None;
     }
-    let files = &tokens[1..];
-    if files.iter().any(|f| f.starts_with('-')) {
-        return None;
-    }
+    let files = &positional[1..];
     let mut lines: Vec<ValidateLine> = Vec::new();
     for file in files {
         match kind {
@@ -100,6 +118,25 @@ pub fn run_validate(
             }
         }
     }
+    if check_leaks {
+        for file in files {
+            let report = scan_output_leaks(Path::new(file));
+            let clean = report.is_clean();
+            for line in format_leak_report(&report) {
+                let ok = if clean {
+                    write_line(out, &line)
+                } else {
+                    write_line(err, &line)
+                };
+                if !ok {
+                    return Some(ExitCode::FAILURE);
+                }
+            }
+            if !clean {
+                failed = true;
+            }
+        }
+    }
     Some(if failed {
         ExitCode::from(1)
     } else {
@@ -115,9 +152,19 @@ pub fn run_verify(
     let tokens = text_args(args)?;
     let mut folder: Option<String> = None;
     let mut public_key: Option<String> = None;
+    let mut check_leaks = false;
     let mut i = 0usize;
     while i < tokens.len() {
         let tok = &tokens[i];
+        if tok == "--check-output-leaks" {
+            if check_leaks {
+                let _ = write_line(err, "evidex verify: error: duplicate --check-output-leaks");
+                return Some(ExitCode::from(2));
+            }
+            check_leaks = true;
+            i += 1;
+            continue;
+        }
         if tok == "--public-key" {
             let val = tokens.get(i + 1)?;
             if val.starts_with('-') || public_key.is_some() {
@@ -149,6 +196,20 @@ pub fn run_verify(
         VerifyOutcome::Checked(v) => v,
         VerifyOutcome::Error(msg) => {
             let _ = write_line(err, &format!("verify: {msg}"));
+            if check_leaks && folder_path.exists() {
+                let report = scan_output_leaks(folder_path);
+                let clean = report.is_clean();
+                for line in format_leak_report(&report) {
+                    let ok = if clean {
+                        write_line(out, &line)
+                    } else {
+                        write_line(err, &line)
+                    };
+                    if !ok {
+                        return Some(ExitCode::FAILURE);
+                    }
+                }
+            }
             return Some(ExitCode::from(1));
         }
     };
@@ -162,6 +223,7 @@ pub fn run_verify(
             return Some(ExitCode::FAILURE);
         }
     }
+    let mut failed = !v.ok;
     if v.ok {
         let suffix = if v.signature_checked {
             "; signature checked"
@@ -174,10 +236,29 @@ pub fn run_verify(
         ) {
             return Some(ExitCode::FAILURE);
         }
-        return Some(ExitCode::SUCCESS);
-    }
-    if !write_line(out, &format!("{folder}: does NOT match; do not rely on it")) {
+    } else if !write_line(out, &format!("{folder}: does NOT match; do not rely on it")) {
         return Some(ExitCode::FAILURE);
     }
-    Some(ExitCode::from(1))
+    if check_leaks {
+        let report = scan_output_leaks(folder_path);
+        let clean = report.is_clean();
+        for line in format_leak_report(&report) {
+            let ok = if clean {
+                write_line(out, &line)
+            } else {
+                write_line(err, &line)
+            };
+            if !ok {
+                return Some(ExitCode::FAILURE);
+            }
+        }
+        if !clean {
+            failed = true;
+        }
+    }
+    Some(if failed {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    })
 }

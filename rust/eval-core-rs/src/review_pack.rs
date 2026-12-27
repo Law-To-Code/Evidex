@@ -439,7 +439,16 @@ pub fn build_review_pack(
                 m.insert("date".into(), json!(d));
             }
             if let Some(s) = info.summary {
-                m.insert("summary".into(), json!(s));
+                let mut lr = validation_rs::leak_lint::LeakReport::default();
+                validation_rs::leak_lint::scan_text("git_commit_summary", &s, &mut lr);
+                if lr.is_clean() {
+                    m.insert("summary".into(), json!(s));
+                } else {
+                    m.insert(
+                        "summary".into(),
+                        json!("[redacted: possible secret or PII in commit summary]"),
+                    );
+                }
             }
             git_map.insert(loc, Value::Object(m));
         }
