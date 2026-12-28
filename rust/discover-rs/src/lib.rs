@@ -22,6 +22,7 @@ pub mod classify;
 pub mod detect;
 pub mod evidence_brief;
 pub mod findings;
+pub mod five_op;
 pub mod forms;
 pub mod hcl;
 pub mod html;

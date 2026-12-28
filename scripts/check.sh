@@ -178,6 +178,85 @@ assert m2["failed_to_review_regressions"] == 1, m2
 assert any(e["reason"] == "failed_to_review_regression" for e in m2["escalation_items"]), m2
 PY
 
+run_evidex discover --help | grep -q -- "--five-op-ir"
+cat > "$TMP/ir-schema.sql" <<'SQL'
+CREATE TABLE users (
+  id INT PRIMARY KEY,
+  email TEXT
+);
+SQL
+mkdir -p "$TMP/ir-code"
+cat > "$TMP/ir-code/cleanup.py" <<'PY'
+def delete_user(conn, uid):
+    conn.execute("DELETE FROM users WHERE id = %s", (uid,))
+PY
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" --code "$TMP/ir-code" \
+    -o "$TMP/ir-inv-default.yaml" --questions "$TMP/ir-q-default.yaml" >/dev/null
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" --code "$TMP/ir-code" \
+    -o "$TMP/ir-inv.yaml" --questions "$TMP/ir-q.yaml" --five-op-ir "$TMP/five-op.json" >/dev/null
+cmp -s "$TMP/ir-inv-default.yaml" "$TMP/ir-inv.yaml"
+cmp -s "$TMP/ir-q-default.yaml" "$TMP/ir-q.yaml"
+"$PY" - "$TMP/five-op.json" <<'PY'
+import json, sys
+doc = json.load(open(sys.argv[1]))
+assert doc["format"] == "evidex-five-op-ir/1", doc
+assert doc["system"]["name"] == "FiveOpCheck", doc
+assert "before --answers" in doc["note"], doc["note"]
+assert "truncated" in doc and "dropped_ops" in doc, doc
+kinds = {op["op"] for op in doc["ops"]}
+assert {"write", "read", "delete"}.issubset(kinds), kinds
+assert any(op["op"] == "delete" and "mode" in op and "erasure_complete" in op for op in doc["ops"]), doc["ops"]
+PY
+ln -s "$TMP" "$TMP/ir-link-dir"
+set +e
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" \
+    -o "$TMP/ir-col.yaml" --questions "$TMP/ir-col-q.yaml" --five-op-ir "$TMP/ir-link-dir/ir-col.yaml" >"$TMP/irc.out" 2>"$TMP/irc.err"
+irc_code=$?
+set -e
+test "$irc_code" -eq 1
+test ! -e "$TMP/ir-col.yaml"
+test ! -e "$TMP/ir-col-q.yaml"
+grep -q "must differ from --out and --questions" "$TMP/irc.err"
+mkdir -p "$TMP/ir-real/sub"
+ln -s "$TMP/ir-real/sub" "$TMP/ir-dotdot-link"
+set +e
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" \
+    -o "$TMP/ir-real/inv.yaml" --questions "$TMP/ir-real/q.yaml" --five-op-ir "$TMP/ir-dotdot-link/../inv.yaml" >"$TMP/irdd.out" 2>"$TMP/irdd.err"
+irdd_code=$?
+set -e
+test "$irdd_code" -eq 1
+test ! -e "$TMP/ir-real/inv.yaml"
+test ! -e "$TMP/ir-real/q.yaml"
+grep -q "must differ from --out and --questions" "$TMP/irdd.err"
+ln -s "$TMP/ir-dangling.json" "$TMP/ir-out-dangling.yaml"
+set +e
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" \
+    -o "$TMP/ir-out-dangling.yaml" --questions "$TMP/ir-dg-q.yaml" --five-op-ir "$TMP/ir-dangling.json" >"$TMP/irdg.out" 2>"$TMP/irdg.err"
+irdg_code=$?
+set -e
+test "$irdg_code" -eq 1
+test ! -e "$TMP/ir-dangling.json"
+test ! -e "$TMP/ir-dg-q.yaml"
+grep -q "must differ from --out and --questions" "$TMP/irdg.err"
+set +e
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" \
+    -o "$TMP/ir-dup.yaml" --questions "$TMP/ir-dup-q.yaml" --five-op-ir "$TMP/a.json" --five-op-ir "$TMP/b.json" >"$TMP/ird.out" 2>"$TMP/ird.err"
+ird_code=$?
+set -e
+test "$ird_code" -eq 2
+test ! -e "$TMP/ir-dup.yaml"
+test ! -e "$TMP/ir-dup-q.yaml"
+test ! -e "$TMP/a.json"
+test ! -e "$TMP/b.json"
+set +e
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" \
+    -o "$TMP" --questions "$TMP/ir-dir-q.yaml" --five-op-ir "$TMP/new-stray-ir.json" >"$TMP/irst.out" 2>"$TMP/irst.err"
+irst_code=$?
+set -e
+test "$irst_code" -eq 1
+test ! -e "$TMP/new-stray-ir.json"
+test ! -e "$TMP/ir-dir-q.yaml"
+
 run_evidex discover --help | grep -q -- "--lineage"
 run_evidex sarif --help | grep -q -- "--lineage"
 cat > "$TMP/lin-schema.sql" <<'SQL'

@@ -114,8 +114,22 @@ pub fn discover_sources(
     src: &FileSources,
     extra_collected: &[Collected],
 ) -> Result<(Value, Vec<Question>)> {
-    let (inv, qs, _, _) = discover_sources_all(src, extra_collected, None, false, false)?;
+    let (inv, qs, _, _, _) =
+        discover_sources_all_with_ir(src, extra_collected, None, false, false, false)?;
     Ok((inv, qs))
+}
+
+/// Runs file-based discovery and returns the inventory, open questions, and internal typed 5-op
+/// adapter IR (`Collect`, `Read`, `Write`, `Transfer`, `Delete`) built from the raw reader
+/// outputs (before `answers.yaml` overrides). Call `five_op::from_inventory(&inv)` to inspect
+/// the post-answer inventory through the same IR. Default inventory JSON is unchanged.
+pub fn discover_sources_with_ir(
+    src: &FileSources,
+    extra_collected: &[Collected],
+) -> Result<(Value, Vec<Question>, crate::five_op::AdapterProgram)> {
+    let (inv, open_qs, _, _, ir) =
+        discover_sources_all_with_ir(src, extra_collected, None, false, false, true)?;
+    Ok((inv, open_qs, ir.unwrap_or_default()))
 }
 
 /// Deterministically sort evidence briefs (including `source` as tiebreaker).
@@ -135,8 +149,8 @@ pub fn discover_sources_with_briefs(
     extra_collected: &[Collected],
     with_briefs: bool,
 ) -> Result<(Value, Vec<Question>, Vec<EvidenceBrief>)> {
-    let (inv, qs, briefs, _) =
-        discover_sources_all(src, extra_collected, None, with_briefs, false)?;
+    let (inv, qs, briefs, _, _) =
+        discover_sources_all_with_ir(src, extra_collected, None, with_briefs, false, false)?;
     Ok((inv, qs, briefs))
 }
 
@@ -145,7 +159,8 @@ pub fn discover_sources_with_lineage(
     extra_collected: &[Collected],
     want_lineage: bool,
 ) -> Result<(Value, Vec<Question>, Option<crate::lineage::LineageGraph>)> {
-    let (inv, qs, _, lin) = discover_sources_all(src, extra_collected, None, false, want_lineage)?;
+    let (inv, qs, _, lin, _) =
+        discover_sources_all_with_ir(src, extra_collected, None, false, want_lineage, false)?;
     Ok((inv, qs, lin))
 }
 
@@ -155,8 +170,14 @@ pub fn discover_sources_with_lineage_and_findings(
     extra_findings: Option<&Findings>,
     want_lineage: bool,
 ) -> Result<(Value, Vec<Question>, Option<crate::lineage::LineageGraph>)> {
-    let (inv, qs, _, lin) =
-        discover_sources_all(src, extra_collected, extra_findings, false, want_lineage)?;
+    let (inv, qs, _, lin, _) = discover_sources_all_with_ir(
+        src,
+        extra_collected,
+        extra_findings,
+        false,
+        want_lineage,
+        false,
+    )?;
     Ok((inv, qs, lin))
 }
 
@@ -171,6 +192,31 @@ pub fn discover_sources_all(
     Vec<Question>,
     Vec<EvidenceBrief>,
     Option<crate::lineage::LineageGraph>,
+)> {
+    let (inv, qs, briefs, lin, _) = discover_sources_all_with_ir(
+        src,
+        extra_collected,
+        extra_findings,
+        with_briefs,
+        want_lineage,
+        false,
+    )?;
+    Ok((inv, qs, briefs, lin))
+}
+
+pub fn discover_sources_all_with_ir(
+    src: &FileSources,
+    extra_collected: &[Collected],
+    extra_findings: Option<&Findings>,
+    with_briefs: bool,
+    want_lineage: bool,
+    build_ir: bool,
+) -> Result<(
+    Value,
+    Vec<Question>,
+    Vec<EvidenceBrief>,
+    Option<crate::lineage::LineageGraph>,
+    Option<crate::five_op::AdapterProgram>,
 )> {
     if src.ddl.is_empty()
         && src.sqlite.is_empty()
@@ -211,6 +257,7 @@ pub fn discover_sources_all(
         Vec::new()
     };
     let mut inv = build_inventory(src.name, &collected, src.scanned_on, src.version);
+    let mut ir_findings: Option<Findings> = None;
     let mut lineage_findings = Findings::default();
     if !(src.code.is_empty() && src.iac.is_empty() && src.ui.is_empty()) {
         let mut found = Findings::default();
@@ -232,6 +279,9 @@ pub fn discover_sources_all(
         readers.dedup();
         found.readers_run = readers;
         inv = add_findings(&inv, &found);
+        if build_ir {
+            ir_findings = Some(found.clone());
+        }
         if want_lineage {
             lineage_findings = found;
         }
@@ -257,6 +307,7 @@ pub fn discover_sources_all(
             Value::Array(repos.into_iter().map(Value::String).collect()),
         );
     }
+    let ir = build_ir.then(|| crate::five_op::build_program(&collected, ir_findings.as_ref()));
     if src.sample != 0 {
         let det_name = src.detector.map(|d| d.name()).unwrap_or("patterns");
         let cov = inv
@@ -312,7 +363,7 @@ pub fn discover_sources_all(
         }
         crate::lineage::build_lineage_graph(&collected, &lineage_findings, &sql_lineages)
     });
-    Ok((inv, open_qs, briefs, lineage))
+    Ok((inv, open_qs, briefs, lineage, ir))
 }
 
 pub fn unmatched_databases(inv: &Value) -> (Vec<String>, Vec<String>) {
