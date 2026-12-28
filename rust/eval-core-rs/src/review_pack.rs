@@ -302,7 +302,7 @@ pub fn build_review_pack(
     source_root: Option<&Path>,
     with_git: bool,
 ) -> Result<Value, String> {
-    build_review_pack_with_recheck(inventory, pack, source_root, with_git, false)
+    build_review_pack_with_diff_and_recheck(inventory, pack, source_root, with_git, None, false)
 }
 
 pub fn build_review_pack_with_recheck(
@@ -310,6 +310,41 @@ pub fn build_review_pack_with_recheck(
     pack: Option<&Value>,
     source_root: Option<&Path>,
     with_git: bool,
+    with_recheck: bool,
+) -> Result<Value, String> {
+    build_review_pack_with_diff_and_recheck(
+        inventory,
+        pack,
+        source_root,
+        with_git,
+        None,
+        with_recheck,
+    )
+}
+
+pub fn build_review_pack_with_diff(
+    inventory: &Value,
+    pack: Option<&Value>,
+    source_root: Option<&Path>,
+    with_git: bool,
+    diff_patch: Option<&str>,
+) -> Result<Value, String> {
+    build_review_pack_with_diff_and_recheck(
+        inventory,
+        pack,
+        source_root,
+        with_git,
+        diff_patch,
+        false,
+    )
+}
+
+pub fn build_review_pack_with_diff_and_recheck(
+    inventory: &Value,
+    pack: Option<&Value>,
+    source_root: Option<&Path>,
+    with_git: bool,
+    diff_patch: Option<&str>,
     with_recheck: bool,
 ) -> Result<Value, String> {
     if with_git && source_root.is_none() {
@@ -437,6 +472,30 @@ pub fn build_review_pack_with_recheck(
             "independent_recheck".into(),
             json!("In a fresh pass without the proposer's narrative, attempt to reproduce each surviving candidate strictly from its cited `file:line` spans and `inventory_summary`. Record self-reported `proposer_id`, `skeptic_id`, and `recheck_status` (`reproduced`, `unverified`, or `disputed`). Evidex treats these fields strictly as untrusted self-reported metadata and never alters rule verdicts."),
         );
+    }
+    if let Some(patch) = diff_patch {
+        let mut deleted_tables = BTreeSet::new();
+        for job in arr_slice(inventory.get("deletion_jobs")) {
+            for t in arr_slice(job.get("deletes")) {
+                if let Some(s) = t.as_str() {
+                    let norm = s.rsplit('.').next().unwrap_or(s).to_ascii_lowercase();
+                    deleted_tables.insert(norm);
+                }
+            }
+        }
+        let scope = crate::diff_scope::parse_unified_diff(patch, &deleted_tables);
+        if let Some(pm) = prompts.as_object_mut() {
+            pm.insert(
+                "intent_aware_risk".into(),
+                json!("Infer the intent of this diff alongside the full global inventory summary (including unchanged deletion jobs and stores). List concrete privacy failure mutants introduced while implementing that intent (for example a newly added table missing from an unchanged deletion job), and target verification checks at each risk."),
+            );
+            pm.insert(
+                "dodgy_diff_delta".into(),
+                json!("Treat every behavioral delta in this diff as a potential bug without assuming intent. Derive adversarial checks exposing concrete behavioral differences versus the base revision, cross-checking against global store and deletion coverage."),
+            );
+        }
+        out.insert("diff_scope".into(), scope.to_json());
+        out.insert("verification_stubs".into(), scope.verification_stubs());
     }
     out.insert("prompts".into(), prompts);
     if with_git && let Some(root) = source_root {

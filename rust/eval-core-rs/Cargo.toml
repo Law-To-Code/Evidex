@@ -31,6 +31,9 @@ validation-rs = { path = "../validation-rs" }
 yaml-rs = { path = "../yaml-rs" }
 zeroize = "1"
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [lints.clippy]
 all = { level = "warn", priority = -1 }
 

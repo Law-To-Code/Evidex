@@ -117,5 +117,34 @@ an external agent, skeptical disproof before humans see candidates, and explicit
 - **No AI output is treated as legal advice or proof of compliance.** Absence of agent findings
   never marks a rule compliant.
 
+## Diff-scoped review (`--diff` / `--diff-file`)
+
+To scope an external review to a single change before it lands (while keeping `evidex diff`
+strictly for comparing finished reports):
+
+```sh
+evidex review-pack \
+  --inventory inventory.yaml \
+  --pack packs/eu-gdpr.yaml \
+  --source-root . \
+  --diff main..HEAD \
+  -o review-pack.json
+```
+
+Or pass an untrusted unified patch file offline with `--diff-file change.patch` (mutually
+exclusive with `--diff`; symlinks, path-traversal segments, binary hunks, control chars, and
+patches over 4 MiB are rejected or skipped).
+
+When diff-scoped, `review-pack` adds:
+- `diff_scope`: changed files, hunk/line counts, skipped binary files, rejected unsafe paths,
+  and newly added SQL tables cross-checked against the **global** `deletion_jobs` inventory so
+  an unchanged deletion job missing a newly added table (e.g., `candidate_photos`) is still caught.
+- Two additional prompt tracks under `prompts`:
+  - `intent_aware_risk`: infer diff intent and target likely privacy failure mutants.
+  - `dodgy_diff_delta`: treat every behavioral delta as a potential bug without assuming intent.
+- `verification_stubs`: static, escaped test-template stubs (`sql`, `rego`, `pytest`,
+  `http_fixture`) marked `"auto_executed": false`. Evidex **never** runs generated or imported
+  test code automatically.
+
 See also [Findings from other tools](imported-findings.md) and
 [Checked explanations](explanations.md).
