@@ -101,22 +101,23 @@ fn starts_with_ignore_ascii_case(path: &Path, prefix: &Path) -> bool {
     true
 }
 
-fn is_under_packs_dir(path: &Path, pack_path: Option<&Path>) -> bool {
-    let resolved = crate::discover_cli::resolve_path_for_guard(path);
+fn is_under_packs_dir(path: &Path, pack_path: Option<&Path>) -> Result<bool, String> {
+    let resolved = crate::discover_cli::resolve_path_for_guard(path)?;
     let cwd_packs = std::env::current_dir()
         .ok()
-        .map(|d| crate::discover_cli::resolve_path_for_guard(&d.join("packs")));
+        .map(|d| crate::discover_cli::resolve_path_for_guard(&d.join("packs")))
+        .transpose()?;
     if let Some(ref cp) = cwd_packs
         && starts_with_ignore_ascii_case(&resolved, cp)
     {
-        return true;
+        return Ok(true);
     }
     if let Some(pp) = pack_path {
-        let pp_res = crate::discover_cli::resolve_path_for_guard(pp);
+        let pp_res = crate::discover_cli::resolve_path_for_guard(pp)?;
         if let Some(pp_dir) = pp_res.parent()
             && starts_with_ignore_ascii_case(&resolved, pp_dir)
         {
-            return true;
+            return Ok(true);
         }
     }
     for anc in resolved.ancestors() {
@@ -128,10 +129,10 @@ fn is_under_packs_dir(path: &Path, pack_path: Option<&Path>) -> bool {
                 || parent.join("pyproject.toml").exists()
                 || parent.join("Cargo.toml").exists())
         {
-            return true;
+            return Ok(true);
         }
     }
-    false
+    Ok(false)
 }
 
 pub fn run_distill(
@@ -305,14 +306,27 @@ fn run_propose(tokens: &[String], out: &mut impl Write, err: &mut impl Write) ->
                 return ExitCode::from(1);
             }
         }
-        if is_under_packs_dir(op_path, pack.as_deref().map(Path::new)) {
-            let _ = write_line(
-                err,
-                &format!("distill: {op}: refusing to write shadow candidate under packs/"),
-            );
-            return ExitCode::from(1);
+        match is_under_packs_dir(op_path, pack.as_deref().map(Path::new)) {
+            Ok(true) => {
+                let _ = write_line(
+                    err,
+                    &format!("distill: {op}: refusing to write shadow candidate under packs/"),
+                );
+                return ExitCode::from(1);
+            }
+            Ok(false) => {}
+            Err(e) => {
+                let _ = write_line(err, &format!("distill: {e}"));
+                return ExitCode::from(1);
+            }
         }
-        let out_abs = crate::discover_cli::resolve_path_for_guard(op_path);
+        let out_abs = match crate::discover_cli::resolve_path_for_guard(op_path) {
+            Ok(p) => p,
+            Err(e) => {
+                let _ = write_line(err, &format!("distill: {e}"));
+                return ExitCode::from(1);
+            }
+        };
         for inp in [
             Some(history.as_str()),
             inventory.as_deref(),
@@ -325,7 +339,14 @@ fn run_propose(tokens: &[String], out: &mut impl Write, err: &mut impl Write) ->
         .flatten()
         {
             let inp_path = Path::new(inp);
-            if crate::discover_cli::resolve_path_for_guard(inp_path) == out_abs
+            let inp_abs = match crate::discover_cli::resolve_path_for_guard(inp_path) {
+                Ok(p) => p,
+                Err(e) => {
+                    let _ = write_line(err, &format!("distill: {e}"));
+                    return ExitCode::from(1);
+                }
+            };
+            if crate::discover_cli::paths_alias_ignore_ascii_case(&inp_abs, &out_abs)
                 || crate::discover_cli::same_existing_inode(inp_path, op_path)
             {
                 let _ = write_line(

@@ -283,6 +283,17 @@ ps_code=$?
 set -e
 test "$ps_code" -eq 1
 test ! -e "$TMP/standalone/shadow.yaml"
+grep -q "packs/" "$TMP/ps.err"
+
+ln "$TMP/standalone/eu-gdpr.yaml" "$TMP/hl-shadow.yaml"
+set +e
+run_evidex distill propose --history "$TMP/d-hist.jsonl" --inventory "$TMP/d-inv.yaml" \
+    -o "$TMP/hl-shadow.yaml" >"$TMP/hl.out" 2>"$TMP/hl.err"
+hl_code=$?
+set -e
+test "$hl_code" -eq 1
+grep -q "hardlinked" "$TMP/hl.err"
+cmp -s packs/eu-gdpr.yaml "$TMP/standalone/eu-gdpr.yaml"
 
 mkdir -p "$TMP/t-real/sub"
 ln -s "$TMP/t-real/sub" "$TMP/t-link"
