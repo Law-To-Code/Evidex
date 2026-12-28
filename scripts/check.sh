@@ -239,5 +239,37 @@ lc_code=$?
 set -e
 test "$lc_code" -eq 1
 test ! -e "$TMP/lin-col.yaml"
+test ! -e "$TMP/lin-col-q.yaml"
+grep -q "must differ from --out and --questions" "$TMP/lc.err"
+mkdir -p "$TMP/lin-real/sub"
+ln -s "$TMP/lin-real/sub" "$TMP/lin-dotdot-link"
+set +e
+run_evidex discover --name LineageCheck --ddl "$TMP/lin-schema.sql" \
+    -o "$TMP/lin-real/inv.yaml" --questions "$TMP/lin-real/q.yaml" --lineage "$TMP/lin-dotdot-link/../inv.yaml" >"$TMP/ldd.out" 2>"$TMP/ldd.err"
+ldd_code=$?
+set -e
+test "$ldd_code" -eq 1
+test ! -e "$TMP/lin-real/inv.yaml"
+grep -q "must differ from --out and --questions" "$TMP/ldd.err"
+ln -s "$TMP/lineage-flow.json" "$TMP/lin-flow-link.json"
+set +e
+run_evidex sarif --lineage "$TMP/lin-flow-link.json" -o "$TMP/lin-sl.sarif" "$TMP/lin-report.json" >"$TMP/lsl.out" 2>"$TMP/lsl.err"
+lsl_code=$?
+set -e
+test "$lsl_code" -eq 1
+test ! -e "$TMP/lin-sl.sarif"
+printf '%s\n' '{"format":"evidex-lineage/1","code_flows":"bad"}' > "$TMP/lin-bad-flows.json"
+set +e
+run_evidex sarif --lineage "$TMP/lin-bad-flows.json" -o "$TMP/lin-bf.sarif" "$TMP/lin-report.json" >"$TMP/lbf.out" 2>"$TMP/lbf.err"
+lbf_code=$?
+set -e
+test "$lbf_code" -eq 1
+grep -q "code_flows must be an array" "$TMP/lbf.err"
+set +e
+run_evidex sarif --lineage "$TMP/lineage-flow.json" -o "$TMP/lineage-flow.json" "$TMP/lin-report.json" >"$TMP/lco.out" 2>"$TMP/lco.err"
+lco_code=$?
+set -e
+test "$lco_code" -eq 1
+grep -q "must differ from -o" "$TMP/lco.err"
 
 echo "check ok"

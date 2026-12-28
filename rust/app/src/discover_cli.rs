@@ -223,7 +223,16 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
                 }
                 None => return None,
             },
-            "--lineage" => single!(lineage),
+            "--lineage" => match take_value(tokens, &mut i, flag)? {
+                Some(v) => {
+                    if lineage.is_some() {
+                        return None;
+                    }
+                    lineage = Some(v);
+                    i += 1;
+                }
+                None => return None,
+            },
             _ => return None,
         }
     }
@@ -267,6 +276,92 @@ fn is_user_answer(item: &Value) -> bool {
         .and_then(|p| p.get("source"))
         .and_then(Value::as_str)
         == Some("user_answer")
+}
+
+pub(crate) fn resolve_path_for_guard(path: &Path) -> std::path::PathBuf {
+    use std::collections::VecDeque;
+    use std::path::{Component, PathBuf};
+
+    const MAX_SYMLINK_HOPS: usize = 40;
+    let mut cur = if path.is_absolute() {
+        PathBuf::from("/")
+    } else {
+        let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+        fs::canonicalize(&cwd).unwrap_or(cwd)
+    };
+    let mut pending: VecDeque<OsString> = path
+        .components()
+        .filter_map(|c| match c {
+            Component::CurDir | Component::RootDir => None,
+            Component::ParentDir => Some(OsString::from("..")),
+            Component::Normal(s) => Some(s.to_os_string()),
+            Component::Prefix(p) => Some(p.as_os_str().to_os_string()),
+        })
+        .collect();
+    let mut hops = 0usize;
+    while let Some(part) = pending.pop_front() {
+        if part == ".." {
+            cur.pop();
+            continue;
+        }
+        let next = cur.join(&part);
+        if hops < MAX_SYMLINK_HOPS
+            && let Ok(meta) = fs::symlink_metadata(&next)
+            && meta.file_type().is_symlink()
+            && let Ok(target) = fs::read_link(&next)
+        {
+            hops += 1;
+            if target.is_absolute() {
+                cur = PathBuf::from("/");
+            }
+            for comp in target.components().rev() {
+                match comp {
+                    Component::CurDir | Component::RootDir => {}
+                    Component::ParentDir => pending.push_front(OsString::from("..")),
+                    Component::Normal(s) => pending.push_front(s.to_os_string()),
+                    Component::Prefix(p) => pending.push_front(p.as_os_str().to_os_string()),
+                }
+            }
+            continue;
+        }
+        cur = next;
+    }
+    cur
+}
+
+pub(crate) fn same_existing_inode(a: &Path, b: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt as _;
+        if let (Ok(ma), Ok(mb)) = (fs::metadata(a), fs::metadata(b)) {
+            return ma.dev() == mb.dev() && ma.ino() == mb.ino();
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = (a, b);
+    }
+    false
+}
+
+pub(crate) fn write_file_nofollow(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut opts = fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    }
+    let mut f = opts.open(path)?;
+    if !f.metadata()?.is_file() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "not a regular file",
+        ));
+    }
+    f.set_len(0)?;
+    f.write_all(bytes)?;
+    f.flush()
 }
 
 pub fn run_discover(
@@ -320,19 +415,30 @@ pub fn run_discover(
                 let _ = write_line(err, "discover: --lineage: path must not be empty");
                 return Some(ExitCode::from(1));
             }
-            let lp = yaml_rs::py::py_path(Path::new(raw));
-            if let Ok(meta) = fs::symlink_metadata(&lp)
-                && meta.file_type().is_symlink()
-            {
-                let _ = write_line(err, "discover: --lineage: refusing to write to a symlink");
-                return Some(ExitCode::from(1));
-            }
-            if lp.is_dir() {
+            if raw.ends_with('/') || raw.ends_with(std::path::MAIN_SEPARATOR) {
                 let _ = write_line(
                     err,
                     &format!("discover: [Errno 21] Is a directory: '{raw}'"),
                 );
                 return Some(ExitCode::from(1));
+            }
+            let lp = yaml_rs::py::py_path(Path::new(raw));
+            if let Ok(meta) = fs::symlink_metadata(&lp) {
+                if meta.file_type().is_symlink() {
+                    let _ = write_line(err, "discover: --lineage: refusing to write to a symlink");
+                    return Some(ExitCode::from(1));
+                }
+                if meta.is_dir() {
+                    let _ = write_line(
+                        err,
+                        &format!("discover: [Errno 21] Is a directory: '{raw}'"),
+                    );
+                    return Some(ExitCode::from(1));
+                }
+                if !meta.is_file() {
+                    let _ = write_line(err, "discover: --lineage: not a regular file");
+                    return Some(ExitCode::from(1));
+                }
             }
             if let Some(parent) = lp.parent()
                 && !parent.as_os_str().is_empty()
@@ -344,48 +450,14 @@ pub fn run_discover(
                 );
                 return Some(ExitCode::from(1));
             }
-            let canon_with_ancestor = |p: &Path| -> std::path::PathBuf {
-                if let Ok(c) = fs::canonicalize(p) {
-                    return c;
-                }
-                let abs = if p.is_absolute() {
-                    p.to_path_buf()
-                } else {
-                    std::env::current_dir()
-                        .unwrap_or_else(|_| std::path::PathBuf::from("."))
-                        .join(p)
-                };
-                let mut norm = std::path::PathBuf::new();
-                for comp in abs.components() {
-                    match comp {
-                        std::path::Component::CurDir => {}
-                        std::path::Component::ParentDir => {
-                            norm.pop();
-                        }
-                        other => norm.push(other),
-                    }
-                }
-                let mut cur = norm.as_path();
-                let mut tail: Vec<OsString> = Vec::new();
-                while let Some(parent) = cur.parent() {
-                    if let Ok(c) = fs::canonicalize(cur) {
-                        let mut out = c;
-                        for part in tail.iter().rev() {
-                            out.push(part);
-                        }
-                        return out;
-                    }
-                    if let Some(name) = cur.file_name() {
-                        tail.push(name.to_os_string());
-                    }
-                    cur = parent;
-                }
-                norm
-            };
-            let lp_abs = canon_with_ancestor(&lp);
-            let out_abs = canon_with_ancestor(&yaml_rs::py::py_path(Path::new(&parsed.out)));
-            let q_abs = canon_with_ancestor(&yaml_rs::py::py_path(Path::new(&parsed.questions)));
-            if lp_abs == out_abs || lp_abs == q_abs {
+            let lp_abs = resolve_path_for_guard(&lp);
+            let out_p = yaml_rs::py::py_path(Path::new(&parsed.out));
+            let q_p = yaml_rs::py::py_path(Path::new(&parsed.questions));
+            if lp_abs == resolve_path_for_guard(&out_p)
+                || lp_abs == resolve_path_for_guard(&q_p)
+                || same_existing_inode(&lp, &out_p)
+                || same_existing_inode(&lp, &q_p)
+            {
                 let _ = write_line(
                     err,
                     "discover: --lineage path must differ from --out and --questions",
@@ -394,9 +466,9 @@ pub fn run_discover(
             }
             let has_live =
                 !parsed.postgres.is_empty() || !pg_env_conns.is_empty() || !parsed.site.is_empty();
+            let live_p = yaml_rs::py::py_path(Path::new(&parsed.live_record));
             if has_live
-                && lp_abs
-                    == canon_with_ancestor(&yaml_rs::py::py_path(Path::new(&parsed.live_record)))
+                && (lp_abs == resolve_path_for_guard(&live_p) || same_existing_inode(&lp, &live_p))
             {
                 let _ = write_line(
                     err,
@@ -493,7 +565,12 @@ pub fn run_discover(
             scanned_on: None,
             version: parsed.version.as_deref(),
         };
-        match discover_rs::run::discover_sources_with_lineage(&src, &live_collected, want_lineage) {
+        match discover_rs::run::discover_sources_with_lineage_and_findings(
+            &src,
+            &live_collected,
+            has_site.then_some(&site_findings),
+            want_lineage,
+        ) {
             Ok(v) => v,
             Err(DiscoverError::Fallback) => {
                 let _ = write_line(err, "discover: could not read input sources");
@@ -731,7 +808,7 @@ pub fn run_discover(
             obj.insert("code_flows".into(), Value::Array(flows));
         }
         let text = eval_core_rs::format_json_pretty(&doc);
-        if let Err(e) = fs::write(lp, text.as_bytes()) {
+        if let Err(e) = write_file_nofollow(lp, text.as_bytes()) {
             let _ = write_line(err, &format!("discover: {e}"));
             return Some(ExitCode::from(1));
         }

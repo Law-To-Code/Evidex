@@ -143,20 +143,25 @@ fn attach_lineage_code_flows(
     lineage_path: &Path,
 ) -> Result<(), String> {
     const MAX_LINEAGE_BYTES: u64 = 20_000_000;
+    // Match sarif-rs MAX_CODE_FLOWS_PER_RESULT (32) + 1 sentinel so truncation is still flagged.
+    const MAX_FLOWS_PER_RULE: usize = 33;
     use std::io::Read as _;
-    let smeta = std::fs::symlink_metadata(lineage_path)
-        .map_err(|e| format!("{}: {e}", lineage_path.display()))?;
-    if smeta.file_type().is_symlink() {
-        return Err(format!(
-            "{}: refusing symlink lineage file",
-            lineage_path.display()
-        ));
+    let mut opts = std::fs::OpenOptions::new();
+    opts.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
-    if !smeta.is_file() {
+    let file = opts
+        .open(lineage_path)
+        .map_err(|e| format!("{}: {e}", lineage_path.display()))?;
+    let meta = file
+        .metadata()
+        .map_err(|e| format!("{}: {e}", lineage_path.display()))?;
+    if !meta.is_file() {
         return Err(format!("{}: not a regular file", lineage_path.display()));
     }
-    let file = std::fs::File::open(lineage_path)
-        .map_err(|e| format!("{}: {e}", lineage_path.display()))?;
     let mut buf = Vec::new();
     file.take(MAX_LINEAGE_BYTES + 1)
         .read_to_end(&mut buf)
@@ -175,11 +180,36 @@ fn attach_lineage_code_flows(
             lineage_path.display()
         ));
     }
-    let flows = doc
-        .get("code_flows")
-        .and_then(serde_json::Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[]);
+    let flows = match doc.get("code_flows") {
+        Some(serde_json::Value::Array(arr)) => arr.as_slice(),
+        Some(_) => {
+            return Err(format!(
+                "{}: code_flows must be an array",
+                lineage_path.display()
+            ));
+        }
+        None => {
+            return Err(format!(
+                "{}: missing code_flows array",
+                lineage_path.display()
+            ));
+        }
+    };
+    let mut by_rule: std::collections::HashMap<&str, Vec<&serde_json::Value>> =
+        std::collections::HashMap::new();
+    for fl in flows {
+        let Some(rid) = fl
+            .get("rule_id")
+            .and_then(serde_json::Value::as_str)
+            .filter(|s| !s.is_empty())
+        else {
+            continue;
+        };
+        let bucket = by_rule.entry(rid).or_default();
+        if bucket.len() < MAX_FLOWS_PER_RULE {
+            bucket.push(fl);
+        }
+    }
     let Some(findings) = report
         .get_mut("findings")
         .and_then(serde_json::Value::as_array_mut)
@@ -190,17 +220,35 @@ fn attach_lineage_code_flows(
         let Some(fobj) = finding.as_object_mut() else {
             continue;
         };
-        let rule_id = fobj
+        let Some(rule_id) = fobj
             .get("rule_id")
             .and_then(serde_json::Value::as_str)
-            .unwrap_or("");
-        let matching: Vec<serde_json::Value> = flows
-            .iter()
-            .filter(|fl| fl.get("rule_id").and_then(serde_json::Value::as_str) == Some(rule_id))
-            .cloned()
-            .collect();
-        if !matching.is_empty() {
-            fobj.insert("code_flows".into(), serde_json::Value::Array(matching));
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+        else {
+            continue;
+        };
+        let Some(bucket) = by_rule.get(rule_id.as_str()) else {
+            continue;
+        };
+        let existing_len = fobj
+            .get("code_flows")
+            .and_then(serde_json::Value::as_array)
+            .map(Vec::len)
+            .unwrap_or(0);
+        if existing_len >= MAX_FLOWS_PER_RULE {
+            continue;
+        }
+        let room = MAX_FLOWS_PER_RULE - existing_len;
+        let to_add: Vec<serde_json::Value> =
+            bucket.iter().take(room).map(|v| (*v).clone()).collect();
+        if to_add.is_empty() {
+            continue;
+        }
+        if let Some(serde_json::Value::Array(existing)) = fobj.get_mut("code_flows") {
+            existing.extend(to_add);
+        } else {
+            fobj.insert("code_flows".into(), serde_json::Value::Array(to_add));
         }
     }
     Ok(())
@@ -208,6 +256,16 @@ fn attach_lineage_code_flows(
 
 fn run_sarif(args: &[OsString], out: &mut impl Write, err: &mut impl Write) -> Option<ExitCode> {
     let parsed = parse_sarif_args(args)?;
+    let out_path = Path::new(&parsed.out);
+    if let Some(ref lp) = parsed.lineage {
+        let lpath = Path::new(lp);
+        let lp_res = crate::discover_cli::resolve_path_for_guard(lpath);
+        let out_res = crate::discover_cli::resolve_path_for_guard(out_path);
+        if lp_res == out_res || crate::discover_cli::same_existing_inode(lpath, out_path) {
+            let _ = write_line_ignore_pipe(err, "sarif: --lineage path must differ from -o");
+            return Some(ExitCode::from(1));
+        }
+    }
     let mut report = match load_valid_json_report(&parsed.report, "sarif") {
         Ok(r) => r,
         Err(msg) => {
@@ -236,7 +294,6 @@ fn run_sarif(args: &[OsString], out: &mut impl Write, err: &mut impl Write) -> O
             return Some(ExitCode::from(1));
         }
     };
-    let out_path = Path::new(&parsed.out);
     if let Err(e) = write_output_file(out_path, &json) {
         let _ = write_line_ignore_pipe(err, &format!("sarif: {}: {e}", out_path.display()));
         return Some(ExitCode::from(1));

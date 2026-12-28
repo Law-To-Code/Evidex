@@ -44,11 +44,22 @@ fn read_ddl_file_with_lineage(
     let p = yaml_rs::py::py_path(Path::new(path));
     let bytes = if want_lineage {
         use std::io::Read as _;
-        let meta = std::fs::metadata(&p).map_err(|e| Error::Message(format!("{path}: {e}")))?;
+        let mut opts = std::fs::OpenOptions::new();
+        opts.read(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt as _;
+            opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+        }
+        let file = opts
+            .open(&p)
+            .map_err(|e| Error::Message(format!("{path}: {e}")))?;
+        let meta = file
+            .metadata()
+            .map_err(|e| Error::Message(format!("{path}: {e}")))?;
         if !meta.is_file() {
             return Err(Error::Message(format!("{path}: not a regular file")));
         }
-        let file = std::fs::File::open(&p).map_err(|e| Error::Message(format!("{path}: {e}")))?;
         let mut buf = Vec::new();
         file.take(MAX_LINEAGE_DDL_BYTES + 1)
             .read_to_end(&mut buf)
@@ -109,6 +120,15 @@ pub fn discover_sources(
 pub fn discover_sources_with_lineage(
     src: &FileSources,
     extra_collected: &[Collected],
+    want_lineage: bool,
+) -> Result<(Value, Vec<Question>, Option<crate::lineage::LineageGraph>)> {
+    discover_sources_with_lineage_and_findings(src, extra_collected, None, want_lineage)
+}
+
+pub fn discover_sources_with_lineage_and_findings(
+    src: &FileSources,
+    extra_collected: &[Collected],
+    extra_findings: Option<&Findings>,
     want_lineage: bool,
 ) -> Result<(Value, Vec<Question>, Option<crate::lineage::LineageGraph>)> {
     if src.ddl.is_empty()
@@ -235,8 +255,12 @@ pub fn discover_sources_with_lineage(
     if let Err(inv_errs) = record_files_rs::inventory::validate_inventory_value(&inv) {
         return Err(Error::Message(format!("inventory: {}", inv_errs[0])));
     }
-    let lineage = want_lineage
-        .then(|| crate::lineage::build_lineage_graph(&collected, &lineage_findings, &sql_lineages));
+    let lineage = want_lineage.then(|| {
+        if let Some(ef) = extra_findings {
+            lineage_findings.extend(ef.clone());
+        }
+        crate::lineage::build_lineage_graph(&collected, &lineage_findings, &sql_lineages)
+    });
     Ok((inv, open_qs, lineage))
 }
 
