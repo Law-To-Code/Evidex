@@ -302,6 +302,51 @@ pub fn build_review_pack(
     source_root: Option<&Path>,
     with_git: bool,
 ) -> Result<Value, String> {
+    build_review_pack_with_diff_and_recheck(inventory, pack, source_root, with_git, None, false)
+}
+
+pub fn build_review_pack_with_recheck(
+    inventory: &Value,
+    pack: Option<&Value>,
+    source_root: Option<&Path>,
+    with_git: bool,
+    with_recheck: bool,
+) -> Result<Value, String> {
+    build_review_pack_with_diff_and_recheck(
+        inventory,
+        pack,
+        source_root,
+        with_git,
+        None,
+        with_recheck,
+    )
+}
+
+pub fn build_review_pack_with_diff(
+    inventory: &Value,
+    pack: Option<&Value>,
+    source_root: Option<&Path>,
+    with_git: bool,
+    diff_patch: Option<&str>,
+) -> Result<Value, String> {
+    build_review_pack_with_diff_and_recheck(
+        inventory,
+        pack,
+        source_root,
+        with_git,
+        diff_patch,
+        false,
+    )
+}
+
+pub fn build_review_pack_with_diff_and_recheck(
+    inventory: &Value,
+    pack: Option<&Value>,
+    source_root: Option<&Path>,
+    with_git: bool,
+    diff_patch: Option<&str>,
+    with_recheck: bool,
+) -> Result<Value, String> {
     if with_git && source_root.is_none() {
         return Err("with_git=True requires source_root".to_string());
     }
@@ -399,28 +444,60 @@ pub fn build_review_pack(
     out.insert("checks".into(), Value::Array(selected_checks));
     out.insert("failure_modes".into(), Value::Array(fms));
     out.insert("pack_rules".into(), Value::Array(pr));
+    let mut rules_list = vec![
+        "Set `tool.driver.name` to the external tool or agent name — never starting with 'Evidex'.",
+        "Do NOT include any result property whose key starts with 'evidex'.",
+        "Optional non-authoritative properties accepted by Evidex: `failure_mode`, `introducing_commit`, `skeptic_note`.",
+        "Every imported finding stays a candidate until a person links it; it never changes a result.",
+    ];
+    if with_recheck {
+        rules_list.push("Optional self-reported recheck properties (treated as untrusted metadata): `proposer_id` (<=120 chars), `skeptic_id` (<=120 chars), `recheck_status` (`reproduced` | `unverified` | `disputed`).");
+    }
     out.insert(
         "sarif_contract".into(),
         json!({
             "format": "SARIF 2.1.0",
             "import_command": "evidex import-findings add <file.sarif> --imports imports.yaml",
-            "rules": [
-                "Set `tool.driver.name` to the external tool or agent name — never starting with 'Evidex'.",
-                "Do NOT include any result property whose key starts with 'evidex'.",
-                "Optional non-authoritative properties accepted by Evidex: `failure_mode`, `introducing_commit`, `skeptic_note`.",
-                "Every imported finding stays a candidate until a person links it; it never changes a result."
-            ]
+            "rules": rules_list
         }),
     );
-    out.insert(
-        "prompts".into(),
-        json!({
-            "testable_definitions": "Review the inventory summary, open questions, and rule quotes. For each rule, propose concrete, system-specific testable requirements (for example what counts as deletion across primary tables, object stores, backups, logs, and derived copies). List every ambiguous term or open question a person must clarify before assessing the code.",
-            "control_map": "For each testable requirement, map the technical controls that exist in the codebase and those that appear expected but missing (upstream checks, enforcement points, downstream propagation, failure handling, monitoring, and cross-system dependencies). Treat missing mechanisms as hypotheses to verify, not confirmed violations.",
-            "failure_mode_hunt": "Using `failure_modes`, search the repository for candidate instances where a control could fail (silent fail-open, partial modality delete, unwired store, swallowed downstream error, timeout fallback to auto-reject, env-overridden destination, etc.). For each candidate, record file:line, expected behavior, failure_mode id, and the relevant rule or check.",
-            "skeptic_disproof": "Act as an independent skeptic given each candidate finding and the same codebase. Try to disprove the finding: check up and down the stack for compensating controls, verify reachability and enabled defaults, check tests/docs/config for intended behavior, and record a concise `skeptic_note`. Never mark a rule compliant from absence of bugs; output remaining high-signal candidates as SARIF 2.1 for human review."
-        }),
-    );
+    let mut prompts = json!({
+        "testable_definitions": "Review the inventory summary, open questions, and rule quotes. For each rule, propose concrete, system-specific testable requirements (for example what counts as deletion across primary tables, object stores, backups, logs, and derived copies). List every ambiguous term or open question a person must clarify before assessing the code.",
+        "control_map": "For each testable requirement, map the technical controls that exist in the codebase and those that appear expected but missing (upstream checks, enforcement points, downstream propagation, failure handling, monitoring, and cross-system dependencies). Treat missing mechanisms as hypotheses to verify, not confirmed violations.",
+        "failure_mode_hunt": "Using `failure_modes`, search the repository for candidate instances where a control could fail (silent fail-open, partial modality delete, unwired store, swallowed downstream error, timeout fallback to auto-reject, env-overridden destination, etc.). For each candidate, record file:line, expected behavior, failure_mode id, and the relevant rule or check.",
+        "skeptic_disproof": "Act as an independent skeptic given each candidate finding and the same codebase. Try to disprove the finding: check up and down the stack for compensating controls, verify reachability and enabled defaults, check tests/docs/config for intended behavior, and record a concise `skeptic_note`. Never mark a rule compliant from absence of bugs; output remaining high-signal candidates as SARIF 2.1 for human review."
+    });
+    if with_recheck && let Some(pm) = prompts.as_object_mut() {
+        pm.insert(
+            "independent_recheck".into(),
+            json!("In a fresh pass without the proposer's narrative, attempt to reproduce each surviving candidate strictly from its cited `file:line` spans and `inventory_summary`. Record self-reported `proposer_id`, `skeptic_id`, and `recheck_status` (`reproduced`, `unverified`, or `disputed`). Evidex treats these fields strictly as untrusted self-reported metadata and never alters rule verdicts."),
+        );
+    }
+    if let Some(patch) = diff_patch {
+        let mut deleted_tables = BTreeSet::new();
+        for job in arr_slice(inventory.get("deletion_jobs")) {
+            for t in arr_slice(job.get("deletes")) {
+                if let Some(s) = t.as_str() {
+                    let norm = s.rsplit('.').next().unwrap_or(s).to_ascii_lowercase();
+                    deleted_tables.insert(norm);
+                }
+            }
+        }
+        let scope = crate::diff_scope::parse_unified_diff(patch, &deleted_tables);
+        if let Some(pm) = prompts.as_object_mut() {
+            pm.insert(
+                "intent_aware_risk".into(),
+                json!("Infer the intent of this diff alongside the full global inventory summary (including unchanged deletion jobs and stores). List concrete privacy failure mutants introduced while implementing that intent (for example a newly added table missing from an unchanged deletion job), and target verification checks at each risk."),
+            );
+            pm.insert(
+                "dodgy_diff_delta".into(),
+                json!("Treat every behavioral delta in this diff as a potential bug without assuming intent. Derive adversarial checks exposing concrete behavioral differences versus the base revision, cross-checking against global store and deletion coverage."),
+            );
+        }
+        out.insert("diff_scope".into(), scope.to_json());
+        out.insert("verification_stubs".into(), scope.verification_stubs());
+    }
+    out.insert("prompts".into(), prompts);
     if with_git && let Some(root) = source_root {
         let loc_strs = collect_locators(inventory);
         let blamed = git_blame_rs::blame_locators(
@@ -446,4 +523,41 @@ pub fn build_review_pack(
         out.insert("git_commits".into(), Value::Object(git_map));
     }
     Ok(Value::Object(out))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn independent_recheck_prompt_is_opt_in() {
+        let inv = json!({"system": {"name": "Test"}, "data_categories": [], "stores": []});
+        let default_pack = build_review_pack(&inv, None, None, false).unwrap();
+        assert!(
+            default_pack["prompts"]
+                .as_object()
+                .unwrap()
+                .get("independent_recheck")
+                .is_none()
+        );
+        let default_rules = default_pack["sarif_contract"]["rules"].as_array().unwrap();
+        assert!(
+            !default_rules
+                .iter()
+                .any(|v| v.as_str().is_some_and(|s| s.contains("recheck_status")))
+        );
+
+        let recheck_pack = build_review_pack_with_recheck(&inv, None, None, false, true).unwrap();
+        let prompt = recheck_pack["prompts"]["independent_recheck"]
+            .as_str()
+            .unwrap();
+        assert!(prompt.contains("untrusted self-reported metadata"));
+        assert!(prompt.contains("recheck_status"));
+        let rules = recheck_pack["sarif_contract"]["rules"].as_array().unwrap();
+        assert!(
+            rules
+                .iter()
+                .any(|v| v.as_str().is_some_and(|s| s.contains("recheck_status")))
+        );
+    }
 }

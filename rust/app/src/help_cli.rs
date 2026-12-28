@@ -44,6 +44,7 @@ commands:
     benchmark        for developers: score the tool on an app with planted problems
     screen           write one offline page to read a report and answer the open questions, with no terminal
     review-pack      write an offline JSON pack for an external privacy-review agent (no AI calls)
+    distill          propose shadow-mode candidate rules from history and verify promotion gates
 
 Run `evidex COMMAND --help` to see the options for one command. Guide: docs/index.md
 "#;
@@ -72,7 +73,7 @@ pub fn print_subcommand_help(cmd: &str, out: &mut impl Write) -> ExitCode {
             "usage: evidex demo [-h] [-o OUT] [--opa OPA]\n\nrun every step on HireFlow, a made-up recruitment app\n"
         }
         "discover" => {
-            "usage: evidex discover [-h] --name NAME [--version VERSION] [--ddl FILE] [--sqlite FILE] [--models PATH] [--code PATH] [--iac PATH] [--ui PATH] [--postgres CONN] [--postgres-env NAME] [--site URL] [--site-delay SECONDS] [--site-pages N] [--site-ca FILE] [--live-record FILE] [--answers FILE] [--store STORE] [--sample N] [--detector {patterns,presidio}] [--spacy-model MODEL] [-o OUT] [--questions QUESTIONS]\n\nstep 1: read a system's files and list the questions for a person\n"
+            "usage: evidex discover [-h] --name NAME [--version VERSION] [--ddl FILE] [--sqlite FILE] [--models PATH] [--code PATH] [--iac PATH] [--ui PATH] [--postgres CONN] [--postgres-env NAME] [--site URL] [--site-delay SECONDS] [--site-pages N] [--site-ca FILE] [--live-record FILE] [--answers FILE] [--store STORE] [--sample N] [--detector {patterns,presidio}] [--spacy-model MODEL] [-o OUT] [--questions QUESTIONS] [--briefs FILE] [--lineage FILE] [--five-op-ir FILE] [--trace FILE]\n\nstep 1: read a system's files and list the questions for a person\n"
         }
         "evaluate" => {
             "usage: evidex evaluate [-h] --inventory FILE [--pack FILE] [--date DATE] [--opa OPA] [--max-source-age DAYS] [-o OUT] [--html FILE] [--sarif FILE] [--source-root DIR] [--acceptances FILE] [--crosswalk FILE] [--imports FILE] [--explanation FILE] [--signoff FILE] [--duties FILE] [--retention FILE]\n\nstep 2: check an inventory against the GDPR rules and write the report\n"
@@ -112,7 +113,7 @@ pub fn print_subcommand_help(cmd: &str, out: &mut impl Write) -> ExitCode {
             "usage: evidex diff [-h] [--format {text,markdown,json}] [-o FILE] [--fail-on {new-failures,worse,any-change}] old new\n\nshow what changed between two reports\n"
         }
         "sarif" => {
-            "usage: evidex sarif [-h] [-o OUT] [--source-root DIR] report\n\nturn a report into SARIF, so findings show up in code scanning tools\n"
+            "usage: evidex sarif [-h] [-o OUT] [--source-root DIR] [--lineage FILE] report\n\nturn a report into SARIF, so findings show up in code scanning tools\n"
         }
         "bundle" => {
             "usage: evidex bundle [-h] --report FILE --inventory FILE [--answers FILE] [--pack FILE] [--live-record FILE] [--acceptances FILE] [--plan FILE] [--incident FILE] [--duties FILE] [--history FILE] [--imports FILE] [--signoff FILE] [--crosswalk FILE] [--retention FILE] [--key FILE] [--bundle-seq N] [--pack-currency-digest] -o DIR\n\nput the report and the files it rests on in one folder, with hashes and an optional signature\n"
@@ -130,10 +131,13 @@ pub fn print_subcommand_help(cmd: &str, out: &mut impl Write) -> ExitCode {
             "usage: evidex benchmark [-h] [--opa OPA] [-o OUT] [--metrics {v1,v2}] folder\n\nfor developers: score the tool on an app with planted problems\n"
         }
         "screen" => {
-            "usage: evidex screen [-h] [--report REPORT] [--questions QUESTIONS] [--review-pack REVIEW_PACK] [-o OUT]\n\nwrite one offline page to read a report and answer the open questions, with no terminal\n"
+            "usage: evidex screen [-h] [--report REPORT] [--questions QUESTIONS] [--review-pack REVIEW_PACK] [--imports IMPORTS] [-o OUT]\n\nwrite one offline page to read a report and answer the open questions, with no terminal\n"
         }
         "review-pack" => {
-            "usage: evidex review-pack [-h] --inventory FILE [--pack FILE] [--source-root DIR] [--git] [-o FILE]\n\nwrite an offline JSON pack for an external privacy-review agent (no AI calls)\n"
+            "usage: evidex review-pack [-h] --inventory FILE [--pack FILE] [--source-root DIR] [--git] [--diff RANGE | --diff-file PATCH] [--recheck] [-o FILE]\n\nwrite an offline JSON pack for an external privacy-review agent (no AI calls)\n"
+        }
+        "distill" => {
+            "usage: evidex distill [-h] {propose,check-promote} ...\n\npropose shadow-mode candidate rules from history and verify promotion gates\n"
         }
         _ => return write_all(out, ROOT_HELP),
     };
@@ -186,6 +190,12 @@ pub fn print_nested_help(cmd: &str, sub: &str, out: &mut impl Write) -> Option<E
         }
         ("import-findings", "list") => {
             "usage: evidex import-findings list [-h] [--imports FILE]\n\nlist imported findings and their links\n"
+        }
+        ("distill", "propose") => {
+            "usage: evidex distill propose [-h] --history FILE [--inventory FILE] [--answers FILE] [--holdout FILE] [--benchmark FILE] [--pack FILE] [--min-support N] [-o OUT]\n\npropose shadow-mode candidate rules from confirmed history (excludes holdout cases)\n"
+        }
+        ("distill", "check-promote") => {
+            "usage: evidex distill check-promote [-h] --candidate FILE --signoff FILE --history FILE [--holdout-report FILE] [--baseline-rules FILE] [--allow-protection-reduction]\n\nverify holdout recall, semantic precedence, history provenance, and distinct-person signoff\n"
         }
         _ => return None,
     };

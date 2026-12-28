@@ -314,14 +314,134 @@ fn review_pack_section(pack: &Value) -> Vec<String> {
     parts
 }
 
+fn imports_section(imports: &Value) -> Vec<String> {
+    let e = html_rs::escape_html;
+    let clean = |s: &str| e(&record_files_rs::imports::strip_control_chars(s));
+    let items = imports
+        .get("items")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
+    let mut parts = vec![
+        r##"<section id="imports"><h2>Imported findings (untrusted self-reported metadata)</h2>"##
+            .to_string(),
+        r##"<p class="muted">All imported entries and recheck fields (<code>proposer_id</code>, <code>skeptic_id</code>, <code>recheck_status</code>) are untrusted self-reported metadata from external SARIF files. Evidex cannot verify whether two passes used distinct models or humans, and imported findings never change rule verdicts.</p>"##
+            .to_string(),
+    ];
+    if items.is_empty() {
+        parts.push(r##"<p class="muted">No imported findings.</p></section>"##.to_string());
+        return parts;
+    }
+    let mut disputed = 0usize;
+    let mut unverified = 0usize;
+    let mut same_id = 0usize;
+    for item in items {
+        let Some(obj) = item.as_object() else {
+            unverified += 1;
+            continue;
+        };
+        let recheck = obj.get("recheck_status").and_then(Value::as_str);
+        match recheck {
+            Some("disputed") => disputed += 1,
+            Some("reproduced") => {}
+            _ => unverified += 1,
+        }
+        let pid = obj.get("proposer_id").and_then(Value::as_str).unwrap_or("");
+        let sid = obj.get("skeptic_id").and_then(Value::as_str).unwrap_or("");
+        if record_files_rs::imports::is_same_actor_id(pid, sid) {
+            same_id += 1;
+        }
+    }
+    parts.push(format!(
+        r##"<p><strong>{} imported item(s)</strong>: {disputed} disputed, {unverified} unverified/not rechecked, {same_id} with identical proposer and skeptic ID.</p>"##,
+        items.len()
+    ));
+    parts.push("<table><thead><tr><th>ID</th><th>Recheck</th><th>Proposer / Skeptic</th><th>Tool / Location</th><th>Message</th></tr></thead><tbody>".to_string());
+    for item in items {
+        let Some(obj) = item.as_object() else {
+            parts.push("<tr><td><span class=\"muted\">invalid entry</span></td><td><strong>UNVERIFIED</strong></td><td>not provided</td><td>—</td><td><span class=\"muted\">expected object</span></td></tr>".to_string());
+            continue;
+        };
+        let id = clean(&py_str(obj.get("id").unwrap_or(&Value::Null)));
+        let status = clean(&py_str(obj.get("status").unwrap_or(&Value::Null)));
+        let badge = match obj.get("recheck_status") {
+            None | Some(Value::Null) => {
+                r#"<strong>UNVERIFIED</strong> <span class="muted">(not provided)</span>"#
+                    .to_string()
+            }
+            Some(Value::String(s)) => match s.as_str() {
+                "disputed" => "<strong>DISPUTED</strong>".to_string(),
+                "unverified" => "<strong>UNVERIFIED</strong>".to_string(),
+                "reproduced" => "reproduced (self-reported)".to_string(),
+                other => format!(
+                    r#"<strong>UNVERIFIED</strong> <span class="muted">(unrecognized: <bdi>{}</bdi>)</span>"#,
+                    clean(other)
+                ),
+            },
+            Some(_) => r#"<strong>UNVERIFIED</strong> <span class="muted">(non-text value)</span>"#
+                .to_string(),
+        };
+        fn format_actor<'a>(
+            v: Option<&'a Value>,
+            clean: &dyn Fn(&str) -> String,
+        ) -> (String, Option<&'a str>) {
+            match v {
+                None | Some(Value::Null) => ("—".to_string(), None),
+                Some(Value::String(s)) => {
+                    let t = s.trim();
+                    if t.is_empty() {
+                        ("—".to_string(), None)
+                    } else {
+                        (format!("<bdi>{}</bdi>", clean(t)), Some(s.as_str()))
+                    }
+                }
+                Some(_) => ("(non-text value)".to_string(), None),
+            }
+        }
+        let (pid_html, pid_raw) = format_actor(obj.get("proposer_id"), &clean);
+        let (sid_html, sid_raw) = format_actor(obj.get("skeptic_id"), &clean);
+        let actors = if pid_html == "—" && sid_html == "—" {
+            "not provided".to_string()
+        } else {
+            let same_warn = match (pid_raw, sid_raw) {
+                (Some(p), Some(s)) => record_files_rs::imports::is_same_actor_id(p, s),
+                _ => false,
+            };
+            let extra = if same_warn {
+                " <strong>(same ID!)</strong>"
+            } else {
+                ""
+            };
+            format!("proposer: {pid_html}<br>skeptic: {sid_html}{extra}")
+        };
+        let tool = clean(&py_str(obj.get("tool").unwrap_or(&Value::Null)));
+        let loc = clean(&py_str(obj.get("location").unwrap_or(&Value::Null)));
+        let msg = clean(&py_str(obj.get("message").unwrap_or(&Value::Null)));
+        parts.push(format!(
+            "<tr><td><bdi>{id}</bdi><br><span class=\"muted\"><bdi>{status}</bdi></span></td><td>{badge}</td><td>{actors}</td><td><bdi>{tool}</bdi><br><span class=\"muted\"><bdi>{loc}</bdi></span></td><td><bdi>{msg}</bdi></td></tr>"
+        ));
+    }
+    parts.push("</tbody></table></section>".to_string());
+    parts
+}
+
 pub fn render_screen(
     report: Option<&Value>,
     questions: Option<&Vec<Value>>,
     review_pack: Option<&Value>,
 ) -> Result<String, ScreenError> {
-    if report.is_none() && questions.is_none() && review_pack.is_none() {
+    render_screen_with_imports(report, questions, review_pack, None)
+}
+
+pub fn render_screen_with_imports(
+    report: Option<&Value>,
+    questions: Option<&Vec<Value>>,
+    review_pack: Option<&Value>,
+    imports: Option<&Value>,
+) -> Result<String, ScreenError> {
+    if report.is_none() && questions.is_none() && review_pack.is_none() && imports.is_none() {
         return Err(ScreenError::msg(
-            "nothing to show: give a report, questions, a review pack or more than one",
+            "nothing to show: give a report, questions, a review pack, imports or more than one",
         ));
     }
     let body = match report {
@@ -356,6 +476,9 @@ pub fn render_screen(
     if review_pack.is_some() {
         nav.push(r##"<a href="#review-pack">Review pack</a>"##.to_string());
     }
+    if imports.is_some() {
+        nav.push(r##"<a href="#imports">Imported findings</a>"##.to_string());
+    }
     nav.push("</nav>".to_string());
     let mut parts = vec![
         "<!DOCTYPE html>".to_string(),
@@ -381,6 +504,9 @@ pub fn render_screen(
     }
     if let Some(pack) = review_pack {
         parts.extend(review_pack_section(pack));
+    }
+    if let Some(imp) = imports {
+        parts.extend(imports_section(imp));
     }
     parts.push(format!("<script>{SCRIPT}</script></body></html>"));
     Ok(parts.join(""))
@@ -414,5 +540,105 @@ mod tests {
         let page = render_screen(None, Some(&empty), Some(&pack)).unwrap();
         assert!(page.contains("No open questions"));
         assert!(!page.contains("Open questions ("));
+    }
+
+    #[test]
+    fn renders_imports_section_with_recheck_badges_and_escaping() {
+        let empty = json!({"evidex_imports": 1, "items": []});
+        let empty_page = render_screen_with_imports(None, None, None, Some(&empty)).unwrap();
+        assert!(empty_page.contains("No imported findings."));
+        assert!(empty_page.contains("untrusted self-reported metadata"));
+
+        let imports = json!({
+            "evidex_imports": 1,
+            "items": [
+                {
+                    "id": "imp-1",
+                    "status": "candidate",
+                    "tool": "agent<script>",
+                    "location": "src/a.py:1",
+                    "message": "Check <b>this</b>",
+                    "proposer_id": "Alice",
+                    "skeptic_id": "alice",
+                    "recheck_status": "disputed"
+                },
+                {
+                    "id": "imp-2",
+                    "status": "linked",
+                    "tool": "tool2",
+                    "location": "src/b.py:2",
+                    "message": "Unverified item",
+                    "proposer_id": "p1",
+                    "skeptic_id": "s1",
+                    "recheck_status": "unverified"
+                },
+                {
+                    "id": "imp-3",
+                    "status": "candidate",
+                    "tool": "tool3",
+                    "location": "src/c.py:3",
+                    "message": "Reproduced item",
+                    "recheck_status": "reproduced"
+                },
+                {
+                    "id": "imp-4",
+                    "status": "candidate",
+                    "tool": "tool4",
+                    "location": "src/d.py:4",
+                    "message": "No recheck"
+                }
+            ]
+        });
+        let page = render_screen_with_imports(None, None, None, Some(&imports)).unwrap();
+        assert!(page.contains(r##"<a href="#imports">Imported findings</a>"##));
+        assert!(page.contains(
+            "1 disputed, 2 unverified/not rechecked, 1 with identical proposer and skeptic ID."
+        ));
+        assert!(page.contains("<strong>DISPUTED</strong>"));
+        assert!(page.contains("<strong>UNVERIFIED</strong>"));
+        assert!(page.contains("reproduced (self-reported)"));
+        assert!(page.contains("(same ID!)"));
+        assert!(!page.contains("<script>agent"));
+        assert!(page.contains("agent&lt;script&gt;"));
+        assert!(page.contains("Check &lt;b&gt;this&lt;/b&gt;"));
+    }
+
+    #[test]
+    fn imports_section_catches_homoglyphs_bidi_and_non_string_values() {
+        let imports = json!({
+            "evidex_imports": 1,
+            "items": [
+                "not-an-object",
+                {
+                    "id": "imp-h",
+                    "status": "candidate",
+                    "tool": "t",
+                    "location": "src/safe.py\u{202e}:1",
+                    "message": "safe\u{202e}gnp.exe",
+                    "proposer_id": "\u{ff21}lice",
+                    "skeptic_id": "\u{0430}l\u{0456}\u{0441}\u{0435}",
+                    "recheck_status": "confirmed"
+                },
+                {
+                    "id": "imp-n",
+                    "status": "candidate",
+                    "tool": "t",
+                    "location": "a.py:1",
+                    "message": "m",
+                    "proposer_id": 123,
+                    "skeptic_id": "bob",
+                    "recheck_status": true
+                }
+            ]
+        });
+        let page = render_screen_with_imports(None, None, None, Some(&imports)).unwrap();
+        assert!(page.contains("invalid entry"));
+        assert!(page.contains("1 with identical proposer and skeptic ID."));
+        assert!(page.contains("3 unverified/not rechecked"));
+        assert!(page.contains("(same ID!)"));
+        assert!(!page.contains('\u{202e}'));
+        assert!(page.contains("<bdi>"));
+        assert!(page.contains("unrecognized: <bdi>confirmed</bdi>"));
+        assert!(page.contains("(non-text value)"));
     }
 }

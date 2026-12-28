@@ -718,14 +718,15 @@ pub fn run_import_findings(
                 Ok(pair) => pair,
                 Err(e) => return error_exit("import-findings", e, err),
             };
-            let counts = match imports::merge(&mut doc, &found, on_date) {
-                Ok(c) => c,
-                Err(e) => return error_exit("import-findings", e, err),
-            };
+            let (counts, merge_warnings) =
+                match imports::merge_with_warnings(&mut doc, &found, on_date) {
+                    Ok(pair) => pair,
+                    Err(e) => return error_exit("import-findings", e, err),
+                };
             if let Err(e) = imports::save(path, &doc) {
                 return error_exit("import-findings", e, err);
             }
-            for w in warnings {
+            for w in warnings.into_iter().chain(merge_warnings) {
                 let _ = write_line(err, &format!("note: {w}"));
             }
             let new = counts["new"].as_i64().unwrap_or(0);
