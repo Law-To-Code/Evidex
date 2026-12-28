@@ -582,6 +582,57 @@ pub fn run_discover(
 ) -> Option<ExitCode> {
     let tokens = text_args(args)?;
     let parsed = parse_args(&tokens)?;
+    if let Some(ref pack_raw) = parsed.pack {
+        let pack_p = Path::new(pack_raw);
+        let pack_abs = match resolve_path_for_guard(pack_p) {
+            Ok(p) => p,
+            Err(e) => {
+                let _ = write_line(err, &format!("discover: {e}"));
+                return Some(ExitCode::from(1));
+            }
+        };
+        let mut output_paths: Vec<(&str, std::path::PathBuf)> = vec![
+            ("--out", yaml_rs::py::py_path(Path::new(&parsed.out))),
+            (
+                "--questions",
+                yaml_rs::py::py_path(Path::new(&parsed.questions)),
+            ),
+        ];
+        for (flag, raw) in [
+            ("--briefs", parsed.briefs.as_deref()),
+            ("--lineage", parsed.lineage.as_deref()),
+            ("--five-op-ir", parsed.five_op_ir.as_deref()),
+            ("--trace", parsed.trace.as_deref()),
+        ]
+        .into_iter()
+        {
+            if let Some(r) = raw.filter(|s| !s.is_empty()) {
+                output_paths.push((flag, yaml_rs::py::py_path(Path::new(r))));
+            }
+        }
+        output_paths.push((
+            "--live-record",
+            yaml_rs::py::py_path(Path::new(&parsed.live_record)),
+        ));
+        for (flag, out_p) in &output_paths {
+            let out_abs = match resolve_path_for_guard(out_p) {
+                Ok(p) => p,
+                Err(e) => {
+                    let _ = write_line(err, &format!("discover: {e}"));
+                    return Some(ExitCode::from(1));
+                }
+            };
+            if paths_alias_ignore_ascii_case(&pack_abs, &out_abs)
+                || same_existing_inode(pack_p, out_p)
+            {
+                let _ = write_line(
+                    err,
+                    &format!("discover: --pack path must differ from {flag}"),
+                );
+                return Some(ExitCode::from(1));
+            }
+        }
+    }
     let pack_sha256 = match parsed.pack.as_deref() {
         Some(raw) => match file_sha256_nofollow(Path::new(raw), MAX_PACK_BYTES) {
             Ok(h) => Some(h),
@@ -1993,6 +2044,97 @@ mod tests {
                 .unwrap_err()
                 .contains("limit")
         );
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn pack_flag_rejects_output_path_collisions() {
+        let dir = tmp_dir("pack-collision");
+        let ddl = dir.join("schema.sql");
+        fs::write(&ddl, "CREATE TABLE users (id INT, email TEXT);\n").unwrap();
+        let pack = dir.join("pack.yaml");
+        fs::write(&pack, "pack: 1\nname: test\n").unwrap();
+        let pack_before = fs::read(&pack).unwrap();
+        let other_out = dir.join("inv.yaml");
+        let other_q = dir.join("q.yaml");
+
+        for flag in [
+            "-o",
+            "--questions",
+            "--briefs",
+            "--lineage",
+            "--five-op-ir",
+            "--trace",
+            "--live-record",
+        ] {
+            let mut args: Vec<OsString> = vec![
+                OsString::from("--name"),
+                OsString::from("T"),
+                OsString::from("--ddl"),
+                OsString::from(ddl.to_str().unwrap()),
+                OsString::from("--pack"),
+                OsString::from(pack.to_str().unwrap()),
+            ];
+            if flag == "-o" {
+                args.push(OsString::from("--questions"));
+                args.push(OsString::from(other_q.to_str().unwrap()));
+            } else if flag == "--questions" {
+                args.push(OsString::from("-o"));
+                args.push(OsString::from(other_out.to_str().unwrap()));
+            }
+            args.push(OsString::from(flag));
+            args.push(OsString::from(pack.to_str().unwrap()));
+            let mut out = Vec::new();
+            let mut err = Vec::new();
+            assert_eq!(
+                run_discover(&args, &mut out, &mut err),
+                Some(ExitCode::from(1)),
+                "{flag}"
+            );
+            let stderr = String::from_utf8_lossy(&err);
+            assert!(
+                stderr.contains("--pack path must differ from"),
+                "{flag}: {stderr}"
+            );
+            assert_eq!(fs::read(&pack).unwrap(), pack_before, "{flag}");
+        }
+        assert!(!other_out.exists());
+        assert!(!other_q.exists());
+
+        // Hardlink and symlink aliases are rejected too.
+        #[cfg(unix)]
+        {
+            let hard = dir.join("pack-hard.yaml");
+            fs::hard_link(&pack, &hard).unwrap();
+            let link = dir.join("pack-link.yaml");
+            std::os::unix::fs::symlink(&pack, &link).unwrap();
+            for alias in [&hard, &link] {
+                let mut out = Vec::new();
+                let mut err = Vec::new();
+                assert_eq!(
+                    run_discover(
+                        &os(&[
+                            "--name",
+                            "T",
+                            "--ddl",
+                            ddl.to_str().unwrap(),
+                            "--pack",
+                            pack.to_str().unwrap(),
+                            "--trace",
+                            alias.to_str().unwrap(),
+                        ]),
+                        &mut out,
+                        &mut err
+                    ),
+                    Some(ExitCode::from(1))
+                );
+                assert_eq!(fs::read(&pack).unwrap(), pack_before);
+                assert!(
+                    String::from_utf8_lossy(&err).contains("--pack path must differ from --trace")
+                );
+            }
+        }
 
         let _ = fs::remove_dir_all(&dir);
     }
