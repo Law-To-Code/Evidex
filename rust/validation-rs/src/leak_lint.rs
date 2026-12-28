@@ -647,10 +647,80 @@ fn scan_high_entropy_assignment(line: &str, file: &str, line_no: usize, report: 
     }
 }
 
+fn hex_val(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
+    }
+}
+
+/// Decode `%XX` and `\uXXXX` ASCII escapes in a single O(n) pass.
+/// Returns `None` when the line contains no decodable escape so benign lines allocate nothing.
+fn decode_escaped_ascii(line: &str) -> Option<String> {
+    let bytes = line.as_bytes();
+    if !bytes.contains(&b'%') && !bytes.contains(&b'\\') {
+        return None;
+    }
+    let mut out = String::with_capacity(bytes.len());
+    let mut changed = false;
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'%'
+            && i + 2 < bytes.len()
+            && let (Some(h), Some(l)) = (hex_val(bytes[i + 1]), hex_val(bytes[i + 2]))
+        {
+            let v = (h << 4) | l;
+            if (0x20..=0x7e).contains(&v) {
+                out.push(v as char);
+                i += 3;
+                changed = true;
+                continue;
+            }
+        }
+        if bytes[i] == b'\\'
+            && i + 5 < bytes.len()
+            && bytes[i + 1] == b'u'
+            && let (Some(a), Some(b), Some(c), Some(d)) = (
+                hex_val(bytes[i + 2]),
+                hex_val(bytes[i + 3]),
+                hex_val(bytes[i + 4]),
+                hex_val(bytes[i + 5]),
+            )
+        {
+            let cp = ((a as u32) << 12) | ((b as u32) << 8) | ((c as u32) << 4) | (d as u32);
+            if (0x20..=0x7e).contains(&cp) {
+                out.push(cp as u8 as char);
+                i += 6;
+                changed = true;
+                continue;
+            }
+        }
+        let ch = line[i..].chars().next().unwrap_or('\0');
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    changed.then_some(out)
+}
+
+fn scan_line_all(line: &str, label: &str, line_no: usize, report: &mut LeakReport) {
+    let bytes = line.as_bytes();
+    scan_private_key_block(line, label, line_no, report);
+    scan_aws_access_key(bytes, label, line_no, report);
+    scan_github_token(bytes, label, line_no, report);
+    scan_jwt_token(bytes, label, line_no, report);
+    scan_credential_in_url(line, label, line_no, report);
+    scan_bearer_token(line, label, line_no, report);
+    scan_email_address(line, label, line_no, report);
+    scan_high_entropy_assignment(line, label, line_no, report);
+}
+
 /// Scan UTF-8 text in strict O(n) single-pass linear time per line.
 pub fn scan_text(label: &str, text: &str, report: &mut LeakReport) {
     report.scanned_files += 1;
     let mut line_no = 0usize;
+    let mut prev_was_auth_header = false;
     let mut rest = text;
     while !rest.is_empty() {
         if report.truncated {
@@ -672,41 +742,46 @@ pub fn scan_text(label: &str, text: &str, report: &mut LeakReport) {
             None => (rest, ""),
         };
         rest = next;
-        let bytes = line.as_bytes();
-        scan_private_key_block(line, label, line_no, report);
-        scan_aws_access_key(bytes, label, line_no, report);
-        scan_github_token(bytes, label, line_no, report);
-        scan_jwt_token(bytes, label, line_no, report);
-        scan_credential_in_url(line, label, line_no, report);
-        scan_bearer_token(line, label, line_no, report);
-        scan_email_address(line, label, line_no, report);
-        scan_high_entropy_assignment(line, label, line_no, report);
+        scan_line_all(line, label, line_no, report);
+        if prev_was_auth_header {
+            let trimmed = line.trim_start();
+            if trimmed.len() > 7
+                && trimmed.as_bytes()[..6].eq_ignore_ascii_case(b"bearer")
+                && matches!(trimmed.as_bytes()[6], b' ' | b'\t')
+            {
+                let synth = format!("Authorization: {trimmed}");
+                scan_bearer_token(&synth, label, line_no, report);
+            }
+        }
+        if let Some(decoded) = decode_escaped_ascii(line) {
+            scan_line_all(&decoded, label, line_no, report);
+            if prev_was_auth_header {
+                let trimmed = decoded.trim_start();
+                if trimmed.len() > 7
+                    && trimmed.as_bytes()[..6].eq_ignore_ascii_case(b"bearer")
+                    && matches!(trimmed.as_bytes()[6], b' ' | b'\t')
+                {
+                    let synth = format!("Authorization: {trimmed}");
+                    scan_bearer_token(&synth, label, line_no, report);
+                }
+            }
+        }
+        let trimmed_end = line.trim_end();
+        if !trimmed_end.is_empty() {
+            let lower = trimmed_end.to_ascii_lowercase();
+            prev_was_auth_header =
+                lower.ends_with("authorization:") || lower.ends_with("authorization\":");
+        }
     }
 }
 
 fn open_regular_nofollow(path: &Path) -> Result<fs::File, String> {
     let mut opts = fs::OpenOptions::new();
     opts.read(true);
-    #[cfg(all(
-        any(target_os = "linux", target_os = "android"),
-        any(target_arch = "aarch64", target_arch = "arm")
-    ))]
+    #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
-        opts.custom_flags(0o100_000 | 0o4_000); // O_NOFOLLOW | O_NONBLOCK (arm/aarch64)
-    }
-    #[cfg(all(
-        any(target_os = "linux", target_os = "android"),
-        not(any(target_arch = "aarch64", target_arch = "arm"))
-    ))]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        opts.custom_flags(0o400_000 | 0o4_000); // O_NOFOLLOW | O_NONBLOCK (x86_64/generic)
-    }
-    #[cfg(target_os = "macos")]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        opts.custom_flags(0x0100 | 0x0004); // O_NOFOLLOW | O_NONBLOCK
+        opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
     let file = opts.open(path).map_err(|e| e.to_string())?;
     let meta = file.metadata().map_err(|e| e.to_string())?;

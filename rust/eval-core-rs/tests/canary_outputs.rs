@@ -220,7 +220,16 @@ fn planted_canaries_never_appear_across_all_outputs() {
     let inv_json = serde_json::to_string_pretty(&inv).unwrap();
     assert!(
         inv_json.contains("members"),
-        "expected SQLite members table to be discovered and sampled"
+        "expected SQLite members table to be discovered"
+    );
+    let collectors = inv["coverage"]["collectors_run"]
+        .as_array()
+        .expect("coverage.collectors_run must be an array");
+    assert!(
+        collectors
+            .iter()
+            .any(|v| v.as_str().is_some_and(|s| s.starts_with("values:"))),
+        "expected SQLite live value sampling collector in coverage.collectors_run, got {collectors:?}"
     );
     let q_text = format!("{questions:?}");
     assert_no_canaries("discover inventory", &inv_json, &canaries);
@@ -236,8 +245,20 @@ fn planted_canaries_never_appear_across_all_outputs() {
     // 2. review-pack (including with_git when git is available)
     let rp = build_review_pack(&inv, Some(&pack), Some(&repo), with_git).unwrap();
     let rp_json = serde_json::to_string_pretty(&rp).unwrap();
-    // Note: commit messages are currently tested explicitly here; if a canary leaks via
-    // git_commits, this assertion catches it immediately.
+    let git_commits = rp["git_commits"]
+        .as_object()
+        .expect("review-pack must contain git_commits object when with_git=true");
+    assert!(
+        !git_commits.is_empty(),
+        "expected non-empty git_commits to prove commit-summary redaction ran"
+    );
+    assert!(
+        git_commits.values().any(|entry| {
+            entry["summary"].as_str()
+                == Some("[redacted: possible secret or PII in commit summary]")
+        }),
+        "expected at least one redacted commit summary, got {git_commits:?}"
+    );
     assert_no_canaries("review-pack", &rp_json, &canaries);
 
     // 3. evaluate
@@ -307,40 +328,81 @@ fn planted_canaries_never_appear_across_all_outputs() {
 }
 
 #[test]
-fn review_pack_redacts_untrusted_inventory_strings() {
+fn review_pack_redacts_untrusted_inventory_strings_and_nested_values() {
     let aws = format!("{}{}", "AKIA", "CANARYTEST999999");
     let email = format!("secret.{}@corp.test", "owner");
+    let marker = "[redacted: possible secret or PII]";
     let inv = serde_json::json!({
         "system": { "name": "RedactTest" },
         "data_categories": [],
         "stores": [],
         "flows": [{
             "id": "f1",
-            "from": "app",
-            "to": format!("https://svc:{aws}@hook.internal/events"),
+            "from": format!("mailto:{email}"),
+            "to": { "url": format!("https://svc:{aws}@hook.internal/events") },
             "provenance": { "source": "code", "locator": "a.py:1", "collector": "test", "confidence": "low" }
         }],
         "documents": [{
             "kind": "privacy_notice",
-            "path_or_url": format!("mailto:{email}"),
+            "path_or_url": [format!("mailto:{email}")],
             "provenance": { "source": "ui", "locator": "index.html:1", "collector": "test", "confidence": "low" }
         }],
         "collection_points": [{
             "id": "cp1",
             "kind": "form",
-            "notice_link": format!("https://svc:{aws}@notice.internal/p"),
+            "notice_link": format!("https://svc%3A{aws}@notice.internal/p"),
             "provenance": { "source": "ui", "locator": "form.html:1", "collector": "test", "confidence": "low" }
+        }],
+        "automated_decisions": [{
+            "id": "ad1",
+            "component": "scorer",
+            "contest_channel": "appeals\\u0040corp.test",
+            "provenance": { "source": "code", "locator": "s.py:1", "collector": "test", "confidence": "low" }
         }],
         "coverage": {
             "read_failures": [{
                 "reader": "pg",
-                "target": "db",
+                "target": format!("postgres://svc:{aws}@db.internal/app"),
                 "problem": format!("failed with {email}")
             }]
         }
     });
     let rp = build_review_pack(&inv, None, None, false).unwrap();
+    assert_eq!(rp["inventory_summary"]["flows"][0]["from"], marker);
+    assert_eq!(rp["inventory_summary"]["flows"][0]["to"]["url"], marker);
+    assert_eq!(
+        rp["inventory_summary"]["documents"][0]["path_or_url"][0],
+        marker
+    );
+    assert_eq!(
+        rp["inventory_summary"]["collection_points"][0]["notice_link"],
+        marker
+    );
+    assert_eq!(
+        rp["inventory_summary"]["automated_decisions"][0]["contest_channel"],
+        marker
+    );
+    assert_eq!(rp["coverage"]["read_failures"][0]["target"], marker);
+    assert_eq!(rp["coverage"]["read_failures"][0]["problem"], marker);
     let json = serde_json::to_string_pretty(&rp).unwrap();
     assert_no_canaries("review-pack summary fields", &json, &[aws, email]);
-    assert!(json.contains("[redacted: possible secret or PII]"));
+}
+
+#[test]
+fn leak_lint_catches_encoded_and_multiline_bearer() {
+    let mut lr = LeakReport::default();
+    scan_text("enc.txt", "mailto:alice%40corp.test\n", &mut lr);
+    assert!(!lr.is_clean(), "expected percent-encoded email detection");
+
+    let mut lr2 = LeakReport::default();
+    scan_text("uni.txt", "contact: alice\\u0040corp.test\n", &mut lr2);
+    assert!(!lr2.is_clean(), "expected unicode-escaped email detection");
+
+    let mut lr3 = LeakReport::default();
+    scan_text(
+        "hdr.txt",
+        "Authorization:\nBearer tok_live_9x8c7v6b5n4m3k2j1h0g\n",
+        &mut lr3,
+    );
+    assert!(!lr3.is_clean(), "expected multiline Bearer detection");
 }

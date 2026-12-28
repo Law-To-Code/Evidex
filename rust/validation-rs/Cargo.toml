@@ -16,6 +16,9 @@ serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "
 sha2 = "0.10"
 yaml-rs = { path = "../yaml-rs" }
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [lints.clippy]
 all = { level = "warn", priority = -1 }
 

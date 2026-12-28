@@ -33,6 +33,9 @@ pub struct BlameInfo {
     pub line: u32,
     pub date: Option<String>,
     pub summary: Option<String>,
+    /// Cleaned commit summary before the 160-char display truncation (bounded to 2048 chars)
+    /// so downstream redactors do not miss secrets clipped by display truncation.
+    pub raw_summary: Option<String>,
 }
 
 fn is_unsafe_char(ch: char) -> bool {
@@ -40,10 +43,13 @@ fn is_unsafe_char(ch: char) -> bool {
         ch,
         '\u{0000}'..='\u{001f}'
             | '\u{007f}'..='\u{009f}'
+            | '\u{00ad}'
+            | '\u{034f}'
             | '\u{061c}'
+            | '\u{180e}'
             | '\u{200b}'..='\u{200f}'
             | '\u{2028}'..='\u{202e}'
-            | '\u{2060}'..='\u{2069}'
+            | '\u{2060}'..='\u{206f}'
             | '\u{feff}'
     )
 }
@@ -502,6 +508,7 @@ fn blame_with_context(
         return None;
     }
     let mut summary: Option<String> = None;
+    let mut raw_summary: Option<String> = None;
     let mut date: Option<String> = None;
     for raw_item in lines {
         if raw_item.starts_with('\t') {
@@ -512,7 +519,9 @@ fn blame_with_context(
             return None;
         }
         if let Some(rest) = item.strip_prefix("summary ") {
+            let full = clean_text(rest, 2048);
             let cleaned = clean_text(rest, MAX_SUMMARY_CHARS);
+            raw_summary = (!full.is_empty()).then_some(full);
             summary = (!cleaned.is_empty()).then_some(cleaned);
         } else if let Some(rest) = item.strip_prefix("author-time ") {
             date = rest.trim().parse::<i64>().ok().and_then(unix_to_iso_date);
@@ -524,6 +533,7 @@ fn blame_with_context(
         line,
         date,
         summary,
+        raw_summary,
     })
 }
 
