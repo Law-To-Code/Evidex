@@ -85,37 +85,10 @@ pub(crate) fn contains(seq: &[String], pattern: &[&str]) -> bool {
 
 /// Return (category, confidence) pairs for a column, from its name and its table's name.
 pub fn by_name(column: &Column) -> Vec<(String, String)> {
-    let toks = tokens(&column.name);
-    let mut best_len = 0usize;
-    let mut best: Vec<(String, Vec<String>)> = Vec::new();
-    for cat in core_data_rs::DATA_CATEGORIES {
-        for pattern in cat.names {
-            let pat: Vec<String> = pattern.iter().map(|s| (*s).to_string()).collect();
-            if contains(&toks, pattern) {
-                if pattern.len() > best_len {
-                    best_len = pattern.len();
-                    best = vec![(cat.id.to_string(), pat.clone())];
-                } else if pattern.len() == best_len && best.iter().all(|(c, _)| c != cat.id) {
-                    best.push((cat.id.to_string(), pat));
-                }
-            }
-        }
-    }
-    let mut out: Vec<(String, String)> = Vec::new();
-    for (cat_id, pattern) in best {
-        let weak = pattern.len() == 1 && WEAK.contains(&pattern[0].as_str());
-        out.push((cat_id, if weak { "low" } else { "medium" }.to_string()));
-    }
-    if out.is_empty() && toks == vec!["name".to_string()] {
-        let table_toks = tokens(&column.table);
-        if table_toks
-            .iter()
-            .any(|t| PEOPLE_TABLES.contains(&t.as_str()))
-        {
-            out.push(("name".to_string(), "medium".to_string()));
-        }
-    }
-    out
+    crate::trace::by_name_with_trace(column)
+        .into_iter()
+        .map(|(cat, conf, _, _)| (cat, conf))
+        .collect()
 }
 
 pub(crate) fn rank(conf: &str) -> i32 {
@@ -128,36 +101,10 @@ pub(crate) fn rank(conf: &str) -> i32 {
 }
 
 fn value_categories(hits: &BTreeMap<String, u64>, sampled: u64) -> Vec<(String, String)> {
-    let mut out: BTreeMap<String, String> = BTreeMap::new();
-    let mut entity_to_cat: BTreeMap<&str, &str> = BTreeMap::new();
-    for cat in core_data_rs::DATA_CATEGORIES {
-        for entity in cat.entities {
-            entity_to_cat.insert(entity, cat.id);
-        }
-    }
-    for (entity, count) in hits {
-        let Some(cat) = entity_to_cat.get(entity.as_str()) else {
-            continue;
-        };
-        if sampled == 0 {
-            continue;
-        }
-        let share = (*count as f64) / (sampled as f64);
-        if NOISY_ENTITIES.contains(&entity.as_str()) && share < 0.5 {
-            continue;
-        }
-        let conf = if share >= 0.5 {
-            "high"
-        } else if share >= 0.1 {
-            "medium"
-        } else {
-            "low"
-        };
-        if rank(conf) > rank(out.get(*cat).map(String::as_str).unwrap_or("")) {
-            out.insert((*cat).to_string(), conf.to_string());
-        }
-    }
-    out.into_iter().collect()
+    crate::trace::value_categories_with_trace(hits, sampled)
+        .into_iter()
+        .map(|(cat, conf, _, _)| (cat, conf))
+        .collect()
 }
 
 pub fn classify(collected: &Collected) -> Vec<Match> {

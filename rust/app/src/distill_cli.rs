@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fs;
-use std::io::{self, Read, Write};
+use std::io::{self, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -11,9 +11,6 @@ use eval_core_rs::distill::{
     MAX_HOLDOUT_IDS, MAX_SUPPORT_PARAM, PromoteOptions, ProposeOptions, check_promote,
     load_holdout_ids, propose_shadow_rules,
 };
-use ring::digest::{SHA256, digest};
-
-const MAX_PACK_BYTES: u64 = 20_000_000;
 
 fn write_line(w: &mut impl Write, line: &str) -> bool {
     match writeln!(w, "{line}") {
@@ -55,33 +52,6 @@ fn take_opt(tokens: &[String], i: &mut usize, flag: &str) -> Result<Option<Strin
         return Ok(Some(next.clone()));
     }
     Ok(None)
-}
-
-fn file_sha256(path: &Path) -> Result<String, String> {
-    let meta = fs::metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    if !meta.is_file() {
-        return Err(format!("{}: not a regular file", path.display()));
-    }
-    let mut file = fs::File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let mut bytes = Vec::new();
-    Read::by_ref(&mut file)
-        .take(MAX_PACK_BYTES + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|e| format!("{}: {e}", path.display()))?;
-    if (bytes.len() as u64) > MAX_PACK_BYTES {
-        return Err(format!(
-            "{}: exceeds {MAX_PACK_BYTES}-byte limit",
-            path.display()
-        ));
-    }
-    let sum = digest(&SHA256, &bytes);
-    let mut out = String::with_capacity(7 + 64);
-    out.push_str("sha256:");
-    for b in sum.as_ref() {
-        use std::fmt::Write as _;
-        let _ = write!(out, "{b:02x}");
-    }
-    Ok(out)
 }
 
 fn starts_with_ignore_ascii_case(path: &Path, prefix: &Path) -> bool {
@@ -186,6 +156,7 @@ fn run_propose(tokens: &[String], out: &mut impl Write, err: &mut impl Write) ->
     let mut pack: Option<String> = None;
     let mut out_path: Option<String> = None;
     let mut min_support: Option<usize> = None;
+    let mut allow_empty_holdout = false;
     let mut i = 0;
     while i < tokens.len() {
         let tok = &tokens[i];
@@ -215,7 +186,16 @@ fn run_propose(tokens: &[String], out: &mut impl Write, err: &mut impl Write) ->
             );
             return ExitCode::from(2);
         }
-        if let Some(v) = opt!("--history") {
+        if tok == "--allow-empty-holdout" {
+            if allow_empty_holdout {
+                let _ = write_line(
+                    err,
+                    "evidex distill propose: error: argument --allow-empty-holdout: given more than once",
+                );
+                return ExitCode::from(2);
+            }
+            allow_empty_holdout = true;
+        } else if let Some(v) = opt!("--history") {
             once!(&mut history, "--history", v);
         } else if let Some(v) = opt!("--inventory") {
             once!(&mut inventory, "--inventory", v);
@@ -385,13 +365,23 @@ fn run_propose(tokens: &[String], out: &mut impl Write, err: &mut impl Write) ->
         }
     }
     if holdout_ids.is_empty() {
+        if !allow_empty_holdout {
+            let _ = write_line(
+                err,
+                "evidex distill propose: error: at least one holdout ID is required (pass --holdout or --benchmark, or --allow-empty-holdout to override)",
+            );
+            return ExitCode::from(2);
+        }
         let _ = write_line(
             err,
             "note: distill propose ran with zero holdout IDs excluded; pass --holdout or --benchmark to separate evaluation cases",
         );
     }
     let pack_sha256 = match pack.as_deref() {
-        Some(p) => match file_sha256(Path::new(p)) {
+        Some(p) => match crate::discover_cli::file_sha256_nofollow(
+            Path::new(p),
+            crate::discover_cli::MAX_PACK_BYTES,
+        ) {
             Ok(h) => Some(h),
             Err(e) => {
                 let _ = write_line(err, &format!("distill: {e}"));
@@ -450,6 +440,7 @@ fn run_check_promote(tokens: &[String], out: &mut impl Write, err: &mut impl Wri
     let mut signoff: Option<String> = None;
     let mut history: Option<String> = None;
     let mut holdout_report: Option<String> = None;
+    let mut holdout_cases: Option<String> = None;
     let mut baseline: Option<String> = None;
     let mut allow_reduction = false;
     let mut i = 0;
@@ -485,6 +476,8 @@ fn run_check_promote(tokens: &[String], out: &mut impl Write, err: &mut impl Wri
             once!(&mut history, "--history", v);
         } else if let Some(v) = opt!("--holdout-report") {
             once!(&mut holdout_report, "--holdout-report", v);
+        } else if let Some(v) = opt!("--holdout-cases") {
+            once!(&mut holdout_cases, "--holdout-cases", v);
         } else if let Some(v) = opt!("--baseline-rules") {
             once!(&mut baseline, "--baseline-rules", v);
         } else {
@@ -508,6 +501,7 @@ fn run_check_promote(tokens: &[String], out: &mut impl Write, err: &mut impl Wri
         signoff_path: Path::new(&signoff),
         history_path: Path::new(&history),
         holdout_report_path: holdout_report.as_deref().map(Path::new),
+        holdout_cases_path: holdout_cases.as_deref().map(Path::new),
         baseline_rules_path: baseline.as_deref().map(Path::new),
         allow_protection_reduction: allow_reduction,
     }) {
@@ -541,4 +535,137 @@ fn run_check_promote(tokens: &[String], out: &mut impl Write, err: &mut impl Wri
         ),
     );
     ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn tmp_dir(name: &str) -> std::path::PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!(
+            "evidex-distill-cli-test-{}-{}-{name}",
+            std::process::id(),
+            nanos
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn os(xs: &[&str]) -> Vec<OsString> {
+        xs.iter().map(OsString::from).collect()
+    }
+
+    #[test]
+    fn propose_fails_closed_without_holdout_and_handles_flags() {
+        let dir = tmp_dir("propose-gate");
+        let hist = dir.join("history.jsonl");
+        fs::write(&hist, "").unwrap();
+        let empty_holdout = dir.join("empty.json");
+        fs::write(&empty_holdout, "[]\n").unwrap();
+
+        let mut out = Vec::new();
+        let mut err = Vec::new();
+        // Missing --holdout/--benchmark without --allow-empty-holdout -> exit 2
+        assert_eq!(
+            run_distill(
+                &os(&["propose", "--history", hist.to_str().unwrap()]),
+                &mut out,
+                &mut err
+            ),
+            Some(ExitCode::from(2))
+        );
+        assert!(String::from_utf8_lossy(&err).contains("--allow-empty-holdout"));
+
+        // Empty holdout file without --allow-empty-holdout -> exit 2
+        out.clear();
+        err.clear();
+        assert_eq!(
+            run_distill(
+                &os(&[
+                    "propose",
+                    "--history",
+                    hist.to_str().unwrap(),
+                    "--holdout",
+                    empty_holdout.to_str().unwrap(),
+                ]),
+                &mut out,
+                &mut err
+            ),
+            Some(ExitCode::from(2))
+        );
+
+        // Duplicate --allow-empty-holdout -> exit 2
+        out.clear();
+        err.clear();
+        assert_eq!(
+            run_distill(
+                &os(&[
+                    "propose",
+                    "--history",
+                    hist.to_str().unwrap(),
+                    "--allow-empty-holdout",
+                    "--allow-empty-holdout",
+                ]),
+                &mut out,
+                &mut err
+            ),
+            Some(ExitCode::from(2))
+        );
+        assert!(String::from_utf8_lossy(&err).contains("given more than once"));
+
+        // Explicit --allow-empty-holdout proceeds with warning and null holdout_digest
+        out.clear();
+        err.clear();
+        assert_eq!(
+            run_distill(
+                &os(&[
+                    "propose",
+                    "--history",
+                    hist.to_str().unwrap(),
+                    "--allow-empty-holdout",
+                ]),
+                &mut out,
+                &mut err
+            ),
+            Some(ExitCode::SUCCESS)
+        );
+        let stderr = String::from_utf8_lossy(&err);
+        assert!(stderr.contains("zero holdout IDs excluded"), "{stderr}");
+        let stdout = String::from_utf8_lossy(&out);
+        let doc = yaml_rs::load_yaml(&stdout).unwrap();
+        assert!(doc["holdout_digest"].is_null());
+        assert_eq!(doc["holdout_count"], 0);
+
+        // Duplicate --holdout-cases in check-promote -> exit 2
+        out.clear();
+        err.clear();
+        assert_eq!(
+            run_distill(
+                &os(&[
+                    "check-promote",
+                    "--candidate",
+                    hist.to_str().unwrap(),
+                    "--signoff",
+                    hist.to_str().unwrap(),
+                    "--history",
+                    hist.to_str().unwrap(),
+                    "--holdout-cases",
+                    empty_holdout.to_str().unwrap(),
+                    "--holdout-cases",
+                    empty_holdout.to_str().unwrap(),
+                ]),
+                &mut out,
+                &mut err
+            ),
+            Some(ExitCode::from(2))
+        );
+        assert!(String::from_utf8_lossy(&err).contains("given more than once"));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

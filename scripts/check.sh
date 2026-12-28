@@ -185,10 +185,20 @@ cmp -s "$TMP/trace1.json" "$TMP/trace2.json"
 import json, sys
 doc = json.load(open(sys.argv[1]))
 assert doc["format"] == "evidex-trace/1"
+assert doc["versions"]["pack_sha256"] is None
 assert doc["versions"]["classifier_catalog_version"].startswith("sha256:")
 assert len(doc["entries"]) >= 1
 assert doc["entries"][0]["matched_rule"]
 assert doc["entries"][0]["decision_trace"]
+PY
+run_evidex discover --name TraceCheck --ddl "$TMP/bench/schema.sql" --pack packs/eu-gdpr.yaml \
+    -o "$TMP/t-inv-pack.yaml" --questions "$TMP/t-q-pack.yaml" --trace "$TMP/trace-pack.json" >/dev/null
+cmp -s "$TMP/t-inv1.yaml" "$TMP/t-inv-pack.yaml"
+"$PY" - "$TMP/trace-pack.json" packs/eu-gdpr.yaml <<'PY'
+import hashlib, json, sys
+doc = json.load(open(sys.argv[1]))
+expected = "sha256:" + hashlib.sha256(open(sys.argv[2], "rb").read()).hexdigest()
+assert doc["versions"]["pack_sha256"] == expected, (doc["versions"], expected)
 PY
 
 cat > "$TMP/d-inv.yaml" <<'YAML'
@@ -225,26 +235,66 @@ run_evidex distill propose --help | grep -q -- "--history"
 run_evidex distill check-promote --help | grep -q -- "--candidate"
 run_evidex history record --inventory "$TMP/d-inv.yaml" --history "$TMP/d-hist.jsonl" --by RecCheck >/dev/null
 printf '["holdout_tbl.cell_num"]\n' > "$TMP/d-holdout.json"
+set +e
+run_evidex distill propose --history "$TMP/d-hist.jsonl" --inventory "$TMP/d-inv.yaml" >"$TMP/dh.out" 2>"$TMP/dh.err"
+dh_code=$?
+set -e
+test "$dh_code" -eq 2
+grep -q -- "--allow-empty-holdout" "$TMP/dh.err"
+run_evidex distill propose --history "$TMP/d-hist.jsonl" --inventory "$TMP/d-inv.yaml" --allow-empty-holdout -o "$TMP/d-cand-empty.yaml" >/dev/null 2>"$TMP/dhe.err"
+grep -q "zero holdout IDs excluded" "$TMP/dhe.err"
+"$PY" - "$TMP/d-cand-empty.yaml" <<'PY'
+import sys, yaml
+doc = yaml.safe_load(open(sys.argv[1]))
+assert doc["holdout_digest"] is None, doc
+assert doc["holdout_count"] == 0, doc
+PY
 run_evidex distill propose --history "$TMP/d-hist.jsonl" --inventory "$TMP/d-inv.yaml" --holdout "$TMP/d-holdout.json" -o "$TMP/d-cand.yaml" >/dev/null
 "$PY" - "$TMP/d-cand.yaml" <<'PY'
 import sys, yaml
-doc = yaml.safe_load(open(sys.argv[1]))
+raw = open(sys.argv[1]).read()
+doc = yaml.safe_load(raw)
 assert doc["mode"] == "shadow"
 assert doc["active"] is False
 assert doc["auto_apply"] is False
 assert doc["holdout_excluded_count"] == 1
+assert doc["holdout_count"] == 1
+assert isinstance(doc["holdout_digest"], str) and doc["holdout_digest"].startswith("sha256:") and len(doc["holdout_digest"]) == 71, doc
+assert "holdout_tbl.cell_num" not in raw.lower(), "raw holdout ID leaked into candidate"
 assert len(doc["stage1_rules"]) >= 1
 for r in doc["stage1_rules"] + doc["stage2_rules"]:
     assert "cell" not in r["pattern"] and "holdout_tbl" not in r.get("table_token", ""), r
 PY
 sed 's/"action": "confirmed"/"action": "changed"/' "$TMP/d-hist.jsonl" > "$TMP/d-hist-bad.jsonl"
 set +e
-run_evidex distill propose --history "$TMP/d-hist-bad.jsonl" --inventory "$TMP/d-inv.yaml" >"$TMP/db.out" 2>"$TMP/db.err"
+run_evidex distill propose --history "$TMP/d-hist-bad.jsonl" --inventory "$TMP/d-inv.yaml" --allow-empty-holdout >"$TMP/db.out" 2>"$TMP/db.err"
 db_code=$?
 set -e
 test "$db_code" -eq 1
-cat > "$TMP/d-holdout-ok.json" <<'JSON'
+cat > "$TMP/d-holdout-unbound.json" <<'JSON'
 {"ok": true, "cases": 2, "planted_recall": 1.0, "metrics_v2": {"brake_state": "observing", "holdout_mismatches": 0, "holdout_count": 1}}
+JSON
+cat > "$TMP/d-holdout-wrong.json" <<'JSON'
+{"ok": true, "cases": 2, "planted_recall": 1.0, "candidate_semantic_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "holdout_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111", "metrics_v2": {"brake_state": "observing", "holdout_mismatches": 0, "holdout_count": 1}}
+JSON
+"$PY" - "$TMP/d-cand.yaml" "$TMP/d-holdout-ok.json" <<'PY'
+import json, sys, yaml
+cand = yaml.safe_load(open(sys.argv[1]))
+rep = {
+    "ok": True,
+    "cases": 2,
+    "planted_recall": 1.0,
+    "candidate_semantic_digest": cand["semantic_digest"],
+    "holdout_digest": cand["holdout_digest"],
+    "metrics_v2": {"brake_state": "observing", "holdout_mismatches": 0, "holdout_count": 1},
+}
+json.dump(rep, open(sys.argv[2], "w"))
+PY
+cat > "$TMP/d-cases-bad.json" <<'JSON'
+[{"id": "holdout_tbl.cell_num", "table": "holdout_tbl", "column": "cell_num", "expected_category": "government_id"}]
+JSON
+cat > "$TMP/d-cases-ok.json" <<'JSON'
+[{"id": "holdout_tbl.cell_num", "table": "holdout_tbl", "column": "cell_num", "expected_category": null}]
 JSON
 run_evidex signoff start --subject "$TMP/d-cand.yaml" --kind rule_pack --title "Distill self" \
     --roles lawyer,dpo --by "Coord" -o "$TMP/d-so-self.yaml" >/dev/null
@@ -262,13 +312,32 @@ run_evidex signoff start --subject "$TMP/d-cand.yaml" --kind rule_pack --title "
     --roles lawyer,dpo --by "Coord" -o "$TMP/d-so-ok.yaml" >/dev/null
 run_evidex signoff decide "$TMP/d-so-ok.yaml" --step step1 --by "Dana Lee" --role lawyer --approve >/dev/null
 run_evidex signoff decide "$TMP/d-so-ok.yaml" --step step2 --by "Kim Tran" --role dpo --approve >/dev/null
+set +e
 run_evidex distill check-promote --candidate "$TMP/d-cand.yaml" --signoff "$TMP/d-so-ok.yaml" \
-    --history "$TMP/d-hist.jsonl" --holdout-report "$TMP/d-holdout-ok.json" | grep -q "promotion checks passed"
+    --history "$TMP/d-hist.jsonl" --holdout-report "$TMP/d-holdout-unbound.json" >"$TMP/dpu.out" 2>"$TMP/dpu.err"
+dpu_code=$?
+run_evidex distill check-promote --candidate "$TMP/d-cand.yaml" --signoff "$TMP/d-so-ok.yaml" \
+    --history "$TMP/d-hist.jsonl" --holdout-report "$TMP/d-holdout-wrong.json" >"$TMP/dpw.out" 2>"$TMP/dpw.err"
+dpw_code=$?
+run_evidex distill check-promote --candidate "$TMP/d-cand.yaml" --signoff "$TMP/d-so-ok.yaml" \
+    --history "$TMP/d-hist.jsonl" --holdout-report "$TMP/d-holdout-ok.json" --holdout-cases "$TMP/d-cases-bad.json" >"$TMP/dpc.out" 2>"$TMP/dpc.err"
+dpc_code=$?
+set -e
+test "$dpu_code" -eq 1
+grep -q "candidate_semantic_digest" "$TMP/dpu.err"
+grep -q "holdout_digest" "$TMP/dpu.err"
+test "$dpw_code" -eq 1
+grep -q "candidate_semantic_digest mismatch" "$TMP/dpw.err"
+grep -q "holdout_digest mismatch" "$TMP/dpw.err"
+test "$dpc_code" -eq 1
+grep -q "shadow rule evaluation" "$TMP/dpc.err"
+run_evidex distill check-promote --candidate "$TMP/d-cand.yaml" --signoff "$TMP/d-so-ok.yaml" \
+    --history "$TMP/d-hist.jsonl" --holdout-report "$TMP/d-holdout-ok.json" --holdout-cases "$TMP/d-cases-ok.json" | grep -q "promotion checks passed"
 
 mkdir -p "$TMP/fakerepo/.git" "$TMP/fakerepo/packs/sub"
 ln -s "$TMP/fakerepo/packs/sub" "$TMP/p-esc"
 set +e
-run_evidex distill propose --history "$TMP/d-hist.jsonl" --inventory "$TMP/d-inv.yaml" \
+run_evidex distill propose --history "$TMP/d-hist.jsonl" --inventory "$TMP/d-inv.yaml" --holdout "$TMP/d-holdout.json" \
     -o "$TMP/p-esc/../shadow.yaml" >"$TMP/pe.out" 2>"$TMP/pe.err"
 pe_code=$?
 set -e
@@ -279,7 +348,7 @@ grep -q "packs/" "$TMP/pe.err"
 mkdir -p "$TMP/standalone"
 cp packs/eu-gdpr.yaml "$TMP/standalone/eu-gdpr.yaml"
 set +e
-run_evidex distill propose --history "$TMP/d-hist.jsonl" --inventory "$TMP/d-inv.yaml" \
+run_evidex distill propose --history "$TMP/d-hist.jsonl" --inventory "$TMP/d-inv.yaml" --holdout "$TMP/d-holdout.json" \
     --pack "$TMP/standalone/eu-gdpr.yaml" -o "$TMP/standalone/shadow.yaml" >"$TMP/ps.out" 2>"$TMP/ps.err"
 ps_code=$?
 set -e
@@ -289,7 +358,7 @@ grep -q "packs/" "$TMP/ps.err"
 
 ln "$TMP/standalone/eu-gdpr.yaml" "$TMP/hl-shadow.yaml"
 set +e
-run_evidex distill propose --history "$TMP/d-hist.jsonl" --inventory "$TMP/d-inv.yaml" \
+run_evidex distill propose --history "$TMP/d-hist.jsonl" --inventory "$TMP/d-inv.yaml" --holdout "$TMP/d-holdout.json" \
     -o "$TMP/hl-shadow.yaml" >"$TMP/hl.out" 2>"$TMP/hl.err"
 hl_code=$?
 set -e
