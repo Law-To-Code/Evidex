@@ -92,6 +92,71 @@ fn collect_locators(inv: &Value) -> Vec<String> {
     locs
 }
 
+fn redact_str(s: &str, label: &str, marker: &str) -> String {
+    let mut lr = validation_rs::leak_lint::LeakReport::default();
+    validation_rs::leak_lint::scan_text(label, s, &mut lr);
+    if lr.is_clean() {
+        s.to_string()
+    } else {
+        marker.to_string()
+    }
+}
+
+const MAX_REDACT_DEPTH: usize = 64;
+
+fn redact_value(val: &Value, label: &str, marker: &str) -> Value {
+    redact_value_depth(val, label, marker, 0)
+}
+
+fn redact_value_depth(val: &Value, label: &str, marker: &str, depth: usize) -> Value {
+    if depth >= MAX_REDACT_DEPTH {
+        return json!(marker);
+    }
+    match val {
+        Value::String(s) => json!(redact_str(s, label, marker)),
+        Value::Array(items) => Value::Array(
+            items
+                .iter()
+                .map(|it| redact_value_depth(it, label, marker, depth + 1))
+                .collect(),
+        ),
+        Value::Object(map) => {
+            let mut out = Map::with_capacity(map.len());
+            for (k, v) in map {
+                let rk = redact_str(k, label, marker);
+                let rv = if let Value::String(vs) = v {
+                    let raw_pair = format!("{k}: {vs}");
+                    let qk = serde_json::to_string(k).unwrap_or_default();
+                    let qv = serde_json::to_string(vs).unwrap_or_default();
+                    let quoted_pair = format!("{qk}: {qv}");
+                    let mut lr = validation_rs::leak_lint::LeakReport::default();
+                    validation_rs::leak_lint::scan_text(label, &raw_pair, &mut lr);
+                    if lr.is_clean() {
+                        validation_rs::leak_lint::scan_text(label, &quoted_pair, &mut lr);
+                    }
+                    if !lr.is_clean() {
+                        json!(marker)
+                    } else {
+                        json!(redact_str(vs, label, marker))
+                    }
+                } else {
+                    redact_value_depth(v, label, marker, depth + 1)
+                };
+                out.insert(rk, rv);
+            }
+            Value::Object(out)
+        }
+        other => other.clone(),
+    }
+}
+
+fn redact_field(val: Option<&Value>, label: &str) -> Value {
+    match val {
+        Some(v) => redact_value(v, label, "[redacted: possible secret or PII]"),
+        None => Value::Null,
+    }
+}
+
 fn inventory_summary(inv: &Value) -> Value {
     let data_categories: Vec<Value> = arr_slice(inv.get("data_categories"))
         .iter()
@@ -116,13 +181,13 @@ fn inventory_summary(inv: &Value) -> Value {
         .iter()
         .filter(|s| s.get("id").is_some_and(yaml_rs::py::is_truthy))
         .map(|s| {
-            let loc = s
-                .get("provenance")
-                .and_then(|p| p.get("locator"))
-                .filter(|v| yaml_rs::py::is_truthy(v))
-                .or_else(|| s.get("confirmed").and_then(|c| c.get("locator")))
-                .cloned()
-                .unwrap_or(Value::Null);
+            let loc = redact_field(
+                s.get("provenance")
+                    .and_then(|p| p.get("locator"))
+                    .filter(|v| yaml_rs::py::is_truthy(v))
+                    .or_else(|| s.get("confirmed").and_then(|c| c.get("locator"))),
+                "store_locator",
+            );
             let mut found_fields: Vec<String> = s
                 .get("found_fields")
                 .and_then(Value::as_object)
@@ -150,12 +215,12 @@ fn inventory_summary(inv: &Value) -> Value {
         .map(|f| {
             json!({
                 "id": f.get("id").cloned().unwrap_or(Value::Null),
-                "from": f.get("from").cloned().unwrap_or(Value::Null),
-                "to": f.get("to").cloned().unwrap_or(Value::Null),
+                "from": redact_field(f.get("from"), "flow_from"),
+                "to": redact_field(f.get("to"), "flow_to"),
                 "destination_country": f.get("destination_country").cloned().unwrap_or(Value::Null),
                 "data_categories": f.get("data_categories").and_then(Value::as_array).cloned().unwrap_or_default(),
                 "mechanism": f.get("mechanism").cloned().unwrap_or(Value::Null),
-                "locator": f.get("provenance").and_then(|p| p.get("locator")).cloned().unwrap_or(Value::Null),
+                "locator": redact_field(f.get("provenance").and_then(|p| p.get("locator")), "flow_locator"),
             })
         })
         .collect();
@@ -179,7 +244,7 @@ fn inventory_summary(inv: &Value) -> Value {
                 "purpose": c.get("purpose").cloned().unwrap_or(Value::Null),
                 "capture_point": c.get("capture_point").cloned().unwrap_or(Value::Null),
                 "record_table": c.get("record_table").cloned().unwrap_or(Value::Null),
-                "locator": c.get("provenance").and_then(|p| p.get("locator")).cloned().unwrap_or(Value::Null),
+                "locator": redact_field(c.get("provenance").and_then(|p| p.get("locator")), "consent_locator"),
             })
         })
         .collect();
@@ -189,11 +254,11 @@ fn inventory_summary(inv: &Value) -> Value {
         .map(|d| {
             json!({
                 "kind": d.get("kind").cloned().unwrap_or(Value::Null),
-                "path_or_url": d.get("path_or_url").cloned().unwrap_or(Value::Null),
+                "path_or_url": redact_field(d.get("path_or_url"), "document_path_or_url"),
                 "version": d.get("version").cloned().unwrap_or(Value::Null),
                 "shown_before_submit": d.get("shown_before_submit").cloned().unwrap_or(Value::Null),
                 "items_present": d.get("items_present").and_then(Value::as_array).cloned().unwrap_or_default(),
-                "locator": d.get("provenance").and_then(|p| p.get("locator")).cloned().unwrap_or(Value::Null),
+                "locator": redact_field(d.get("provenance").and_then(|p| p.get("locator")), "document_locator"),
             })
         })
         .collect();
@@ -207,8 +272,8 @@ fn inventory_summary(inv: &Value) -> Value {
                 "component": d.get("component").cloned().unwrap_or(Value::Null),
                 "inputs": d.get("inputs").and_then(Value::as_array).cloned().unwrap_or_default(),
                 "human_review_step": d.get("human_review_step").cloned().unwrap_or(Value::Null),
-                "contest_channel": d.get("contest_channel").cloned().unwrap_or(Value::Null),
-                "locator": d.get("provenance").and_then(|p| p.get("locator")).cloned().unwrap_or(Value::Null),
+                "contest_channel": redact_field(d.get("contest_channel"), "contest_channel"),
+                "locator": redact_field(d.get("provenance").and_then(|p| p.get("locator")), "automated_decision_locator"),
             })
         })
         .collect();
@@ -222,7 +287,7 @@ fn inventory_summary(inv: &Value) -> Value {
                 "deletes": j.get("deletes").and_then(Value::as_array).cloned().unwrap_or_default(),
                 "data_categories": j.get("data_categories").and_then(Value::as_array).cloned().unwrap_or_default(),
                 "after_days": j.get("after_days").cloned().unwrap_or(Value::Null),
-                "locator": j.get("provenance").and_then(|p| p.get("locator")).cloned().unwrap_or(Value::Null),
+                "locator": redact_field(j.get("provenance").and_then(|p| p.get("locator")), "deletion_job_locator"),
             })
         })
         .collect();
@@ -235,9 +300,9 @@ fn inventory_summary(inv: &Value) -> Value {
                 "id": p.get("id").cloned().unwrap_or(Value::Null),
                 "kind": p.get("kind").cloned().unwrap_or(Value::Null),
                 "fields": p.get("fields").and_then(Value::as_array).cloned().unwrap_or_default(),
-                "notice_link": p.get("notice_link").cloned().unwrap_or(Value::Null),
+                "notice_link": redact_field(p.get("notice_link"), "notice_link"),
                 "notice_link_seen": p.get("notice_link_seen").cloned().unwrap_or(Value::Null),
-                "locator": p.get("provenance").and_then(|p| p.get("locator")).cloned().unwrap_or(Value::Null),
+                "locator": redact_field(p.get("provenance").and_then(|p| p.get("locator")), "collection_point_locator"),
             })
         })
         .collect();
@@ -384,7 +449,7 @@ pub fn build_review_pack_with_diff_and_recheck(
         .map(|s| {
             json!({
                 "reader": s.get("reader").cloned().unwrap_or(Value::Null),
-                "unit": s.get("unit").cloned().unwrap_or(Value::Null),
+                "unit": redact_field(s.get("unit"), "scan_unit"),
                 "read": s.get("read").cloned().unwrap_or(Value::Null),
                 "held_nothing": s.get("held_nothing").cloned().unwrap_or(Value::Null),
                 "failed": s.get("failed").cloned().unwrap_or(Value::Null),
@@ -396,8 +461,8 @@ pub fn build_review_pack_with_diff_and_recheck(
         .map(|f| {
             json!({
                 "reader": f.get("reader").cloned().unwrap_or(Value::Null),
-                "target": f.get("target").cloned().unwrap_or(Value::Null),
-                "problem": f.get("problem").cloned().unwrap_or(Value::Null),
+                "target": redact_field(f.get("target"), "read_failure_target"),
+                "problem": redact_field(f.get("problem"), "read_failure_problem"),
             })
         })
         .collect();
@@ -427,19 +492,37 @@ pub fn build_review_pack_with_diff_and_recheck(
         "notice".into(),
         json!("Generated offline with no AI calls and no sampled data values. Any external agent output is a candidate lead for human review, never legal advice and never a pass/fail verdict."),
     );
-    out.insert("system".into(), safe_system(inventory));
+    out.insert(
+        "system".into(),
+        redact_value(
+            &safe_system(inventory),
+            "system",
+            "[redacted: possible secret or PII]",
+        ),
+    );
     out.insert("inventory_hash".into(), json!(inventory_hash(inventory)));
-    out.insert("inventory_summary".into(), inventory_summary(inventory));
+    out.insert(
+        "inventory_summary".into(),
+        redact_value(
+            &inventory_summary(inventory),
+            "inventory_summary",
+            "[redacted: possible secret or PII]",
+        ),
+    );
     out.insert(
         "coverage".into(),
-        json!({
-            "not_seen": arr_slice(cov.and_then(|c| c.get("not_seen"))),
-            "unclassified_columns": arr_slice(cov.and_then(|c| c.get("unclassified_columns"))),
-            "open_questions": arr_slice(cov.and_then(|c| c.get("open_questions"))),
-            "scans": scans,
-            "read_failures": read_failures,
-            "blind_spots": blind_spots_for(&readers),
-        }),
+        redact_value(
+            &json!({
+                "not_seen": arr_slice(cov.and_then(|c| c.get("not_seen"))),
+                "unclassified_columns": arr_slice(cov.and_then(|c| c.get("unclassified_columns"))),
+                "open_questions": arr_slice(cov.and_then(|c| c.get("open_questions"))),
+                "scans": scans,
+                "read_failures": read_failures,
+                "blind_spots": blind_spots_for(&readers),
+            }),
+            "coverage",
+            "[redacted: possible secret or PII]",
+        ),
     );
     out.insert("checks".into(), Value::Array(selected_checks));
     out.insert("failure_modes".into(), Value::Array(fms));
@@ -510,15 +593,37 @@ pub fn build_review_pack_with_diff_and_recheck(
         for (loc, info) in blamed {
             let mut m = Map::new();
             m.insert("commit".into(), json!(info.commit));
-            m.insert("file".into(), json!(info.file));
+            m.insert(
+                "file".into(),
+                json!(redact_str(
+                    &info.file,
+                    "git_commit_file",
+                    "[redacted: possible secret or PII]"
+                )),
+            );
             m.insert("line".into(), json!(info.line));
             if let Some(d) = info.date {
                 m.insert("date".into(), json!(d));
             }
             if let Some(s) = info.summary {
-                m.insert("summary".into(), json!(s));
+                let mut lr = validation_rs::leak_lint::LeakReport::default();
+                validation_rs::leak_lint::scan_text("git_commit_summary", &s, &mut lr);
+                if let Some(raw) = info.raw_summary.as_deref() {
+                    validation_rs::leak_lint::scan_text("git_commit_summary", raw, &mut lr);
+                }
+                let emitted = if lr.is_clean() {
+                    s
+                } else {
+                    "[redacted: possible secret or PII in commit summary]".to_string()
+                };
+                m.insert("summary".into(), json!(emitted));
             }
-            git_map.insert(loc, Value::Object(m));
+            let rloc = redact_str(
+                &loc,
+                "git_commit_locator",
+                "[redacted: possible secret or PII]",
+            );
+            git_map.insert(rloc, Value::Object(m));
         }
         out.insert("git_commits".into(), Value::Object(git_map));
     }

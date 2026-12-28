@@ -809,4 +809,38 @@ m["lexproof"] = {"dir": "lexproof", "release_id": rel_id}
 PY
 run_evidex verify --require-lexproof "$TMP/b4a-lp-bundle" | grep -q "external Lexproof verifier did NOT run"
 
+run_evidex validate --help | grep -q -- "--check-output-leaks"
+run_evidex verify --help | grep -q -- "--check-output-leaks"
+run_evidex validate --check-output-leaks inventory "$TMP/inv.yaml" | grep -q "regex/entropy lint only — never an anonymization or re-identification certification"
+
+SECRET_AWS="AKIA""CHECKTEST0123456"
+SECRET_GH="ghp_""CheckSecretTokenValue0123456789abcde"
+cat > "$TMP/inv-leak.yaml" <<YAML
+system: {name: "LeakCheck"}
+data_categories: []
+stores:
+  - id: s3
+    type: object_store
+    provenance:
+      source: iac
+      locator: "infra/s3.tf:1"
+      collector: "$SECRET_AWS $SECRET_GH"
+      confidence: high
+YAML
+set +e
+run_evidex validate --check-output-leaks inventory "$TMP/inv-leak.yaml" >"$TMP/lk.out" 2>"$TMP/lk.err"
+lk_code=$?
+set -e
+test "$lk_code" -eq 1
+grep -q "rule=aws_access_key_id" "$TMP/lk.err"
+grep -q "rule=github_token" "$TMP/lk.err"
+if grep -q "$SECRET_AWS" "$TMP/lk.out" "$TMP/lk.err"; then
+    echo "check: leak lint echoed AWS canary value" >&2
+    exit 1
+fi
+if grep -q "$SECRET_GH" "$TMP/lk.out" "$TMP/lk.err"; then
+    echo "check: leak lint echoed GitHub canary value" >&2
+    exit 1
+fi
+
 echo "check ok"

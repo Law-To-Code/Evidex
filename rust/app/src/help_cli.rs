@@ -119,13 +119,13 @@ pub fn print_subcommand_help(cmd: &str, out: &mut impl Write) -> ExitCode {
             "usage: evidex bundle [-h] --report FILE --inventory FILE [--answers FILE] [--pack FILE] [--live-record FILE] [--acceptances FILE] [--plan FILE] [--incident FILE] [--duties FILE] [--history FILE] [--imports FILE] [--signoff FILE] [--crosswalk FILE] [--retention FILE] [--key FILE] [--bundle-seq N] [--pack-currency-digest] -o DIR\n\nput the report and the files it rests on in one folder, with hashes and an optional signature\n"
         }
         "verify" => {
-            "usage: evidex verify [-h] [--public-key FILE] [--max-age-days N] [--expect-history-tip HASH] [--require-lexproof] folder\n\ncheck that a bundle has not changed since it was made\n"
+            "usage: evidex verify [-h] [--public-key FILE] [--max-age-days N] [--expect-history-tip HASH] [--require-lexproof] [--check-output-leaks] folder\n\ncheck that a bundle has not changed since it was made\n"
         }
         "keygen" => {
             "usage: evidex keygen [-h] [-o FILE] [--passphrase]\n\nmake an Ed25519 key pair for signing bundles\n"
         }
         "validate" => {
-            "usage: evidex validate [-h] KIND FILE [FILE ...]\n\ncheck that a file has the right shape\n"
+            "usage: evidex validate [-h] [--check-output-leaks] KIND FILE [FILE ...]\n\ncheck that a file has the right shape\n"
         }
         "benchmark" => {
             "usage: evidex benchmark [-h] [--opa OPA] [-o OUT] [--metrics {v1,v2}] folder\n\nfor developers: score the tool on an app with planted problems\n"
