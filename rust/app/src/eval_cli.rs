@@ -15,7 +15,7 @@ use eval_core_rs::evaluate::{evaluate, find_opa};
 use eval_core_rs::explain::{apply_explanations, check_file, problems, read_explanation};
 use eval_core_rs::format_json_pretty;
 use eval_core_rs::packs::{compare_text, load_pack, summary_line};
-use eval_core_rs::review_pack::build_review_pack_with_diff;
+use eval_core_rs::review_pack::build_review_pack_with_diff_and_recheck;
 use eval_core_rs::run::{RunOptions, RunSettings, execute_run};
 use eval_core_rs::setup::{default_pack, hireflow_dir};
 use record_files_rs::acceptances::{
@@ -260,6 +260,7 @@ pub fn run_review_pack(args: &[OsString], out: &mut impl Write, err: &mut impl W
     let mut source_root: Option<String> = None;
     let mut out_path: Option<String> = None;
     let mut with_git = false;
+    let mut with_recheck = false;
     let mut diff_range: Option<String> = None;
     let mut diff_file: Option<String> = None;
     let mut i = 0;
@@ -267,6 +268,8 @@ pub fn run_review_pack(args: &[OsString], out: &mut impl Write, err: &mut impl W
         let tok = &tokens[i];
         if tok == "--git" {
             with_git = true;
+        } else if tok == "--recheck" {
+            with_recheck = true;
         } else if let Some(v) = match take_opt(&tokens, &mut i, "--inventory") {
             Ok(x) => x,
             Err(e) => {
@@ -415,15 +418,20 @@ pub fn run_review_pack(args: &[OsString], out: &mut impl Write, err: &mut impl W
     } else {
         None
     };
-    let data =
-        match build_review_pack_with_diff(&inv, pack.as_ref(), sr, with_git, diff_patch.as_deref())
-        {
-            Ok(d) => d,
-            Err(e) => {
-                let _ = write_line(err, &format!("review-pack: {e}"));
-                return ExitCode::from(1);
-            }
-        };
+    let data = match build_review_pack_with_diff_and_recheck(
+        &inv,
+        pack.as_ref(),
+        sr,
+        with_git,
+        diff_patch.as_deref(),
+        with_recheck,
+    ) {
+        Ok(d) => d,
+        Err(e) => {
+            let _ = write_line(err, &format!("review-pack: {e}"));
+            return ExitCode::from(1);
+        }
+    };
     let json = format_json_pretty(&data);
     if let Some(op) = out_path {
         if let Err(e) = fs::write(&op, &json) {

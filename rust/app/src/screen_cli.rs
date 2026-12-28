@@ -6,7 +6,8 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
-use screen_rs::{ScreenError, load_questions, load_review_pack, render_screen};
+use record_files_rs::imports::load_imports;
+use screen_rs::{ScreenError, load_questions, load_review_pack, render_screen_with_imports};
 use yaml_rs::load_document;
 
 use crate::report_check::is_valid_report;
@@ -50,6 +51,7 @@ pub fn run_screen(
     let mut report_path: Option<String> = None;
     let mut questions_path: Option<String> = None;
     let mut review_path: Option<String> = None;
+    let mut imports_path: Option<String> = None;
     let mut out_path = "evidex-screen.html".to_string();
     let mut i = 0usize;
     while i < tokens.len() {
@@ -69,6 +71,11 @@ pub fn run_screen(
                 return None;
             }
             review_path = Some(v);
+        } else if let Some(v) = option(&tokens, &mut i, "--imports").ok()? {
+            if imports_path.is_some() || v.is_empty() {
+                return None;
+            }
+            imports_path = Some(v);
         } else if tok == "-o" || tok == "--out" {
             let flag = if tok == "-o" { "-o" } else { "--out" };
             match option(&tokens, &mut i, flag) {
@@ -81,10 +88,14 @@ pub fn run_screen(
         }
         i += 1;
     }
-    if report_path.is_none() && questions_path.is_none() && review_path.is_none() {
+    if report_path.is_none()
+        && questions_path.is_none()
+        && review_path.is_none()
+        && imports_path.is_none()
+    {
         let _ = write_line(
             err,
-            "screen: give --report, --questions, --review-pack or more than one",
+            "screen: give --report, --questions, --review-pack, --imports or more than one",
         );
         return Some(ExitCode::from(2));
     }
@@ -133,7 +144,22 @@ pub fn run_screen(
         },
         None => None,
     };
-    let page = match render_screen(report.as_ref(), questions.as_ref(), review_pack.as_ref()) {
+    let imports = match imports_path {
+        Some(path) => match load_imports(Path::new(&path)) {
+            Ok(imp) => Some(imp),
+            Err(e) => {
+                let _ = write_line(err, &format!("screen: {e}"));
+                return Some(ExitCode::from(1));
+            }
+        },
+        None => None,
+    };
+    let page = match render_screen_with_imports(
+        report.as_ref(),
+        questions.as_ref(),
+        review_pack.as_ref(),
+        imports.as_ref(),
+    ) {
         Ok(page) => page,
         Err(ScreenError::Message(msg)) => {
             let _ = write_line(err, &format!("screen: {msg}"));

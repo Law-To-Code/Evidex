@@ -69,11 +69,25 @@ ITEM_KEYS = (
     "failure_mode",
     "introducing_commit",
     "skeptic_note",
+    "proposer_id",
+    "skeptic_id",
+    "recheck_status",
 )
 MAX_TEXT = 500
-META_LIMITS = (("failure_mode", 120), ("introducing_commit", 64), ("skeptic_note", MAX_TEXT))
+RECHECK_STATUSES = ("reproduced", "unverified", "disputed")
+OPTIONAL_RECHECK_KEYS = ("proposer_id", "skeptic_id", "recheck_status")
+META_LIMITS = (
+    ("failure_mode", 120),
+    ("introducing_commit", 64),
+    ("skeptic_note", MAX_TEXT),
+    ("proposer_id", 120),
+    ("skeptic_id", 120),
+    ("recheck_status", 32),
+)
 LEVELS = ("error", "warning", "note", "none")
-_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]")
+_CONTROL = re.compile(
+    r"[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff]"
+)
 _RULE = re.compile(r"^[a-z]{2}-[a-z0-9-]+/[A-Za-z0-9._-]+$")
 _HOMOGLYPHS = str.maketrans(
     {"а": "a", "е": "e", "і": "i", "о": "o", "у": "y", "р": "p", "с": "c", "х": "x", "д": "d"}
@@ -113,7 +127,7 @@ def read_sarif(path: str | Path) -> tuple[list[dict[str, Any]], list[str]]:
     for r, run in enumerate(doc["runs"]):
         driver = _d(_d(_d(run).get("tool")).get("driver"))
         tool = _clean(driver.get("name"), 100) or "unknown tool"
-        if _is_evidex_name(tool):
+        if _is_evidex_name(driver.get("name")):
             raise RecordError(
                 f"{path}: run {r} is Evidex's own output; import findings from other tools only, "
                 "so a report never supports itself"
@@ -142,13 +156,33 @@ def read_sarif(path: str | Path) -> tuple[list[dict[str, Any]], list[str]]:
             meta: dict[str, str] = {}
             for prop, limit in META_LIMITS:
                 val = props.get(prop)
+                if prop == "recheck_status":
+                    if val is None:
+                        continue
+                    if (
+                        not isinstance(val, str)
+                        or _CONTROL.search(val)
+                        or val.strip() not in RECHECK_STATUSES
+                    ):
+                        warnings.append(
+                            f"{where}: left out invalid recheck_status "
+                            "(must be reproduced, unverified, or disputed)"
+                        )
+                        continue
+                    meta[prop] = val.strip()
+                    continue
                 if isinstance(val, str):
                     cleaned = _clean(val, limit)
                     if cleaned:
                         meta[prop] = cleaned
             if fid in found:
                 for prop, val in meta.items():
-                    found[fid].setdefault(prop, val)
+                    if prop == "recheck_status":
+                        rank = {"reproduced": 1, "unverified": 2, "disputed": 3}
+                        if rank.get(val, 0) > rank.get(str(found[fid].get(prop)), 0):
+                            found[fid][prop] = val
+                    else:
+                        found[fid].setdefault(prop, val)
                 continue
             item = {
                 "id": fid,
@@ -187,7 +221,7 @@ def load_imports(path: str | Path) -> dict[str, Any]:
     for n, raw in enumerate(items(doc, "items", str(path))):
         where = f"{path}: items[{n}]"
         known(raw, ITEM_KEYS, where)
-        item = {k: raw.get(k) for k in ITEM_KEYS}
+        item = {k: raw.get(k) for k in ITEM_KEYS if k not in OPTIONAL_RECHECK_KEYS or k in raw}
         item["id"] = text(raw, "id", where)
         if not str(item["id"]).startswith("imp-"):
             raise RecordError(f"{where}: id: an imported finding's id starts with imp-")
@@ -204,6 +238,11 @@ def load_imports(path: str | Path) -> dict[str, Any]:
                 raise RecordError(f"{where}: {prop}: control or bidi characters are not allowed")
             if len(val) > limit:
                 raise RecordError(f"{where}: {prop}: must be at most {limit} characters")
+            if prop == "recheck_status":
+                if val.strip() not in RECHECK_STATUSES:
+                    raise RecordError(f"{where}: recheck_status: use reproduced, unverified, or disputed")
+                item[prop] = val.strip()
+                continue
             item[prop] = val.strip() or None
         if item["status"] not in ("candidate", "linked"):
             raise RecordError(f"{where}: status: use candidate or linked")
@@ -225,19 +264,25 @@ def merge(doc: dict[str, Any], found: list[dict[str, Any]], on: dt.date) -> dict
     tools = {f["tool"] for f in found}
     counts = {"new": 0, "seen_again": 0, "not_in_this_scan": 0}
     ids = {f["id"] for f in found}
+    rank = {"reproduced": 1, "unverified": 2, "disputed": 3}
     for f in found:
         item = by_id.get(f["id"])
         if item is None:
-            item = {k: None for k in ITEM_KEYS}
+            item = {k: None for k in ITEM_KEYS if k not in OPTIONAL_RECHECK_KEYS}
             item.update(f, status="candidate", first_seen_on=on.isoformat())
             doc["items"].append(item)
             by_id[f["id"]] = item
             counts["new"] += 1
         else:
             item.update({k: f[k] for k in ("message", "location", "level")})
-            for k in ("failure_mode", "introducing_commit", "skeptic_note"):
+            for k in ("failure_mode", "introducing_commit", "skeptic_note", *OPTIONAL_RECHECK_KEYS):
                 if f.get(k) is not None:
-                    item[k] = f[k]
+                    if k == "recheck_status":
+                        new_rank = rank.get(str(f[k]), 0)
+                        if new_rank > 0 and new_rank >= rank.get(str(item.get(k)), 0):
+                            item[k] = f[k]
+                    else:
+                        item[k] = f[k]
             counts["seen_again"] += 1
         item["last_seen_on"] = on.isoformat()
         item["in_last_import"] = True
