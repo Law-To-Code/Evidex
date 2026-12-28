@@ -8,6 +8,7 @@ use serde_json::Value;
 use crate::answers::apply_answers;
 use crate::build::build_inventory;
 use crate::detect::PatternDetector;
+use crate::evidence_brief::{EvidenceBrief, build_evidence_briefs};
 use crate::findings::add_findings;
 use crate::forms::read_forms;
 use crate::ids::slug;
@@ -113,8 +114,30 @@ pub fn discover_sources(
     src: &FileSources,
     extra_collected: &[Collected],
 ) -> Result<(Value, Vec<Question>)> {
-    let (inv, qs, _) = discover_sources_with_lineage(src, extra_collected, false)?;
+    let (inv, qs, _, _) = discover_sources_all(src, extra_collected, None, false, false)?;
     Ok((inv, qs))
+}
+
+/// Deterministically sort evidence briefs (including `source` as tiebreaker).
+pub fn sort_evidence_briefs(briefs: &mut [EvidenceBrief]) {
+    briefs.sort_by(|a, b| {
+        a.table
+            .cmp(&b.table)
+            .then_with(|| a.column.cmp(&b.column))
+            .then_with(|| a.category.cmp(&b.category))
+            .then_with(|| a.locator.cmp(&b.locator))
+            .then_with(|| a.source.cmp(&b.source))
+    });
+}
+
+pub fn discover_sources_with_briefs(
+    src: &FileSources,
+    extra_collected: &[Collected],
+    with_briefs: bool,
+) -> Result<(Value, Vec<Question>, Vec<EvidenceBrief>)> {
+    let (inv, qs, briefs, _) =
+        discover_sources_all(src, extra_collected, None, with_briefs, false)?;
+    Ok((inv, qs, briefs))
 }
 
 pub fn discover_sources_with_lineage(
@@ -122,7 +145,8 @@ pub fn discover_sources_with_lineage(
     extra_collected: &[Collected],
     want_lineage: bool,
 ) -> Result<(Value, Vec<Question>, Option<crate::lineage::LineageGraph>)> {
-    discover_sources_with_lineage_and_findings(src, extra_collected, None, want_lineage)
+    let (inv, qs, _, lin) = discover_sources_all(src, extra_collected, None, false, want_lineage)?;
+    Ok((inv, qs, lin))
 }
 
 pub fn discover_sources_with_lineage_and_findings(
@@ -131,6 +155,23 @@ pub fn discover_sources_with_lineage_and_findings(
     extra_findings: Option<&Findings>,
     want_lineage: bool,
 ) -> Result<(Value, Vec<Question>, Option<crate::lineage::LineageGraph>)> {
+    let (inv, qs, _, lin) =
+        discover_sources_all(src, extra_collected, extra_findings, false, want_lineage)?;
+    Ok((inv, qs, lin))
+}
+
+pub fn discover_sources_all(
+    src: &FileSources,
+    extra_collected: &[Collected],
+    extra_findings: Option<&Findings>,
+    with_briefs: bool,
+    want_lineage: bool,
+) -> Result<(
+    Value,
+    Vec<Question>,
+    Vec<EvidenceBrief>,
+    Option<crate::lineage::LineageGraph>,
+)> {
     if src.ddl.is_empty()
         && src.sqlite.is_empty()
         && src.models.is_empty()
@@ -159,6 +200,16 @@ pub fn discover_sources_with_lineage_and_findings(
         collected.push(read_models(p, src.store));
     }
     collected.extend_from_slice(extra_collected);
+    let briefs = if with_briefs {
+        let mut all = Vec::new();
+        for c in &collected {
+            all.extend(build_evidence_briefs(c));
+        }
+        sort_evidence_briefs(&mut all);
+        all
+    } else {
+        Vec::new()
+    };
     let mut inv = build_inventory(src.name, &collected, src.scanned_on, src.version);
     let mut lineage_findings = Findings::default();
     if !(src.code.is_empty() && src.iac.is_empty() && src.ui.is_empty()) {
@@ -261,7 +312,7 @@ pub fn discover_sources_with_lineage_and_findings(
         }
         crate::lineage::build_lineage_graph(&collected, &lineage_findings, &sql_lineages)
     });
-    Ok((inv, open_qs, lineage))
+    Ok((inv, open_qs, briefs, lineage))
 }
 
 pub fn unmatched_databases(inv: &Value) -> (Vec<String>, Vec<String>) {

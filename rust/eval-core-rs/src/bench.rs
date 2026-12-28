@@ -77,6 +77,24 @@ pub fn load_benchmark(folder: &Path) -> Result<Value, String> {
                 "case {cid}: expected must give a result for every rule"
             ));
         }
+        if let Some(h) = case.get("holdout")
+            && !h.is_boolean()
+        {
+            return Err(format!("case {cid}: holdout must be a boolean"));
+        }
+        if let Some(sp) = case.get("split") {
+            let Some(sp_s) = sp.as_str() else {
+                return Err(format!("case {cid}: split must be 'train' or 'holdout'"));
+            };
+            if sp_s != "train" && sp_s != "holdout" {
+                return Err(format!("case {cid}: split must be 'train' or 'holdout'"));
+            }
+            if let Some(h) = case.get("holdout").and_then(Value::as_bool)
+                && ((sp_s == "holdout") != h)
+            {
+                return Err(format!("case {cid}: holdout and split disagree"));
+            }
+        }
         for p in arr_slice(case.get("planted")) {
             let res = p.get("result").and_then(Value::as_str).unwrap_or("");
             let gap = p.get("gap_contains").and_then(Value::as_str).unwrap_or("");
@@ -98,6 +116,20 @@ pub fn load_benchmark(folder: &Path) -> Result<Value, String> {
         Value::String(folder.display().to_string()),
     );
     Ok(bench)
+}
+
+/// True when a benchmark case is reserved as a frozen holdout case.
+pub fn is_holdout_case(case: &Value) -> bool {
+    case.get("holdout").and_then(Value::as_bool) == Some(true)
+        || case.get("split").and_then(Value::as_str) == Some("holdout")
+}
+
+/// Return non-holdout benchmark cases eligible for training/distillation.
+pub fn non_holdout_cases(bench: &Value) -> Vec<&Value> {
+    arr_slice(bench.get("cases"))
+        .iter()
+        .filter(|c| !is_holdout_case(c))
+        .collect()
 }
 
 pub fn case_answers(bench: &Value, case: &Value) -> Value {
@@ -600,24 +632,59 @@ pub fn summarise_v2(bench: &Value, scored: &[Value]) -> Value {
         })
         .collect();
 
-    // (tp, fp, fn, tn) per rule
+    // (tp, fp, fn, tn) per rule (positive class: failed | needs_review)
     let mut cm: BTreeMap<String, (i64, i64, i64, i64)> = BTreeMap::new();
+    #[derive(Default)]
+    struct RuleClassCounts {
+        failed_tp: i64,
+        failed_fp: i64,
+        failed_fn: i64,
+        review_tp: i64,
+        review_fp: i64,
+        review_fn: i64,
+        f_to_r: i64,
+        r_to_f: i64,
+    }
+    let mut sep: BTreeMap<String, RuleClassCounts> = BTreeMap::new();
     let mut unexpected_failed: BTreeSet<String> = BTreeSet::new();
     let mut unexpected_review: BTreeSet<String> = BTreeSet::new();
     let mut unexpected_other: BTreeSet<String> = BTreeSet::new();
+    let mut holdout_case_ids: BTreeSet<String> = BTreeSet::new();
+    let mut train_case_count = 0i64;
+    let mut holdout_mismatches = 0i64;
+    let mut holdout_unsafe_passes = 0i64;
+    let mut holdout_planted = 0i64;
+    let mut holdout_caught = 0i64;
+
     for s in scored {
         let cid = s.get("id").and_then(Value::as_str).unwrap_or("");
         let Some(case) = cases.get(cid).copied() else {
             continue;
         };
+        let is_holdout = is_holdout_case(case);
+        if is_holdout {
+            holdout_case_ids.insert(cid.to_string());
+            if let Some(mm) = s.get("mismatches").and_then(Value::as_object) {
+                holdout_mismatches += mm.len() as i64;
+            }
+            for p in arr_slice(s.get("planted")) {
+                holdout_planted += 1;
+                if p.get("caught").and_then(Value::as_bool).unwrap_or(false) {
+                    holdout_caught += 1;
+                }
+            }
+        } else {
+            train_case_count += 1;
+        }
         let Some(exp_map) = case.get("expected").and_then(Value::as_object) else {
             continue;
         };
         let res_map = s.get("results").and_then(Value::as_object);
         for (rule, want_val) in exp_map {
-            let exp_pos = is_positive_label(want_val.as_str());
-            let got_pos =
-                is_positive_label(res_map.and_then(|m| m.get(rule)).and_then(Value::as_str));
+            let want_s = want_val.as_str();
+            let got_s = res_map.and_then(|m| m.get(rule)).and_then(Value::as_str);
+            let exp_pos = is_positive_label(want_s);
+            let got_pos = is_positive_label(got_s);
             let entry = cm.entry(rule.clone()).or_insert((0, 0, 0, 0));
             match (exp_pos, got_pos) {
                 (true, true) => entry.0 += 1,
@@ -625,20 +692,55 @@ pub fn summarise_v2(bench: &Value, scored: &[Value]) -> Value {
                 (true, false) => entry.2 += 1,
                 (false, false) => entry.3 += 1,
             }
+            let se = sep.entry(rule.clone()).or_default();
+            match (want_s == Some("failed"), got_s == Some("failed")) {
+                (true, true) => se.failed_tp += 1,
+                (false, true) => se.failed_fp += 1,
+                (true, false) => se.failed_fn += 1,
+                (false, false) => {}
+            }
+            match (
+                want_s == Some("needs_review"),
+                got_s == Some("needs_review"),
+            ) {
+                (true, true) => se.review_tp += 1,
+                (false, true) => se.review_fp += 1,
+                (true, false) => se.review_fn += 1,
+                (false, false) => {}
+            }
+            if want_s == Some("failed") && got_s == Some("needs_review") {
+                se.f_to_r += 1;
+            } else if want_s == Some("needs_review") && got_s == Some("failed") {
+                se.r_to_f += 1;
+            }
+            if is_holdout && got_s == Some("passed") && want_s != Some("passed") {
+                holdout_unsafe_passes += 1;
+            }
         }
         if let Some(rm) = res_map {
             for (rule, got_val) in rm {
                 if exp_map.contains_key(rule) {
                     continue;
                 }
+                if is_holdout {
+                    holdout_mismatches += 1;
+                }
                 match got_val.as_str() {
                     Some("failed") => {
                         cm.entry(rule.clone()).or_insert((0, 0, 0, 0)).1 += 1;
+                        sep.entry(rule.clone()).or_default().failed_fp += 1;
                         unexpected_failed.insert(rule.clone());
                     }
                     Some("needs_review") => {
                         cm.entry(rule.clone()).or_insert((0, 0, 0, 0)).1 += 1;
+                        sep.entry(rule.clone()).or_default().review_fp += 1;
                         unexpected_review.insert(rule.clone());
+                    }
+                    Some("passed") => {
+                        if is_holdout {
+                            holdout_unsafe_passes += 1;
+                        }
+                        unexpected_other.insert(rule.clone());
                     }
                     _ => {
                         unexpected_other.insert(rule.clone());
@@ -659,6 +761,8 @@ pub fn summarise_v2(bench: &Value, scored: &[Value]) -> Value {
     let mut total_fp = 0i64;
     let mut total_fn = 0i64;
     let mut total_tn = 0i64;
+    let mut total_failed_to_review = 0i64;
+    let mut total_review_to_failed = 0i64;
     let mut f1_values = Vec::new();
     let mut rare_classes = Vec::new();
     let mut escalation_items = Vec::new();
@@ -669,10 +773,26 @@ pub fn summarise_v2(bench: &Value, scored: &[Value]) -> Value {
 
     for rule in all_rules {
         let (tp, fp, fn_, tn) = cm.get(&rule).copied().unwrap_or((0, 0, 0, 0));
+        let sc = sep.get(&rule);
+        let (f_tp, f_fp, f_fn, r_tp, r_fp, r_fn, f_to_r, r_to_f) =
+            sc.map_or((0, 0, 0, 0, 0, 0, 0, 0), |c| {
+                (
+                    c.failed_tp,
+                    c.failed_fp,
+                    c.failed_fn,
+                    c.review_tp,
+                    c.review_fp,
+                    c.review_fn,
+                    c.f_to_r,
+                    c.r_to_f,
+                )
+            });
         total_tp += tp;
         total_fp += fp;
         total_fn += fn_;
         total_tn += tn;
+        total_failed_to_review += f_to_r;
+        total_review_to_failed += r_to_f;
         let support = tp + fn_;
         let rare = support > 0 && support <= 2;
         if rare {
@@ -709,11 +829,13 @@ pub fn summarise_v2(bench: &Value, scored: &[Value]) -> Value {
         if unexpected_failed.contains(&rule) {
             any_missed_or_rare = true;
             escalation_items.push(json!({ "rule": rule, "reason": "unexpected_rule" }));
-        } else if unexpected_review.contains(&rule) {
+        } else if unexpected_review.contains(&rule) || unexpected_other.contains(&rule) {
             any_mismatch = true;
             escalation_items.push(json!({ "rule": rule, "reason": "unexpected_rule" }));
-        } else if unexpected_other.contains(&rule) {
-            escalation_items.push(json!({ "rule": rule, "reason": "unexpected_rule" }));
+        }
+        if f_to_r > 0 {
+            any_missed_or_rare = true;
+            escalation_items.push(json!({ "rule": rule, "reason": "failed_to_review_regression" }));
         }
         if rare && class_recall.is_some_and(|r| r < 1.0 - SCORE_TOL) {
             any_missed_or_rare = true;
@@ -738,6 +860,14 @@ pub fn summarise_v2(bench: &Value, scored: &[Value]) -> Value {
                 "fp": fp,
                 "fn": fn_,
                 "tn": tn,
+                "failed_tp": f_tp,
+                "failed_fp": f_fp,
+                "failed_fn": f_fn,
+                "review_tp": r_tp,
+                "review_fp": r_fp,
+                "review_fn": r_fn,
+                "failed_to_review": f_to_r,
+                "review_to_failed": r_to_f,
                 "support": support,
                 "rare_class": rare,
                 "class_recall": class_recall,
@@ -763,6 +893,14 @@ pub fn summarise_v2(bench: &Value, scored: &[Value]) -> Value {
         "observing"
     };
 
+    let holdout_recall = if holdout_planted > 0 {
+        Some(holdout_caught as f64 / holdout_planted as f64)
+    } else {
+        None
+    };
+
+    let holdout_cases_vec: Vec<String> = holdout_case_ids.into_iter().collect();
+    let holdout_count = holdout_cases_vec.len() as i64;
     if let Some(obj) = out.as_object_mut() {
         obj.insert(
             "metrics_v2".into(),
@@ -772,6 +910,14 @@ pub fn summarise_v2(bench: &Value, scored: &[Value]) -> Value {
                 "per_rule": Value::Object(per_rule_v2),
                 "macro_f1": macro_f1,
                 "overall_mcc": overall_mcc,
+                "failed_to_review_regressions": total_failed_to_review,
+                "review_to_failed_shifts": total_review_to_failed,
+                "holdout_cases": holdout_cases_vec,
+                "train_count": train_case_count,
+                "holdout_count": holdout_count,
+                "holdout_mismatches": holdout_mismatches,
+                "holdout_unsafe_passes": holdout_unsafe_passes,
+                "holdout_recall": holdout_recall,
                 "rare_classes": rare_classes,
                 "escalation_items": escalation_items,
                 "brake_state": brake_state,
@@ -1017,5 +1163,101 @@ mod tests {
                 .iter()
                 .any(|e| e["rule"] == "extra_rule" && e["reason"] == "unexpected_rule")
         );
+    }
+
+    #[test]
+    fn summarise_v2_unexpected_other_never_stays_observing() {
+        let bench = json!({
+            "benchmark": "test",
+            "law": "eu-gdpr",
+            "cases": [{ "id": "c1", "expected": { "r1": "passed" }, "planted": [] }]
+        });
+        let scored = vec![json!({
+            "id": "c1",
+            "results": { "r1": "passed", "extra_rule": "not_applicable" },
+            "planted": [],
+            "mismatches": {}
+        })];
+        let v2 = summarise_v2(&bench, &scored);
+        let m = &v2["metrics_v2"];
+        assert_ne!(m["brake_state"], "observing");
+        assert_eq!(m["brake_state"], "conserving");
+        assert!(
+            m["escalation_items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|e| e["rule"] == "extra_rule" && e["reason"] == "unexpected_rule")
+        );
+    }
+
+    #[test]
+    fn summarise_v2_tracks_failed_to_review_regression_separately() {
+        let bench = json!({
+            "benchmark": "test",
+            "law": "eu-gdpr",
+            "cases": [{
+                "id": "c1",
+                "expected": { "r1": "failed", "r2": "needs_review" },
+                "planted": [{ "rule": "r1", "result": "failed" }]
+            }]
+        });
+        let scored = vec![json!({
+            "id": "c1",
+            "results": { "r1": "needs_review", "r2": "failed" },
+            "planted": [{ "rule": "r1", "caught": false }],
+            "mismatches": {
+                "r1": { "expected": "failed", "got": "needs_review" },
+                "r2": { "expected": "needs_review", "got": "failed" }
+            }
+        })];
+        let v2 = summarise_v2(&bench, &scored);
+        let m = &v2["metrics_v2"];
+        // Both stay in binary positive class (tp=1), yet severity shift is surfaced.
+        assert_eq!(m["per_rule"]["r1"]["tp"], 1);
+        assert_eq!(m["per_rule"]["r1"]["failed_to_review"], 1);
+        assert_eq!(m["per_rule"]["r1"]["failed_fn"], 1);
+        assert_eq!(m["per_rule"]["r2"]["review_to_failed"], 1);
+        assert_eq!(m["failed_to_review_regressions"], 1);
+        assert_eq!(m["review_to_failed_shifts"], 1);
+        assert_eq!(m["brake_state"], "pausing");
+        assert!(
+            m["escalation_items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|e| e["rule"] == "r1" && e["reason"] == "failed_to_review_regression")
+        );
+    }
+
+    #[test]
+    fn holdout_split_separates_train_from_evaluation() {
+        let bench = json!({
+            "benchmark": "test",
+            "law": "eu-gdpr",
+            "cases": [
+                { "id": "t1", "split": "train", "expected": { "r1": "passed" }, "planted": [] },
+                { "id": "h1", "holdout": true, "expected": { "r1": "failed" }, "planted": [{ "rule": "r1", "result": "failed" }] },
+                { "id": "h2", "split": "holdout", "expected": { "r1": "needs_review" }, "planted": [] }
+            ]
+        });
+        let train = non_holdout_cases(&bench);
+        assert_eq!(train.len(), 1);
+        assert_eq!(train[0]["id"], "t1");
+
+        let scored = vec![
+            json!({ "id": "t1", "results": { "r1": "passed" }, "planted": [], "mismatches": {} }),
+            json!({ "id": "h1", "results": { "r1": "passed", "extra": "passed" }, "planted": [{ "rule": "r1", "caught": false }], "mismatches": { "r1": { "expected": "failed", "got": "passed" } } }),
+        ];
+        let v2 = summarise_v2(&bench, &scored);
+        let m = &v2["metrics_v2"];
+        assert_eq!(m["train_count"], 1);
+        // h2 was not in scored, so holdout_count aligns with holdout_cases (1).
+        assert_eq!(m["holdout_count"], 1);
+        assert_eq!(m["holdout_cases"], json!(["h1"]));
+        // 1 expected mismatch + 1 unexpected scored-only rule on holdout.
+        assert_eq!(m["holdout_mismatches"], 2);
+        assert_eq!(m["holdout_unsafe_passes"], 2);
+        assert_eq!(m["holdout_recall"], 0.0);
     }
 }

@@ -279,25 +279,13 @@ Open technical decisions:
   `src/evidex/git_blame.py` (`parse_locator`, `clean_text`, `blame_locator`, `blame_locators`)
   with repo-root/shallow-clone fail-closed checks, cwd `PATH` guarding, ANSI/bidi stripping,
   component-by-component symlink checks, UTC date formatting, and count/time budgets.
-- **`rust/app`** is the clap binary `evidex` built by `rust-anything app front-door` from the
-  recorded examples, with commands `demo`, `discover`, `doctor`, `get-opa`, `history`, `signoff`
-  (baseline replay: **346/346** at 100 % fallback before native routes).
-  `rust/app/src/native.rs` (kept separate from the generated `units/mod.rs`) now handles three
-  invocations natively with zero Python spawn:
-  - `evidex --version` (version guarded against `src/evidex/__init__.py` and `pyproject.toml`;
-    override with `RUST_ANYTHING_UNIT_VERSION=original`).
-  - `evidex sarif <report> [-o/--out FILE] [--source-root DIR]` (via `sarif-rs` +
-    `report_check.rs`; override with `RUST_ANYTHING_UNIT_SARIF=original`).
-  - `evidex diff <old> <new> [--format text|markdown|json] [-o/--out FILE] [--fail-on ...]`
-    (via `diff-rs` + `report_check.rs`; override with `RUST_ANYTHING_UNIT_DIFF=original`).
-  Invalid reports, YAML reports, reports containing rarer optional schema sections, ambiguous
-  flags, or `RUST_ANYTHING_MODE=old` fall back seamlessly to Python for exact canonical error
-  messages. `rust/app-cases/` stays out of the PR (regenerate with `rust-anything app record`).
 - **`rust/app`** (historical Wave 0 note: originally generated as a 6-command clap front door
   with `RUST_ANYTHING_MODE=old` Python fallback). **Current status:** `rust/app` now serves
   25/26 commands natively with no Python fallback (`lexproof` remains Python-only);
   `RUST_ANYTHING_UNIT_*` / `RUST_ANYTHING_MODE` fallback was removed. `rust/app-cases/` stays
   out of the PR (regenerate with `rust-anything app record`).
+  PyYAML vs. `rust/yaml-rs` (`emitter.rs`) anchor formatting differences on `demo`
+  `inventory.yaml` are accepted as non-semantic YAML formatting differences.
 
 ## Wave 1 pure-Rust record commands
 

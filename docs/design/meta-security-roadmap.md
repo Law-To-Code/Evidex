@@ -237,9 +237,9 @@ flowchart LR
 
 ---
 
-## 7. Remaining Open Decisions
+## 7. Resolved & Open Decisions
 
-1. **`lexproof` Rust port:** Port `evidex lexproof export`, `bundle --lexproof`, and `verify` support for `"lexproof"` in `ROLES` into Rust, or keep Lexproof Python-only?
-2. **`evidence_brief` CLI wiring:** Expose `EvidenceBrief` via a dedicated flag (e.g. `evidex discover --briefs` or inside a new `review-pack` v2 view without `"confirmed"`), and introduce typed `UnconfirmedInventory` / `ConfirmedInventory` wrappers?
-3. **Demo YAML anchor parity:** Accept any PyYAML vs. `rust/yaml-rs` anchor formatting difference on `demo [inventory.yaml]`, or normalize?
-4. **Deeper reference reads:** Do a full read of *PrivacyLib* or *JiTTesting* before locking the Phase 2/3 specs?
+1. **`lexproof` Rust port (decided):** Add `"lexproof"` to `ROLES` / `evidex verify` (including `--require-lexproof`) in Phase 4A; keep `lexproof export`, `bundle --lexproof`, and `doctor`'s Lexproof check Python-only for now.
+2. **`evidence_brief` CLI wiring (Step 0):** Exposed opt-in via `evidex discover --briefs FILE` (structure-only JSON sidecar), with typed `UnconfirmedInventory` / `ConfirmedInventory` wrappers in `rust/discover-rs/src/evidence_brief.rs`.
+3. **Demo YAML anchor parity (decided):** PyYAML vs. `rust/yaml-rs` (`emitter.rs`) anchor formatting differences on `demo` `inventory.yaml` are accepted as non-semantic YAML formatting differences.
+4. **Deeper reference reads (decided):** Full *PrivacyLib* and *JiTTesting* articles fetched and reviewed prior to locking Phase 2/3 specs.
