@@ -313,6 +313,8 @@ fn planted_canaries_never_appear_across_all_outputs() {
         made_on: Some("2026-12-20"),
         live_records: &[],
         records: &[],
+        bundle_seq: None,
+        include_pack_currency_digest: false,
     })
     .unwrap();
     let manifest_json = serde_json::to_string_pretty(&manifest).unwrap();
