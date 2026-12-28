@@ -246,5 +246,13 @@ test ! -e "$TMP/ir-dup.yaml"
 test ! -e "$TMP/ir-dup-q.yaml"
 test ! -e "$TMP/a.json"
 test ! -e "$TMP/b.json"
+set +e
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" \
+    -o "$TMP" --questions "$TMP/ir-dir-q.yaml" --five-op-ir "$TMP/new-stray-ir.json" >"$TMP/irst.out" 2>"$TMP/irst.err"
+irst_code=$?
+set -e
+test "$irst_code" -eq 1
+test ! -e "$TMP/new-stray-ir.json"
+test ! -e "$TMP/ir-dir-q.yaml"
 
 echo "check ok"

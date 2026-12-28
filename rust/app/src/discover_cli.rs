@@ -344,22 +344,60 @@ fn same_existing_inode(a: &Path, b: &Path) -> bool {
     false
 }
 
-fn open_file_nofollow_writable(path: &Path) -> std::io::Result<fs::File> {
-    let mut opts = fs::OpenOptions::new();
-    opts.write(true).create(true).truncate(false);
+struct SidecarFileGuard {
+    file: fs::File,
+    remove_on_drop: Option<std::path::PathBuf>,
+}
+
+impl SidecarFileGuard {
+    fn disarm(&mut self) {
+        self.remove_on_drop = None;
+    }
+}
+
+impl Drop for SidecarFileGuard {
+    fn drop(&mut self) {
+        if let Some(ref p) = self.remove_on_drop {
+            let _ = fs::remove_file(p);
+        }
+    }
+}
+
+fn open_file_nofollow_writable(path: &Path) -> std::io::Result<SidecarFileGuard> {
+    let mut create_opts = fs::OpenOptions::new();
+    create_opts.write(true).create_new(true);
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt as _;
-        opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+        create_opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
-    let f = opts.open(path)?;
-    if !f.metadata()?.is_file() {
+    let (file, created) = match create_opts.open(path) {
+        Ok(f) => (f, true),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            let mut open_opts = fs::OpenOptions::new();
+            open_opts.write(true).create(false).truncate(false);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt as _;
+                open_opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+            }
+            (open_opts.open(path)?, false)
+        }
+        Err(e) => return Err(e),
+    };
+    if !file.metadata()?.is_file() {
+        if created {
+            let _ = fs::remove_file(path);
+        }
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
             "not a regular file",
         ));
     }
-    Ok(f)
+    Ok(SidecarFileGuard {
+        file,
+        remove_on_drop: created.then(|| path.to_path_buf()),
+    })
 }
 
 pub fn run_discover(
@@ -761,9 +799,25 @@ pub fn run_discover(
         );
         return Some(ExitCode::from(1));
     }
+    if !records.is_empty() {
+        let lr_path = yaml_rs::py::py_path(Path::new(&parsed.live_record));
+        if let Some(parent) = lr_path.parent()
+            && !parent.as_os_str().is_empty()
+            && !parent.is_dir()
+        {
+            let _ = write_line(
+                err,
+                &format!(
+                    "discover: [Errno 2] No such file or directory: '{}'",
+                    parsed.live_record
+                ),
+            );
+            return Some(ExitCode::from(1));
+        }
+    }
     let mut five_op_handle = if let Some(ip) = five_op_ir_path.as_ref() {
         match open_file_nofollow_writable(ip) {
-            Ok(f) => Some(f),
+            Ok(g) => Some(g),
             Err(e) => {
                 let _ = write_line(err, &format!("discover: --five-op-ir: {e}"));
                 return Some(ExitCode::from(1));
@@ -810,7 +864,7 @@ pub fn run_discover(
         let _ = write_line(err, &format!("discover: {e}"));
         return Some(ExitCode::from(1));
     }
-    if let (Some(f), Some(program)) = (five_op_handle.as_mut(), five_op_program.as_ref()) {
+    if let (Some(g), Some(program)) = (five_op_handle.as_mut(), five_op_program.as_ref()) {
         let mut doc = program.to_json();
         if let Some(obj) = doc.as_object_mut() {
             obj.insert("system".into(), serde_json::json!({ "name": parsed.name }));
@@ -823,14 +877,16 @@ pub fn run_discover(
             );
         }
         let text = eval_core_rs::format_json_pretty(&doc);
-        if let Err(e) = f
+        if let Err(e) = g
+            .file
             .set_len(0)
-            .and_then(|()| f.write_all(text.as_bytes()))
-            .and_then(|()| f.flush())
+            .and_then(|()| g.file.write_all(text.as_bytes()))
+            .and_then(|()| g.file.flush())
         {
             let _ = write_line(err, &format!("discover: {e}"));
             return Some(ExitCode::from(1));
         }
+        g.disarm();
     }
     let cats = inv
         .get("data_categories")
