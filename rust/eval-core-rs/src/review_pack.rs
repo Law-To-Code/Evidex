@@ -125,7 +125,9 @@ fn redact_value_depth(val: &Value, label: &str, marker: &str, depth: usize) -> V
             for (k, v) in map {
                 let rk = redact_str(k, label, marker);
                 let rv = if let Value::String(vs) = v {
-                    let pair = format!("{k}: {vs}");
+                    let qk = serde_json::to_string(k).unwrap_or_default();
+                    let qv = serde_json::to_string(vs).unwrap_or_default();
+                    let pair = format!("{qk}: {qv}");
                     let mut lr = validation_rs::leak_lint::LeakReport::default();
                     validation_rs::leak_lint::scan_text(label, &pair, &mut lr);
                     if !lr.is_clean() {
@@ -523,9 +525,11 @@ pub fn build_review_pack(
                 m.insert("date".into(), json!(d));
             }
             if let Some(s) = info.summary {
-                let to_scan = info.raw_summary.as_deref().unwrap_or(&s);
                 let mut lr = validation_rs::leak_lint::LeakReport::default();
-                validation_rs::leak_lint::scan_text("git_commit_summary", to_scan, &mut lr);
+                validation_rs::leak_lint::scan_text("git_commit_summary", &s, &mut lr);
+                if let Some(raw) = info.raw_summary.as_deref() {
+                    validation_rs::leak_lint::scan_text("git_commit_summary", raw, &mut lr);
+                }
                 let emitted = if lr.is_clean() {
                     s
                 } else {

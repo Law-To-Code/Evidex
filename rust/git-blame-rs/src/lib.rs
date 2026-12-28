@@ -522,7 +522,32 @@ fn blame_with_context(
         if let Some(rest) = item.strip_prefix("summary ") {
             let full: String = strip_ansi(rest)
                 .chars()
-                .filter(|&c| !is_unsafe_char(c))
+                .filter_map(|c| {
+                    if matches!(
+                        c,
+                        '\u{00ad}'
+                            | '\u{034f}'
+                            | '\u{061c}'
+                            | '\u{115f}'
+                            | '\u{1160}'
+                            | '\u{180e}'
+                            | '\u{200b}'..='\u{200f}'
+                            | '\u{202a}'..='\u{202e}'
+                            | '\u{2060}'..='\u{206f}'
+                            | '\u{3164}'
+                            | '\u{fe00}'..='\u{fe0f}'
+                            | '\u{feff}'
+                            | '\u{ffa0}'
+                            | '\u{e0000}'..='\u{e007f}'
+                            | '\u{e0100}'..='\u{e01ef}'
+                    ) {
+                        None
+                    } else if is_unsafe_char(c) {
+                        Some(' ')
+                    } else {
+                        Some(c)
+                    }
+                })
                 .take(2048)
                 .collect();
             let cleaned = clean_text(rest, MAX_SUMMARY_CHARS);

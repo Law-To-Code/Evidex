@@ -441,6 +441,24 @@ fn leak_lint_catches_encoded_and_multiline_bearer() {
         &mut lr6,
     );
     assert!(!lr6.is_clean(), "expected tab-escaped Bearer detection");
+
+    let mut lr7 = LeakReport::default();
+    scan_text(
+        "blank.txt",
+        "Authorization:\n\nBearer tok_live_9x8c7v6b5n4m3k2j1h0g\n",
+        &mut lr7,
+    );
+    assert!(
+        !lr7.is_clean(),
+        "expected blank-line multiline Bearer detection"
+    );
+
+    let mut lr8 = LeakReport::default();
+    scan_text("pass1.txt", "alice%40corp.test%2531\n", &mut lr8);
+    assert!(
+        !lr8.is_clean(),
+        "expected intermediate pass-1 email detection"
+    );
 }
 
 #[test]
@@ -458,7 +476,7 @@ fn review_pack_redacts_cross_field_secrets_and_found_fields_keys() {
             "id": "f1",
             "from": "app",
             "to": {
-                "client_secret": "Zx9Cv8Bn7M-qW6Er5Ty4Ui3Op2",
+                "client_secret": "a1B2c3D4e5F6g7H8i9J0k1==",
                 "Authorization": "Bearer tok_live_9x8c7v6b5n4m3k2j1h0g"
             },
             "provenance": { "source": "code", "locator": "a.py:1", "collector": "test", "confidence": "low" }
@@ -474,7 +492,7 @@ fn review_pack_redacts_cross_field_secrets_and_found_fields_keys() {
         marker
     );
     let json = serde_json::to_string_pretty(&rp).unwrap();
-    assert!(!json.contains("Zx9Cv8Bn7M-qW6Er5Ty4Ui3Op2"));
+    assert!(!json.contains("a1B2c3D4e5F6g7H8i9J0k1=="));
     assert!(!json.contains("tok_live_9x8c7v6b5n4m3k2j1h0g"));
     assert!(!json.contains("owner_alice@corp.test"));
 }

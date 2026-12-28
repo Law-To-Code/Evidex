@@ -704,10 +704,13 @@ fn decode_escaped_ascii_once(line: &str) -> Option<String> {
     changed.then_some(out)
 }
 
-/// Up to 2 bounded O(n) decode passes to catch double-encoded escapes like `%2540` or `%5cu0040`.
-fn decode_escaped_ascii(line: &str) -> Option<String> {
-    let first = decode_escaped_ascii_once(line)?;
-    Some(decode_escaped_ascii_once(&first).unwrap_or(first))
+/// Up to 2 bounded O(n) decode passes to catch double-encoded escapes while also scanning pass 1.
+fn decode_escaped_ascii_passes(line: &str) -> (Option<String>, Option<String>) {
+    let Some(first) = decode_escaped_ascii_once(line) else {
+        return (None, None);
+    };
+    let second = decode_escaped_ascii_once(&first);
+    (Some(first), second)
 }
 
 fn ends_with_auth_header(line: &str) -> bool {
@@ -723,7 +726,10 @@ fn ends_with_auth_header(line: &str) -> bool {
 }
 
 fn check_multiline_bearer(line: &str, label: &str, line_no: usize, report: &mut LeakReport) {
-    let trimmed = line.trim_start().trim_start_matches(['"', '\'']);
+    let trimmed = line
+        .trim_start()
+        .trim_start_matches(['"', '\''])
+        .trim_start();
     if trimmed.len() > 7
         && trimmed.as_bytes()[..6].eq_ignore_ascii_case(b"bearer")
         && matches!(trimmed.as_bytes()[6], b' ' | b'\t')
@@ -771,23 +777,27 @@ pub fn scan_text(label: &str, text: &str, report: &mut LeakReport) {
             None => (rest, ""),
         };
         rest = next;
-        let decoded = decode_escaped_ascii(line);
-        let eff = decoded.as_deref().unwrap_or(line);
+        let (pass1, pass2) = decode_escaped_ascii_passes(line);
+        let eff = pass2.as_deref().or(pass1.as_deref()).unwrap_or(line);
         scan_line_all(line, label, line_no, report);
         if prev_was_auth_header {
             check_multiline_bearer(line, label, line_no, report);
         }
-        if let Some(ref dec) = decoded {
-            scan_line_all(dec, label, line_no, report);
+        if let Some(ref p1) = pass1 {
+            scan_line_all(p1, label, line_no, report);
             if prev_was_auth_header {
-                check_multiline_bearer(dec, label, line_no, report);
+                check_multiline_bearer(p1, label, line_no, report);
             }
         }
-        prev_was_auth_header = if eff.trim().is_empty() {
-            false
-        } else {
-            ends_with_auth_header(eff)
-        };
+        if let Some(ref p2) = pass2 {
+            scan_line_all(p2, label, line_no, report);
+            if prev_was_auth_header {
+                check_multiline_bearer(p2, label, line_no, report);
+            }
+        }
+        if !eff.trim().is_empty() {
+            prev_was_auth_header = ends_with_auth_header(eff);
+        }
     }
 }
 
