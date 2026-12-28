@@ -581,10 +581,8 @@ fn run_holdout_report(tokens: &[String], out: &mut impl Write, err: &mut impl Wr
                 match take_opt(tokens, &mut i, $flag) {
                     Ok(v) => v,
                     Err(e) => {
-                        let _ = write_line(
-                            err,
-                            &format!("evidex distill holdout-report: error: {e}"),
-                        );
+                        let _ =
+                            write_line(err, &format!("evidex distill holdout-report: error: {e}"));
                         return ExitCode::from(2);
                     }
                 }
@@ -593,10 +591,7 @@ fn run_holdout_report(tokens: &[String], out: &mut impl Write, err: &mut impl Wr
         macro_rules! once {
             ($slot:expr, $flag:expr, $val:expr) => {
                 if let Err(e) = set_once($slot, $val, $flag) {
-                    let _ = write_line(
-                        err,
-                        &format!("evidex distill holdout-report: error: {e}"),
-                    );
+                    let _ = write_line(err, &format!("evidex distill holdout-report: error: {e}"));
                     return ExitCode::from(2);
                 }
             };
