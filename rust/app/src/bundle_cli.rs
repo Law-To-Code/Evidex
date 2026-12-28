@@ -124,12 +124,55 @@ pub fn run_bundle(args: &[OsString], out: &mut impl Write, err: &mut impl Write)
     let mut answers: Vec<PathBuf> = Vec::new();
     let mut live_records: Vec<PathBuf> = Vec::new();
     let mut records: Vec<(String, PathBuf)> = Vec::new();
+    let mut bundle_seq: Option<u64> = None;
+    let mut include_pack_currency_digest = false;
 
     let mut i = 0;
     while i < tokens.len() {
         let tok = &tokens[i];
         let mut matched = false;
-        if let Some(v) = match take_opt(&tokens, &mut i, "--report") {
+        if tok == "--pack-currency-digest" {
+            if include_pack_currency_digest {
+                let _ = write_line(
+                    err,
+                    "evidex bundle: error: duplicate --pack-currency-digest",
+                );
+                return ExitCode::from(2);
+            }
+            include_pack_currency_digest = true;
+            matched = true;
+        } else if let Some(v) = match take_opt(&tokens, &mut i, "--bundle-seq") {
+            Ok(x) => x,
+            Err(e) => {
+                let _ = write_line(err, &format!("evidex bundle: error: {e}"));
+                return ExitCode::from(2);
+            }
+        } {
+            if bundle_seq.is_some() {
+                let _ = write_line(err, "evidex bundle: error: duplicate --bundle-seq");
+                return ExitCode::from(2);
+            }
+            if v.is_empty() || !v.bytes().all(|b| b.is_ascii_digit()) {
+                let _ = write_line(
+                    err,
+                    "evidex bundle: error: --bundle-seq must be a positive integer (>= 1)",
+                );
+                return ExitCode::from(2);
+            }
+            let Ok(n) = v.parse::<u64>() else {
+                let _ = write_line(err, "evidex bundle: error: --bundle-seq is out of range");
+                return ExitCode::from(2);
+            };
+            if n == 0 {
+                let _ = write_line(
+                    err,
+                    "evidex bundle: error: --bundle-seq must be a positive integer (>= 1)",
+                );
+                return ExitCode::from(2);
+            }
+            bundle_seq = Some(n);
+            matched = true;
+        } else if let Some(v) = match take_opt(&tokens, &mut i, "--report") {
             Ok(x) => x,
             Err(e) => {
                 let _ = write_line(err, &format!("evidex bundle: error: {e}"));
@@ -257,6 +300,8 @@ pub fn run_bundle(args: &[OsString], out: &mut impl Write, err: &mut impl Write)
         made_on: None,
         live_records: &live_records,
         records: &records,
+        bundle_seq,
+        include_pack_currency_digest,
     };
     match make_bundle(&req) {
         Ok(m) => {

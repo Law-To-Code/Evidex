@@ -5,7 +5,10 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
-use validation_rs::bundle::{VerifyOutcome, verify_bundle};
+use validation_rs::bundle::{
+    MAX_AGE_DAYS_LIMIT, VerifyOptions, VerifyOutcome, is_valid_sha256_digest,
+    verify_bundle_with_options,
+};
 use validation_rs::pack::{PackOutcome, validate_pack_path};
 use yaml_rs::load_document;
 
@@ -115,23 +118,110 @@ pub fn run_verify(
     let tokens = text_args(args)?;
     let mut folder: Option<String> = None;
     let mut public_key: Option<String> = None;
+    let mut max_age_days: Option<u64> = None;
+    let mut expect_history_tip: Option<String> = None;
+    let mut require_lexproof = false;
     let mut i = 0usize;
     while i < tokens.len() {
         let tok = &tokens[i];
-        if tok == "--public-key" {
+        if tok == "--require-lexproof" {
+            if require_lexproof {
+                let _ = write_line(err, "evidex verify: error: duplicate --require-lexproof");
+                return Some(ExitCode::from(2));
+            }
+            require_lexproof = true;
+        } else if tok == "--public-key" {
             let val = tokens.get(i + 1)?;
-            if val.starts_with('-') || public_key.is_some() {
+            if val.starts_with('-') || val.is_empty() || public_key.is_some() {
                 return None;
             }
             public_key = Some(py_path_str(val));
             i += 2;
             continue;
-        }
-        if let Some(val) = tok.strip_prefix("--public-key=") {
-            if public_key.is_some() {
+        } else if let Some(val) = tok.strip_prefix("--public-key=") {
+            if val.is_empty() || public_key.is_some() {
                 return None;
             }
             public_key = Some(py_path_str(val));
+        } else if tok == "--max-age-days" || tok.starts_with("--max-age-days=") {
+            let raw = if let Some(v) = tok.strip_prefix("--max-age-days=") {
+                v
+            } else {
+                let Some(next) = tokens.get(i + 1) else {
+                    let _ = write_line(
+                        err,
+                        "evidex verify: error: argument --max-age-days: expected one argument",
+                    );
+                    return Some(ExitCode::from(2));
+                };
+                if next.starts_with('-') && next.len() > 1 {
+                    let _ = write_line(
+                        err,
+                        "evidex verify: error: argument --max-age-days: expected one argument",
+                    );
+                    return Some(ExitCode::from(2));
+                }
+                i += 1;
+                next.as_str()
+            };
+            if max_age_days.is_some() {
+                let _ = write_line(err, "evidex verify: error: duplicate --max-age-days");
+                return Some(ExitCode::from(2));
+            }
+            if raw.is_empty() || !raw.bytes().all(|b| b.is_ascii_digit()) {
+                let _ = write_line(
+                    err,
+                    "evidex verify: error: --max-age-days must be a non-negative integer",
+                );
+                return Some(ExitCode::from(2));
+            }
+            let Ok(days) = raw.parse::<u64>() else {
+                let _ = write_line(err, "evidex verify: error: --max-age-days is out of range");
+                return Some(ExitCode::from(2));
+            };
+            if days > MAX_AGE_DAYS_LIMIT {
+                let _ = write_line(
+                    err,
+                    &format!(
+                        "evidex verify: error: --max-age-days exceeds maximum limit ({MAX_AGE_DAYS_LIMIT})"
+                    ),
+                );
+                return Some(ExitCode::from(2));
+            }
+            max_age_days = Some(days);
+        } else if tok == "--expect-history-tip" || tok.starts_with("--expect-history-tip=") {
+            let raw = if let Some(v) = tok.strip_prefix("--expect-history-tip=") {
+                v
+            } else {
+                let Some(next) = tokens.get(i + 1) else {
+                    let _ = write_line(
+                        err,
+                        "evidex verify: error: argument --expect-history-tip: expected one argument",
+                    );
+                    return Some(ExitCode::from(2));
+                };
+                if next.starts_with('-') && next.len() > 1 {
+                    let _ = write_line(
+                        err,
+                        "evidex verify: error: argument --expect-history-tip: expected one argument",
+                    );
+                    return Some(ExitCode::from(2));
+                }
+                i += 1;
+                next.as_str()
+            };
+            if expect_history_tip.is_some() {
+                let _ = write_line(err, "evidex verify: error: duplicate --expect-history-tip");
+                return Some(ExitCode::from(2));
+            }
+            if !is_valid_sha256_digest(raw) {
+                let _ = write_line(
+                    err,
+                    "evidex verify: error: --expect-history-tip must be a sha256:<64 lowercase hex> digest",
+                );
+                return Some(ExitCode::from(2));
+            }
+            expect_history_tip = Some(raw.to_string());
         } else if tok.starts_with('-') {
             return None;
         } else if folder.is_none() {
@@ -144,7 +234,16 @@ pub fn run_verify(
     let folder = folder?;
     let folder_path = Path::new(&folder);
     let key_path = public_key.as_deref().map(Path::new);
-    let result = verify_bundle(folder_path, key_path);
+    let result = verify_bundle_with_options(
+        folder_path,
+        &VerifyOptions {
+            public_key: key_path,
+            max_age_days,
+            expect_history_tip: expect_history_tip.as_deref(),
+            require_lexproof,
+            today_override: None,
+        },
+    );
     let v = match result {
         VerifyOutcome::Checked(v) => v,
         VerifyOutcome::Error(msg) => {

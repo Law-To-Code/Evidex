@@ -779,6 +779,10 @@ pub struct BundleRequest<'a> {
     pub made_on: Option<&'a str>,
     pub live_records: &'a [PathBuf],
     pub records: &'a [(String, PathBuf)],
+    /// Optional strictly positive monotonic bundle sequence number (`bundle_seq`).
+    pub bundle_seq: Option<u64>,
+    /// When true, emit `pack_currency_digest` computed from bundled rule-pack files.
+    pub include_pack_currency_digest: bool,
 }
 
 pub fn make_bundle(req: &BundleRequest<'_>) -> Result<Value, String> {
@@ -893,10 +897,12 @@ fn build_bundle(
 
     let mut pack_ids: Vec<String> = Vec::new();
     let mut pack_hashes: BTreeSet<String> = BTreeSet::new();
+    let mut pack_digest_entries: Vec<(String, PathBuf)> = Vec::new();
     for p in req.packs {
         let (entry, dest) = copy_into(p, work, "pack", &mut used)?;
         if let Some(sha) = entry.get("sha256").and_then(Value::as_str) {
             pack_hashes.insert(sha.to_string());
+            pack_digest_entries.push((sha.to_string(), dest.clone()));
         }
         files.push(entry);
         let pack = load_pack(&dest)?;
@@ -986,6 +992,16 @@ fn build_bundle(
         "tool_version".into(),
         Value::String(EVIDEX_VERSION.to_string()),
     );
+    if let Some(seq) = req.bundle_seq {
+        if seq == 0 {
+            return Err("bundle_seq must be a positive integer (>= 1)".to_string());
+        }
+        manifest.insert("bundle_seq".into(), json!(seq));
+    }
+    if req.include_pack_currency_digest {
+        let pcd = validation_rs::bundle::compute_pack_currency_digest(&pack_digest_entries)?;
+        manifest.insert("pack_currency_digest".into(), Value::String(pcd));
+    }
     manifest.insert(
         "report".into(),
         json!({
