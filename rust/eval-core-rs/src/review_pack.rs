@@ -102,20 +102,41 @@ fn redact_str(s: &str, label: &str, marker: &str) -> String {
     }
 }
 
+const MAX_REDACT_DEPTH: usize = 64;
+
 fn redact_value(val: &Value, label: &str, marker: &str) -> Value {
+    redact_value_depth(val, label, marker, 0)
+}
+
+fn redact_value_depth(val: &Value, label: &str, marker: &str, depth: usize) -> Value {
+    if depth >= MAX_REDACT_DEPTH {
+        return json!(marker);
+    }
     match val {
         Value::String(s) => json!(redact_str(s, label, marker)),
         Value::Array(items) => Value::Array(
             items
                 .iter()
-                .map(|it| redact_value(it, label, marker))
+                .map(|it| redact_value_depth(it, label, marker, depth + 1))
                 .collect(),
         ),
         Value::Object(map) => {
             let mut out = Map::with_capacity(map.len());
             for (k, v) in map {
                 let rk = redact_str(k, label, marker);
-                out.insert(rk, redact_value(v, label, marker));
+                let rv = if let Value::String(vs) = v {
+                    let pair = format!("{k}: {vs}");
+                    let mut lr = validation_rs::leak_lint::LeakReport::default();
+                    validation_rs::leak_lint::scan_text(label, &pair, &mut lr);
+                    if !lr.is_clean() {
+                        json!(marker)
+                    } else {
+                        json!(redact_str(vs, label, marker))
+                    }
+                } else {
+                    redact_value_depth(v, label, marker, depth + 1)
+                };
+                out.insert(rk, rv);
             }
             Value::Object(out)
         }
@@ -420,19 +441,37 @@ pub fn build_review_pack(
         "notice".into(),
         json!("Generated offline with no AI calls and no sampled data values. Any external agent output is a candidate lead for human review, never legal advice and never a pass/fail verdict."),
     );
-    out.insert("system".into(), safe_system(inventory));
+    out.insert(
+        "system".into(),
+        redact_value(
+            &safe_system(inventory),
+            "system",
+            "[redacted: possible secret or PII]",
+        ),
+    );
     out.insert("inventory_hash".into(), json!(inventory_hash(inventory)));
-    out.insert("inventory_summary".into(), inventory_summary(inventory));
+    out.insert(
+        "inventory_summary".into(),
+        redact_value(
+            &inventory_summary(inventory),
+            "inventory_summary",
+            "[redacted: possible secret or PII]",
+        ),
+    );
     out.insert(
         "coverage".into(),
-        json!({
-            "not_seen": redact_value(&Value::Array(arr_slice(cov.and_then(|c| c.get("not_seen"))).to_vec()), "coverage_not_seen", "[redacted: possible secret or PII]"),
-            "unclassified_columns": redact_value(&Value::Array(arr_slice(cov.and_then(|c| c.get("unclassified_columns"))).to_vec()), "coverage_unclassified_columns", "[redacted: possible secret or PII]"),
-            "open_questions": redact_value(&Value::Array(arr_slice(cov.and_then(|c| c.get("open_questions"))).to_vec()), "coverage_open_questions", "[redacted: possible secret or PII]"),
-            "scans": scans,
-            "read_failures": read_failures,
-            "blind_spots": blind_spots_for(&readers),
-        }),
+        redact_value(
+            &json!({
+                "not_seen": arr_slice(cov.and_then(|c| c.get("not_seen"))),
+                "unclassified_columns": arr_slice(cov.and_then(|c| c.get("unclassified_columns"))),
+                "open_questions": arr_slice(cov.and_then(|c| c.get("open_questions"))),
+                "scans": scans,
+                "read_failures": read_failures,
+                "blind_spots": blind_spots_for(&readers),
+            }),
+            "coverage",
+            "[redacted: possible secret or PII]",
+        ),
     );
     out.insert("checks".into(), Value::Array(selected_checks));
     out.insert("failure_modes".into(), Value::Array(fms));

@@ -51,6 +51,7 @@ fn is_unsafe_char(ch: char) -> bool {
             | '\u{2028}'..='\u{202e}'
             | '\u{2060}'..='\u{206f}'
             | '\u{feff}'
+            | '\u{e0000}'..='\u{e007f}'
     )
 }
 
@@ -519,9 +520,13 @@ fn blame_with_context(
             return None;
         }
         if let Some(rest) = item.strip_prefix("summary ") {
-            let full = clean_text(rest, 2048);
+            let full: String = strip_ansi(rest)
+                .chars()
+                .filter(|&c| !is_unsafe_char(c))
+                .take(2048)
+                .collect();
             let cleaned = clean_text(rest, MAX_SUMMARY_CHARS);
-            raw_summary = (!full.is_empty()).then_some(full);
+            raw_summary = (!full.trim().is_empty()).then_some(full);
             summary = (!cleaned.is_empty()).then_some(cleaned);
         } else if let Some(rest) = item.strip_prefix("author-time ") {
             date = rest.trim().parse::<i64>().ok().and_then(unix_to_iso_date);

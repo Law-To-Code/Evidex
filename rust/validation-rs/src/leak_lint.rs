@@ -656,9 +656,9 @@ fn hex_val(b: u8) -> Option<u8> {
     }
 }
 
-/// Decode `%XX` and `\uXXXX` ASCII escapes in a single O(n) pass.
+/// Decode `%XX` and `\uXXXX` ASCII/tab escapes in a single O(n) pass.
 /// Returns `None` when the line contains no decodable escape so benign lines allocate nothing.
-fn decode_escaped_ascii(line: &str) -> Option<String> {
+fn decode_escaped_ascii_once(line: &str) -> Option<String> {
     let bytes = line.as_bytes();
     if !bytes.contains(&b'%') && !bytes.contains(&b'\\') {
         return None;
@@ -672,7 +672,7 @@ fn decode_escaped_ascii(line: &str) -> Option<String> {
             && let (Some(h), Some(l)) = (hex_val(bytes[i + 1]), hex_val(bytes[i + 2]))
         {
             let v = (h << 4) | l;
-            if (0x20..=0x7e).contains(&v) {
+            if v == 0x09 || (0x20..=0x7e).contains(&v) {
                 out.push(v as char);
                 i += 3;
                 changed = true;
@@ -690,7 +690,7 @@ fn decode_escaped_ascii(line: &str) -> Option<String> {
             )
         {
             let cp = ((a as u32) << 12) | ((b as u32) << 8) | ((c as u32) << 4) | (d as u32);
-            if (0x20..=0x7e).contains(&cp) {
+            if cp == 0x09 || (0x20..=0x7e).contains(&cp) {
                 out.push(cp as u8 as char);
                 i += 6;
                 changed = true;
@@ -702,6 +702,35 @@ fn decode_escaped_ascii(line: &str) -> Option<String> {
         i += ch.len_utf8();
     }
     changed.then_some(out)
+}
+
+/// Up to 2 bounded O(n) decode passes to catch double-encoded escapes like `%2540` or `%5cu0040`.
+fn decode_escaped_ascii(line: &str) -> Option<String> {
+    let first = decode_escaped_ascii_once(line)?;
+    Some(decode_escaped_ascii_once(&first).unwrap_or(first))
+}
+
+fn ends_with_auth_header(line: &str) -> bool {
+    let s = line.trim_end();
+    let Some(before_colon) = s.strip_suffix(':') else {
+        return false;
+    };
+    let k = before_colon
+        .trim_end()
+        .trim_end_matches(['"', '\''])
+        .as_bytes();
+    k.len() >= 13 && k[k.len() - 13..].eq_ignore_ascii_case(b"authorization")
+}
+
+fn check_multiline_bearer(line: &str, label: &str, line_no: usize, report: &mut LeakReport) {
+    let trimmed = line.trim_start().trim_start_matches(['"', '\'']);
+    if trimmed.len() > 7
+        && trimmed.as_bytes()[..6].eq_ignore_ascii_case(b"bearer")
+        && matches!(trimmed.as_bytes()[6], b' ' | b'\t')
+    {
+        let synth = format!("Authorization: {trimmed}");
+        scan_bearer_token(&synth, label, line_no, report);
+    }
 }
 
 fn scan_line_all(line: &str, label: &str, line_no: usize, report: &mut LeakReport) {
@@ -742,36 +771,23 @@ pub fn scan_text(label: &str, text: &str, report: &mut LeakReport) {
             None => (rest, ""),
         };
         rest = next;
+        let decoded = decode_escaped_ascii(line);
+        let eff = decoded.as_deref().unwrap_or(line);
         scan_line_all(line, label, line_no, report);
         if prev_was_auth_header {
-            let trimmed = line.trim_start();
-            if trimmed.len() > 7
-                && trimmed.as_bytes()[..6].eq_ignore_ascii_case(b"bearer")
-                && matches!(trimmed.as_bytes()[6], b' ' | b'\t')
-            {
-                let synth = format!("Authorization: {trimmed}");
-                scan_bearer_token(&synth, label, line_no, report);
-            }
+            check_multiline_bearer(line, label, line_no, report);
         }
-        if let Some(decoded) = decode_escaped_ascii(line) {
-            scan_line_all(&decoded, label, line_no, report);
+        if let Some(ref dec) = decoded {
+            scan_line_all(dec, label, line_no, report);
             if prev_was_auth_header {
-                let trimmed = decoded.trim_start();
-                if trimmed.len() > 7
-                    && trimmed.as_bytes()[..6].eq_ignore_ascii_case(b"bearer")
-                    && matches!(trimmed.as_bytes()[6], b' ' | b'\t')
-                {
-                    let synth = format!("Authorization: {trimmed}");
-                    scan_bearer_token(&synth, label, line_no, report);
-                }
+                check_multiline_bearer(dec, label, line_no, report);
             }
         }
-        let trimmed_end = line.trim_end();
-        if !trimmed_end.is_empty() {
-            let lower = trimmed_end.to_ascii_lowercase();
-            prev_was_auth_header =
-                lower.ends_with("authorization:") || lower.ends_with("authorization\":");
-        }
+        prev_was_auth_header = if eff.trim().is_empty() {
+            false
+        } else {
+            ends_with_auth_header(eff)
+        };
     }
 }
 

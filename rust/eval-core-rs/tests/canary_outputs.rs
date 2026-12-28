@@ -222,14 +222,27 @@ fn planted_canaries_never_appear_across_all_outputs() {
         inv_json.contains("members"),
         "expected SQLite members table to be discovered"
     );
-    let collectors = inv["coverage"]["collectors_run"]
-        .as_array()
-        .expect("coverage.collectors_run must be an array");
+    let saw_sqlite_values = inv["data_categories"].as_array().is_some_and(|cats| {
+        cats.iter().any(|c| {
+            c["evidence"]
+                .as_array()
+                .is_some_and(|evs| evs.iter().any(|e| e["collector"] == "sqlite+values"))
+        })
+    });
     assert!(
-        collectors
-            .iter()
-            .any(|v| v.as_str().is_some_and(|s| s.starts_with("values:"))),
-        "expected SQLite live value sampling collector in coverage.collectors_run, got {collectors:?}"
+        saw_sqlite_values,
+        "expected at least one data_category with collector == 'sqlite+values' proving live sampling ran"
+    );
+    let not_seen = inv["coverage"]["not_seen"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    assert!(
+        !not_seen.iter().any(|v| {
+            v.as_str()
+                == Some("values stored in columns (no samples were read, so only column names were checked)")
+        }),
+        "SQLite sampling unexpectedly reported no samples read: {not_seen:?}"
     );
     let q_text = format!("{questions:?}");
     assert_no_canaries("discover inventory", &inv_json, &canaries);
@@ -405,4 +418,138 @@ fn leak_lint_catches_encoded_and_multiline_bearer() {
         &mut lr3,
     );
     assert!(!lr3.is_clean(), "expected multiline Bearer detection");
+
+    let mut lr4 = LeakReport::default();
+    scan_text(
+        "hdr-enc.txt",
+        "Authorization%3A\n  \"Bearer tok_live_9x8c7v6b5n4m3k2j1h0g\"\n",
+        &mut lr4,
+    );
+    assert!(
+        !lr4.is_clean(),
+        "expected encoded/quoted multiline Bearer detection"
+    );
+
+    let mut lr5 = LeakReport::default();
+    scan_text("dbl.txt", "mailto:alice%2540corp.test\n", &mut lr5);
+    assert!(!lr5.is_clean(), "expected double-encoded email detection");
+
+    let mut lr6 = LeakReport::default();
+    scan_text(
+        "tab.txt",
+        "Authorization:%09Bearer%09tok_live_9x8c7v6b5n4m3k2j1h0g\n",
+        &mut lr6,
+    );
+    assert!(!lr6.is_clean(), "expected tab-escaped Bearer detection");
+}
+
+#[test]
+fn review_pack_redacts_cross_field_secrets_and_found_fields_keys() {
+    let marker = "[redacted: possible secret or PII]";
+    let inv = serde_json::json!({
+        "system": { "name": "CrossFieldTest" },
+        "data_categories": [],
+        "stores": [{
+            "id": "s1",
+            "found_fields": { "owner_alice@corp.test": "db.sql:1" },
+            "provenance": { "source": "schema", "locator": "db.sql:1", "collector": "test", "confidence": "low" }
+        }],
+        "flows": [{
+            "id": "f1",
+            "from": "app",
+            "to": {
+                "client_secret": "Zx9Cv8Bn7M-qW6Er5Ty4Ui3Op2",
+                "Authorization": "Bearer tok_live_9x8c7v6b5n4m3k2j1h0g"
+            },
+            "provenance": { "source": "code", "locator": "a.py:1", "collector": "test", "confidence": "low" }
+        }]
+    });
+    let rp = build_review_pack(&inv, None, None, false).unwrap();
+    assert_eq!(
+        rp["inventory_summary"]["flows"][0]["to"]["client_secret"],
+        marker
+    );
+    assert_eq!(
+        rp["inventory_summary"]["flows"][0]["to"]["Authorization"],
+        marker
+    );
+    let json = serde_json::to_string_pretty(&rp).unwrap();
+    assert!(!json.contains("Zx9Cv8Bn7M-qW6Er5Ty4Ui3Op2"));
+    assert!(!json.contains("tok_live_9x8c7v6b5n4m3k2j1h0g"));
+    assert!(!json.contains("owner_alice@corp.test"));
+}
+
+#[test]
+fn review_pack_redacts_long_and_invisible_char_commit_summaries() {
+    let tmp = std::env::temp_dir().join(format!(
+        "evidex-rp-git-sec-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let _ = fs::remove_dir_all(&tmp);
+    fs::create_dir_all(&tmp).unwrap();
+    let fpath = tmp.join("app.py");
+    fs::write(&fpath, "x = 1\ny = 2\n").unwrap();
+    let pad = "a".repeat(150);
+    let aws = format!("{}{}", "AKIA", "LONGCOMMIT123456");
+    let invis = format!("{}AKIA\u{00ad}SPLITSECRET12345", "fix ");
+    let _ = Command::new("git")
+        .args(["init", "-q"])
+        .current_dir(&tmp)
+        .status();
+    let _ = Command::new("git")
+        .args(["config", "user.email", "noreply@example.com"])
+        .current_dir(&tmp)
+        .status();
+    let _ = Command::new("git")
+        .args(["config", "user.name", "T"])
+        .current_dir(&tmp)
+        .status();
+    let _ = Command::new("git")
+        .args(["add", "."])
+        .current_dir(&tmp)
+        .status();
+    assert!(
+        Command::new("git")
+            .args(["commit", "-q", "-m", &format!("{pad} {aws}")])
+            .current_dir(&tmp)
+            .status()
+            .unwrap()
+            .success()
+    );
+    fs::write(&fpath, "x = 1\ny = 3\n").unwrap();
+    assert!(
+        Command::new("git")
+            .args(["commit", "-qa", "-m", &invis])
+            .current_dir(&tmp)
+            .status()
+            .unwrap()
+            .success()
+    );
+    let inv = serde_json::json!({
+        "system": { "name": "GitSec" },
+        "data_categories": [],
+        "stores": [{
+            "id": "s1",
+            "provenance": { "source": "code", "locator": "app.py:1", "collector": "test", "confidence": "low" }
+        }],
+        "flows": [{
+            "id": "f1",
+            "provenance": { "source": "code", "locator": "app.py:2", "collector": "test", "confidence": "low" }
+        }]
+    });
+    let rp = build_review_pack(&inv, None, Some(&tmp), true).unwrap();
+    let gc = rp["git_commits"].as_object().unwrap();
+    assert_eq!(gc.len(), 2, "expected both commits blamed: {gc:?}");
+    for (k, v) in gc {
+        assert_eq!(
+            v["summary"].as_str(),
+            Some("[redacted: possible secret or PII in commit summary]"),
+            "locator {k} was not redacted: {v:?}"
+        );
+    }
+    let _ = fs::remove_dir_all(&tmp);
 }
