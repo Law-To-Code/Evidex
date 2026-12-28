@@ -284,6 +284,7 @@ dependencies = [
  "eval-core-rs",
  "history-rs",
  "html-rs",
+ "libc",
  "md-5",
  "record-files-rs",
  "ring",

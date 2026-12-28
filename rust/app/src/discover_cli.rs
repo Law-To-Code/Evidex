@@ -278,6 +278,90 @@ fn is_user_answer(item: &Value) -> bool {
         == Some("user_answer")
 }
 
+fn resolve_path_for_guard(path: &Path) -> std::path::PathBuf {
+    use std::collections::VecDeque;
+    use std::path::{Component, PathBuf};
+
+    const MAX_SYMLINK_HOPS: usize = 40;
+    let mut cur = if path.is_absolute() {
+        PathBuf::from("/")
+    } else {
+        let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+        fs::canonicalize(&cwd).unwrap_or(cwd)
+    };
+    let mut pending: VecDeque<OsString> = path
+        .components()
+        .filter_map(|c| match c {
+            Component::CurDir | Component::RootDir => None,
+            Component::ParentDir => Some(OsString::from("..")),
+            Component::Normal(s) => Some(s.to_os_string()),
+            Component::Prefix(p) => Some(p.as_os_str().to_os_string()),
+        })
+        .collect();
+    let mut hops = 0usize;
+    while let Some(part) = pending.pop_front() {
+        if part == ".." {
+            cur.pop();
+            continue;
+        }
+        let next = cur.join(&part);
+        if hops < MAX_SYMLINK_HOPS
+            && let Ok(meta) = fs::symlink_metadata(&next)
+            && meta.file_type().is_symlink()
+            && let Ok(target) = fs::read_link(&next)
+        {
+            hops += 1;
+            if target.is_absolute() {
+                cur = PathBuf::from("/");
+            }
+            for comp in target.components().rev() {
+                match comp {
+                    Component::CurDir | Component::RootDir => {}
+                    Component::ParentDir => pending.push_front(OsString::from("..")),
+                    Component::Normal(s) => pending.push_front(s.to_os_string()),
+                    Component::Prefix(p) => pending.push_front(p.as_os_str().to_os_string()),
+                }
+            }
+            continue;
+        }
+        cur = next;
+    }
+    cur
+}
+
+fn same_existing_inode(a: &Path, b: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt as _;
+        if let (Ok(ma), Ok(mb)) = (fs::metadata(a), fs::metadata(b)) {
+            return ma.dev() == mb.dev() && ma.ino() == mb.ino();
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = (a, b);
+    }
+    false
+}
+
+fn open_file_nofollow_writable(path: &Path) -> std::io::Result<fs::File> {
+    let mut opts = fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    }
+    let f = opts.open(path)?;
+    if !f.metadata()?.is_file() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "not a regular file",
+        ));
+    }
+    Ok(f)
+}
+
 pub fn run_discover(
     args: &[OsString],
     out: &mut impl Write,
@@ -329,75 +413,54 @@ pub fn run_discover(
                 let _ = write_line(err, "discover: --five-op-ir: path must not be empty");
                 return Some(ExitCode::from(1));
             }
-            let ip = yaml_rs::py::py_path(Path::new(raw));
-            if let Ok(meta) = fs::symlink_metadata(&ip)
-                && meta.file_type().is_symlink()
-            {
-                let _ = write_line(
-                    err,
-                    "discover: --five-op-ir: refusing to write to a symlink",
-                );
-                return Some(ExitCode::from(1));
-            }
-            if ip.is_dir() {
+            if raw.ends_with('/') || raw.ends_with(std::path::MAIN_SEPARATOR) {
                 let _ = write_line(
                     err,
                     &format!("discover: [Errno 21] Is a directory: '{raw}'"),
                 );
                 return Some(ExitCode::from(1));
             }
+            let ip = yaml_rs::py::py_path(Path::new(raw));
+            if let Ok(meta) = fs::symlink_metadata(&ip) {
+                if meta.file_type().is_symlink() {
+                    let _ = write_line(
+                        err,
+                        "discover: --five-op-ir: refusing to write to a symlink",
+                    );
+                    return Some(ExitCode::from(1));
+                }
+                if meta.is_dir() {
+                    let _ = write_line(
+                        err,
+                        &format!("discover: [Errno 21] Is a directory: '{raw}'"),
+                    );
+                    return Some(ExitCode::from(1));
+                }
+                if !meta.is_file() {
+                    let _ = write_line(err, "discover: --five-op-ir: not a regular file");
+                    return Some(ExitCode::from(1));
+                }
+            }
             if let Some(parent) = ip.parent()
                 && !parent.as_os_str().is_empty()
                 && !parent.is_dir()
             {
-                let _ = write_line(
-                    err,
-                    &format!("discover: [Errno 2] No such file or directory: '{raw}'"),
-                );
+                let msg = if parent.exists() {
+                    format!("discover: [Errno 20] Not a directory: '{raw}'")
+                } else {
+                    format!("discover: [Errno 2] No such file or directory: '{raw}'")
+                };
+                let _ = write_line(err, &msg);
                 return Some(ExitCode::from(1));
             }
-            let canon_with_ancestor = |p: &Path| -> std::path::PathBuf {
-                if let Ok(c) = fs::canonicalize(p) {
-                    return c;
-                }
-                let abs = if p.is_absolute() {
-                    p.to_path_buf()
-                } else {
-                    std::env::current_dir()
-                        .unwrap_or_else(|_| std::path::PathBuf::from("."))
-                        .join(p)
-                };
-                let mut norm = std::path::PathBuf::new();
-                for comp in abs.components() {
-                    match comp {
-                        std::path::Component::CurDir => {}
-                        std::path::Component::ParentDir => {
-                            norm.pop();
-                        }
-                        other => norm.push(other),
-                    }
-                }
-                let mut cur = norm.as_path();
-                let mut tail: Vec<OsString> = Vec::new();
-                while let Some(parent) = cur.parent() {
-                    if let Ok(c) = fs::canonicalize(cur) {
-                        let mut out = c;
-                        for part in tail.iter().rev() {
-                            out.push(part);
-                        }
-                        return out;
-                    }
-                    if let Some(name) = cur.file_name() {
-                        tail.push(name.to_os_string());
-                    }
-                    cur = parent;
-                }
-                norm
-            };
-            let ip_abs = canon_with_ancestor(&ip);
-            let out_abs = canon_with_ancestor(&yaml_rs::py::py_path(Path::new(&parsed.out)));
-            let q_abs = canon_with_ancestor(&yaml_rs::py::py_path(Path::new(&parsed.questions)));
-            if ip_abs == out_abs || ip_abs == q_abs {
+            let ip_abs = resolve_path_for_guard(&ip);
+            let out_p = yaml_rs::py::py_path(Path::new(&parsed.out));
+            let q_p = yaml_rs::py::py_path(Path::new(&parsed.questions));
+            if ip_abs == resolve_path_for_guard(&out_p)
+                || ip_abs == resolve_path_for_guard(&q_p)
+                || same_existing_inode(&ip, &out_p)
+                || same_existing_inode(&ip, &q_p)
+            {
                 let _ = write_line(
                     err,
                     "discover: --five-op-ir path must differ from --out and --questions",
@@ -406,9 +469,9 @@ pub fn run_discover(
             }
             let has_live =
                 !parsed.postgres.is_empty() || !pg_env_conns.is_empty() || !parsed.site.is_empty();
+            let live_p = yaml_rs::py::py_path(Path::new(&parsed.live_record));
             if has_live
-                && ip_abs
-                    == canon_with_ancestor(&yaml_rs::py::py_path(Path::new(&parsed.live_record)))
+                && (ip_abs == resolve_path_for_guard(&live_p) || same_existing_inode(&ip, &live_p))
             {
                 let _ = write_line(
                     err,
@@ -670,6 +733,45 @@ pub fn run_discover(
         let _ = write_line(err, &format!("discover: inventory: {}", inv_errs[0]));
         return Some(ExitCode::from(1));
     }
+    let out_path = yaml_rs::py::py_path(Path::new(&parsed.out));
+    let q_path = yaml_rs::py::py_path(Path::new(&parsed.questions));
+    if let Some(parent) = out_path.parent()
+        && !parent.as_os_str().is_empty()
+        && !parent.is_dir()
+    {
+        let _ = write_line(
+            err,
+            &format!(
+                "discover: [Errno 2] No such file or directory: '{}'",
+                parsed.out
+            ),
+        );
+        return Some(ExitCode::from(1));
+    }
+    if let Some(parent) = q_path.parent()
+        && !parent.as_os_str().is_empty()
+        && !parent.is_dir()
+    {
+        let _ = write_line(
+            err,
+            &format!(
+                "discover: [Errno 2] No such file or directory: '{}'",
+                parsed.questions
+            ),
+        );
+        return Some(ExitCode::from(1));
+    }
+    let mut five_op_handle = if let Some(ip) = five_op_ir_path.as_ref() {
+        match open_file_nofollow_writable(ip) {
+            Ok(f) => Some(f),
+            Err(e) => {
+                let _ = write_line(err, &format!("discover: --five-op-ir: {e}"));
+                return Some(ExitCode::from(1));
+            }
+        }
+    } else {
+        None
+    };
     if !records.is_empty() {
         let lrec =
             discover_rs::live::live_record(&parsed.name, records.clone(), crate::EVIDEX_VERSION);
@@ -700,34 +802,6 @@ pub fn run_discover(
             default_flow_style: Some(false),
         },
     );
-    let out_path = yaml_rs::py::py_path(Path::new(&parsed.out));
-    let q_path = yaml_rs::py::py_path(Path::new(&parsed.questions));
-    if let Some(parent) = out_path.parent()
-        && !parent.as_os_str().is_empty()
-        && !parent.is_dir()
-    {
-        let _ = write_line(
-            err,
-            &format!(
-                "discover: [Errno 2] No such file or directory: '{}'",
-                parsed.out
-            ),
-        );
-        return Some(ExitCode::from(1));
-    }
-    if let Some(parent) = q_path.parent()
-        && !parent.as_os_str().is_empty()
-        && !parent.is_dir()
-    {
-        let _ = write_line(
-            err,
-            &format!(
-                "discover: [Errno 2] No such file or directory: '{}'",
-                parsed.questions
-            ),
-        );
-        return Some(ExitCode::from(1));
-    }
     if let Err(e) = fs::write(&out_path, inv_out.as_bytes()) {
         let _ = write_line(err, &format!("discover: {e}"));
         return Some(ExitCode::from(1));
@@ -736,20 +810,24 @@ pub fn run_discover(
         let _ = write_line(err, &format!("discover: {e}"));
         return Some(ExitCode::from(1));
     }
-    if let (Some(ip), Some(program)) = (five_op_ir_path.as_ref(), five_op_program.as_ref()) {
+    if let (Some(f), Some(program)) = (five_op_handle.as_mut(), five_op_program.as_ref()) {
         let mut doc = program.to_json();
         if let Some(obj) = doc.as_object_mut() {
             obj.insert("system".into(), serde_json::json!({ "name": parsed.name }));
             obj.insert(
                 "note".into(),
                 Value::String(
-                    "Internal typed 5-op adapter IR sidecar (Collect/Read/Write/Transfer/Delete) — evidence only, not a compliance or anonymization guarantee."
+                    "Internal typed 5-op adapter IR sidecar (Collect/Read/Write/Transfer/Delete) built from raw reader outputs before --answers overrides — evidence only, not a compliance or anonymization guarantee."
                         .into(),
                 ),
             );
         }
         let text = eval_core_rs::format_json_pretty(&doc);
-        if let Err(e) = fs::write(ip, text.as_bytes()) {
+        if let Err(e) = f
+            .set_len(0)
+            .and_then(|()| f.write_all(text.as_bytes()))
+            .and_then(|()| f.flush())
+        {
             let _ = write_line(err, &format!("discover: {e}"));
             return Some(ExitCode::from(1));
         }
