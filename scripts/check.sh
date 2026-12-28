@@ -209,6 +209,31 @@ bc_code=$?
 set -e
 test "$bc_code" -eq 1
 test ! -e "$TMP/col-inv.yaml"
+test ! -e "$TMP/col-q.yaml"
+grep -q "must differ from --out and --questions" "$TMP/bc.err"
+
+mkdir -p "$TMP/b-real/sub"
+ln -s "$TMP/b-real/sub" "$TMP/b-link"
+set +e
+run_evidex discover --name CheckBriefs --ddl tests/fixtures/discover/hr_schema.sql \
+    -o "$TMP/b-real/inv.yaml" --questions "$TMP/b-real/q.yaml" --briefs "$TMP/b-link/../inv.yaml" >"$TMP/bp.out" 2>"$TMP/bp.err"
+bp_code=$?
+set -e
+test "$bp_code" -eq 1
+test ! -e "$TMP/b-real/inv.yaml"
+test ! -e "$TMP/b-real/q.yaml"
+grep -q "must differ from --out and --questions" "$TMP/bp.err"
+
+ln -s "$TMP/b-dangling-target.json" "$TMP/b-out-dangling.yaml"
+set +e
+run_evidex discover --name CheckBriefs --ddl tests/fixtures/discover/hr_schema.sql \
+    -o "$TMP/b-out-dangling.yaml" --questions "$TMP/b-dg-q.yaml" --briefs "$TMP/b-dangling-target.json" >"$TMP/bdg.out" 2>"$TMP/bdg.err"
+bdg_code=$?
+set -e
+test "$bdg_code" -eq 1
+test ! -e "$TMP/b-dangling-target.json"
+test ! -e "$TMP/b-dg-q.yaml"
+grep -q "must differ from --out and --questions" "$TMP/bdg.err"
 
 ln -s "$TMP/briefs.json" "$TMP/briefs-link.json"
 set +e
@@ -218,5 +243,6 @@ bs_code=$?
 set -e
 test "$bs_code" -eq 1
 test ! -e "$TMP/sl-inv.yaml"
+test ! -e "$TMP/sl-q.yaml"
 
 echo "check ok"
