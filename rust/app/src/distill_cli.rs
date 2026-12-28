@@ -8,9 +8,12 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use eval_core_rs::distill::{
-    HoldoutCase, MAX_HOLDOUT_IDS, MAX_SUPPORT_PARAM, PromoteOptions, ProposeOptions,
-    check_promote, load_holdout_cases, load_holdout_ids, propose_shadow_rules,
+    HoldoutCase, MAX_CANDIDATE_RULES, MAX_HOLDOUT_IDS, MAX_SUPPORT_PARAM, PromoteOptions,
+    ProposeOptions, check_promote, evaluate_candidate_rules, holdout_cases_digest,
+    holdout_ids_digest, load_holdout_cases, load_holdout_ids, propose_shadow_rules,
+    semantic_rules_digest,
 };
+use serde_json::{Value, json};
 
 fn write_line(w: &mut impl Write, line: &str) -> bool {
     match writeln!(w, "{line}") {
@@ -120,18 +123,19 @@ pub fn run_distill(
     let Some(sub) = tokens.first().map(String::as_str) else {
         let _ = write_line(
             err,
-            "evidex distill: error: the following arguments are required: {propose,check-promote}",
+            "evidex distill: error: the following arguments are required: {propose,check-promote,holdout-report}",
         );
         return Some(ExitCode::from(2));
     };
     match sub {
         "propose" => Some(run_propose(&tokens[1..], out, err)),
         "check-promote" => Some(run_check_promote(&tokens[1..], out, err)),
+        "holdout-report" => Some(run_holdout_report(&tokens[1..], out, err)),
         other => {
             let _ = write_line(
                 err,
                 &format!(
-                    "evidex distill: error: invalid choice: '{other}' (choose from 'propose', 'check-promote')"
+                    "evidex distill: error: invalid choice: '{other}' (choose from 'propose', 'check-promote', 'holdout-report')"
                 ),
             );
             Some(ExitCode::from(2))
@@ -563,6 +567,303 @@ fn run_check_promote(tokens: &[String], out: &mut impl Write, err: &mut impl Wri
         ),
     );
     ExitCode::SUCCESS
+}
+
+fn run_holdout_report(tokens: &[String], out: &mut impl Write, err: &mut impl Write) -> ExitCode {
+    let mut candidate: Option<String> = None;
+    let mut holdout_cases: Option<String> = None;
+    let mut out_path: Option<String> = None;
+    let mut i = 0;
+    while i < tokens.len() {
+        let tok = &tokens[i];
+        macro_rules! opt {
+            ($flag:expr) => {
+                match take_opt(tokens, &mut i, $flag) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        let _ = write_line(
+                            err,
+                            &format!("evidex distill holdout-report: error: {e}"),
+                        );
+                        return ExitCode::from(2);
+                    }
+                }
+            };
+        }
+        macro_rules! once {
+            ($slot:expr, $flag:expr, $val:expr) => {
+                if let Err(e) = set_once($slot, $val, $flag) {
+                    let _ = write_line(
+                        err,
+                        &format!("evidex distill holdout-report: error: {e}"),
+                    );
+                    return ExitCode::from(2);
+                }
+            };
+        }
+        if tok.starts_with("-o=") {
+            let _ = write_line(
+                err,
+                "evidex distill holdout-report: error: unrecognized arguments: use -o FILE or --out=FILE",
+            );
+            return ExitCode::from(2);
+        }
+        if let Some(v) = opt!("--candidate") {
+            once!(&mut candidate, "--candidate", v);
+        } else if let Some(v) = opt!("--holdout-cases") {
+            once!(&mut holdout_cases, "--holdout-cases", v);
+        } else if let Some(v) = opt!("-o") {
+            once!(&mut out_path, "-o/--out", v);
+        } else if let Some(v) = opt!("--out") {
+            once!(&mut out_path, "-o/--out", v);
+        } else if let Some(v) = tok.strip_prefix("-o")
+            && !v.is_empty()
+            && !tok.starts_with("--")
+        {
+            once!(&mut out_path, "-o/--out", v.to_string());
+        } else {
+            let _ = write_line(
+                err,
+                &format!("evidex distill holdout-report: error: unrecognized arguments: {tok}"),
+            );
+            return ExitCode::from(2);
+        }
+        i += 1;
+    }
+    let (Some(candidate), Some(holdout_cases)) = (candidate, holdout_cases) else {
+        let _ = write_line(
+            err,
+            "evidex distill holdout-report: error: the following arguments are required: --candidate, --holdout-cases",
+        );
+        return ExitCode::from(2);
+    };
+    if let Some(ref op) = out_path {
+        if op == "-" {
+            let _ = write_line(
+                err,
+                "evidex distill holdout-report: error: --out cannot be '-' (omit -o for stdout)",
+            );
+            return ExitCode::from(2);
+        }
+        if op.ends_with('/') || op.ends_with(std::path::MAIN_SEPARATOR) {
+            let _ = write_line(err, &format!("distill: {op}: Is a directory"));
+            return ExitCode::from(1);
+        }
+        let op_path = Path::new(op);
+        if let Ok(meta) = fs::symlink_metadata(op_path) {
+            if meta.file_type().is_symlink() {
+                let _ = write_line(err, &format!("distill: {op}: refusing to write to symlink"));
+                return ExitCode::from(1);
+            }
+            if meta.is_dir() {
+                let _ = write_line(err, &format!("distill: {op}: Is a directory"));
+                return ExitCode::from(1);
+            }
+            if !meta.is_file() {
+                let _ = write_line(err, &format!("distill: {op}: not a regular file"));
+                return ExitCode::from(1);
+            }
+        }
+        let out_abs = match crate::discover_cli::resolve_path_for_guard(op_path) {
+            Ok(p) => p,
+            Err(e) => {
+                let _ = write_line(err, &format!("distill: {e}"));
+                return ExitCode::from(1);
+            }
+        };
+        for inp in [candidate.as_str(), holdout_cases.as_str()].into_iter() {
+            let inp_path = Path::new(inp);
+            let inp_abs = match crate::discover_cli::resolve_path_for_guard(inp_path) {
+                Ok(p) => p,
+                Err(e) => {
+                    let _ = write_line(err, &format!("distill: {e}"));
+                    return ExitCode::from(1);
+                }
+            };
+            if crate::discover_cli::paths_alias_ignore_ascii_case(&inp_abs, &out_abs)
+                || crate::discover_cli::same_existing_inode(inp_path, op_path)
+            {
+                let _ = write_line(
+                    err,
+                    &format!("distill: {op}: --out must differ from input file {inp}"),
+                );
+                return ExitCode::from(1);
+            }
+        }
+    }
+    let cand = match yaml_rs::load_document(Path::new(&candidate)) {
+        Ok(v) => v,
+        Err(e) => {
+            let _ = write_line(err, &format!("distill: {candidate}: {e}"));
+            return ExitCode::from(1);
+        }
+    };
+    let Some(co) = cand.as_object() else {
+        let _ = write_line(
+            err,
+            &format!("distill: {candidate}: candidate file must be a YAML/JSON object"),
+        );
+        return ExitCode::from(1);
+    };
+    let empty = Vec::new();
+    let stage1 = match co.get("stage1_rules") {
+        Some(Value::Array(a)) => a,
+        None => &empty,
+        Some(_) => {
+            let _ = write_line(err, "distill: candidate stage1_rules must be a list");
+            return ExitCode::from(1);
+        }
+    };
+    let stage2 = match co.get("stage2_rules") {
+        Some(Value::Array(a)) => a,
+        None => &empty,
+        Some(_) => {
+            let _ = write_line(err, "distill: candidate stage2_rules must be a list");
+            return ExitCode::from(1);
+        }
+    };
+    let total_rules = stage1.len().saturating_add(stage2.len());
+    if total_rules == 0 {
+        let _ = write_line(err, "distill: candidate contains no rules to evaluate");
+        return ExitCode::from(1);
+    }
+    if total_rules > MAX_CANDIDATE_RULES {
+        let _ = write_line(
+            err,
+            &format!(
+                "distill: candidate has {total_rules} rules (exceeds {MAX_CANDIDATE_RULES}-rule limit)"
+            ),
+        );
+        return ExitCode::from(1);
+    }
+    let semantic_digest = semantic_rules_digest(stage1, stage2);
+    match co.get("semantic_digest").and_then(Value::as_str) {
+        Some(claimed) if claimed == semantic_digest => {}
+        Some(claimed) => {
+            let _ = write_line(
+                err,
+                &format!(
+                    "distill: semantic_digest mismatch: candidate claims {claimed}, computed {semantic_digest}"
+                ),
+            );
+            return ExitCode::from(1);
+        }
+        None => {
+            let _ = write_line(err, "distill: candidate missing required semantic_digest");
+            return ExitCode::from(1);
+        }
+    }
+    let holdout_digest_kind = match co.get("holdout_digest_kind") {
+        None | Some(Value::Null) => "ids",
+        Some(Value::String(s)) if s == "ids" => "ids",
+        Some(Value::String(s)) if s == "cases" => "cases",
+        Some(other) => {
+            let _ = write_line(
+                err,
+                &format!(
+                    "distill: candidate holdout_digest_kind must be \"ids\" or \"cases\" (got {other})"
+                ),
+            );
+            return ExitCode::from(1);
+        }
+    };
+    let cand_holdout_digest: Option<String> = match co.get("holdout_digest") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(s)) if !s.is_empty() => Some(s.clone()),
+        Some(other) => {
+            let _ = write_line(
+                err,
+                &format!(
+                    "distill: candidate holdout_digest must be a non-empty string or null (got {other})"
+                ),
+            );
+            return ExitCode::from(1);
+        }
+    };
+    let cases = match load_holdout_cases(Path::new(&holdout_cases)) {
+        Ok(c) => c,
+        Err(e) => {
+            let _ = write_line(err, &format!("distill: {e}"));
+            return ExitCode::from(1);
+        }
+    };
+    if cases.is_empty() {
+        let _ = write_line(
+            err,
+            &format!("distill: {holdout_cases}: holdout cases file contains no cases"),
+        );
+        return ExitCode::from(1);
+    }
+    if let Some(expected_hd) = cand_holdout_digest.as_deref() {
+        let actual_hd = match holdout_digest_kind {
+            "cases" => holdout_cases_digest(&cases),
+            _ => {
+                let case_ids: BTreeSet<String> = cases.iter().map(|c| c.id.clone()).collect();
+                holdout_ids_digest(&case_ids)
+            }
+        };
+        if actual_hd.as_deref() != Some(expected_hd) {
+            let _ = write_line(
+                err,
+                &format!(
+                    "distill: holdout cases holdout_digest mismatch: cases hash to {}, candidate requires {expected_hd}",
+                    actual_hd.as_deref().unwrap_or("null")
+                ),
+            );
+            return ExitCode::from(1);
+        }
+    }
+    let eval = evaluate_candidate_rules(stage1, stage2, &cases);
+    let ok = eval.mismatches.is_empty() && eval.recall >= 1.0;
+    let mismatches: Vec<Value> = eval
+        .mismatches
+        .iter()
+        .take(20)
+        .map(|m| {
+            json!({
+                "case_id": m.case_id.clone(),
+                "expected_category": m.expected_category.clone(),
+                "matched_categories": m.matched_categories.clone(),
+                "reason": m.reason.clone(),
+            })
+        })
+        .collect();
+    let report = json!({
+        "ok": ok,
+        "cases": eval.total_cases,
+        "planted_recall": eval.recall,
+        "candidate_semantic_digest": semantic_digest,
+        "holdout_digest": cand_holdout_digest,
+        "holdout_digest_kind": holdout_digest_kind,
+        "metrics_v2": {
+            "brake_state": if ok { "observing" } else { "pausing" },
+            "holdout_mismatches": eval.mismatches.len(),
+            "holdout_count": eval.total_cases,
+        },
+        "mismatches": mismatches,
+        "notice": "Shadow-mode holdout evaluation only — evidence for human review, not a promotion.",
+    });
+    let body = eval_core_rs::format_json_pretty(&report);
+    if let Some(op) = out_path {
+        if let Err(e) = crate::discover_cli::write_file_nofollow(Path::new(&op), body.as_bytes()) {
+            let _ = write_line(err, &format!("distill: {op}: {e}"));
+            return ExitCode::from(1);
+        }
+        let _ = write_line(
+            out,
+            &format!(
+                "{op}: wrote holdout report (ok={ok}, cases={}, planted_recall={:.3})",
+                eval.total_cases, eval.recall
+            ),
+        );
+    } else if !write_line(out, body.trim_end()) {
+        return ExitCode::FAILURE;
+    }
+    if ok {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(1)
+    }
 }
 
 #[cfg(test)]

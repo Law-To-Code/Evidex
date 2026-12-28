@@ -137,7 +137,7 @@ pub fn print_subcommand_help(cmd: &str, out: &mut impl Write) -> ExitCode {
             "usage: evidex review-pack [-h] --inventory FILE [--pack FILE] [--source-root DIR] [--git] [--diff RANGE | --diff-file PATCH] [--recheck] [-o FILE]\n\nwrite an offline JSON pack for an external privacy-review agent (no AI calls)\n"
         }
         "distill" => {
-            "usage: evidex distill [-h] {propose,check-promote} ...\n\npropose shadow-mode candidate rules from history and verify promotion gates\n"
+            "usage: evidex distill [-h] {propose,check-promote,holdout-report} ...\n\npropose shadow-mode candidate rules from history and verify promotion gates\n"
         }
         _ => return write_all(out, ROOT_HELP),
     };
@@ -192,10 +192,13 @@ pub fn print_nested_help(cmd: &str, sub: &str, out: &mut impl Write) -> Option<E
             "usage: evidex import-findings list [-h] [--imports FILE]\n\nlist imported findings and their links\n"
         }
         ("distill", "propose") => {
-            "usage: evidex distill propose [-h] --history FILE [--inventory FILE] [--answers FILE] [--holdout FILE] [--benchmark FILE] [--allow-empty-holdout] [--pack FILE] [--min-support N] [-o OUT]\n\npropose shadow-mode candidate rules from confirmed history (excludes holdout cases)\n"
+            "usage: evidex distill propose [-h] --history FILE [--inventory FILE] [--answers FILE] [--holdout FILE] [--holdout-cases FILE] [--benchmark FILE] [--allow-empty-holdout] [--pack FILE] [--min-support N] [-o OUT]\n\npropose shadow-mode candidate rules from confirmed history (excludes holdout cases)\n"
         }
         ("distill", "check-promote") => {
             "usage: evidex distill check-promote [-h] --candidate FILE --signoff FILE --history FILE [--holdout-report FILE] [--holdout-cases FILE] [--baseline-rules FILE] [--allow-protection-reduction]\n\nverify holdout recall, semantic precedence, history provenance, and distinct-person signoff\n"
+        }
+        ("distill", "holdout-report") => {
+            "usage: evidex distill holdout-report [-h] --candidate FILE --holdout-cases FILE [-o OUT]\n\nrun a shadow-mode candidate against holdout cases and write a review report\n"
         }
         _ => return None,
     };
