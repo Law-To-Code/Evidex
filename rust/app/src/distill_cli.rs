@@ -1,4 +1,4 @@
-//! Native handler for `evidex distill` (`propose` and `check-promote`).
+//! Native handler for `evidex distill` (`propose`, `check-promote` and `holdout-report`).
 
 use std::collections::BTreeSet;
 use std::ffi::OsString;

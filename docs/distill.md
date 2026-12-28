@@ -62,7 +62,9 @@ against the cases. It writes a JSON report with `ok`, `cases`, `planted_recall`,
 `candidate_semantic_digest`, `holdout_digest`, `holdout_digest_kind`, `metrics_v2`, up to 20
 mismatches and a notice. `ok` is true only when no case mismatches and planted recall is 1.0. The
 `metrics_v2` brake state is `observing` when `ok` is true and `pausing` otherwise. The command
-exits 0 when `ok` is true and 1 when it is false. It writes the report before it exits.
+exits 0 when `ok` is true and 1 when it is false. It writes the report before it exits. Input
+problems such as a mismatched digest, a symlinked or unreadable file, or an edited candidate
+exit 1 before any report is written.
 
 The report is evidence for a person to review. It is not a promotion.
 
