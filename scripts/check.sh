@@ -235,6 +235,12 @@ run_evidex distill propose --help | grep -q -- "--history"
 run_evidex distill check-promote --help | grep -q -- "--candidate"
 run_evidex history record --inventory "$TMP/d-inv.yaml" --history "$TMP/d-hist.jsonl" --by RecCheck >/dev/null
 printf '["holdout_tbl.cell_num"]\n' > "$TMP/d-holdout.json"
+cat > "$TMP/d-cases-bad.json" <<'JSON'
+[{"id": "holdout_tbl.cell_num", "table": "holdout_tbl", "column": "cell_num", "expected_category": "government_id"}]
+JSON
+cat > "$TMP/d-cases-ok.json" <<'JSON'
+[{"id": "holdout_tbl.cell_num", "table": "holdout_tbl", "column": "cell_num", "expected_category": null}]
+JSON
 set +e
 run_evidex distill propose --history "$TMP/d-hist.jsonl" --inventory "$TMP/d-inv.yaml" >"$TMP/dh.out" 2>"$TMP/dh.err"
 dh_code=$?
@@ -259,12 +265,35 @@ assert doc["active"] is False
 assert doc["auto_apply"] is False
 assert doc["holdout_excluded_count"] == 1
 assert doc["holdout_count"] == 1
+assert doc["holdout_digest_kind"] == "ids", doc.get("holdout_digest_kind")
 assert isinstance(doc["holdout_digest"], str) and doc["holdout_digest"].startswith("sha256:") and len(doc["holdout_digest"]) == 71, doc
 assert "holdout_tbl.cell_num" not in raw.lower(), "raw holdout ID leaked into candidate"
 assert len(doc["stage1_rules"]) >= 1
 for r in doc["stage1_rules"] + doc["stage2_rules"]:
     assert "cell" not in r["pattern"] and "holdout_tbl" not in r.get("table_token", ""), r
 PY
+run_evidex distill propose --history "$TMP/d-hist.jsonl" --inventory "$TMP/d-inv.yaml" \
+    --holdout-cases "$TMP/d-cases-ok.json" -o "$TMP/d-cand-cases.yaml" >/dev/null
+"$PY" - "$TMP/d-cand-cases.yaml" <<'PY'
+import sys, yaml
+raw = open(sys.argv[1]).read()
+doc = yaml.safe_load(raw)
+assert doc["mode"] == "shadow", doc
+assert doc["holdout_digest_kind"] == "cases", doc
+assert doc["holdout_excluded_count"] == 1, doc
+assert doc["holdout_count"] == 1, doc
+assert isinstance(doc["holdout_digest"], str) and doc["holdout_digest"].startswith("sha256:") and len(doc["holdout_digest"]) == 71, doc
+assert "holdout_tbl.cell_num" not in raw.lower(), "raw holdout ID leaked into candidate"
+assert len(doc["stage1_rules"]) >= 1
+PY
+set +e
+run_evidex distill propose --history "$TMP/d-hist.jsonl" --inventory "$TMP/d-inv.yaml" \
+    --holdout "$TMP/d-holdout.json" --holdout-cases "$TMP/d-cases-ok.json" >"$TMP/dhx.out" 2>"$TMP/dhx.err"
+dhx_code=$?
+set -e
+test "$dhx_code" -eq 2
+grep -q -- "--holdout-cases" "$TMP/dhx.err"
+grep -q "cannot be combined" "$TMP/dhx.err"
 sed 's/"action": "confirmed"/"action": "changed"/' "$TMP/d-hist.jsonl" > "$TMP/d-hist-bad.jsonl"
 set +e
 run_evidex distill propose --history "$TMP/d-hist-bad.jsonl" --inventory "$TMP/d-inv.yaml" --allow-empty-holdout >"$TMP/db.out" 2>"$TMP/db.err"
@@ -290,12 +319,6 @@ rep = {
 }
 json.dump(rep, open(sys.argv[2], "w"))
 PY
-cat > "$TMP/d-cases-bad.json" <<'JSON'
-[{"id": "holdout_tbl.cell_num", "table": "holdout_tbl", "column": "cell_num", "expected_category": "government_id"}]
-JSON
-cat > "$TMP/d-cases-ok.json" <<'JSON'
-[{"id": "holdout_tbl.cell_num", "table": "holdout_tbl", "column": "cell_num", "expected_category": null}]
-JSON
 run_evidex signoff start --subject "$TMP/d-cand.yaml" --kind rule_pack --title "Distill self" \
     --roles lawyer,dpo --by "Coord" -o "$TMP/d-so-self.yaml" >/dev/null
 run_evidex signoff decide "$TMP/d-so-self.yaml" --step step1 --by $'\u0430l\u0456\u0441\u0435' --role lawyer --approve >/dev/null

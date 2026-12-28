@@ -44,6 +44,7 @@ pub struct ProposeOptions<'a> {
     pub inventory_path: Option<&'a Path>,
     pub answers_path: Option<&'a Path>,
     pub holdout_ids: &'a BTreeSet<String>,
+    pub holdout_cases: Option<&'a [HoldoutCase]>,
     pub min_support: usize,
     pub pack_sha256: Option<String>,
 }
@@ -183,6 +184,45 @@ pub fn holdout_ids_digest(ids: &BTreeSet<String>) -> Option<String> {
         return None;
     }
     let arr: Vec<Value> = norm.into_iter().map(Value::String).collect();
+    Some(sha256_hex(&yaml_rs::py::canonical_bytes(&Value::Array(
+        arr,
+    ))))
+}
+
+/// Computes the canonical SHA-256 digest of holdout case content (normalized `id`, `table`,
+/// `column`, and `expected_category`), with rows sorted by normalized id. Returns `None` when
+/// `cases` is empty.
+pub fn holdout_cases_digest(cases: &[HoldoutCase]) -> Option<String> {
+    if cases.is_empty() {
+        return None;
+    }
+    let mut rows: Vec<(String, Value)> = cases
+        .iter()
+        .map(|c| {
+            let norm_id = normalize_holdout_key(&c.id);
+            let table = c
+                .table
+                .as_deref()
+                .map(normalize_token_or_id)
+                .map(Value::String)
+                .unwrap_or(Value::Null);
+            let expected = c
+                .expected_category
+                .as_deref()
+                .map(normalize_token_or_id)
+                .map(Value::String)
+                .unwrap_or(Value::Null);
+            let row = json!({
+                "id": norm_id.clone(),
+                "table": table,
+                "column": Value::String(normalize_token_or_id(&c.column)),
+                "expected_category": expected,
+            });
+            (norm_id, row)
+        })
+        .collect();
+    rows.sort_by(|a, b| a.0.cmp(&b.0));
+    let arr: Vec<Value> = rows.into_iter().map(|(_, row)| row).collect();
     Some(sha256_hex(&yaml_rs::py::canonical_bytes(&Value::Array(
         arr,
     ))))
@@ -482,12 +522,20 @@ pub fn propose_shadow_rules(opts: &ProposeOptions<'_>) -> Result<Value, String> 
         .unwrap_or("none")
         .to_string();
 
-    let holdout_keys: BTreeSet<String> = opts
+    let mut holdout_keys: BTreeSet<String> = opts
         .holdout_ids
         .iter()
         .map(|h| normalize_holdout_key(h))
         .filter(|h| !h.is_empty())
         .collect();
+    if let Some(cases) = opts.holdout_cases {
+        holdout_keys.extend(
+            cases
+                .iter()
+                .map(|c| normalize_holdout_key(&c.id))
+                .filter(|h| !h.is_empty()),
+        );
+    }
 
     let inv_map = match opts.inventory_path {
         Some(ip) => load_inventory_evidence_map(ip)?,
@@ -705,7 +753,10 @@ pub fn propose_shadow_rules(opts: &ProposeOptions<'_>) -> Result<Value, String> 
     }
 
     let sem_digest = semantic_rules_digest(&stage1_rules, &stage2_rules);
-    let holdout_digest = holdout_ids_digest(&holdout_keys);
+    let (holdout_digest, holdout_digest_kind) = match opts.holdout_cases {
+        Some(cases) => (holdout_cases_digest(cases), "cases"),
+        None => (holdout_ids_digest(&holdout_keys), "ids"),
+    };
     let holdout_count = holdout_keys.len();
     let versions = TraceVersions::new(crate::EVIDEX_VERSION, opts.pack_sha256.clone());
 
@@ -718,6 +769,7 @@ pub fn propose_shadow_rules(opts: &ProposeOptions<'_>) -> Result<Value, String> 
         "versions": versions.to_json(),
         "source_history_tip": source_history_tip,
         "holdout_digest": holdout_digest,
+        "holdout_digest_kind": holdout_digest_kind,
         "holdout_count": holdout_count,
         "holdout_excluded_count": holdout_excluded,
         "withdrawn_excluded_count": withdrawn_excluded,
@@ -1444,6 +1496,17 @@ pub fn check_promote(opts: &PromoteOptions<'_>) -> Result<PromoteCheckResult, St
             None
         }
     };
+    let cand_holdout_digest_kind = match co.get("holdout_digest_kind") {
+        None | Some(Value::Null) => Some("ids"),
+        Some(Value::String(s)) if s == "ids" => Some("ids"),
+        Some(Value::String(s)) if s == "cases" => Some("cases"),
+        Some(other) => {
+            problems.push(format!(
+                "candidate holdout_digest_kind must be \"ids\" or \"cases\" (got {other})"
+            ));
+            None
+        }
+    };
     match opts.holdout_report_path {
         None => {
             problems.push("holdout evaluation report is required (--holdout-report)".into());
@@ -1526,15 +1589,35 @@ pub fn check_promote(opts: &PromoteOptions<'_>) -> Result<PromoteCheckResult, St
         if cases.is_empty() {
             problems.push("holdout cases file contains no cases".into());
         } else {
-            if let Some(expected_hd) = cand_holdout_digest {
-                let case_ids: BTreeSet<String> = cases.iter().map(|c| c.id.clone()).collect();
-                let actual_hd = holdout_ids_digest(&case_ids);
-                if actual_hd.as_deref() != Some(expected_hd) {
-                    problems.push(format!(
-                        "holdout cases holdout_digest mismatch: cases hash to {}, candidate requires {expected_hd}",
-                        actual_hd.as_deref().unwrap_or("null")
-                    ));
+            match cand_holdout_digest_kind {
+                Some("cases") => {
+                    if let Some(expected_hd) = cand_holdout_digest {
+                        let actual_hd = holdout_cases_digest(&cases);
+                        if actual_hd.as_deref() != Some(expected_hd) {
+                            problems.push(format!(
+                                "holdout cases holdout_digest mismatch: cases hash to {}, candidate requires {expected_hd}",
+                                actual_hd.as_deref().unwrap_or("null")
+                            ));
+                        }
+                    }
                 }
+                Some("ids") => {
+                    if let Some(expected_hd) = cand_holdout_digest {
+                        let case_ids: BTreeSet<String> =
+                            cases.iter().map(|c| c.id.clone()).collect();
+                        let actual_hd = holdout_ids_digest(&case_ids);
+                        if actual_hd.as_deref() != Some(expected_hd) {
+                            problems.push(format!(
+                                "holdout cases holdout_digest mismatch: cases hash to {}, candidate requires {expected_hd}",
+                                actual_hd.as_deref().unwrap_or("null")
+                            ));
+                        }
+                    }
+                    warnings.push(
+                        "candidate holdout_digest_kind is \"ids\" (binds holdout IDs only); re-run `evidex distill propose` with --holdout-cases to bind case content".into(),
+                    );
+                }
+                _ => {}
             }
             let eval = evaluate_candidate_rules(stage1, stage2, &cases);
             if !eval.recall.is_finite() || eval.recall < 1.0 {
@@ -1753,6 +1836,7 @@ mod tests {
             inventory_path: None,
             answers_path: None,
             holdout_ids: &holdout,
+            holdout_cases: None,
             min_support: 1,
             pack_sha256: Some("sha256:pack".into()),
         })
@@ -1789,7 +1873,88 @@ mod tests {
             doc["stage2_rules"].as_array().unwrap(),
         );
         assert_eq!(d1, d2);
+
+        let cases = vec![HoldoutCase {
+            id: "holdout_case.med_note".into(),
+            table: Some("holdout_case".into()),
+            column: "med_note".into(),
+            expected_category: Some("health".into()),
+        }];
+        let cases_doc = propose_shadow_rules(&ProposeOptions {
+            history_path: &hist,
+            inventory_path: None,
+            answers_path: None,
+            holdout_ids: &holdout,
+            holdout_cases: Some(&cases),
+            min_support: 1,
+            pack_sha256: None,
+        })
+        .unwrap();
+        assert_eq!(cases_doc["holdout_digest_kind"], "cases");
+        assert_eq!(cases_doc["holdout_count"], 1);
+        assert_eq!(
+            cases_doc["holdout_digest"].as_str(),
+            holdout_cases_digest(&cases).as_deref()
+        );
+        assert_eq!(cases_doc["holdout_excluded_count"], 1);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn holdout_cases_digest_normalizes_and_binds_case_content() {
+        let base = vec![HoldoutCase {
+            id: "Holdout_Tbl.Cell_Num".into(),
+            table: Some("Holdout_Tbl".into()),
+            column: "Cell_Num".into(),
+            expected_category: Some("Government_ID".into()),
+        }];
+        let same = vec![HoldoutCase {
+            id: "holdout_tbl.cell_num".into(),
+            table: Some("holdout_tbl".into()),
+            column: "cell_num".into(),
+            expected_category: Some("government_id".into()),
+        }];
+        assert_eq!(holdout_cases_digest(&base), holdout_cases_digest(&same));
+        assert!(holdout_cases_digest(&[]).is_none());
+        let digest = holdout_cases_digest(&base).unwrap();
+        assert!(digest.starts_with("sha256:") && digest.len() == 71);
+
+        let changed_category = vec![HoldoutCase {
+            expected_category: Some("contact_details".into()),
+            ..base[0].clone()
+        }];
+        assert_ne!(
+            holdout_cases_digest(&base),
+            holdout_cases_digest(&changed_category)
+        );
+        let changed_column = vec![HoldoutCase {
+            column: "work_email".into(),
+            ..base[0].clone()
+        }];
+        assert_ne!(
+            holdout_cases_digest(&base),
+            holdout_cases_digest(&changed_column)
+        );
+        let negative = vec![HoldoutCase {
+            expected_category: None,
+            ..base[0].clone()
+        }];
+        assert_ne!(
+            holdout_cases_digest(&base),
+            holdout_cases_digest(&negative)
+        );
+
+        let two = vec![
+            base[0].clone(),
+            HoldoutCase {
+                id: "another.case".into(),
+                table: None,
+                column: "email".into(),
+                expected_category: None,
+            },
+        ];
+        let reversed = vec![two[1].clone(), two[0].clone()];
+        assert_eq!(holdout_cases_digest(&two), holdout_cases_digest(&reversed));
     }
 
     #[test]
@@ -1810,6 +1975,7 @@ mod tests {
             inventory_path: None,
             answers_path: None,
             holdout_ids: &BTreeSet::new(),
+            holdout_cases: None,
             min_support: 1,
             pack_sha256: None,
         })
@@ -1993,6 +2159,7 @@ mod tests {
             inventory_path: None,
             answers_path: None,
             holdout_ids: &holdout,
+            holdout_cases: None,
             min_support: 1,
             pack_sha256: None,
         })
@@ -2116,6 +2283,195 @@ mod tests {
         })
         .unwrap();
         assert!(r_ok.ok, "{:?}", r_ok.problems);
+        assert!(
+            r_ok.warnings
+                .iter()
+                .any(|w| w.contains("ids") && w.contains("--holdout-cases")),
+            "{:?}",
+            r_ok.warnings
+        );
+
+        // 3a. PR31 candidate without holdout_digest_kind defaults to "ids" and still warns.
+        let mut legacy_doc = cand_doc.clone();
+        legacy_doc
+            .as_object_mut()
+            .unwrap()
+            .remove("holdout_digest_kind");
+        let legacy_path = dir.join("candidate-legacy.json");
+        fs::write(
+            &legacy_path,
+            serde_json::to_string_pretty(&legacy_doc).unwrap(),
+        )
+        .unwrap();
+        let legacy_so = dir.join("signoff-legacy.yaml");
+        write_approved_signoff(
+            &legacy_so,
+            &legacy_path,
+            &[("Bob", "lawyer"), ("Cara", "dpo")],
+        );
+        let r_legacy = check_promote(&PromoteOptions {
+            candidate_path: &legacy_path,
+            signoff_path: &legacy_so,
+            history_path: &hist,
+            holdout_report_path: Some(&rep_ok),
+            holdout_cases_path: Some(&cases_ok),
+            baseline_rules_path: None,
+            allow_protection_reduction: false,
+        })
+        .unwrap();
+        assert!(r_legacy.ok, "{:?}", r_legacy.problems);
+        assert!(
+            r_legacy
+                .warnings
+                .iter()
+                .any(|w| w.contains("holdout_digest_kind")),
+            "{:?}",
+            r_legacy.warnings
+        );
+
+        // 3b. Candidate proposed with --holdout-cases binds case content.
+        let bound_cases = vec![
+            HoldoutCase {
+                id: "holdout_tbl.work_email".into(),
+                table: Some("holdout_tbl".into()),
+                column: "primary_work_email".into(),
+                expected_category: Some("contact_details".into()),
+            },
+            HoldoutCase {
+                id: "holdout_tbl.unrelated_col".into(),
+                table: Some("holdout_tbl".into()),
+                column: "status_flag".into(),
+                expected_category: None,
+            },
+        ];
+        let cases_cand_doc = propose_shadow_rules(&ProposeOptions {
+            history_path: &hist,
+            inventory_path: None,
+            answers_path: None,
+            holdout_ids: &holdout,
+            holdout_cases: Some(&bound_cases),
+            min_support: 1,
+            pack_sha256: None,
+        })
+        .unwrap();
+        assert_eq!(cases_cand_doc["holdout_digest_kind"], "cases");
+        let cases_cand_hd = cases_cand_doc["holdout_digest"].as_str().unwrap();
+        let cases_cand_sem = cases_cand_doc["semantic_digest"].as_str().unwrap();
+        assert_eq!(
+            Some(cases_cand_hd),
+            holdout_cases_digest(&bound_cases).as_deref()
+        );
+        let cases_cand_path = dir.join("candidate-cases.json");
+        fs::write(
+            &cases_cand_path,
+            serde_json::to_string_pretty(&cases_cand_doc).unwrap(),
+        )
+        .unwrap();
+        let cases_so = dir.join("signoff-cases.yaml");
+        write_approved_signoff(
+            &cases_so,
+            &cases_cand_path,
+            &[("Bob", "lawyer"), ("Cara", "dpo")],
+        );
+        let cases_rep = dir.join("rep-cases.json");
+        fs::write(
+            &cases_rep,
+            serde_json::to_string(&json!({
+                "ok": true,
+                "cases": 2,
+                "planted_recall": 1.0,
+                "candidate_semantic_digest": cases_cand_sem,
+                "holdout_digest": cases_cand_hd,
+                "metrics_v2": { "brake_state": "observing", "holdout_mismatches": 0, "holdout_count": 2 }
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        let r_cases = check_promote(&PromoteOptions {
+            candidate_path: &cases_cand_path,
+            signoff_path: &cases_so,
+            history_path: &hist,
+            holdout_report_path: Some(&cases_rep),
+            holdout_cases_path: Some(&cases_ok),
+            baseline_rules_path: None,
+            allow_protection_reduction: false,
+        })
+        .unwrap();
+        assert!(r_cases.ok, "{:?}", r_cases.problems);
+        assert!(
+            !r_cases
+                .warnings
+                .iter()
+                .any(|w| w.contains("holdout_digest_kind")),
+            "{:?}",
+            r_cases.warnings
+        );
+
+        // 3c. Tampering with case content while keeping the same ids is refused for kind cases.
+        let cases_tampered = dir.join("cases-tampered.json");
+        fs::write(
+            &cases_tampered,
+            serde_json::to_string(&json!([
+                { "id": "holdout_tbl.work_email", "table": "holdout_tbl", "column": "primary_work_email", "expected_category": "government_id" },
+                { "id": "holdout_tbl.unrelated_col", "table": "holdout_tbl", "column": "status_flag", "expected_category": null }
+            ]))
+            .unwrap(),
+        )
+        .unwrap();
+        let r_tampered = check_promote(&PromoteOptions {
+            candidate_path: &cases_cand_path,
+            signoff_path: &cases_so,
+            history_path: &hist,
+            holdout_report_path: Some(&cases_rep),
+            holdout_cases_path: Some(&cases_tampered),
+            baseline_rules_path: None,
+            allow_protection_reduction: false,
+        })
+        .unwrap();
+        assert!(!r_tampered.ok);
+        assert!(
+            r_tampered
+                .problems
+                .iter()
+                .any(|p| p.contains("holdout cases holdout_digest mismatch")),
+            "{:?}",
+            r_tampered.problems
+        );
+
+        // 3d. Unknown holdout_digest_kind is refused.
+        let mut bad_kind_doc = cases_cand_doc.clone();
+        bad_kind_doc["holdout_digest_kind"] = json!("content");
+        let bad_kind_path = dir.join("candidate-bad-kind.json");
+        fs::write(
+            &bad_kind_path,
+            serde_json::to_string_pretty(&bad_kind_doc).unwrap(),
+        )
+        .unwrap();
+        let bad_kind_so = dir.join("signoff-bad-kind.yaml");
+        write_approved_signoff(
+            &bad_kind_so,
+            &bad_kind_path,
+            &[("Bob", "lawyer"), ("Cara", "dpo")],
+        );
+        let r_bad_kind = check_promote(&PromoteOptions {
+            candidate_path: &bad_kind_path,
+            signoff_path: &bad_kind_so,
+            history_path: &hist,
+            holdout_report_path: Some(&cases_rep),
+            holdout_cases_path: Some(&cases_ok),
+            baseline_rules_path: None,
+            allow_protection_reduction: false,
+        })
+        .unwrap();
+        assert!(!r_bad_kind.ok);
+        assert!(
+            r_bad_kind
+                .problems
+                .iter()
+                .any(|p| p.contains("holdout_digest_kind")),
+            "{:?}",
+            r_bad_kind.problems
+        );
 
         // 4. Holdout cases failing shadow evaluation (wrong category or missed rule) refused.
         let cases_fail = dir.join("cases-fail.json");

@@ -8,8 +8,8 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use eval_core_rs::distill::{
-    MAX_HOLDOUT_IDS, MAX_SUPPORT_PARAM, PromoteOptions, ProposeOptions, check_promote,
-    load_holdout_ids, propose_shadow_rules,
+    HoldoutCase, MAX_HOLDOUT_IDS, MAX_SUPPORT_PARAM, PromoteOptions, ProposeOptions,
+    check_promote, load_holdout_cases, load_holdout_ids, propose_shadow_rules,
 };
 
 fn write_line(w: &mut impl Write, line: &str) -> bool {
@@ -152,6 +152,7 @@ fn run_propose(tokens: &[String], out: &mut impl Write, err: &mut impl Write) ->
     let mut inventory: Option<String> = None;
     let mut answers: Option<String> = None;
     let mut holdout: Option<String> = None;
+    let mut holdout_cases: Option<String> = None;
     let mut benchmark: Option<String> = None;
     let mut pack: Option<String> = None;
     let mut out_path: Option<String> = None;
@@ -203,6 +204,8 @@ fn run_propose(tokens: &[String], out: &mut impl Write, err: &mut impl Write) ->
             once!(&mut answers, "--answers", v);
         } else if let Some(v) = opt!("--holdout") {
             once!(&mut holdout, "--holdout", v);
+        } else if let Some(v) = opt!("--holdout-cases") {
+            once!(&mut holdout_cases, "--holdout-cases", v);
         } else if let Some(v) = opt!("--benchmark") {
             once!(&mut benchmark, "--benchmark", v);
         } else if let Some(v) = opt!("--pack") {
@@ -251,6 +254,13 @@ fn run_propose(tokens: &[String], out: &mut impl Write, err: &mut impl Write) ->
             return ExitCode::from(2);
         }
         i += 1;
+    }
+    if holdout_cases.is_some() && (holdout.is_some() || benchmark.is_some()) {
+        let _ = write_line(
+            err,
+            "evidex distill propose: error: --holdout-cases cannot be combined with --holdout or --benchmark",
+        );
+        return ExitCode::from(2);
     }
     let Some(history) = history else {
         let _ = write_line(
@@ -312,6 +322,7 @@ fn run_propose(tokens: &[String], out: &mut impl Write, err: &mut impl Write) ->
             inventory.as_deref(),
             answers.as_deref(),
             holdout.as_deref(),
+            holdout_cases.as_deref(),
             benchmark.as_deref(),
             pack.as_deref(),
         ]
@@ -339,28 +350,44 @@ fn run_propose(tokens: &[String], out: &mut impl Write, err: &mut impl Write) ->
     }
 
     let mut holdout_ids = BTreeSet::new();
-    for hp in [holdout.as_deref(), benchmark.as_deref()]
-        .into_iter()
-        .flatten()
-    {
-        match load_holdout_ids(Path::new(hp)) {
-            Ok(ids) => {
-                for id in ids {
-                    if !holdout_ids.contains(&id) && holdout_ids.len() >= MAX_HOLDOUT_IDS {
-                        let _ = write_line(
-                            err,
-                            &format!(
-                                "distill: combined holdout list exceeds {MAX_HOLDOUT_IDS} entries"
-                            ),
-                        );
-                        return ExitCode::from(1);
-                    }
-                    holdout_ids.insert(id);
+    let mut holdout_cases_doc: Option<Vec<HoldoutCase>> = None;
+    if let Some(hcp) = holdout_cases.as_deref() {
+        match load_holdout_cases(Path::new(hcp)) {
+            Ok(cases) => {
+                for c in &cases {
+                    holdout_ids.insert(c.id.clone());
                 }
+                holdout_cases_doc = Some(cases);
             }
             Err(e) => {
                 let _ = write_line(err, &format!("distill: {e}"));
                 return ExitCode::from(1);
+            }
+        }
+    } else {
+        for hp in [holdout.as_deref(), benchmark.as_deref()]
+            .into_iter()
+            .flatten()
+        {
+            match load_holdout_ids(Path::new(hp)) {
+                Ok(ids) => {
+                    for id in ids {
+                        if !holdout_ids.contains(&id) && holdout_ids.len() >= MAX_HOLDOUT_IDS {
+                            let _ = write_line(
+                                err,
+                                &format!(
+                                    "distill: combined holdout list exceeds {MAX_HOLDOUT_IDS} entries"
+                                ),
+                            );
+                            return ExitCode::from(1);
+                        }
+                        holdout_ids.insert(id);
+                    }
+                }
+                Err(e) => {
+                    let _ = write_line(err, &format!("distill: {e}"));
+                    return ExitCode::from(1);
+                }
             }
         }
     }
@@ -368,13 +395,13 @@ fn run_propose(tokens: &[String], out: &mut impl Write, err: &mut impl Write) ->
         if !allow_empty_holdout {
             let _ = write_line(
                 err,
-                "evidex distill propose: error: at least one holdout ID is required (pass --holdout or --benchmark, or --allow-empty-holdout to override)",
+                "evidex distill propose: error: at least one holdout ID is required (pass --holdout, --holdout-cases or --benchmark, or --allow-empty-holdout to override)",
             );
             return ExitCode::from(2);
         }
         let _ = write_line(
             err,
-            "note: distill propose ran with zero holdout IDs excluded; pass --holdout or --benchmark to separate evaluation cases",
+            "note: distill propose ran with zero holdout IDs excluded; pass --holdout, --holdout-cases or --benchmark to separate evaluation cases",
         );
     }
     let pack_sha256 = match pack.as_deref() {
@@ -395,6 +422,7 @@ fn run_propose(tokens: &[String], out: &mut impl Write, err: &mut impl Write) ->
         inventory_path: inventory.as_deref().map(Path::new),
         answers_path: answers.as_deref().map(Path::new),
         holdout_ids: &holdout_ids,
+        holdout_cases: holdout_cases_doc.as_deref(),
         min_support: min_support.unwrap_or(1),
         pack_sha256,
     }) {
@@ -639,7 +667,83 @@ mod tests {
         let stdout = String::from_utf8_lossy(&out);
         let doc = yaml_rs::load_yaml(&stdout).unwrap();
         assert!(doc["holdout_digest"].is_null());
+        assert_eq!(doc["holdout_digest_kind"], "ids");
         assert_eq!(doc["holdout_count"], 0);
+
+        // --holdout-cases records content-bound "cases" digest kind.
+        let cases_file = dir.join("cases.json");
+        fs::write(
+            &cases_file,
+            "[{\"id\":\"holdout_tbl.cell_num\",\"table\":\"holdout_tbl\",\"column\":\"cell_num\",\"expected_category\":null}]\n",
+        )
+        .unwrap();
+        out.clear();
+        err.clear();
+        assert_eq!(
+            run_distill(
+                &os(&[
+                    "propose",
+                    "--history",
+                    hist.to_str().unwrap(),
+                    "--holdout-cases",
+                    cases_file.to_str().unwrap(),
+                ]),
+                &mut out,
+                &mut err
+            ),
+            Some(ExitCode::SUCCESS)
+        );
+        let cases_stdout = String::from_utf8_lossy(&out);
+        let cases_doc = yaml_rs::load_yaml(&cases_stdout).unwrap();
+        assert_eq!(cases_doc["holdout_digest_kind"], "cases");
+        assert_eq!(cases_doc["holdout_count"], 1);
+        assert!(
+            cases_doc["holdout_digest"]
+                .as_str()
+                .is_some_and(|s| s.starts_with("sha256:") && s.len() == 71)
+        );
+
+        // Duplicate --holdout-cases in propose -> exit 2
+        out.clear();
+        err.clear();
+        assert_eq!(
+            run_distill(
+                &os(&[
+                    "propose",
+                    "--history",
+                    hist.to_str().unwrap(),
+                    "--holdout-cases",
+                    empty_holdout.to_str().unwrap(),
+                    "--holdout-cases",
+                    empty_holdout.to_str().unwrap(),
+                ]),
+                &mut out,
+                &mut err
+            ),
+            Some(ExitCode::from(2))
+        );
+        assert!(String::from_utf8_lossy(&err).contains("given more than once"));
+
+        // --holdout-cases combined with --holdout -> exit 2
+        out.clear();
+        err.clear();
+        assert_eq!(
+            run_distill(
+                &os(&[
+                    "propose",
+                    "--history",
+                    hist.to_str().unwrap(),
+                    "--holdout",
+                    empty_holdout.to_str().unwrap(),
+                    "--holdout-cases",
+                    empty_holdout.to_str().unwrap(),
+                ]),
+                &mut out,
+                &mut err
+            ),
+            Some(ExitCode::from(2))
+        );
+        assert!(String::from_utf8_lossy(&err).contains("cannot be combined"));
 
         // Duplicate --holdout-cases in check-promote -> exit 2
         out.clear();
