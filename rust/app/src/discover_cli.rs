@@ -73,6 +73,7 @@ struct Args {
     detector: String,
     out: String,
     questions: String,
+    briefs: Option<String>,
 }
 
 fn parse_args(tokens: &[String]) -> Option<Args> {
@@ -97,6 +98,7 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
     let mut detector = "patterns".to_string();
     let mut out = "inventory.yaml".to_string();
     let mut questions = "questions.yaml".to_string();
+    let mut briefs: Option<String> = None;
     let mut i = 0usize;
     while i < tokens.len() {
         let tok = &tokens[i];
@@ -221,6 +223,7 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
                 }
                 None => return None,
             },
+            "--briefs" => single!(briefs),
             _ => return None,
         }
     }
@@ -247,6 +250,7 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
         detector,
         out,
         questions,
+        briefs,
     })
 }
 
@@ -263,6 +267,93 @@ fn is_user_answer(item: &Value) -> bool {
         .and_then(|p| p.get("source"))
         .and_then(Value::as_str)
         == Some("user_answer")
+}
+
+fn resolve_path_for_guard(path: &Path) -> std::path::PathBuf {
+    use std::collections::VecDeque;
+    use std::ffi::OsString;
+    use std::path::{Component, PathBuf};
+
+    const MAX_SYMLINK_HOPS: usize = 40;
+    let mut cur = if path.is_absolute() {
+        PathBuf::from("/")
+    } else {
+        let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+        fs::canonicalize(&cwd).unwrap_or(cwd)
+    };
+    let mut pending: VecDeque<OsString> = path
+        .components()
+        .filter_map(|c| match c {
+            Component::CurDir | Component::RootDir => None,
+            Component::ParentDir => Some(OsString::from("..")),
+            Component::Normal(s) => Some(s.to_os_string()),
+            Component::Prefix(p) => Some(p.as_os_str().to_os_string()),
+        })
+        .collect();
+    let mut hops = 0usize;
+    while let Some(part) = pending.pop_front() {
+        if part == ".." {
+            cur.pop();
+            continue;
+        }
+        let next = cur.join(&part);
+        if hops < MAX_SYMLINK_HOPS
+            && let Ok(meta) = fs::symlink_metadata(&next)
+            && meta.file_type().is_symlink()
+            && let Ok(target) = fs::read_link(&next)
+        {
+            hops += 1;
+            if target.is_absolute() {
+                cur = PathBuf::from("/");
+            }
+            for comp in target.components().rev() {
+                match comp {
+                    Component::CurDir | Component::RootDir => {}
+                    Component::ParentDir => pending.push_front(OsString::from("..")),
+                    Component::Normal(s) => pending.push_front(s.to_os_string()),
+                    Component::Prefix(p) => pending.push_front(p.as_os_str().to_os_string()),
+                }
+            }
+            continue;
+        }
+        cur = next;
+    }
+    cur
+}
+
+fn same_existing_inode(a: &Path, b: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt as _;
+        if let (Ok(ma), Ok(mb)) = (fs::metadata(a), fs::metadata(b)) {
+            return ma.dev() == mb.dev() && ma.ino() == mb.ino();
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = (a, b);
+    }
+    false
+}
+
+fn write_file_nofollow(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut opts = fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    }
+    let mut f = opts.open(path)?;
+    if !f.metadata()?.is_file() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "not a regular file",
+        ));
+    }
+    f.set_len(0)?;
+    f.write_all(bytes)?;
+    f.flush()
 }
 
 pub fn run_discover(
@@ -309,6 +400,77 @@ pub fn run_discover(
         Some(PatternDetector::new())
     } else {
         None
+    };
+    let briefs_path = match parsed.briefs.as_deref() {
+        Some(raw) => {
+            if raw.is_empty() {
+                let _ = write_line(err, "discover: --briefs: path must not be empty");
+                return Some(ExitCode::from(1));
+            }
+            if raw.ends_with('/') || raw.ends_with(std::path::MAIN_SEPARATOR) {
+                let _ = write_line(
+                    err,
+                    &format!("discover: [Errno 21] Is a directory: '{raw}'"),
+                );
+                return Some(ExitCode::from(1));
+            }
+            let bp = yaml_rs::py::py_path(Path::new(raw));
+            if let Ok(meta) = fs::symlink_metadata(&bp) {
+                if meta.file_type().is_symlink() {
+                    let _ = write_line(err, "discover: --briefs: refusing to write to a symlink");
+                    return Some(ExitCode::from(1));
+                }
+                if meta.is_dir() {
+                    let _ = write_line(
+                        err,
+                        &format!("discover: [Errno 21] Is a directory: '{raw}'"),
+                    );
+                    return Some(ExitCode::from(1));
+                }
+                if !meta.is_file() {
+                    let _ = write_line(err, "discover: --briefs: not a regular file");
+                    return Some(ExitCode::from(1));
+                }
+            }
+            if let Some(parent) = bp.parent()
+                && !parent.as_os_str().is_empty()
+                && !parent.is_dir()
+            {
+                let _ = write_line(
+                    err,
+                    &format!("discover: [Errno 2] No such file or directory: '{raw}'"),
+                );
+                return Some(ExitCode::from(1));
+            }
+            let bp_abs = resolve_path_for_guard(&bp);
+            let out_p = yaml_rs::py::py_path(Path::new(&parsed.out));
+            let q_p = yaml_rs::py::py_path(Path::new(&parsed.questions));
+            if bp_abs == resolve_path_for_guard(&out_p)
+                || bp_abs == resolve_path_for_guard(&q_p)
+                || same_existing_inode(&bp, &out_p)
+                || same_existing_inode(&bp, &q_p)
+            {
+                let _ = write_line(
+                    err,
+                    "discover: --briefs path must differ from --out and --questions",
+                );
+                return Some(ExitCode::from(1));
+            }
+            let has_live =
+                !parsed.postgres.is_empty() || !pg_env_conns.is_empty() || !parsed.site.is_empty();
+            let live_p = yaml_rs::py::py_path(Path::new(&parsed.live_record));
+            if has_live
+                && (bp_abs == resolve_path_for_guard(&live_p) || same_existing_inode(&bp, &live_p))
+            {
+                let _ = write_line(
+                    err,
+                    "discover: --briefs path must differ from --live-record",
+                );
+                return Some(ExitCode::from(1));
+            }
+            Some(bp)
+        }
+        None => None,
     };
 
     let mut live_collected = Vec::new();
@@ -378,7 +540,8 @@ pub fn run_discover(
         || !parsed.code.is_empty()
         || !parsed.iac.is_empty()
         || !parsed.ui.is_empty();
-    let (mut inv, mut open_qs) = if has_files {
+    let want_briefs = parsed.briefs.is_some();
+    let (mut inv, mut open_qs, briefs) = if has_files {
         let src = FileSources {
             name: &parsed.name,
             ddl: &parsed.ddl,
@@ -394,7 +557,7 @@ pub fn run_discover(
             scanned_on: None,
             version: parsed.version.as_deref(),
         };
-        match discover_rs::run::discover_sources(&src, &live_collected) {
+        match discover_rs::run::discover_sources_with_briefs(&src, &live_collected, want_briefs) {
             Ok(v) => v,
             Err(DiscoverError::Fallback) => {
                 let _ = write_line(err, "discover: could not read input sources");
@@ -410,6 +573,16 @@ pub fn run_discover(
             }
         }
     } else if !live_collected.is_empty() || has_site {
+        let briefs = if want_briefs {
+            let mut all = Vec::new();
+            for c in &live_collected {
+                all.extend(discover_rs::evidence_brief::build_evidence_briefs(c));
+            }
+            discover_rs::run::sort_evidence_briefs(&mut all);
+            all
+        } else {
+            Vec::new()
+        };
         let mut inv = discover_rs::build::build_inventory(
             &parsed.name,
             &live_collected,
@@ -436,7 +609,7 @@ pub fn run_discover(
             }
         }
         let qs = discover_rs::questions::questions(&inv);
-        (inv, qs)
+        (inv, qs, briefs)
     } else {
         let _ = write_line(
             err,
@@ -602,6 +775,21 @@ pub fn run_discover(
     if let Err(e) = fs::write(&q_path, q_dump.as_bytes()) {
         let _ = write_line(err, &format!("discover: {e}"));
         return Some(ExitCode::from(1));
+    }
+    if let Some(ref bp) = briefs_path {
+        let masked_inv = discover_rs::evidence_brief::UnconfirmedInventory::from_raw(&inv);
+        let briefs_doc = serde_json::json!({
+            "format": "evidex-evidence-briefs/1",
+            "structure_only": true,
+            "system": { "name": parsed.name },
+            "masked_fields": masked_inv.masked_fields(),
+            "briefs": briefs.iter().map(|b| b.to_json()).collect::<Vec<_>>(),
+        });
+        let briefs_json = eval_core_rs::format_json_pretty(&briefs_doc);
+        if let Err(e) = write_file_nofollow(bp, briefs_json.as_bytes()) {
+            let _ = write_line(err, &format!("discover: {e}"));
+            return Some(ExitCode::from(1));
+        }
     }
     let cats = inv
         .get("data_categories")
