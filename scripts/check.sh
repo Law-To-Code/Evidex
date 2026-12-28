@@ -178,6 +178,102 @@ assert m2["failed_to_review_regressions"] == 1, m2
 assert any(e["reason"] == "failed_to_review_regression" for e in m2["escalation_items"]), m2
 PY
 
+run_evidex discover --help | grep -q -- "--lineage"
+run_evidex sarif --help | grep -q -- "--lineage"
+cat > "$TMP/lin-schema.sql" <<'SQL'
+CREATE TABLE candidates (
+  id INT PRIMARY KEY,
+  email TEXT
+);
+CREATE VIEW candidate_emails_v AS SELECT id, email FROM candidates;
+CREATE TABLE rejected_archive AS SELECT id, email FROM candidate_emails_v;
+SQL
+mkdir -p "$TMP/lin-code"
+cat > "$TMP/lin-code/delete_user.py" <<'PY'
+def erase_candidate(conn, cid):
+    conn.execute("DELETE FROM candidates WHERE id = %s", (cid,))
+PY
+run_evidex discover --name LineageCheck --ddl "$TMP/lin-schema.sql" --code "$TMP/lin-code" \
+    -o "$TMP/lin-inv.yaml" --questions "$TMP/lin-q.yaml" --lineage "$TMP/lineage.json" >/dev/null
+"$PY" - "$TMP/lineage.json" <<'PY'
+import json, sys
+doc = json.load(open(sys.argv[1]))
+assert doc["format"] == "evidex-lineage/1", doc
+assert len(doc["nodes"]) >= 3, doc["nodes"]
+prop = {e.get("propagated_from") for e in doc["edges"] if e["kind"] == "propagates_to"}
+assert "view:candidate_emails_v" in prop, doc["edges"]
+assert "ctas:rejected_archive" in prop, doc["edges"]
+assert any("rejected_archive" in t for t in doc["unreached_derived_tables"]), doc
+PY
+run_evidex evaluate --opa "$TMP/fake-opa" --pack packs/eu-gdpr.yaml \
+    --inventory "$TMP/lin-inv.yaml" -o "$TMP/lin-report.json" >/dev/null
+# Inject a matching rule_id flow into a copy to test end-to-end SARIF codeFlows attachment.
+"$PY" - "$TMP/lineage.json" "$TMP/lineage-flow.json" <<'PY'
+import json, sys
+doc = json.load(open(sys.argv[1]))
+doc["code_flows"] = [{
+    "rule_id": "eu-gdpr/A44-46",
+    "message": "Data flow candidates -> rejected_archive",
+    "incomplete": True,
+    "hops": [
+        {"locator": "lin-schema.sql:1", "message": "source: candidates"},
+        {"locator": "lin-schema.sql:6", "message": "propagates_to via ctas:rejected_archive"},
+    ],
+}]
+json.dump(doc, open(sys.argv[2], "w"), indent=2)
+PY
+run_evidex sarif --lineage "$TMP/lineage-flow.json" -o "$TMP/lin.sarif" "$TMP/lin-report.json" >/dev/null
+"$PY" - "$TMP/lin.sarif" <<'PY'
+import json, sys
+s = json.load(open(sys.argv[1]))
+results = s["runs"][0]["results"]
+matched = [r for r in results if r.get("codeFlows")]
+assert len(matched) == 1, results
+cf = matched[0]["codeFlows"][0]
+assert cf["properties"]["evidex_incomplete_flow"] is True, cf
+assert len(cf["threadFlows"][0]["locations"]) == 2, cf
+PY
+ln -s "$TMP" "$TMP/lin-link-dir"
+set +e
+run_evidex discover --name LineageCheck --ddl "$TMP/lin-schema.sql" \
+    -o "$TMP/lin-col.yaml" --questions "$TMP/lin-col-q.yaml" --lineage "$TMP/lin-link-dir/lin-col.yaml" >"$TMP/lc.out" 2>"$TMP/lc.err"
+lc_code=$?
+set -e
+test "$lc_code" -eq 1
+test ! -e "$TMP/lin-col.yaml"
+test ! -e "$TMP/lin-col-q.yaml"
+grep -q "must differ from --out and --questions" "$TMP/lc.err"
+mkdir -p "$TMP/lin-real/sub"
+ln -s "$TMP/lin-real/sub" "$TMP/lin-dotdot-link"
+set +e
+run_evidex discover --name LineageCheck --ddl "$TMP/lin-schema.sql" \
+    -o "$TMP/lin-real/inv.yaml" --questions "$TMP/lin-real/q.yaml" --lineage "$TMP/lin-dotdot-link/../inv.yaml" >"$TMP/ldd.out" 2>"$TMP/ldd.err"
+ldd_code=$?
+set -e
+test "$ldd_code" -eq 1
+test ! -e "$TMP/lin-real/inv.yaml"
+grep -q "must differ from --out and --questions" "$TMP/ldd.err"
+ln -s "$TMP/lineage-flow.json" "$TMP/lin-flow-link.json"
+set +e
+run_evidex sarif --lineage "$TMP/lin-flow-link.json" -o "$TMP/lin-sl.sarif" "$TMP/lin-report.json" >"$TMP/lsl.out" 2>"$TMP/lsl.err"
+lsl_code=$?
+set -e
+test "$lsl_code" -eq 1
+test ! -e "$TMP/lin-sl.sarif"
+printf '%s\n' '{"format":"evidex-lineage/1","code_flows":"bad"}' > "$TMP/lin-bad-flows.json"
+set +e
+run_evidex sarif --lineage "$TMP/lin-bad-flows.json" -o "$TMP/lin-bf.sarif" "$TMP/lin-report.json" >"$TMP/lbf.out" 2>"$TMP/lbf.err"
+lbf_code=$?
+set -e
+test "$lbf_code" -eq 1
+grep -q "code_flows must be an array" "$TMP/lbf.err"
+set +e
+run_evidex sarif --lineage "$TMP/lineage-flow.json" -o "$TMP/lineage-flow.json" "$TMP/lin-report.json" >"$TMP/lco.out" 2>"$TMP/lco.err"
+lco_code=$?
+set -e
+test "$lco_code" -eq 1
+grep -q "must differ from -o" "$TMP/lco.err"
+
 run_evidex discover --name CheckBriefs --ddl tests/fixtures/discover/hr_schema.sql \
     -o "$TMP/brief-inv.yaml" --questions "$TMP/brief-q.yaml" --briefs "$TMP/briefs.json" >/dev/null
 run_evidex discover --name CheckBriefs --ddl tests/fixtures/discover/hr_schema.sql \

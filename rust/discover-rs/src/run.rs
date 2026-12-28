@@ -35,9 +35,45 @@ pub struct FileSources<'a> {
     pub version: Option<&'a str>,
 }
 
-fn read_ddl_file(path: &str, store_id: Option<&str>) -> Result<Collected> {
+const MAX_LINEAGE_DDL_BYTES: u64 = 20_000_000;
+
+fn read_ddl_file_with_lineage(
+    path: &str,
+    store_id: Option<&str>,
+    want_lineage: bool,
+) -> Result<(Collected, Option<sql_ddl_rs::SqlLineageResult>)> {
     let p = yaml_rs::py::py_path(Path::new(path));
-    let bytes = std::fs::read(&p).map_err(|e| Error::Message(format!("{path}: {e}")))?;
+    let bytes = if want_lineage {
+        use std::io::Read as _;
+        let mut opts = std::fs::OpenOptions::new();
+        opts.read(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt as _;
+            opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+        }
+        let file = opts
+            .open(&p)
+            .map_err(|e| Error::Message(format!("{path}: {e}")))?;
+        let meta = file
+            .metadata()
+            .map_err(|e| Error::Message(format!("{path}: {e}")))?;
+        if !meta.is_file() {
+            return Err(Error::Message(format!("{path}: not a regular file")));
+        }
+        let mut buf = Vec::new();
+        file.take(MAX_LINEAGE_DDL_BYTES + 1)
+            .read_to_end(&mut buf)
+            .map_err(|e| Error::Message(format!("{path}: {e}")))?;
+        if (buf.len() as u64) > MAX_LINEAGE_DDL_BYTES {
+            return Err(Error::Message(format!(
+                "{path}: exceeds {MAX_LINEAGE_DDL_BYTES}-byte limit"
+            )));
+        }
+        buf
+    } else {
+        std::fs::read(&p).map_err(|e| Error::Message(format!("{path}: {e}")))?
+    };
     let raw = String::from_utf8_lossy(&bytes);
     let normalized = normalize_newlines(&raw);
     let display = display_path(&p);
@@ -47,6 +83,8 @@ fn read_ddl_file(path: &str, store_id: Option<&str>) -> Result<Collected> {
         .map(str::to_string)
         .unwrap_or_else(|| slug(stem));
     let got = sql_ddl_rs::read_ddl_str(&normalized, &display, Some(&store));
+    let lineage =
+        want_lineage.then(|| sql_ddl_rs::read_ddl_lineage_str(&normalized, &display, Some(&store)));
     let mut collected = Collected::new(
         got.store_id.clone(),
         got.store_type,
@@ -65,7 +103,7 @@ fn read_ddl_file(path: &str, store_id: Option<&str>) -> Result<Collected> {
             c.store,
         ));
     }
-    Ok(collected)
+    Ok((collected, lineage))
 }
 
 pub fn discover_files(src: &FileSources) -> Result<(Value, Vec<Question>)> {
@@ -76,7 +114,7 @@ pub fn discover_sources(
     src: &FileSources,
     extra_collected: &[Collected],
 ) -> Result<(Value, Vec<Question>)> {
-    let (inv, qs, _) = discover_sources_with_briefs(src, extra_collected, false)?;
+    let (inv, qs, _, _) = discover_sources_all(src, extra_collected, None, false, false)?;
     Ok((inv, qs))
 }
 
@@ -97,6 +135,43 @@ pub fn discover_sources_with_briefs(
     extra_collected: &[Collected],
     with_briefs: bool,
 ) -> Result<(Value, Vec<Question>, Vec<EvidenceBrief>)> {
+    let (inv, qs, briefs, _) =
+        discover_sources_all(src, extra_collected, None, with_briefs, false)?;
+    Ok((inv, qs, briefs))
+}
+
+pub fn discover_sources_with_lineage(
+    src: &FileSources,
+    extra_collected: &[Collected],
+    want_lineage: bool,
+) -> Result<(Value, Vec<Question>, Option<crate::lineage::LineageGraph>)> {
+    let (inv, qs, _, lin) = discover_sources_all(src, extra_collected, None, false, want_lineage)?;
+    Ok((inv, qs, lin))
+}
+
+pub fn discover_sources_with_lineage_and_findings(
+    src: &FileSources,
+    extra_collected: &[Collected],
+    extra_findings: Option<&Findings>,
+    want_lineage: bool,
+) -> Result<(Value, Vec<Question>, Option<crate::lineage::LineageGraph>)> {
+    let (inv, qs, _, lin) =
+        discover_sources_all(src, extra_collected, extra_findings, false, want_lineage)?;
+    Ok((inv, qs, lin))
+}
+
+pub fn discover_sources_all(
+    src: &FileSources,
+    extra_collected: &[Collected],
+    extra_findings: Option<&Findings>,
+    with_briefs: bool,
+    want_lineage: bool,
+) -> Result<(
+    Value,
+    Vec<Question>,
+    Vec<EvidenceBrief>,
+    Option<crate::lineage::LineageGraph>,
+)> {
     if src.ddl.is_empty()
         && src.sqlite.is_empty()
         && src.models.is_empty()
@@ -110,8 +185,13 @@ pub fn discover_sources_with_briefs(
         ));
     }
     let mut collected: Vec<Collected> = Vec::new();
+    let mut sql_lineages: Vec<sql_ddl_rs::SqlLineageResult> = Vec::new();
     for p in src.ddl {
-        collected.push(read_ddl_file(p, src.store)?);
+        let (col, lin) = read_ddl_file_with_lineage(p, src.store, want_lineage)?;
+        collected.push(col);
+        if let Some(l) = lin {
+            sql_lineages.push(l);
+        }
     }
     for p in src.sqlite {
         collected.push(read_sqlite(p, src.store, src.sample, src.detector)?);
@@ -131,6 +211,7 @@ pub fn discover_sources_with_briefs(
         Vec::new()
     };
     let mut inv = build_inventory(src.name, &collected, src.scanned_on, src.version);
+    let mut lineage_findings = Findings::default();
     if !(src.code.is_empty() && src.iac.is_empty() && src.ui.is_empty()) {
         let mut found = Findings::default();
         let tables: HashSet<String> = collected
@@ -151,6 +232,9 @@ pub fn discover_sources_with_briefs(
         readers.dedup();
         found.readers_run = readers;
         inv = add_findings(&inv, &found);
+        if want_lineage {
+            lineage_findings = found;
+        }
         let scope = inv
             .get_mut("system")
             .and_then(|s| s.get_mut("scan_scope"))
@@ -222,7 +306,13 @@ pub fn discover_sources_with_briefs(
     if let Err(inv_errs) = record_files_rs::inventory::validate_inventory_value(&inv) {
         return Err(Error::Message(format!("inventory: {}", inv_errs[0])));
     }
-    Ok((inv, open_qs, briefs))
+    let lineage = want_lineage.then(|| {
+        if let Some(ef) = extra_findings {
+            lineage_findings.extend(ef.clone());
+        }
+        crate::lineage::build_lineage_graph(&collected, &lineage_findings, &sql_lineages)
+    });
+    Ok((inv, open_qs, briefs, lineage))
 }
 
 pub fn unmatched_databases(inv: &Value) -> (Vec<String>, Vec<String>) {
