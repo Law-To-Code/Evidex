@@ -195,6 +195,7 @@ name = "discover-rs"
 version = "0.1.0"
 dependencies = [
  "core-data-rs",
+ "libc",
  "record-files-rs",
  "serde_json",
  "sql-ddl-rs",

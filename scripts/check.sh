@@ -167,13 +167,15 @@ bm_bad_out="$(run_evidex benchmark --opa "$TMP/fake-opa" --metrics v2 -o "$TMP/b
 bm_bad_code=$?
 set -e
 test "$bm_bad_code" -eq 1
-printf '%s\n' "$bm_bad_out" | grep -q "metrics v2: brake=conserving"
+printf '%s\n' "$bm_bad_out" | grep -q "metrics v2: brake=pausing"
 "$PY" - "$TMP/bm-bad.json" <<'PY'
 import json, sys
 doc = json.load(open(sys.argv[1]))
 assert doc["ok"] is False, doc
-assert doc["metrics_v2"]["brake_state"] == "conserving", doc["metrics_v2"]
-assert len(doc["metrics_v2"]["escalation_items"]) > 0, doc["metrics_v2"]
+m2 = doc["metrics_v2"]
+assert m2["brake_state"] == "pausing", m2
+assert m2["failed_to_review_regressions"] == 1, m2
+assert any(e["reason"] == "failed_to_review_regression" for e in m2["escalation_items"]), m2
 PY
 
 cat > "$TMP/rp-inv.yaml" <<'YAML'
@@ -246,5 +248,247 @@ test "$dd_code" -eq 2
 test "$df_code" -eq 2
 test "$de_code" -eq 2
 test "$dw_code" -eq 2
+
+run_evidex discover --help | grep -q -- "--five-op-ir"
+cat > "$TMP/ir-schema.sql" <<'SQL'
+CREATE TABLE users (
+  id INT PRIMARY KEY,
+  email TEXT
+);
+SQL
+mkdir -p "$TMP/ir-code"
+cat > "$TMP/ir-code/cleanup.py" <<'PY'
+def delete_user(conn, uid):
+    conn.execute("DELETE FROM users WHERE id = %s", (uid,))
+PY
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" --code "$TMP/ir-code" \
+    -o "$TMP/ir-inv-default.yaml" --questions "$TMP/ir-q-default.yaml" >/dev/null
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" --code "$TMP/ir-code" \
+    -o "$TMP/ir-inv.yaml" --questions "$TMP/ir-q.yaml" --five-op-ir "$TMP/five-op.json" >/dev/null
+cmp -s "$TMP/ir-inv-default.yaml" "$TMP/ir-inv.yaml"
+cmp -s "$TMP/ir-q-default.yaml" "$TMP/ir-q.yaml"
+"$PY" - "$TMP/five-op.json" <<'PY'
+import json, sys
+doc = json.load(open(sys.argv[1]))
+assert doc["format"] == "evidex-five-op-ir/1", doc
+assert doc["system"]["name"] == "FiveOpCheck", doc
+assert "before --answers" in doc["note"], doc["note"]
+assert "truncated" in doc and "dropped_ops" in doc, doc
+kinds = {op["op"] for op in doc["ops"]}
+assert {"write", "read", "delete"}.issubset(kinds), kinds
+assert any(op["op"] == "delete" and "mode" in op and "erasure_complete" in op for op in doc["ops"]), doc["ops"]
+PY
+ln -s "$TMP" "$TMP/ir-link-dir"
+set +e
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" \
+    -o "$TMP/ir-col.yaml" --questions "$TMP/ir-col-q.yaml" --five-op-ir "$TMP/ir-link-dir/ir-col.yaml" >"$TMP/irc.out" 2>"$TMP/irc.err"
+irc_code=$?
+set -e
+test "$irc_code" -eq 1
+test ! -e "$TMP/ir-col.yaml"
+test ! -e "$TMP/ir-col-q.yaml"
+grep -q "must differ from --out and --questions" "$TMP/irc.err"
+mkdir -p "$TMP/ir-real/sub"
+ln -s "$TMP/ir-real/sub" "$TMP/ir-dotdot-link"
+set +e
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" \
+    -o "$TMP/ir-real/inv.yaml" --questions "$TMP/ir-real/q.yaml" --five-op-ir "$TMP/ir-dotdot-link/../inv.yaml" >"$TMP/irdd.out" 2>"$TMP/irdd.err"
+irdd_code=$?
+set -e
+test "$irdd_code" -eq 1
+test ! -e "$TMP/ir-real/inv.yaml"
+test ! -e "$TMP/ir-real/q.yaml"
+grep -q "must differ from --out and --questions" "$TMP/irdd.err"
+ln -s "$TMP/ir-dangling.json" "$TMP/ir-out-dangling.yaml"
+set +e
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" \
+    -o "$TMP/ir-out-dangling.yaml" --questions "$TMP/ir-dg-q.yaml" --five-op-ir "$TMP/ir-dangling.json" >"$TMP/irdg.out" 2>"$TMP/irdg.err"
+irdg_code=$?
+set -e
+test "$irdg_code" -eq 1
+test ! -e "$TMP/ir-dangling.json"
+test ! -e "$TMP/ir-dg-q.yaml"
+grep -q "must differ from --out and --questions" "$TMP/irdg.err"
+set +e
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" \
+    -o "$TMP/ir-dup.yaml" --questions "$TMP/ir-dup-q.yaml" --five-op-ir "$TMP/a.json" --five-op-ir "$TMP/b.json" >"$TMP/ird.out" 2>"$TMP/ird.err"
+ird_code=$?
+set -e
+test "$ird_code" -eq 2
+test ! -e "$TMP/ir-dup.yaml"
+test ! -e "$TMP/ir-dup-q.yaml"
+test ! -e "$TMP/a.json"
+test ! -e "$TMP/b.json"
+set +e
+run_evidex discover --name FiveOpCheck --ddl "$TMP/ir-schema.sql" \
+    -o "$TMP" --questions "$TMP/ir-dir-q.yaml" --five-op-ir "$TMP/new-stray-ir.json" >"$TMP/irst.out" 2>"$TMP/irst.err"
+irst_code=$?
+set -e
+test "$irst_code" -eq 1
+test ! -e "$TMP/new-stray-ir.json"
+test ! -e "$TMP/ir-dir-q.yaml"
+
+run_evidex discover --help | grep -q -- "--lineage"
+run_evidex sarif --help | grep -q -- "--lineage"
+cat > "$TMP/lin-schema.sql" <<'SQL'
+CREATE TABLE candidates (
+  id INT PRIMARY KEY,
+  email TEXT
+);
+CREATE VIEW candidate_emails_v AS SELECT id, email FROM candidates;
+CREATE TABLE rejected_archive AS SELECT id, email FROM candidate_emails_v;
+SQL
+mkdir -p "$TMP/lin-code"
+cat > "$TMP/lin-code/delete_user.py" <<'PY'
+def erase_candidate(conn, cid):
+    conn.execute("DELETE FROM candidates WHERE id = %s", (cid,))
+PY
+run_evidex discover --name LineageCheck --ddl "$TMP/lin-schema.sql" --code "$TMP/lin-code" \
+    -o "$TMP/lin-inv.yaml" --questions "$TMP/lin-q.yaml" --lineage "$TMP/lineage.json" >/dev/null
+"$PY" - "$TMP/lineage.json" <<'PY'
+import json, sys
+doc = json.load(open(sys.argv[1]))
+assert doc["format"] == "evidex-lineage/1", doc
+assert len(doc["nodes"]) >= 3, doc["nodes"]
+prop = {e.get("propagated_from") for e in doc["edges"] if e["kind"] == "propagates_to"}
+assert "view:candidate_emails_v" in prop, doc["edges"]
+assert "ctas:rejected_archive" in prop, doc["edges"]
+assert any("rejected_archive" in t for t in doc["unreached_derived_tables"]), doc
+PY
+run_evidex evaluate --opa "$TMP/fake-opa" --pack packs/eu-gdpr.yaml \
+    --inventory "$TMP/lin-inv.yaml" -o "$TMP/lin-report.json" >/dev/null
+# Inject a matching rule_id flow into a copy to test end-to-end SARIF codeFlows attachment.
+"$PY" - "$TMP/lineage.json" "$TMP/lineage-flow.json" <<'PY'
+import json, sys
+doc = json.load(open(sys.argv[1]))
+doc["code_flows"] = [{
+    "rule_id": "eu-gdpr/A44-46",
+    "message": "Data flow candidates -> rejected_archive",
+    "incomplete": True,
+    "hops": [
+        {"locator": "lin-schema.sql:1", "message": "source: candidates"},
+        {"locator": "lin-schema.sql:6", "message": "propagates_to via ctas:rejected_archive"},
+    ],
+}]
+json.dump(doc, open(sys.argv[2], "w"), indent=2)
+PY
+run_evidex sarif --lineage "$TMP/lineage-flow.json" -o "$TMP/lin.sarif" "$TMP/lin-report.json" >/dev/null
+"$PY" - "$TMP/lin.sarif" <<'PY'
+import json, sys
+s = json.load(open(sys.argv[1]))
+results = s["runs"][0]["results"]
+matched = [r for r in results if r.get("codeFlows")]
+assert len(matched) == 1, results
+cf = matched[0]["codeFlows"][0]
+assert cf["properties"]["evidex_incomplete_flow"] is True, cf
+assert len(cf["threadFlows"][0]["locations"]) == 2, cf
+PY
+ln -s "$TMP" "$TMP/lin-link-dir"
+set +e
+run_evidex discover --name LineageCheck --ddl "$TMP/lin-schema.sql" \
+    -o "$TMP/lin-col.yaml" --questions "$TMP/lin-col-q.yaml" --lineage "$TMP/lin-link-dir/lin-col.yaml" >"$TMP/lc.out" 2>"$TMP/lc.err"
+lc_code=$?
+set -e
+test "$lc_code" -eq 1
+test ! -e "$TMP/lin-col.yaml"
+test ! -e "$TMP/lin-col-q.yaml"
+grep -q "must differ from --out and --questions" "$TMP/lc.err"
+mkdir -p "$TMP/lin-real/sub"
+ln -s "$TMP/lin-real/sub" "$TMP/lin-dotdot-link"
+set +e
+run_evidex discover --name LineageCheck --ddl "$TMP/lin-schema.sql" \
+    -o "$TMP/lin-real/inv.yaml" --questions "$TMP/lin-real/q.yaml" --lineage "$TMP/lin-dotdot-link/../inv.yaml" >"$TMP/ldd.out" 2>"$TMP/ldd.err"
+ldd_code=$?
+set -e
+test "$ldd_code" -eq 1
+test ! -e "$TMP/lin-real/inv.yaml"
+grep -q "must differ from --out and --questions" "$TMP/ldd.err"
+ln -s "$TMP/lineage-flow.json" "$TMP/lin-flow-link.json"
+set +e
+run_evidex sarif --lineage "$TMP/lin-flow-link.json" -o "$TMP/lin-sl.sarif" "$TMP/lin-report.json" >"$TMP/lsl.out" 2>"$TMP/lsl.err"
+lsl_code=$?
+set -e
+test "$lsl_code" -eq 1
+test ! -e "$TMP/lin-sl.sarif"
+printf '%s\n' '{"format":"evidex-lineage/1","code_flows":"bad"}' > "$TMP/lin-bad-flows.json"
+set +e
+run_evidex sarif --lineage "$TMP/lin-bad-flows.json" -o "$TMP/lin-bf.sarif" "$TMP/lin-report.json" >"$TMP/lbf.out" 2>"$TMP/lbf.err"
+lbf_code=$?
+set -e
+test "$lbf_code" -eq 1
+grep -q "code_flows must be an array" "$TMP/lbf.err"
+set +e
+run_evidex sarif --lineage "$TMP/lineage-flow.json" -o "$TMP/lineage-flow.json" "$TMP/lin-report.json" >"$TMP/lco.out" 2>"$TMP/lco.err"
+lco_code=$?
+set -e
+test "$lco_code" -eq 1
+grep -q "must differ from -o" "$TMP/lco.err"
+
+run_evidex discover --name CheckBriefs --ddl tests/fixtures/discover/hr_schema.sql \
+    -o "$TMP/brief-inv.yaml" --questions "$TMP/brief-q.yaml" --briefs "$TMP/briefs.json" >/dev/null
+run_evidex discover --name CheckBriefs --ddl tests/fixtures/discover/hr_schema.sql \
+    --answers tests/fixtures/discover/answers.yaml \
+    -o "$TMP/brief-inv-ans.yaml" --questions "$TMP/brief-q-ans.yaml" --briefs "$TMP/briefs-ans.json" >/dev/null
+"$PY" - "$TMP/briefs.json" "$TMP/briefs-ans.json" <<'PY'
+import json, sys
+doc1 = json.load(open(sys.argv[1]))
+doc2 = json.load(open(sys.argv[2]))
+assert doc1["format"] == "evidex-evidence-briefs/1", doc1
+assert len(doc1["briefs"]) > 0, doc1
+assert doc1["structure_only"] is True, doc1
+assert doc1["briefs"] == doc2["briefs"], "human answers leaked into evidence briefs"
+PY
+set +e
+run_evidex discover --name CheckBriefs --ddl tests/fixtures/discover/hr_schema.sql \
+    -o "$TMP/partial-inv.yaml" --questions "$TMP/partial-q.yaml" --briefs "$TMP" >"$TMP/bd.out" 2>"$TMP/bd.err"
+bd_code=$?
+set -e
+test "$bd_code" -eq 1
+test ! -e "$TMP/partial-inv.yaml"
+test ! -e "$TMP/partial-q.yaml"
+
+ln -s "$TMP" "$TMP/link-tmp"
+set +e
+run_evidex discover --name CheckBriefs --ddl tests/fixtures/discover/hr_schema.sql \
+    -o "$TMP/col-inv.yaml" --questions "$TMP/col-q.yaml" --briefs "$TMP/link-tmp/col-inv.yaml" >"$TMP/bc.out" 2>"$TMP/bc.err"
+bc_code=$?
+set -e
+test "$bc_code" -eq 1
+test ! -e "$TMP/col-inv.yaml"
+test ! -e "$TMP/col-q.yaml"
+grep -q "must differ from --out and --questions" "$TMP/bc.err"
+
+mkdir -p "$TMP/b-real/sub"
+ln -s "$TMP/b-real/sub" "$TMP/b-link"
+set +e
+run_evidex discover --name CheckBriefs --ddl tests/fixtures/discover/hr_schema.sql \
+    -o "$TMP/b-real/inv.yaml" --questions "$TMP/b-real/q.yaml" --briefs "$TMP/b-link/../inv.yaml" >"$TMP/bp.out" 2>"$TMP/bp.err"
+bp_code=$?
+set -e
+test "$bp_code" -eq 1
+test ! -e "$TMP/b-real/inv.yaml"
+test ! -e "$TMP/b-real/q.yaml"
+grep -q "must differ from --out and --questions" "$TMP/bp.err"
+
+ln -s "$TMP/b-dangling-target.json" "$TMP/b-out-dangling.yaml"
+set +e
+run_evidex discover --name CheckBriefs --ddl tests/fixtures/discover/hr_schema.sql \
+    -o "$TMP/b-out-dangling.yaml" --questions "$TMP/b-dg-q.yaml" --briefs "$TMP/b-dangling-target.json" >"$TMP/bdg.out" 2>"$TMP/bdg.err"
+bdg_code=$?
+set -e
+test "$bdg_code" -eq 1
+test ! -e "$TMP/b-dangling-target.json"
+test ! -e "$TMP/b-dg-q.yaml"
+grep -q "must differ from --out and --questions" "$TMP/bdg.err"
+
+ln -s "$TMP/briefs.json" "$TMP/briefs-link.json"
+set +e
+run_evidex discover --name CheckBriefs --ddl tests/fixtures/discover/hr_schema.sql \
+    -o "$TMP/sl-inv.yaml" --questions "$TMP/sl-q.yaml" --briefs "$TMP/briefs-link.json" >"$TMP/bs.out" 2>"$TMP/bs.err"
+bs_code=$?
+set -e
+test "$bs_code" -eq 1
+test ! -e "$TMP/sl-inv.yaml"
+test ! -e "$TMP/sl-q.yaml"
 
 echo "check ok"
