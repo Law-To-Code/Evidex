@@ -259,9 +259,23 @@ fn run_sarif(args: &[OsString], out: &mut impl Write, err: &mut impl Write) -> O
     let out_path = Path::new(&parsed.out);
     if let Some(ref lp) = parsed.lineage {
         let lpath = Path::new(lp);
-        let lp_res = crate::discover_cli::resolve_path_for_guard(lpath);
-        let out_res = crate::discover_cli::resolve_path_for_guard(out_path);
-        if lp_res == out_res || crate::discover_cli::same_existing_inode(lpath, out_path) {
+        let lp_res = match crate::discover_cli::resolve_path_for_guard(lpath) {
+            Ok(p) => p,
+            Err(e) => {
+                let _ = write_line_ignore_pipe(err, &format!("sarif: {e}"));
+                return Some(ExitCode::from(1));
+            }
+        };
+        let out_res = match crate::discover_cli::resolve_path_for_guard(out_path) {
+            Ok(p) => p,
+            Err(e) => {
+                let _ = write_line_ignore_pipe(err, &format!("sarif: {e}"));
+                return Some(ExitCode::from(1));
+            }
+        };
+        if crate::discover_cli::paths_alias_ignore_ascii_case(&lp_res, &out_res)
+            || crate::discover_cli::same_existing_inode(lpath, out_path)
+        {
             let _ = write_line_ignore_pipe(err, "sarif: --lineage path must differ from -o");
             return Some(ExitCode::from(1));
         }
@@ -779,6 +793,7 @@ fn dispatch(argv: &[OsString], out: &mut impl Write, err: &mut impl Write) -> Op
         "history" => run_history(&argv[2..], out, err),
         "plan" => crate::plan_cli::run_plan(&argv[2..], out, err),
         "discover" => crate::discover_cli::run_discover(&argv[2..], out, err),
+        "distill" => crate::distill_cli::run_distill(&argv[2..], out, err),
         _ => None,
     }
 }

@@ -114,9 +114,35 @@ pub fn discover_sources(
     src: &FileSources,
     extra_collected: &[Collected],
 ) -> Result<(Value, Vec<Question>)> {
-    let (inv, qs, _, _, _) =
-        discover_sources_all_with_ir(src, extra_collected, None, false, false, false)?;
+    let (inv, qs, _, _, _, _) = discover_sources_all_with_ir_and_trace(
+        src,
+        extra_collected,
+        None,
+        false,
+        false,
+        false,
+        None,
+    )?;
     Ok((inv, qs))
+}
+
+/// Runs file-based discovery and returns the inventory, open questions, and an opt-in
+/// replayable `evidex-trace/1` sidecar document. Default inventory JSON is unchanged.
+pub fn discover_sources_with_trace(
+    src: &FileSources,
+    extra_collected: &[Collected],
+    versions: &crate::trace::TraceVersions,
+) -> Result<(Value, Vec<Question>, Value)> {
+    let (inv, open_qs, _, _, _, trace) = discover_sources_all_with_ir_and_trace(
+        src,
+        extra_collected,
+        None,
+        false,
+        false,
+        false,
+        Some(versions),
+    )?;
+    Ok((inv, open_qs, trace.unwrap_or(Value::Null)))
 }
 
 /// Runs file-based discovery and returns the inventory, open questions, and internal typed 5-op
@@ -127,8 +153,15 @@ pub fn discover_sources_with_ir(
     src: &FileSources,
     extra_collected: &[Collected],
 ) -> Result<(Value, Vec<Question>, crate::five_op::AdapterProgram)> {
-    let (inv, open_qs, _, _, ir) =
-        discover_sources_all_with_ir(src, extra_collected, None, false, false, true)?;
+    let (inv, open_qs, _, _, ir, _) = discover_sources_all_with_ir_and_trace(
+        src,
+        extra_collected,
+        None,
+        false,
+        false,
+        true,
+        None,
+    )?;
     Ok((inv, open_qs, ir.unwrap_or_default()))
 }
 
@@ -149,8 +182,15 @@ pub fn discover_sources_with_briefs(
     extra_collected: &[Collected],
     with_briefs: bool,
 ) -> Result<(Value, Vec<Question>, Vec<EvidenceBrief>)> {
-    let (inv, qs, briefs, _, _) =
-        discover_sources_all_with_ir(src, extra_collected, None, with_briefs, false, false)?;
+    let (inv, qs, briefs, _, _, _) = discover_sources_all_with_ir_and_trace(
+        src,
+        extra_collected,
+        None,
+        with_briefs,
+        false,
+        false,
+        None,
+    )?;
     Ok((inv, qs, briefs))
 }
 
@@ -159,8 +199,15 @@ pub fn discover_sources_with_lineage(
     extra_collected: &[Collected],
     want_lineage: bool,
 ) -> Result<(Value, Vec<Question>, Option<crate::lineage::LineageGraph>)> {
-    let (inv, qs, _, lin, _) =
-        discover_sources_all_with_ir(src, extra_collected, None, false, want_lineage, false)?;
+    let (inv, qs, _, lin, _, _) = discover_sources_all_with_ir_and_trace(
+        src,
+        extra_collected,
+        None,
+        false,
+        want_lineage,
+        false,
+        None,
+    )?;
     Ok((inv, qs, lin))
 }
 
@@ -170,13 +217,14 @@ pub fn discover_sources_with_lineage_and_findings(
     extra_findings: Option<&Findings>,
     want_lineage: bool,
 ) -> Result<(Value, Vec<Question>, Option<crate::lineage::LineageGraph>)> {
-    let (inv, qs, _, lin, _) = discover_sources_all_with_ir(
+    let (inv, qs, _, lin, _, _) = discover_sources_all_with_ir_and_trace(
         src,
         extra_collected,
         extra_findings,
         false,
         want_lineage,
         false,
+        None,
     )?;
     Ok((inv, qs, lin))
 }
@@ -193,13 +241,14 @@ pub fn discover_sources_all(
     Vec<EvidenceBrief>,
     Option<crate::lineage::LineageGraph>,
 )> {
-    let (inv, qs, briefs, lin, _) = discover_sources_all_with_ir(
+    let (inv, qs, briefs, lin, _, _) = discover_sources_all_with_ir_and_trace(
         src,
         extra_collected,
         extra_findings,
         with_briefs,
         want_lineage,
         false,
+        None,
     )?;
     Ok((inv, qs, briefs, lin))
 }
@@ -217,6 +266,34 @@ pub fn discover_sources_all_with_ir(
     Vec<EvidenceBrief>,
     Option<crate::lineage::LineageGraph>,
     Option<crate::five_op::AdapterProgram>,
+)> {
+    let (inv, qs, briefs, lin, ir, _) = discover_sources_all_with_ir_and_trace(
+        src,
+        extra_collected,
+        extra_findings,
+        with_briefs,
+        want_lineage,
+        build_ir,
+        None,
+    )?;
+    Ok((inv, qs, briefs, lin, ir))
+}
+
+pub fn discover_sources_all_with_ir_and_trace(
+    src: &FileSources,
+    extra_collected: &[Collected],
+    extra_findings: Option<&Findings>,
+    with_briefs: bool,
+    want_lineage: bool,
+    build_ir: bool,
+    trace_versions: Option<&crate::trace::TraceVersions>,
+) -> Result<(
+    Value,
+    Vec<Question>,
+    Vec<EvidenceBrief>,
+    Option<crate::lineage::LineageGraph>,
+    Option<crate::five_op::AdapterProgram>,
+    Option<Value>,
 )> {
     if src.ddl.is_empty()
         && src.sqlite.is_empty()
@@ -246,6 +323,7 @@ pub fn discover_sources_all_with_ir(
         collected.push(read_models(p, src.store));
     }
     collected.extend_from_slice(extra_collected);
+    let trace_doc = trace_versions.map(|v| crate::trace::build_trace_document(&collected, v));
     let briefs = if with_briefs {
         let mut all = Vec::new();
         for c in &collected {
@@ -363,7 +441,7 @@ pub fn discover_sources_all_with_ir(
         }
         crate::lineage::build_lineage_graph(&collected, &lineage_findings, &sql_lineages)
     });
-    Ok((inv, open_qs, briefs, lineage, ir))
+    Ok((inv, open_qs, briefs, lineage, ir, trace_doc))
 }
 
 pub fn unmatched_databases(inv: &Value) -> (Vec<String>, Vec<String>) {

@@ -76,6 +76,7 @@ struct Args {
     briefs: Option<String>,
     lineage: Option<String>,
     five_op_ir: Option<String>,
+    trace: Option<String>,
 }
 
 fn parse_args(tokens: &[String]) -> Option<Args> {
@@ -103,6 +104,7 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
     let mut briefs: Option<String> = None;
     let mut lineage: Option<String> = None;
     let mut five_op_ir: Option<String> = None;
+    let mut trace: Option<String> = None;
     let mut i = 0usize;
     while i < tokens.len() {
         let tok = &tokens[i];
@@ -248,6 +250,7 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
                 }
                 None => return None,
             },
+            "--trace" => single!(trace),
             _ => return None,
         }
     }
@@ -277,6 +280,7 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
         briefs,
         lineage,
         five_op_ir,
+        trace,
     })
 }
 
@@ -295,7 +299,7 @@ fn is_user_answer(item: &Value) -> bool {
         == Some("user_answer")
 }
 
-pub(crate) fn resolve_path_for_guard(path: &Path) -> std::path::PathBuf {
+pub(crate) fn resolve_path_for_guard(path: &Path) -> Result<std::path::PathBuf, String> {
     use std::collections::VecDeque;
     use std::ffi::OsString;
     use std::path::{Component, PathBuf};
@@ -323,11 +327,17 @@ pub(crate) fn resolve_path_for_guard(path: &Path) -> std::path::PathBuf {
             continue;
         }
         let next = cur.join(&part);
-        if hops < MAX_SYMLINK_HOPS
-            && let Ok(meta) = fs::symlink_metadata(&next)
+        if let Ok(meta) = fs::symlink_metadata(&next)
             && meta.file_type().is_symlink()
-            && let Ok(target) = fs::read_link(&next)
         {
+            if hops >= MAX_SYMLINK_HOPS {
+                return Err(format!(
+                    "{}: too many levels of symbolic links",
+                    path.display()
+                ));
+            }
+            let target = fs::read_link(&next)
+                .map_err(|e| format!("{}: cannot read symlink: {e}", path.display()))?;
             hops += 1;
             if target.is_absolute() {
                 cur = PathBuf::from("/");
@@ -344,7 +354,27 @@ pub(crate) fn resolve_path_for_guard(path: &Path) -> std::path::PathBuf {
         }
         cur = next;
     }
-    cur
+    Ok(cur)
+}
+
+pub(crate) fn paths_alias_ignore_ascii_case(a: &Path, b: &Path) -> bool {
+    let mut ia = a.components();
+    let mut ib = b.components();
+    loop {
+        match (ia.next(), ib.next()) {
+            (Some(ca), Some(cb)) => {
+                if !ca
+                    .as_os_str()
+                    .to_string_lossy()
+                    .eq_ignore_ascii_case(&cb.as_os_str().to_string_lossy())
+                {
+                    return false;
+                }
+            }
+            (None, None) => return true,
+            _ => return false,
+        }
+    }
 }
 
 pub(crate) fn same_existing_inode(a: &Path, b: &Path) -> bool {
@@ -403,7 +433,8 @@ fn open_file_nofollow_writable(path: &Path) -> std::io::Result<SidecarFileGuard>
         }
         Err(e) => return Err(e),
     };
-    if !file.metadata()?.is_file() {
+    let meta = file.metadata()?;
+    if !meta.is_file() {
         if created {
             let _ = fs::remove_file(path);
         }
@@ -411,6 +442,16 @@ fn open_file_nofollow_writable(path: &Path) -> std::io::Result<SidecarFileGuard>
             std::io::ErrorKind::InvalidInput,
             "not a regular file",
         ));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt as _;
+        if meta.nlink() > 1 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "refusing to overwrite hardlinked file in place",
+            ));
+        }
     }
     Ok(SidecarFileGuard {
         file,
@@ -427,11 +468,22 @@ pub(crate) fn write_file_nofollow(path: &Path, bytes: &[u8]) -> std::io::Result<
         opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
     let mut f = opts.open(path)?;
-    if !f.metadata()?.is_file() {
+    let meta = f.metadata()?;
+    if !meta.is_file() {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
             "not a regular file",
         ));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt as _;
+        if meta.nlink() > 1 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "refusing to overwrite hardlinked file in place",
+            ));
+        }
     }
     f.set_len(0)?;
     f.write_all(bytes)?;
@@ -524,11 +576,31 @@ pub fn run_discover(
                 );
                 return Some(ExitCode::from(1));
             }
-            let bp_abs = resolve_path_for_guard(&bp);
+            let bp_abs = match resolve_path_for_guard(&bp) {
+                Ok(p) => p,
+                Err(e) => {
+                    let _ = write_line(err, &format!("discover: {e}"));
+                    return Some(ExitCode::from(1));
+                }
+            };
             let out_p = yaml_rs::py::py_path(Path::new(&parsed.out));
             let q_p = yaml_rs::py::py_path(Path::new(&parsed.questions));
-            if bp_abs == resolve_path_for_guard(&out_p)
-                || bp_abs == resolve_path_for_guard(&q_p)
+            let out_abs = match resolve_path_for_guard(&out_p) {
+                Ok(p) => p,
+                Err(e) => {
+                    let _ = write_line(err, &format!("discover: {e}"));
+                    return Some(ExitCode::from(1));
+                }
+            };
+            let q_abs = match resolve_path_for_guard(&q_p) {
+                Ok(p) => p,
+                Err(e) => {
+                    let _ = write_line(err, &format!("discover: {e}"));
+                    return Some(ExitCode::from(1));
+                }
+            };
+            if paths_alias_ignore_ascii_case(&bp_abs, &out_abs)
+                || paths_alias_ignore_ascii_case(&bp_abs, &q_abs)
                 || same_existing_inode(&bp, &out_p)
                 || same_existing_inode(&bp, &q_p)
             {
@@ -541,14 +613,23 @@ pub fn run_discover(
             let has_live =
                 !parsed.postgres.is_empty() || !pg_env_conns.is_empty() || !parsed.site.is_empty();
             let live_p = yaml_rs::py::py_path(Path::new(&parsed.live_record));
-            if has_live
-                && (bp_abs == resolve_path_for_guard(&live_p) || same_existing_inode(&bp, &live_p))
-            {
-                let _ = write_line(
-                    err,
-                    "discover: --briefs path must differ from --live-record",
-                );
-                return Some(ExitCode::from(1));
+            if has_live {
+                let live_abs = match resolve_path_for_guard(&live_p) {
+                    Ok(p) => p,
+                    Err(e) => {
+                        let _ = write_line(err, &format!("discover: {e}"));
+                        return Some(ExitCode::from(1));
+                    }
+                };
+                if paths_alias_ignore_ascii_case(&bp_abs, &live_abs)
+                    || same_existing_inode(&bp, &live_p)
+                {
+                    let _ = write_line(
+                        err,
+                        "discover: --briefs path must differ from --live-record",
+                    );
+                    return Some(ExitCode::from(1));
+                }
             }
             Some(bp)
         }
@@ -596,11 +677,31 @@ pub fn run_discover(
                 );
                 return Some(ExitCode::from(1));
             }
-            let lp_abs = resolve_path_for_guard(&lp);
+            let lp_abs = match resolve_path_for_guard(&lp) {
+                Ok(p) => p,
+                Err(e) => {
+                    let _ = write_line(err, &format!("discover: {e}"));
+                    return Some(ExitCode::from(1));
+                }
+            };
             let out_p = yaml_rs::py::py_path(Path::new(&parsed.out));
             let q_p = yaml_rs::py::py_path(Path::new(&parsed.questions));
-            if lp_abs == resolve_path_for_guard(&out_p)
-                || lp_abs == resolve_path_for_guard(&q_p)
+            let out_abs = match resolve_path_for_guard(&out_p) {
+                Ok(p) => p,
+                Err(e) => {
+                    let _ = write_line(err, &format!("discover: {e}"));
+                    return Some(ExitCode::from(1));
+                }
+            };
+            let q_abs = match resolve_path_for_guard(&q_p) {
+                Ok(p) => p,
+                Err(e) => {
+                    let _ = write_line(err, &format!("discover: {e}"));
+                    return Some(ExitCode::from(1));
+                }
+            };
+            if paths_alias_ignore_ascii_case(&lp_abs, &out_abs)
+                || paths_alias_ignore_ascii_case(&lp_abs, &q_abs)
                 || same_existing_inode(&lp, &out_p)
                 || same_existing_inode(&lp, &q_p)
             {
@@ -613,14 +714,23 @@ pub fn run_discover(
             let has_live =
                 !parsed.postgres.is_empty() || !pg_env_conns.is_empty() || !parsed.site.is_empty();
             let live_p = yaml_rs::py::py_path(Path::new(&parsed.live_record));
-            if has_live
-                && (lp_abs == resolve_path_for_guard(&live_p) || same_existing_inode(&lp, &live_p))
-            {
-                let _ = write_line(
-                    err,
-                    "discover: --lineage path must differ from --live-record",
-                );
-                return Some(ExitCode::from(1));
+            if has_live {
+                let live_abs = match resolve_path_for_guard(&live_p) {
+                    Ok(p) => p,
+                    Err(e) => {
+                        let _ = write_line(err, &format!("discover: {e}"));
+                        return Some(ExitCode::from(1));
+                    }
+                };
+                if paths_alias_ignore_ascii_case(&lp_abs, &live_abs)
+                    || same_existing_inode(&lp, &live_p)
+                {
+                    let _ = write_line(
+                        err,
+                        "discover: --lineage path must differ from --live-record",
+                    );
+                    return Some(ExitCode::from(1));
+                }
             }
             Some(lp)
         }
@@ -672,11 +782,31 @@ pub fn run_discover(
                 let _ = write_line(err, &msg);
                 return Some(ExitCode::from(1));
             }
-            let ip_abs = resolve_path_for_guard(&ip);
+            let ip_abs = match resolve_path_for_guard(&ip) {
+                Ok(p) => p,
+                Err(e) => {
+                    let _ = write_line(err, &format!("discover: {e}"));
+                    return Some(ExitCode::from(1));
+                }
+            };
             let out_p = yaml_rs::py::py_path(Path::new(&parsed.out));
             let q_p = yaml_rs::py::py_path(Path::new(&parsed.questions));
-            if ip_abs == resolve_path_for_guard(&out_p)
-                || ip_abs == resolve_path_for_guard(&q_p)
+            let out_abs = match resolve_path_for_guard(&out_p) {
+                Ok(p) => p,
+                Err(e) => {
+                    let _ = write_line(err, &format!("discover: {e}"));
+                    return Some(ExitCode::from(1));
+                }
+            };
+            let q_abs = match resolve_path_for_guard(&q_p) {
+                Ok(p) => p,
+                Err(e) => {
+                    let _ = write_line(err, &format!("discover: {e}"));
+                    return Some(ExitCode::from(1));
+                }
+            };
+            if paths_alias_ignore_ascii_case(&ip_abs, &out_abs)
+                || paths_alias_ignore_ascii_case(&ip_abs, &q_abs)
                 || same_existing_inode(&ip, &out_p)
                 || same_existing_inode(&ip, &q_p)
             {
@@ -689,33 +819,167 @@ pub fn run_discover(
             let has_live =
                 !parsed.postgres.is_empty() || !pg_env_conns.is_empty() || !parsed.site.is_empty();
             let live_p = yaml_rs::py::py_path(Path::new(&parsed.live_record));
-            if has_live
-                && (ip_abs == resolve_path_for_guard(&live_p) || same_existing_inode(&ip, &live_p))
-            {
-                let _ = write_line(
-                    err,
-                    "discover: --five-op-ir path must differ from --live-record",
-                );
-                return Some(ExitCode::from(1));
+            if has_live {
+                let live_abs = match resolve_path_for_guard(&live_p) {
+                    Ok(p) => p,
+                    Err(e) => {
+                        let _ = write_line(err, &format!("discover: {e}"));
+                        return Some(ExitCode::from(1));
+                    }
+                };
+                if paths_alias_ignore_ascii_case(&ip_abs, &live_abs)
+                    || same_existing_inode(&ip, &live_p)
+                {
+                    let _ = write_line(
+                        err,
+                        "discover: --five-op-ir path must differ from --live-record",
+                    );
+                    return Some(ExitCode::from(1));
+                }
             }
-            if let Some(ref bp) = briefs_path
-                && (ip_abs == resolve_path_for_guard(bp) || same_existing_inode(&ip, bp))
-            {
-                let _ = write_line(err, "discover: --five-op-ir path must differ from --briefs");
-                return Some(ExitCode::from(1));
-            }
-            if let Some(ref lp) = lineage_path
-                && (ip_abs == resolve_path_for_guard(lp) || same_existing_inode(&ip, lp))
-            {
-                let _ = write_line(
-                    err,
-                    "discover: --five-op-ir path must differ from --lineage",
-                );
-                return Some(ExitCode::from(1));
+            for (flag, other_opt) in [
+                ("--briefs", briefs_path.as_ref()),
+                ("--lineage", lineage_path.as_ref()),
+            ] {
+                if let Some(other) = other_opt {
+                    let other_abs = match resolve_path_for_guard(other) {
+                        Ok(p) => p,
+                        Err(e) => {
+                            let _ = write_line(err, &format!("discover: {e}"));
+                            return Some(ExitCode::from(1));
+                        }
+                    };
+                    if paths_alias_ignore_ascii_case(&ip_abs, &other_abs)
+                        || same_existing_inode(&ip, other)
+                    {
+                        let _ = write_line(
+                            err,
+                            &format!("discover: --five-op-ir path must differ from {flag}"),
+                        );
+                        return Some(ExitCode::from(1));
+                    }
+                }
             }
             Some(ip)
         }
         None => None,
+    };
+    let trace_path_opt = if let Some(ref tp) = parsed.trace {
+        if tp.is_empty() {
+            let _ = write_line(err, "discover: --trace path cannot be empty");
+            return Some(ExitCode::from(2));
+        }
+        if tp.ends_with('/') || tp.ends_with(std::path::MAIN_SEPARATOR) {
+            let _ = write_line(err, &format!("discover: --trace {tp}: Is a directory"));
+            return Some(ExitCode::from(1));
+        }
+        let tp_buf = yaml_rs::py::py_path(Path::new(tp));
+        if let Ok(meta) = fs::symlink_metadata(&tp_buf) {
+            if meta.file_type().is_symlink() {
+                let _ = write_line(
+                    err,
+                    &format!("discover: --trace {tp}: refusing to write to symlink"),
+                );
+                return Some(ExitCode::from(1));
+            }
+            if meta.is_dir() {
+                let _ = write_line(err, &format!("discover: --trace {tp}: Is a directory"));
+                return Some(ExitCode::from(1));
+            }
+            if !meta.is_file() {
+                let _ = write_line(err, &format!("discover: --trace {tp}: not a regular file"));
+                return Some(ExitCode::from(1));
+            }
+        }
+        let trace_abs = match resolve_path_for_guard(&tp_buf) {
+            Ok(p) => p,
+            Err(e) => {
+                let _ = write_line(err, &format!("discover: {e}"));
+                return Some(ExitCode::from(1));
+            }
+        };
+        let out_p = yaml_rs::py::py_path(Path::new(&parsed.out));
+        let q_p = yaml_rs::py::py_path(Path::new(&parsed.questions));
+        let out_abs = match resolve_path_for_guard(&out_p) {
+            Ok(p) => p,
+            Err(e) => {
+                let _ = write_line(err, &format!("discover: {e}"));
+                return Some(ExitCode::from(1));
+            }
+        };
+        let q_abs = match resolve_path_for_guard(&q_p) {
+            Ok(p) => p,
+            Err(e) => {
+                let _ = write_line(err, &format!("discover: {e}"));
+                return Some(ExitCode::from(1));
+            }
+        };
+        if paths_alias_ignore_ascii_case(&trace_abs, &out_abs)
+            || paths_alias_ignore_ascii_case(&trace_abs, &q_abs)
+            || same_existing_inode(&tp_buf, &out_p)
+            || same_existing_inode(&tp_buf, &q_p)
+        {
+            let _ = write_line(
+                err,
+                "discover: --trace path must differ from --out and --questions",
+            );
+            return Some(ExitCode::from(1));
+        }
+        let has_live =
+            !parsed.postgres.is_empty() || !pg_env_conns.is_empty() || !parsed.site.is_empty();
+        let live_p = yaml_rs::py::py_path(Path::new(&parsed.live_record));
+        if has_live {
+            let live_abs = match resolve_path_for_guard(&live_p) {
+                Ok(p) => p,
+                Err(e) => {
+                    let _ = write_line(err, &format!("discover: {e}"));
+                    return Some(ExitCode::from(1));
+                }
+            };
+            if paths_alias_ignore_ascii_case(&trace_abs, &live_abs)
+                || same_existing_inode(&tp_buf, &live_p)
+            {
+                let _ = write_line(err, "discover: --trace path must differ from --live-record");
+                return Some(ExitCode::from(1));
+            }
+        }
+        for (flag, other_opt) in [
+            ("--briefs", briefs_path.as_ref()),
+            ("--lineage", lineage_path.as_ref()),
+            ("--five-op-ir", five_op_ir_path.as_ref()),
+        ] {
+            if let Some(other) = other_opt {
+                let other_abs = match resolve_path_for_guard(other) {
+                    Ok(p) => p,
+                    Err(e) => {
+                        let _ = write_line(err, &format!("discover: {e}"));
+                        return Some(ExitCode::from(1));
+                    }
+                };
+                if paths_alias_ignore_ascii_case(&trace_abs, &other_abs)
+                    || same_existing_inode(&tp_buf, other)
+                {
+                    let _ = write_line(
+                        err,
+                        &format!("discover: --trace path must differ from {flag}"),
+                    );
+                    return Some(ExitCode::from(1));
+                }
+            }
+        }
+        if let Some(parent) = tp_buf.parent()
+            && !parent.as_os_str().is_empty()
+            && !parent.is_dir()
+        {
+            let _ = write_line(
+                err,
+                &format!("discover: [Errno 2] No such file or directory: '{tp}'"),
+            );
+            return Some(ExitCode::from(1));
+        }
+        Some(tp_buf)
+    } else {
+        None
     };
 
     let mut live_collected = Vec::new();
@@ -788,7 +1052,11 @@ pub fn run_discover(
     let want_briefs = parsed.briefs.is_some();
     let want_lineage = lineage_path.is_some();
     let want_ir = five_op_ir_path.is_some();
-    let (mut inv, mut open_qs, briefs, lineage_graph, mut five_op_program) = if has_files {
+    let trace_versions = trace_path_opt
+        .as_ref()
+        .map(|_| discover_rs::trace::TraceVersions::new(crate::EVIDEX_VERSION, None));
+    let (mut inv, mut open_qs, briefs, lineage_graph, mut five_op_program, trace_doc) = if has_files
+    {
         let src = FileSources {
             name: &parsed.name,
             ddl: &parsed.ddl,
@@ -804,13 +1072,14 @@ pub fn run_discover(
             scanned_on: None,
             version: parsed.version.as_deref(),
         };
-        match discover_rs::run::discover_sources_all_with_ir(
+        match discover_rs::run::discover_sources_all_with_ir_and_trace(
             &src,
             &live_collected,
             has_site.then_some(&site_findings),
             want_briefs,
             want_lineage,
             want_ir,
+            trace_versions.as_ref(),
         ) {
             Ok(v) => v,
             Err(DiscoverError::Fallback) => {
@@ -828,6 +1097,9 @@ pub fn run_discover(
         }
     } else if !live_collected.is_empty() || has_site {
         let ir = want_ir.then(|| discover_rs::five_op::from_collected(&live_collected));
+        let td = trace_versions
+            .as_ref()
+            .map(|v| discover_rs::trace::build_trace_document(&live_collected, v));
         let briefs = if want_briefs {
             let mut all = Vec::new();
             for c in &live_collected {
@@ -867,7 +1139,7 @@ pub fn run_discover(
             discover_rs::lineage::build_lineage_graph(&live_collected, &site_findings, &[])
         });
         let qs = discover_rs::questions::questions(&inv);
-        (inv, qs, briefs, lg, ir)
+        (inv, qs, briefs, lg, ir, td)
     } else {
         let _ = write_line(
             err,
@@ -1133,6 +1405,13 @@ pub fn run_discover(
             return Some(ExitCode::from(1));
         }
         g.disarm();
+    }
+    if let (Some(tp_buf), Some(td)) = (trace_path_opt, trace_doc) {
+        let t_json = eval_core_rs::format_json_pretty(&td);
+        if let Err(e) = write_file_nofollow(&tp_buf, t_json.as_bytes()) {
+            let _ = write_line(err, &format!("discover: {e}"));
+            return Some(ExitCode::from(1));
+        }
     }
     let cats = inv
         .get("data_categories")

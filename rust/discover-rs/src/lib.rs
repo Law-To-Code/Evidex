@@ -38,6 +38,7 @@ pub mod questions;
 pub mod run;
 pub mod sqlite;
 pub mod terraform;
+pub mod trace;
 pub mod walk;
 
 pub use model::{Collected, Column, Failure, Match};
