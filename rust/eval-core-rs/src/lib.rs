@@ -4,6 +4,7 @@
 
 pub mod bench;
 pub mod bundle;
+pub mod diff_scope;
 pub mod evaluate;
 pub mod explain;
 pub mod facts;

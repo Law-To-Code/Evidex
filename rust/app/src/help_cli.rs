@@ -133,7 +133,7 @@ pub fn print_subcommand_help(cmd: &str, out: &mut impl Write) -> ExitCode {
             "usage: evidex screen [-h] [--report REPORT] [--questions QUESTIONS] [--review-pack REVIEW_PACK] [-o OUT]\n\nwrite one offline page to read a report and answer the open questions, with no terminal\n"
         }
         "review-pack" => {
-            "usage: evidex review-pack [-h] --inventory FILE [--pack FILE] [--source-root DIR] [--git] [-o FILE]\n\nwrite an offline JSON pack for an external privacy-review agent (no AI calls)\n"
+            "usage: evidex review-pack [-h] --inventory FILE [--pack FILE] [--source-root DIR] [--git] [--diff RANGE | --diff-file PATCH] [-o FILE]\n\nwrite an offline JSON pack for an external privacy-review agent (no AI calls)\n"
         }
         _ => return write_all(out, ROOT_HELP),
     };
