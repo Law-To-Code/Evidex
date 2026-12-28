@@ -30,4 +30,7 @@ webpki-roots = "1"
 md-5 = "0.10"
 ring = "0.17"
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [workspace]

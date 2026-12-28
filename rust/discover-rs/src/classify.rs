@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::ids::tokens;
 use crate::model::{Collected, Column, Match};
 
-const WEAK: &[&str] = &[
+pub(crate) const WEAK: &[&str] = &[
     "notes",
     "comments",
     "remarks",
@@ -39,7 +39,7 @@ const WEAK: &[&str] = &[
     "video",
 ];
 
-const PEOPLE_TABLES: &[&str] = &[
+pub(crate) const PEOPLE_TABLES: &[&str] = &[
     "candidate",
     "candidates",
     "applicant",
@@ -68,9 +68,9 @@ const PEOPLE_TABLES: &[&str] = &[
     "accounts",
 ];
 
-const NOISY_ENTITIES: &[&str] = &["PERSON", "LOCATION", "NRP"];
+pub(crate) const NOISY_ENTITIES: &[&str] = &["PERSON", "LOCATION", "NRP"];
 
-fn contains(seq: &[String], pattern: &[&str]) -> bool {
+pub(crate) fn contains(seq: &[String], pattern: &[&str]) -> bool {
     let n = pattern.len();
     if n == 0 || seq.len() < n {
         return false;
@@ -118,7 +118,7 @@ pub fn by_name(column: &Column) -> Vec<(String, String)> {
     out
 }
 
-fn rank(conf: &str) -> i32 {
+pub(crate) fn rank(conf: &str) -> i32 {
     match conf {
         "low" => 1,
         "medium" => 2,

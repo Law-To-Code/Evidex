@@ -3,6 +3,7 @@
 mod breach_cli;
 mod bundle_cli;
 mod discover_cli;
+mod distill_cli;
 mod eval_cli;
 mod help_cli;
 mod live_postgres;
@@ -54,7 +55,7 @@ pub fn dispatch_pure_rust(
     if is_known_command(&cmd) && wants_help(rest) {
         if matches!(
             cmd.as_ref(),
-            "plan" | "signoff" | "history" | "import-findings"
+            "plan" | "signoff" | "history" | "import-findings" | "distill"
         ) && let Some(sub) = rest.first().and_then(|s| s.to_str())
             && let Some(code) = help_cli::print_nested_help(&cmd, sub, out)
         {
@@ -121,6 +122,7 @@ fn is_known_command(cmd: &str) -> bool {
             | "benchmark"
             | "screen"
             | "review-pack"
+            | "distill"
     )
 }
 

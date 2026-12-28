@@ -462,6 +462,121 @@ fn fingerprint(rule_id: &str, evidence: &[Value]) -> Result<String, String> {
     Ok(sha256_hex(parts.join("\n").as_bytes()))
 }
 
+pub const MAX_CODE_FLOWS_PER_RESULT: usize = 32;
+pub const MAX_CODE_FLOW_HOPS: usize = 64;
+
+fn build_code_flows(raw_flows: &[Value], root: Option<&Path>) -> Vec<Value> {
+    let flows_truncated = raw_flows.len() > MAX_CODE_FLOWS_PER_RESULT;
+    let mut out = Vec::new();
+    let slice = &raw_flows[..raw_flows.len().min(MAX_CODE_FLOWS_PER_RESULT)];
+    for flow in slice {
+        let Some(fobj) = flow.as_object() else {
+            continue;
+        };
+        let Some(hops) = fobj.get("hops").and_then(Value::as_array) else {
+            continue;
+        };
+        let mut tfl_locs = Vec::new();
+        let mut skipped_hop = hops.len() > MAX_CODE_FLOW_HOPS;
+        for hop in hops.iter().take(MAX_CODE_FLOW_HOPS) {
+            let Some(hobj) = hop.as_object() else {
+                skipped_hop = true;
+                continue;
+            };
+            let loc_str = hobj.get("locator").and_then(Value::as_str).unwrap_or("");
+            let Some(mut loc_obj) = location_for(loc_str, root) else {
+                skipped_hop = true;
+                continue;
+            };
+            if let Some(label) = hobj
+                .get("message")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+                && let Some(lm) = loc_obj.as_object_mut()
+            {
+                let combined = match lm
+                    .get("message")
+                    .and_then(|m| m.get("text"))
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                {
+                    Some(existing) => format!("{existing}: {label}"),
+                    None => label.to_string(),
+                };
+                let mut msg = Map::new();
+                msg.insert("text".to_string(), Value::String(combined));
+                lm.insert("message".to_string(), Value::Object(msg));
+            }
+            let exec_order = (tfl_locs.len() + 1) as u64;
+            let mut tfl = Map::new();
+            tfl.insert("location".to_string(), loc_obj);
+            tfl.insert("nestingLevel".to_string(), Value::Number(0.into()));
+            tfl.insert(
+                "executionOrder".to_string(),
+                Value::Number(exec_order.into()),
+            );
+            tfl_locs.push(Value::Object(tfl));
+        }
+        if tfl_locs.is_empty() {
+            continue;
+        }
+        let mut tf = Map::new();
+        tf.insert("locations".to_string(), Value::Array(tfl_locs));
+
+        let mut cf = Map::new();
+        let base_msg = fobj
+            .get("message")
+            .and_then(Value::as_str)
+            .unwrap_or("Data lineage flow");
+        let incomplete = fobj
+            .get("incomplete")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+            || skipped_hop;
+        let full_msg = if incomplete {
+            format!(
+                "{base_msg} (incomplete: broken hop or budget limit; unlisted stores may still receive data)"
+            )
+        } else {
+            base_msg.to_string()
+        };
+        let mut msg = Map::new();
+        msg.insert("text".to_string(), Value::String(full_msg));
+        cf.insert("message".to_string(), Value::Object(msg));
+        cf.insert(
+            "threadFlows".to_string(),
+            Value::Array(vec![Value::Object(tf)]),
+        );
+        if incomplete {
+            let mut props = Map::new();
+            props.insert("evidex_incomplete_flow".to_string(), Value::Bool(true));
+            cf.insert("properties".to_string(), Value::Object(props));
+        }
+        out.push(Value::Object(cf));
+    }
+    if flows_truncated && let Some(last) = out.last_mut().and_then(Value::as_object_mut) {
+        if let Some(text) = last
+            .get("message")
+            .and_then(Value::as_object)
+            .and_then(|m| m.get("text"))
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            && !text.contains("flow list truncated")
+        {
+            last["message"]["text"] = Value::String(format!(
+                "{text} (incomplete: flow list truncated; unlisted stores may still receive data)"
+            ));
+        }
+        let props = last
+            .entry("properties".to_string())
+            .or_insert_with(|| Value::Object(Map::new()));
+        if let Some(pm) = props.as_object_mut() {
+            pm.insert("evidex_incomplete_flow".to_string(), Value::Bool(true));
+        }
+    }
+    out
+}
+
 /// Convert a validated Evidex JSON report into a SARIF 2.1.0 JSON log.
 pub fn to_sarif(
     report: &Value,
@@ -608,6 +723,12 @@ pub fn to_sarif(
             without_location += 1;
         } else {
             item.insert("locations".to_string(), Value::Array(locations));
+        }
+        if let Some(raw_flows) = f.get("code_flows").and_then(Value::as_array) {
+            let built_flows = build_code_flows(raw_flows, root.as_deref());
+            if !built_flows.is_empty() {
+                item.insert("codeFlows".to_string(), Value::Array(built_flows));
+            }
         }
         results.push(Value::Object(item));
     }
@@ -867,5 +988,110 @@ mod tests {
         );
 
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn emits_code_flows_and_preserves_default_sarif() {
+        let base_report = json!({
+            "run": {
+                "tool_version": "0.1.0",
+                "date": "2026-12-27",
+                "inventory_hash": "abc",
+                "packs": []
+            },
+            "coverage": { "not_seen": [] },
+            "findings": [{
+                "rule_id": "eu-gdpr/A44-46",
+                "law": "eu-gdpr",
+                "article": "44-46",
+                "core_obligation": "cross_border_transfer",
+                "citation_status": "official_text",
+                "pack_signed_off": false,
+                "result": "needs_review",
+                "review_question": "Is a transfer mechanism recorded?",
+                "evidence": [{ "locator": "app/integrations/cv_parser.py:12" }]
+            }]
+        });
+        let plain = to_sarif(&base_report, None, "0.1.0").unwrap();
+        assert!(plain["runs"][0]["results"][0].get("codeFlows").is_none());
+
+        let mut with_flow = base_report.clone();
+        with_flow["findings"][0]["code_flows"] = json!([{
+            "message": "Data flow from apply.html to cv_parser.py",
+            "incomplete": true,
+            "hops": [
+                { "locator": "app/templates/apply.html:5", "message": "source: apply_form" },
+                { "locator": "app/db/schema.sql:4", "message": "propagates_to via ctas:rejected_archive" },
+                { "locator": "app/integrations/cv_parser.py:12", "message": "transfers_to -> parser.example.us" }
+            ]
+        }]);
+        let sarif = to_sarif(&with_flow, None, "0.1.0").unwrap();
+        let cf = &sarif["runs"][0]["results"][0]["codeFlows"][0];
+        assert_eq!(cf["properties"]["evidex_incomplete_flow"], true);
+        assert!(
+            cf["message"]["text"]
+                .as_str()
+                .unwrap()
+                .contains("incomplete:")
+        );
+        let locs = cf["threadFlows"][0]["locations"].as_array().unwrap();
+        assert_eq!(locs.len(), 3);
+        assert_eq!(locs[0]["executionOrder"], 1);
+        assert_eq!(
+            locs[0]["location"]["physicalLocation"]["region"]["startLine"],
+            5
+        );
+        assert_eq!(locs[2]["executionOrder"], 3);
+        assert_eq!(
+            locs[2]["location"]["physicalLocation"]["region"]["startLine"],
+            12
+        );
+
+        // Skipped hop must mark incomplete=true, keep executionOrder contiguous, and preserve note.
+        let mut skipped = base_report.clone();
+        skipped["findings"][0]["code_flows"] = json!([{
+            "message": "Partial flow",
+            "hops": [
+                { "locator": "app/a.py:1 (note_a)", "message": "source" },
+                { "locator": "https://example.com/untracked", "message": "dropped" },
+                { "locator": "app/b.py:9", "message": "sink" }
+            ]
+        }]);
+        let sk_sarif = to_sarif(&skipped, None, "0.1.0").unwrap();
+        let sk_cf = &sk_sarif["runs"][0]["results"][0]["codeFlows"][0];
+        assert_eq!(sk_cf["properties"]["evidex_incomplete_flow"], true);
+        let sk_locs = sk_cf["threadFlows"][0]["locations"].as_array().unwrap();
+        assert_eq!(sk_locs.len(), 2);
+        assert_eq!(sk_locs[0]["executionOrder"], 1);
+        assert_eq!(sk_locs[1]["executionOrder"], 2);
+        assert_eq!(sk_locs[0]["location"]["message"]["text"], "note_a: source");
+
+        // Truncating > MAX_CODE_FLOWS_PER_RESULT marks last emitted flow incomplete.
+        let mut many = base_report;
+        many["findings"][0]["code_flows"] = Value::Array(
+            (0..(MAX_CODE_FLOWS_PER_RESULT + 2))
+                .map(|i| {
+                    json!({
+                        "message": format!("flow {i}"),
+                        "hops": [{ "locator": "app/a.py:1", "message": "hop" }]
+                    })
+                })
+                .collect(),
+        );
+        let m_sarif = to_sarif(&many, None, "0.1.0").unwrap();
+        let m_cfs = m_sarif["runs"][0]["results"][0]["codeFlows"]
+            .as_array()
+            .unwrap();
+        assert_eq!(m_cfs.len(), MAX_CODE_FLOWS_PER_RESULT);
+        assert_eq!(
+            m_cfs.last().unwrap()["properties"]["evidex_incomplete_flow"],
+            true
+        );
+        assert!(
+            m_cfs.last().unwrap()["message"]["text"]
+                .as_str()
+                .unwrap()
+                .contains("flow list truncated")
+        );
     }
 }
