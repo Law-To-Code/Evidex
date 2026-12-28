@@ -125,11 +125,15 @@ fn redact_value_depth(val: &Value, label: &str, marker: &str, depth: usize) -> V
             for (k, v) in map {
                 let rk = redact_str(k, label, marker);
                 let rv = if let Value::String(vs) = v {
+                    let raw_pair = format!("{k}: {vs}");
                     let qk = serde_json::to_string(k).unwrap_or_default();
                     let qv = serde_json::to_string(vs).unwrap_or_default();
-                    let pair = format!("{qk}: {qv}");
+                    let quoted_pair = format!("{qk}: {qv}");
                     let mut lr = validation_rs::leak_lint::LeakReport::default();
-                    validation_rs::leak_lint::scan_text(label, &pair, &mut lr);
+                    validation_rs::leak_lint::scan_text(label, &raw_pair, &mut lr);
+                    if lr.is_clean() {
+                        validation_rs::leak_lint::scan_text(label, &quoted_pair, &mut lr);
+                    }
                     if !lr.is_clean() {
                         json!(marker)
                     } else {

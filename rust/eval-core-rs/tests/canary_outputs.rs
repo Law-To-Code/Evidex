@@ -477,7 +477,10 @@ fn review_pack_redacts_cross_field_secrets_and_found_fields_keys() {
             "from": "app",
             "to": {
                 "client_secret": "a1B2c3D4e5F6g7H8i9J0k1==",
-                "Authorization": "Bearer tok_live_9x8c7v6b5n4m3k2j1h0g"
+                "Authorization": "Bearer tok_live_9x8c7v6b5n4m3k2j1h0g",
+                "auth_tab": { "Authorization": "Bearer\ttok_live_tabsecret12345678" },
+                "auth_nl": { "Authorization": "\nBearer tok_live_nlsecret123456789" },
+                "auth_quoted": { "Authorization": "\"Bearer tok_live_qsecret12345678\"" }
             },
             "provenance": { "source": "code", "locator": "a.py:1", "collector": "test", "confidence": "low" }
         }]
@@ -491,9 +494,24 @@ fn review_pack_redacts_cross_field_secrets_and_found_fields_keys() {
         rp["inventory_summary"]["flows"][0]["to"]["Authorization"],
         marker
     );
+    assert_eq!(
+        rp["inventory_summary"]["flows"][0]["to"]["auth_tab"]["Authorization"],
+        marker
+    );
+    assert_eq!(
+        rp["inventory_summary"]["flows"][0]["to"]["auth_nl"]["Authorization"],
+        marker
+    );
+    assert_eq!(
+        rp["inventory_summary"]["flows"][0]["to"]["auth_quoted"]["Authorization"],
+        marker
+    );
     let json = serde_json::to_string_pretty(&rp).unwrap();
     assert!(!json.contains("a1B2c3D4e5F6g7H8i9J0k1=="));
     assert!(!json.contains("tok_live_9x8c7v6b5n4m3k2j1h0g"));
+    assert!(!json.contains("tok_live_tabsecret12345678"));
+    assert!(!json.contains("tok_live_nlsecret123456789"));
+    assert!(!json.contains("tok_live_qsecret12345678"));
     assert!(!json.contains("owner_alice@corp.test"));
 }
 

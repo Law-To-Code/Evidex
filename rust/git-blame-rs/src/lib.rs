@@ -548,6 +548,7 @@ fn blame_with_context(
                         Some(c)
                     }
                 })
+                .skip_while(|c| c.is_whitespace())
                 .take(2048)
                 .collect();
             let cleaned = clean_text(rest, MAX_SUMMARY_CHARS);
