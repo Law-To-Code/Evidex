@@ -269,6 +269,92 @@ fn is_user_answer(item: &Value) -> bool {
         == Some("user_answer")
 }
 
+pub(crate) fn resolve_path_for_guard(path: &Path) -> std::path::PathBuf {
+    use std::collections::VecDeque;
+    use std::path::{Component, PathBuf};
+
+    const MAX_SYMLINK_HOPS: usize = 40;
+    let mut cur = if path.is_absolute() {
+        PathBuf::from("/")
+    } else {
+        let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+        fs::canonicalize(&cwd).unwrap_or(cwd)
+    };
+    let mut pending: VecDeque<OsString> = path
+        .components()
+        .filter_map(|c| match c {
+            Component::CurDir | Component::RootDir => None,
+            Component::ParentDir => Some(OsString::from("..")),
+            Component::Normal(s) => Some(s.to_os_string()),
+            Component::Prefix(p) => Some(p.as_os_str().to_os_string()),
+        })
+        .collect();
+    let mut hops = 0usize;
+    while let Some(part) = pending.pop_front() {
+        if part == ".." {
+            cur.pop();
+            continue;
+        }
+        let next = cur.join(&part);
+        if hops < MAX_SYMLINK_HOPS
+            && let Ok(meta) = fs::symlink_metadata(&next)
+            && meta.file_type().is_symlink()
+            && let Ok(target) = fs::read_link(&next)
+        {
+            hops += 1;
+            if target.is_absolute() {
+                cur = PathBuf::from("/");
+            }
+            for comp in target.components().rev() {
+                match comp {
+                    Component::CurDir | Component::RootDir => {}
+                    Component::ParentDir => pending.push_front(OsString::from("..")),
+                    Component::Normal(s) => pending.push_front(s.to_os_string()),
+                    Component::Prefix(p) => pending.push_front(p.as_os_str().to_os_string()),
+                }
+            }
+            continue;
+        }
+        cur = next;
+    }
+    cur
+}
+
+pub(crate) fn same_existing_inode(a: &Path, b: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt as _;
+        if let (Ok(ma), Ok(mb)) = (fs::metadata(a), fs::metadata(b)) {
+            return ma.dev() == mb.dev() && ma.ino() == mb.ino();
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = (a, b);
+    }
+    false
+}
+
+pub(crate) fn write_file_nofollow(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut opts = fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    }
+    let mut f = opts.open(path)?;
+    if !f.metadata()?.is_file() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "not a regular file",
+        ));
+    }
+    f.set_len(0)?;
+    f.write_all(bytes)?;
+    f.flush()
+}
+
 pub fn run_discover(
     args: &[OsString],
     out: &mut impl Write,
@@ -314,62 +400,36 @@ pub fn run_discover(
             let _ = write_line(err, "discover: --trace path cannot be empty");
             return Some(ExitCode::from(2));
         }
-        let tp_buf = yaml_rs::py::py_path(Path::new(tp));
-        if let Ok(meta) = fs::symlink_metadata(&tp_buf)
-            && meta.file_type().is_symlink()
-        {
-            let _ = write_line(
-                err,
-                &format!("discover: --trace {tp}: refusing to write to symlink"),
-            );
-            return Some(ExitCode::from(1));
-        }
-        if tp_buf.is_dir() {
+        if tp.ends_with('/') || tp.ends_with(std::path::MAIN_SEPARATOR) {
             let _ = write_line(err, &format!("discover: --trace {tp}: Is a directory"));
             return Some(ExitCode::from(1));
         }
-        let canon_or_abs = |p: &Path| -> std::path::PathBuf {
-            if let Ok(c) = fs::canonicalize(p) {
-                return c;
+        let tp_buf = yaml_rs::py::py_path(Path::new(tp));
+        if let Ok(meta) = fs::symlink_metadata(&tp_buf) {
+            if meta.file_type().is_symlink() {
+                let _ = write_line(
+                    err,
+                    &format!("discover: --trace {tp}: refusing to write to symlink"),
+                );
+                return Some(ExitCode::from(1));
             }
-            let abs = if p.is_absolute() {
-                p.to_path_buf()
-            } else {
-                std::env::current_dir()
-                    .unwrap_or_else(|_| std::path::PathBuf::from("."))
-                    .join(p)
-            };
-            let mut norm = std::path::PathBuf::new();
-            for comp in abs.components() {
-                match comp {
-                    std::path::Component::CurDir => {}
-                    std::path::Component::ParentDir => {
-                        norm.pop();
-                    }
-                    other => norm.push(other),
-                }
+            if meta.is_dir() {
+                let _ = write_line(err, &format!("discover: --trace {tp}: Is a directory"));
+                return Some(ExitCode::from(1));
             }
-            let mut cur = norm.as_path();
-            let mut tail: Vec<OsString> = Vec::new();
-            while let Some(parent) = cur.parent() {
-                if let Ok(c) = fs::canonicalize(cur) {
-                    let mut out = c;
-                    for part in tail.iter().rev() {
-                        out.push(part);
-                    }
-                    return out;
-                }
-                if let Some(name) = cur.file_name() {
-                    tail.push(name.to_os_string());
-                }
-                cur = parent;
+            if !meta.is_file() {
+                let _ = write_line(err, &format!("discover: --trace {tp}: not a regular file"));
+                return Some(ExitCode::from(1));
             }
-            norm
-        };
-        let trace_abs = canon_or_abs(&tp_buf);
-        let out_abs = canon_or_abs(&yaml_rs::py::py_path(Path::new(&parsed.out)));
-        let q_abs = canon_or_abs(&yaml_rs::py::py_path(Path::new(&parsed.questions)));
-        if trace_abs == out_abs || trace_abs == q_abs {
+        }
+        let trace_abs = resolve_path_for_guard(&tp_buf);
+        let out_p = yaml_rs::py::py_path(Path::new(&parsed.out));
+        let q_p = yaml_rs::py::py_path(Path::new(&parsed.questions));
+        if trace_abs == resolve_path_for_guard(&out_p)
+            || trace_abs == resolve_path_for_guard(&q_p)
+            || same_existing_inode(&tp_buf, &out_p)
+            || same_existing_inode(&tp_buf, &q_p)
+        {
             let _ = write_line(
                 err,
                 "discover: --trace path must differ from --out and --questions",
@@ -378,8 +438,10 @@ pub fn run_discover(
         }
         let has_live =
             !parsed.postgres.is_empty() || !pg_env_conns.is_empty() || !parsed.site.is_empty();
+        let live_p = yaml_rs::py::py_path(Path::new(&parsed.live_record));
         if has_live
-            && trace_abs == canon_or_abs(&yaml_rs::py::py_path(Path::new(&parsed.live_record)))
+            && (trace_abs == resolve_path_for_guard(&live_p)
+                || same_existing_inode(&tp_buf, &live_p))
         {
             let _ = write_line(err, "discover: --trace path must differ from --live-record");
             return Some(ExitCode::from(1));
@@ -716,7 +778,7 @@ pub fn run_discover(
     }
     if let (Some(tp_buf), Some(td)) = (trace_path_opt, trace_doc) {
         let t_json = eval_core_rs::format_json_pretty(&td);
-        if let Err(e) = fs::write(&tp_buf, t_json.as_bytes()) {
+        if let Err(e) = write_file_nofollow(&tp_buf, t_json.as_bytes()) {
             let _ = write_line(err, &format!("discover: {e}"));
             return Some(ExitCode::from(1));
         }

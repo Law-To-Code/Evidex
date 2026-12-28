@@ -263,4 +263,46 @@ run_evidex signoff decide "$TMP/d-so-ok.yaml" --step step2 --by "Kim Tran" --rol
 run_evidex distill check-promote --candidate "$TMP/d-cand.yaml" --signoff "$TMP/d-so-ok.yaml" \
     --history "$TMP/d-hist.jsonl" --holdout-report "$TMP/d-holdout-ok.json" | grep -q "promotion checks passed"
 
+mkdir -p "$TMP/fakerepo/.git" "$TMP/fakerepo/packs/sub"
+ln -s "$TMP/fakerepo/packs/sub" "$TMP/p-esc"
+set +e
+run_evidex distill propose --history "$TMP/d-hist.jsonl" --inventory "$TMP/d-inv.yaml" \
+    -o "$TMP/p-esc/../shadow.yaml" >"$TMP/pe.out" 2>"$TMP/pe.err"
+pe_code=$?
+set -e
+test "$pe_code" -eq 1
+test ! -e "$TMP/fakerepo/packs/shadow.yaml"
+grep -q "packs/" "$TMP/pe.err"
+
+mkdir -p "$TMP/standalone"
+cp packs/eu-gdpr.yaml "$TMP/standalone/eu-gdpr.yaml"
+set +e
+run_evidex distill propose --history "$TMP/d-hist.jsonl" --inventory "$TMP/d-inv.yaml" \
+    --pack "$TMP/standalone/eu-gdpr.yaml" -o "$TMP/standalone/shadow.yaml" >"$TMP/ps.out" 2>"$TMP/ps.err"
+ps_code=$?
+set -e
+test "$ps_code" -eq 1
+test ! -e "$TMP/standalone/shadow.yaml"
+
+mkdir -p "$TMP/t-real/sub"
+ln -s "$TMP/t-real/sub" "$TMP/t-link"
+set +e
+run_evidex discover --name TraceCol --ddl tests/fixtures/discover/hr_schema.sql \
+    -o "$TMP/t-real/inv.yaml" --questions "$TMP/t-real/q.yaml" --trace "$TMP/t-link/../inv.yaml" >"$TMP/tdd.out" 2>"$TMP/tdd.err"
+tdd_code=$?
+set -e
+test "$tdd_code" -eq 1
+test ! -e "$TMP/t-real/inv.yaml"
+grep -q "must differ from --out and --questions" "$TMP/tdd.err"
+
+ln -s "$TMP/t-dangling.json" "$TMP/t-out-dangling.yaml"
+set +e
+run_evidex discover --name TraceCol --ddl tests/fixtures/discover/hr_schema.sql \
+    -o "$TMP/t-out-dangling.yaml" --questions "$TMP/t-dg-q.yaml" --trace "$TMP/t-dangling.json" >"$TMP/tdg.out" 2>"$TMP/tdg.err"
+tdg_code=$?
+set -e
+test "$tdg_code" -eq 1
+test ! -e "$TMP/t-dangling.json"
+grep -q "must differ from --out and --questions" "$TMP/tdg.err"
+
 echo "check ok"

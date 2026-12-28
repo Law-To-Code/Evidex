@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fs;
 use std::io::{self, Read, Write};
-use std::path::{Component, Path, PathBuf};
+use std::path::Path;
 use std::process::ExitCode;
 
 use eval_core_rs::distill::{
@@ -57,46 +57,6 @@ fn take_opt(tokens: &[String], i: &mut usize, flag: &str) -> Result<Option<Strin
     Ok(None)
 }
 
-fn resolve_abs_path(path: &Path) -> PathBuf {
-    if let Ok(canon) = fs::canonicalize(path) {
-        return canon;
-    }
-    let abs = if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        std::env::current_dir()
-            .unwrap_or_else(|_| PathBuf::from("."))
-            .join(path)
-    };
-    let mut norm = PathBuf::new();
-    for comp in abs.components() {
-        match comp {
-            Component::CurDir => {}
-            Component::ParentDir => {
-                norm.pop();
-            }
-            other => norm.push(other),
-        }
-    }
-    // Canonicalize the deepest existing ancestor so symlinked parents cannot bypass checks.
-    let mut cur = norm.as_path();
-    let mut tail: Vec<OsString> = Vec::new();
-    while let Some(parent) = cur.parent() {
-        if let Ok(canon) = fs::canonicalize(cur) {
-            let mut out = canon;
-            for part in tail.iter().rev() {
-                out.push(part);
-            }
-            return out;
-        }
-        if let Some(name) = cur.file_name() {
-            tail.push(name.to_os_string());
-        }
-        cur = parent;
-    }
-    norm
-}
-
 fn file_sha256(path: &Path) -> Result<String, String> {
     let meta = fs::metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
     if !meta.is_file() {
@@ -124,18 +84,45 @@ fn file_sha256(path: &Path) -> Result<String, String> {
     Ok(out)
 }
 
-fn is_under_packs_dir(path: &Path) -> bool {
-    let resolved = resolve_abs_path(path);
+fn starts_with_ignore_ascii_case(path: &Path, prefix: &Path) -> bool {
+    let mut p_it = path.components();
+    for pre in prefix.components() {
+        let Some(p) = p_it.next() else {
+            return false;
+        };
+        if !p
+            .as_os_str()
+            .to_string_lossy()
+            .eq_ignore_ascii_case(&pre.as_os_str().to_string_lossy())
+        {
+            return false;
+        }
+    }
+    true
+}
+
+fn is_under_packs_dir(path: &Path, pack_path: Option<&Path>) -> bool {
+    let resolved = crate::discover_cli::resolve_path_for_guard(path);
     let cwd_packs = std::env::current_dir()
         .ok()
-        .map(|d| resolve_abs_path(&d.join("packs")));
+        .map(|d| crate::discover_cli::resolve_path_for_guard(&d.join("packs")));
     if let Some(ref cp) = cwd_packs
-        && resolved.starts_with(cp)
+        && starts_with_ignore_ascii_case(&resolved, cp)
     {
         return true;
     }
+    if let Some(pp) = pack_path {
+        let pp_res = crate::discover_cli::resolve_path_for_guard(pp);
+        if let Some(pp_dir) = pp_res.parent()
+            && starts_with_ignore_ascii_case(&resolved, pp_dir)
+        {
+            return true;
+        }
+    }
     for anc in resolved.ancestors() {
-        if anc.file_name().is_some_and(|n| n == "packs")
+        if anc
+            .file_name()
+            .is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case("packs"))
             && let Some(parent) = anc.parent()
             && (parent.join(".git").exists()
                 || parent.join("pyproject.toml").exists()
@@ -299,25 +286,33 @@ fn run_propose(tokens: &[String], out: &mut impl Write, err: &mut impl Write) ->
             );
             return ExitCode::from(2);
         }
-        let op_path = Path::new(op);
-        if let Ok(meta) = fs::symlink_metadata(op_path)
-            && meta.file_type().is_symlink()
-        {
-            let _ = write_line(err, &format!("distill: {op}: refusing to write to symlink"));
-            return ExitCode::from(1);
-        }
-        if op_path.is_dir() {
+        if op.ends_with('/') || op.ends_with(std::path::MAIN_SEPARATOR) {
             let _ = write_line(err, &format!("distill: {op}: Is a directory"));
             return ExitCode::from(1);
         }
-        if is_under_packs_dir(op_path) {
+        let op_path = Path::new(op);
+        if let Ok(meta) = fs::symlink_metadata(op_path) {
+            if meta.file_type().is_symlink() {
+                let _ = write_line(err, &format!("distill: {op}: refusing to write to symlink"));
+                return ExitCode::from(1);
+            }
+            if meta.is_dir() {
+                let _ = write_line(err, &format!("distill: {op}: Is a directory"));
+                return ExitCode::from(1);
+            }
+            if !meta.is_file() {
+                let _ = write_line(err, &format!("distill: {op}: not a regular file"));
+                return ExitCode::from(1);
+            }
+        }
+        if is_under_packs_dir(op_path, pack.as_deref().map(Path::new)) {
             let _ = write_line(
                 err,
                 &format!("distill: {op}: refusing to write shadow candidate under packs/"),
             );
             return ExitCode::from(1);
         }
-        let out_abs = resolve_abs_path(op_path);
+        let out_abs = crate::discover_cli::resolve_path_for_guard(op_path);
         for inp in [
             Some(history.as_str()),
             inventory.as_deref(),
@@ -329,7 +324,10 @@ fn run_propose(tokens: &[String], out: &mut impl Write, err: &mut impl Write) ->
         .into_iter()
         .flatten()
         {
-            if resolve_abs_path(Path::new(inp)) == out_abs {
+            let inp_path = Path::new(inp);
+            if crate::discover_cli::resolve_path_for_guard(inp_path) == out_abs
+                || crate::discover_cli::same_existing_inode(inp_path, op_path)
+            {
                 let _ = write_line(
                     err,
                     &format!("distill: {op}: --out must differ from input file {inp}"),
@@ -410,7 +408,7 @@ fn run_propose(tokens: &[String], out: &mut impl Write, err: &mut impl Write) ->
         "# Shadow-mode candidate rules proposed by evidex distill. Never auto-applied.\n{body}"
     );
     if let Some(op) = out_path {
-        if let Err(e) = fs::write(&op, text.as_bytes()) {
+        if let Err(e) = crate::discover_cli::write_file_nofollow(Path::new(&op), text.as_bytes()) {
             let _ = write_line(err, &format!("distill: {op}: {e}"));
             return ExitCode::from(1);
         }
