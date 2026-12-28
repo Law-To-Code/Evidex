@@ -1956,10 +1956,7 @@ mod tests {
             expected_category: None,
             ..base[0].clone()
         }];
-        assert_ne!(
-            holdout_cases_digest(&base),
-            holdout_cases_digest(&negative)
-        );
+        assert_ne!(holdout_cases_digest(&base), holdout_cases_digest(&negative));
 
         let two = vec![
             base[0].clone(),
