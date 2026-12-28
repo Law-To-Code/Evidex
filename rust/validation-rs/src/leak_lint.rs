@@ -421,6 +421,9 @@ fn scan_bearer_token(line: &str, file: &str, line_no: usize, report: &mut LeakRe
         while tok_start < bytes.len() && matches!(bytes[tok_start], b' ' | b'\t') {
             tok_start += 1;
         }
+        while tok_start < bytes.len() && matches!(bytes[tok_start], b'"' | b'\'') {
+            tok_start += 1;
+        }
         let mut j = tok_start;
         while j < bytes.len() && is_b64url_or_pad(bytes[j]) {
             j += 1;
@@ -714,7 +717,7 @@ fn decode_escaped_ascii_passes(line: &str) -> (Option<String>, Option<String>) {
 }
 
 fn ends_with_auth_header(line: &str) -> bool {
-    let s = line.trim_end();
+    let s = line.trim_end_matches([' ', '\t', '"', '\'']);
     let Some(before_colon) = s.strip_suffix(':') else {
         return false;
     };
@@ -723,6 +726,20 @@ fn ends_with_auth_header(line: &str) -> bool {
         .trim_end_matches(['"', '\''])
         .as_bytes();
     k.len() >= 13 && k[k.len() - 13..].eq_ignore_ascii_case(b"authorization")
+}
+
+fn ends_with_auth_bearer(line: &str) -> bool {
+    let s = line.trim_end_matches([' ', '\t', '"', '\'']);
+    if s.len() < 6 || !s.as_bytes()[s.len() - 6..].eq_ignore_ascii_case(b"bearer") {
+        return false;
+    }
+    let before = s[..s.len() - 6].trim_end_matches([' ', '\t', '"', '\'']);
+    ends_with_auth_header(before)
+}
+
+fn is_bare_bearer(line: &str) -> bool {
+    let s = line.trim_matches([' ', '\t', '"', '\'']);
+    s.len() == 6 && s.as_bytes().eq_ignore_ascii_case(b"bearer")
 }
 
 fn check_multiline_bearer(line: &str, label: &str, line_no: usize, report: &mut LeakReport) {
@@ -735,6 +752,14 @@ fn check_multiline_bearer(line: &str, label: &str, line_no: usize, report: &mut 
         && matches!(trimmed.as_bytes()[6], b' ' | b'\t')
     {
         let synth = format!("Authorization: {trimmed}");
+        scan_bearer_token(&synth, label, line_no, report);
+    }
+}
+
+fn check_bearer_token_only(line: &str, label: &str, line_no: usize, report: &mut LeakReport) {
+    let trimmed = line.trim_start_matches([' ', '\t', '"', '\'']);
+    if !trimmed.is_empty() {
+        let synth = format!("Authorization: Bearer {trimmed}");
         scan_bearer_token(&synth, label, line_no, report);
     }
 }
@@ -756,6 +781,7 @@ pub fn scan_text(label: &str, text: &str, report: &mut LeakReport) {
     report.scanned_files += 1;
     let mut line_no = 0usize;
     let mut prev_was_auth_header = false;
+    let mut prev_was_bearer_word = false;
     let mut rest = text;
     while !rest.is_empty() {
         if report.truncated {
@@ -783,10 +809,16 @@ pub fn scan_text(label: &str, text: &str, report: &mut LeakReport) {
         if prev_was_auth_header {
             check_multiline_bearer(line, label, line_no, report);
         }
+        if prev_was_bearer_word {
+            check_bearer_token_only(line, label, line_no, report);
+        }
         if let Some(ref p1) = pass1 {
             scan_line_all(p1, label, line_no, report);
             if prev_was_auth_header {
                 check_multiline_bearer(p1, label, line_no, report);
+            }
+            if prev_was_bearer_word {
+                check_bearer_token_only(p1, label, line_no, report);
             }
         }
         if let Some(ref p2) = pass2 {
@@ -794,9 +826,15 @@ pub fn scan_text(label: &str, text: &str, report: &mut LeakReport) {
             if prev_was_auth_header {
                 check_multiline_bearer(p2, label, line_no, report);
             }
+            if prev_was_bearer_word {
+                check_bearer_token_only(p2, label, line_no, report);
+            }
         }
         if !eff.trim().is_empty() {
+            let next_bearer =
+                ends_with_auth_bearer(eff) || (prev_was_auth_header && is_bare_bearer(eff));
             prev_was_auth_header = ends_with_auth_header(eff);
+            prev_was_bearer_word = next_bearer;
         }
     }
 }

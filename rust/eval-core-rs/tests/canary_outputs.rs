@@ -480,7 +480,10 @@ fn review_pack_redacts_cross_field_secrets_and_found_fields_keys() {
                 "Authorization": "Bearer tok_live_9x8c7v6b5n4m3k2j1h0g",
                 "auth_tab": { "Authorization": "Bearer\ttok_live_tabsecret12345678" },
                 "auth_nl": { "Authorization": "\nBearer tok_live_nlsecret123456789" },
-                "auth_quoted": { "Authorization": "\"Bearer tok_live_qsecret12345678\"" }
+                "auth_quoted": { "Authorization": "\"Bearer tok_live_qsecret12345678\"" },
+                "auth_nl_quoted": { "Authorization": "\"\nBearer tok_live_nlqsecret1234567\"" },
+                "auth_bearer_nl": { "Authorization": "Bearer\ntok_live_bnlsecret1234567" },
+                "auth_bearer_val_quoted": { "Authorization": "Bearer \"tok_live_bvqsecret1234567\"" }
             },
             "provenance": { "source": "code", "locator": "a.py:1", "collector": "test", "confidence": "low" }
         }]
@@ -506,12 +509,27 @@ fn review_pack_redacts_cross_field_secrets_and_found_fields_keys() {
         rp["inventory_summary"]["flows"][0]["to"]["auth_quoted"]["Authorization"],
         marker
     );
+    assert_eq!(
+        rp["inventory_summary"]["flows"][0]["to"]["auth_nl_quoted"]["Authorization"],
+        marker
+    );
+    assert_eq!(
+        rp["inventory_summary"]["flows"][0]["to"]["auth_bearer_nl"]["Authorization"],
+        marker
+    );
+    assert_eq!(
+        rp["inventory_summary"]["flows"][0]["to"]["auth_bearer_val_quoted"]["Authorization"],
+        marker
+    );
     let json = serde_json::to_string_pretty(&rp).unwrap();
     assert!(!json.contains("a1B2c3D4e5F6g7H8i9J0k1=="));
     assert!(!json.contains("tok_live_9x8c7v6b5n4m3k2j1h0g"));
     assert!(!json.contains("tok_live_tabsecret12345678"));
     assert!(!json.contains("tok_live_nlsecret123456789"));
     assert!(!json.contains("tok_live_qsecret12345678"));
+    assert!(!json.contains("tok_live_nlqsecret1234567"));
+    assert!(!json.contains("tok_live_bnlsecret1234567"));
+    assert!(!json.contains("tok_live_bvqsecret1234567"));
     assert!(!json.contains("owner_alice@corp.test"));
 }
 
@@ -528,10 +546,12 @@ fn review_pack_redacts_long_and_invisible_char_commit_summaries() {
     let _ = fs::remove_dir_all(&tmp);
     fs::create_dir_all(&tmp).unwrap();
     let fpath = tmp.join("app.py");
-    fs::write(&fpath, "x = 1\ny = 2\n").unwrap();
+    fs::write(&fpath, "x = 1\ny = 2\nz = 3\n").unwrap();
     let pad = "a".repeat(150);
+    let ws_pad = " ".repeat(2050);
     let aws = format!("{}{}", "AKIA", "LONGCOMMIT123456");
     let invis = format!("{}AKIA\u{00ad}SPLITSECRET12345", "fix ");
+    let ws_invis = format!("{ws_pad}{pad} AKIA\u{00ad}WSPADSECRET12345");
     let _ = Command::new("git")
         .args(["init", "-q"])
         .current_dir(&tmp)
@@ -556,10 +576,19 @@ fn review_pack_redacts_long_and_invisible_char_commit_summaries() {
             .unwrap()
             .success()
     );
-    fs::write(&fpath, "x = 1\ny = 3\n").unwrap();
+    fs::write(&fpath, "x = 1\ny = 3\nz = 3\n").unwrap();
     assert!(
         Command::new("git")
             .args(["commit", "-qa", "-m", &invis])
+            .current_dir(&tmp)
+            .status()
+            .unwrap()
+            .success()
+    );
+    fs::write(&fpath, "x = 1\ny = 3\nz = 4\n").unwrap();
+    assert!(
+        Command::new("git")
+            .args(["commit", "-qa", "--cleanup=verbatim", "-m", &ws_invis])
             .current_dir(&tmp)
             .status()
             .unwrap()
@@ -572,14 +601,14 @@ fn review_pack_redacts_long_and_invisible_char_commit_summaries() {
             "id": "s1",
             "provenance": { "source": "code", "locator": "app.py:1", "collector": "test", "confidence": "low" }
         }],
-        "flows": [{
-            "id": "f1",
-            "provenance": { "source": "code", "locator": "app.py:2", "collector": "test", "confidence": "low" }
-        }]
+        "flows": [
+            { "id": "f1", "provenance": { "source": "code", "locator": "app.py:2", "collector": "test", "confidence": "low" } },
+            { "id": "f2", "provenance": { "source": "code", "locator": "app.py:3", "collector": "test", "confidence": "low" } }
+        ]
     });
     let rp = build_review_pack(&inv, None, Some(&tmp), true).unwrap();
     let gc = rp["git_commits"].as_object().unwrap();
-    assert_eq!(gc.len(), 2, "expected both commits blamed: {gc:?}");
+    assert_eq!(gc.len(), 3, "expected all 3 commits blamed: {gc:?}");
     for (k, v) in gc {
         assert_eq!(
             v["summary"].as_str(),
