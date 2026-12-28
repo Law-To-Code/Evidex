@@ -530,6 +530,928 @@ pub fn read_ddl(path: &Path, store_id: Option<&str>) -> io::Result<Collected> {
     Ok(read_ddl_str(&raw, &label, store_id))
 }
 
+/// Explicit budgets for SQL lineage extraction to keep parsing bounded on untrusted input.
+pub const MAX_SQL_EDGES: usize = 4_096;
+pub const MAX_SQL_SOURCES_PER_STMT: usize = 64;
+pub const MAX_SQL_SELECT_ITEMS: usize = 256;
+pub const MAX_SQL_BLIND_SPOTS: usize = 512;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlLineageEdge {
+    /// `"view"`, `"materialized_view"`, `"ctas"`, or `"insert_select"`.
+    pub kind: &'static str,
+    pub store: String,
+    pub target_table: String,
+    pub target_column: Option<String>,
+    pub source_table: String,
+    pub source_column: Option<String>,
+    /// Provenance tag describing how the data propagated (e.g. `view:candidate_summary`).
+    pub propagated_from: String,
+    pub locator: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlBlindSpot {
+    /// Short machine-readable reason (e.g. `dynamic_sql`, `trigger`, `stored_procedure`, `budget_exceeded`).
+    pub kind: &'static str,
+    pub locator: String,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlLineageResult {
+    pub store_id: String,
+    pub edges: Vec<SqlLineageEdge>,
+    pub blind_spots: Vec<SqlBlindSpot>,
+}
+
+fn push_blind_spot(
+    out: &mut SqlLineageResult,
+    kind: &'static str,
+    locator: String,
+    detail: String,
+) {
+    if out.blind_spots.len() < MAX_SQL_BLIND_SPOTS {
+        out.blind_spots.push(SqlBlindSpot {
+            kind,
+            locator,
+            detail,
+        });
+    } else if out.blind_spots.len() == MAX_SQL_BLIND_SPOTS {
+        out.blind_spots.push(SqlBlindSpot {
+            kind: "budget_exceeded",
+            locator,
+            detail: format!(
+                "SQL blind-spot list reached cap ({MAX_SQL_BLIND_SPOTS}); more omitted"
+            ),
+        });
+    }
+}
+
+/// Match a PostgreSQL dollar-quote tag like `$$` or `$body$` at byte offset `pos`.
+fn match_dollar_tag(s: &str, pos: usize) -> Option<&str> {
+    let bytes = s.as_bytes();
+    if bytes.get(pos) != Some(&b'$') {
+        return None;
+    }
+    let mut end = pos + 1;
+    while end < bytes.len() && (bytes[end].is_ascii_alphanumeric() || bytes[end] == b'_') {
+        end += 1;
+    }
+    if bytes.get(end) == Some(&b'$') {
+        Some(&s[pos..=end])
+    } else {
+        None
+    }
+}
+
+/// Find the end of the SQL statement starting at `start`, respecting quoted identifiers
+/// (`"..."`, `` `...` ``, `[...]`), `BEGIN ... END`, and dollar-quoted bodies (`$$...$$`).
+fn find_stmt_end(sql: &str, start: usize) -> usize {
+    let bytes = sql.as_bytes();
+    let mut i = start;
+    let mut begin_depth = 0usize;
+    while i < bytes.len() {
+        if !sql.is_char_boundary(i) {
+            i += 1;
+            continue;
+        }
+        match bytes[i] {
+            b'"' | b'`' => {
+                let q = bytes[i];
+                i += 1;
+                while i < bytes.len() && bytes[i] != q {
+                    i += 1;
+                }
+                if i < bytes.len() {
+                    i += 1;
+                }
+            }
+            b'[' => {
+                i += 1;
+                while i < bytes.len() && bytes[i] != b']' {
+                    i += 1;
+                }
+                if i < bytes.len() {
+                    i += 1;
+                }
+            }
+            b'$' => {
+                if let Some(tag) = match_dollar_tag(sql, i) {
+                    i += tag.len();
+                    if let Some(rel) = sql[i..].find(tag) {
+                        i += rel + tag.len();
+                    } else {
+                        return bytes.len();
+                    }
+                } else {
+                    i += 1;
+                }
+            }
+            b'b' | b'B' => {
+                if let Some(end) = is_keyword_at(sql, i, "begin") {
+                    begin_depth += 1;
+                    i = end;
+                } else {
+                    i += 1;
+                }
+            }
+            b'c' | b'C' if begin_depth > 0 => {
+                if let Some(end) = is_keyword_at(sql, i, "case") {
+                    begin_depth += 1;
+                    i = end;
+                } else {
+                    i += 1;
+                }
+            }
+            b'e' | b'E' if begin_depth > 0 => {
+                if let Some(end) = is_keyword_at(sql, i, "end") {
+                    begin_depth -= 1;
+                    i = end;
+                } else {
+                    i += 1;
+                }
+            }
+            b';' if begin_depth == 0 => return i,
+            _ => i += 1,
+        }
+    }
+    bytes.len()
+}
+
+fn is_keyword_at(s: &str, pos: usize, kw: &str) -> Option<usize> {
+    if !has_word_boundary_before(s, pos) {
+        return None;
+    }
+    let end = match_kw(s, pos, kw)?;
+    let boundary_after = s[end..]
+        .chars()
+        .next()
+        .is_none_or(|ch| !is_unicode_word_char(ch));
+    boundary_after.then_some(end)
+}
+
+/// Bounded splitter returning at most `limit` top-level comma segments and whether more existed.
+fn split_top_level_bounded(body: &str, limit: usize) -> (Vec<&str>, bool) {
+    let mut parts = Vec::new();
+    let mut depth = 0usize;
+    let mut begin = 0usize;
+    let mut truncated = false;
+    for (j, ch) in body.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            ',' if depth == 0 => {
+                if parts.len() >= limit {
+                    truncated = true;
+                    break;
+                }
+                parts.push(&body[begin..j]);
+                begin = j + 1;
+            }
+            _ => {}
+        }
+    }
+    if !truncated {
+        if parts.len() >= limit {
+            truncated = true;
+        } else {
+            parts.push(&body[begin..]);
+        }
+    }
+    (parts, truncated)
+}
+
+/// Parse an optional `(col1, col2, ...)` list strictly within `stmt` (never crossing `;`).
+fn parse_optional_col_list(stmt: &str, pos: usize) -> (Vec<String>, usize, bool) {
+    let ws = skip_ws(stmt, pos);
+    if ws >= stmt.len() || stmt.as_bytes()[ws] != b'(' {
+        return (Vec::new(), ws, false);
+    }
+    let Some((body, _)) = find_body(stmt, ws + 1) else {
+        return (Vec::new(), ws, false);
+    };
+    let (parts, truncated) = split_top_level_bounded(body, MAX_SQL_SELECT_ITEMS);
+    let mut cols = Vec::new();
+    for part in parts {
+        let trimmed = part.trim();
+        if let Some((ident, _)) = parse_ident(trimmed, 0) {
+            cols.push(unquote(ident).to_string());
+        }
+    }
+    (cols, (ws + 1 + body.len() + 1).min(stmt.len()), truncated)
+}
+
+fn is_preceded_by_extract(stmt: &str, from_pos: usize) -> bool {
+    let mut depth = 0i32;
+    let bytes = stmt.as_bytes();
+    let mut i = from_pos;
+    while i > 0 {
+        i -= 1;
+        match bytes[i] {
+            b')' => depth += 1,
+            b'(' => {
+                if depth == 0 {
+                    let prefix = stmt[..i].trim_end();
+                    let len = prefix.len();
+                    return len >= 7
+                        && prefix.is_char_boundary(len - 7)
+                        && prefix[len - 7..].eq_ignore_ascii_case("extract")
+                        && has_word_boundary_before(prefix, len - 7);
+                }
+                depth -= 1;
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+fn extract_from_tables(stmt: &str, from_start: usize) -> (Vec<String>, bool, bool) {
+    let mut tables = Vec::new();
+    let mut truncated = false;
+    let mut has_subquery = false;
+    let mut p = from_start;
+    let bytes = stmt.as_bytes();
+    let mut expect_table = false;
+    let mut in_from_list = false;
+    let mut list_paren_depth = 0usize;
+    let mut cur_depth = 0usize;
+    while p < bytes.len() {
+        let ch = bytes[p];
+        if !stmt.is_char_boundary(p) {
+            p += 1;
+            continue;
+        }
+        if expect_table {
+            let ws = skip_ws(stmt, p);
+            if ws >= bytes.len() {
+                break;
+            }
+            if bytes[ws] == b'(' {
+                has_subquery = true;
+                cur_depth += 1;
+                p = ws + 1;
+                expect_table = false;
+                continue;
+            }
+            if let Some(after_mod) =
+                is_keyword_at(stmt, ws, "only").or_else(|| is_keyword_at(stmt, ws, "lateral"))
+            {
+                p = after_mod;
+                continue;
+            }
+            if let Some((tbl, after)) = parse_qualified_table(stmt, ws)
+                && !matches!(
+                    tbl.to_ascii_lowercase().as_str(),
+                    "select" | "where" | "values" | "set"
+                )
+            {
+                if tables.len() >= MAX_SQL_SOURCES_PER_STMT {
+                    truncated = true;
+                    break;
+                }
+                if !tables.contains(&tbl) {
+                    tables.push(tbl);
+                }
+                p = after;
+                expect_table = false;
+                continue;
+            }
+            expect_table = false;
+            p = ws + 1;
+            continue;
+        }
+        if ch == b'(' {
+            cur_depth += 1;
+            p += 1;
+            continue;
+        }
+        if ch == b')' {
+            cur_depth = cur_depth.saturating_sub(1);
+            if in_from_list && cur_depth < list_paren_depth {
+                in_from_list = false;
+            }
+            p += 1;
+            continue;
+        }
+        if ch == b',' && in_from_list && cur_depth == list_paren_depth {
+            expect_table = true;
+            p += 1;
+            continue;
+        }
+        if (ch == b'f' || ch == b'F')
+            && let Some(end) = is_keyword_at(stmt, p, "from")
+        {
+            if is_preceded_by_extract(stmt, p) {
+                p = end;
+                continue;
+            }
+            p = end;
+            expect_table = true;
+            in_from_list = true;
+            list_paren_depth = cur_depth;
+            continue;
+        } else if (ch == b'j' || ch == b'J')
+            && let Some(end) = is_keyword_at(stmt, p, "join")
+        {
+            p = end;
+            expect_table = true;
+            continue;
+        } else if in_from_list
+            && cur_depth == list_paren_depth
+            && ((ch == b'w' || ch == b'W') && is_keyword_at(stmt, p, "where").is_some()
+                || (ch == b'g' || ch == b'G') && is_keyword_at(stmt, p, "group").is_some()
+                || (ch == b'o' || ch == b'O') && is_keyword_at(stmt, p, "order").is_some()
+                || (ch == b'h' || ch == b'H') && is_keyword_at(stmt, p, "having").is_some()
+                || (ch == b'l' || ch == b'L') && is_keyword_at(stmt, p, "limit").is_some()
+                || (ch == b'u' || ch == b'U') && is_keyword_at(stmt, p, "union").is_some()
+                || (ch == b'i' || ch == b'I') && is_keyword_at(stmt, p, "intersect").is_some()
+                || (ch == b'e' || ch == b'E') && is_keyword_at(stmt, p, "except").is_some())
+        {
+            in_from_list = false;
+        }
+        p += 1;
+    }
+    (tables, truncated, has_subquery)
+}
+
+fn find_top_level_kw(stmt: &str, start: usize, kw: &str) -> Option<usize> {
+    let mut depth = 0usize;
+    let first_lower = kw.as_bytes()[0].to_ascii_lowercase();
+    let bytes = stmt.as_bytes();
+    let mut i = start;
+    while i < bytes.len() {
+        if !stmt.is_char_boundary(i) {
+            i += 1;
+            continue;
+        }
+        match bytes[i] {
+            b'(' => depth += 1,
+            b')' => depth = depth.saturating_sub(1),
+            b if depth == 0
+                && b.to_ascii_lowercase() == first_lower
+                && is_keyword_at(stmt, i, kw).is_some() =>
+            {
+                return Some(i);
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    None
+}
+
+type SelectColPair = (Option<String>, Option<String>);
+
+fn split_top_level_as(item: &str) -> (&str, Option<String>) {
+    let mut depth = 0usize;
+    let bytes = item.as_bytes();
+    let mut last_as: Option<(usize, usize)> = None;
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if !item.is_char_boundary(i) {
+            i += 1;
+            continue;
+        }
+        match bytes[i] {
+            b'(' => depth += 1,
+            b')' => depth = depth.saturating_sub(1),
+            b'"' | b'`' => {
+                let q = bytes[i];
+                i += 1;
+                while i < bytes.len() && bytes[i] != q {
+                    i += 1;
+                }
+            }
+            b'a' | b'A' if depth == 0 => {
+                if let Some(after_as) = is_keyword_at(item, i, "as") {
+                    last_as = Some((i, after_as));
+                    i = after_as;
+                    continue;
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    if let Some((as_pos, after_as)) = last_as {
+        let tail = item[after_as..].trim();
+        if let Some((ident, end)) = parse_ident(tail, 0)
+            && skip_ws(tail, end) == tail.len()
+        {
+            return (item[..as_pos].trim(), Some(unquote(ident).to_string()));
+        }
+    }
+    (item, None)
+}
+
+fn strip_select_modifiers(mut s: &str) -> &str {
+    loop {
+        let trimmed = s.trim_start();
+        if let Some(after) =
+            is_keyword_at(trimmed, 0, "distinct").or_else(|| is_keyword_at(trimmed, 0, "all"))
+        {
+            s = &trimmed[after..];
+            continue;
+        }
+        if let Some(after) = is_keyword_at(trimmed, 0, "top") {
+            let rest = trimmed[after..].trim_start();
+            let digit_len = rest.bytes().take_while(|b| b.is_ascii_digit()).count();
+            if digit_len > 0 {
+                s = &rest[digit_len..];
+                continue;
+            }
+        }
+        return trimmed;
+    }
+}
+
+fn extract_select_expr_names(select_clause: &str) -> (Vec<SelectColPair>, bool, bool) {
+    let cleaned = strip_select_modifiers(select_clause);
+    let (parts, truncated) = split_top_level_bounded(cleaned, MAX_SQL_SELECT_ITEMS);
+    let mut out = Vec::new();
+    let mut has_wildcard = false;
+    for part in parts {
+        let item = part.trim();
+        if item.is_empty() {
+            continue;
+        }
+        if item == "*" || item.ends_with(".*") {
+            has_wildcard = true;
+            continue;
+        }
+        let (expr, alias_col) = split_top_level_as(item);
+        let mut src_col: Option<String> = None;
+        let last_seg = expr.rsplit('.').next().unwrap_or(expr).trim();
+        if let Some((ident, end)) = parse_ident(last_seg, 0)
+            && skip_ws(last_seg, end) == last_seg.len()
+        {
+            src_col = Some(unquote(ident).to_string());
+        } else if alias_col.is_none()
+            && let Some((ident, end)) = parse_ident(expr, 0)
+            && skip_ws(expr, end) < expr.len()
+        {
+            let rest = expr[end..].trim_start();
+            if let Some((alias_ident, aend)) = parse_ident(rest, 0)
+                && skip_ws(rest, aend) == rest.len()
+            {
+                let a = unquote(alias_ident).to_string();
+                out.push((Some(unquote(ident).to_string()), Some(a)));
+                continue;
+            }
+        }
+        let tgt_col = alias_col.or_else(|| src_col.clone());
+        out.push((src_col, tgt_col));
+    }
+    (out, has_wildcard, truncated)
+}
+
+fn push_stmt_edges(
+    out: &mut SqlLineageResult,
+    kind: &'static str,
+    target_table: &str,
+    target_cols: &[String],
+    select_clause: &str,
+    source_tables: &[String],
+    locator: &str,
+) -> bool {
+    let (expr_cols, has_wildcard, sel_trunc) = extract_select_expr_names(select_clause);
+    let propagated_from = format!("{kind}:{target_table}");
+    let mut hit_budget = false;
+
+    if sel_trunc {
+        push_blind_spot(
+            out,
+            "budget_exceeded",
+            locator.to_string(),
+            format!("SELECT list exceeded {MAX_SQL_SELECT_ITEMS} items in {propagated_from}"),
+        );
+    }
+    if has_wildcard {
+        push_blind_spot(
+            out,
+            "wildcard_select",
+            locator.to_string(),
+            format!(
+                "{propagated_from} uses SELECT * so column-level flow depends on source schema"
+            ),
+        );
+    }
+
+    for src in source_tables {
+        let mut emitted_for_src = 0usize;
+        if (target_cols.is_empty() && expr_cols.is_empty()) || has_wildcard {
+            if out.edges.len() >= MAX_SQL_EDGES {
+                hit_budget = true;
+                break;
+            }
+            out.edges.push(SqlLineageEdge {
+                kind,
+                store: out.store_id.clone(),
+                target_table: target_table.to_string(),
+                target_column: None,
+                source_table: src.clone(),
+                source_column: None,
+                propagated_from: propagated_from.clone(),
+                locator: locator.to_string(),
+            });
+            emitted_for_src += 1;
+        }
+        let pair_count = if !target_cols.is_empty() && !expr_cols.is_empty() {
+            target_cols.len().min(expr_cols.len())
+        } else {
+            expr_cols.len().max(target_cols.len())
+        };
+        for idx in 0..pair_count {
+            if out.edges.len() >= MAX_SQL_EDGES {
+                hit_budget = true;
+                break;
+            }
+            let (scol, ecol_tgt) = expr_cols.get(idx).cloned().unwrap_or((None, None));
+            let tcol = target_cols.get(idx).cloned().or(ecol_tgt);
+            if tcol.is_none() && scol.is_none() {
+                continue;
+            }
+            out.edges.push(SqlLineageEdge {
+                kind,
+                store: out.store_id.clone(),
+                target_table: target_table.to_string(),
+                target_column: tcol,
+                source_table: src.clone(),
+                source_column: scol,
+                propagated_from: propagated_from.clone(),
+                locator: locator.to_string(),
+            });
+            emitted_for_src += 1;
+        }
+        if emitted_for_src == 0 {
+            if out.edges.len() >= MAX_SQL_EDGES {
+                hit_budget = true;
+                break;
+            }
+            out.edges.push(SqlLineageEdge {
+                kind,
+                store: out.store_id.clone(),
+                target_table: target_table.to_string(),
+                target_column: None,
+                source_table: src.clone(),
+                source_column: None,
+                propagated_from: propagated_from.clone(),
+                locator: locator.to_string(),
+            });
+            push_blind_spot(
+                out,
+                "complex_select_expr",
+                locator.to_string(),
+                format!("{propagated_from} contains expressions not mapped to plain columns"),
+            );
+        }
+    }
+    hit_budget
+}
+
+fn process_select_body(
+    out: &mut SqlLineageResult,
+    kind: &'static str,
+    target: &str,
+    tcols: &[String],
+    body: &str,
+    loc: &str,
+    budget_warned: &mut bool,
+) {
+    let has_cte = is_keyword_at(body, skip_ws(body, 0), "with").is_some();
+    if has_cte {
+        push_blind_spot(
+            out,
+            "cte_or_setop",
+            loc.to_string(),
+            format!("{kind}:{target} uses a CTE (WITH); source lineage is table-level only"),
+        );
+    }
+    let Some(sel_pos) = find_top_level_kw(body, 0, "select") else {
+        let (sources, src_trunc, _) = extract_from_tables(body, 0);
+        if src_trunc {
+            push_blind_spot(
+                out,
+                "budget_exceeded",
+                loc.to_string(),
+                format!("source table fan-out exceeded {MAX_SQL_SOURCES_PER_STMT} in {target}"),
+            );
+        }
+        if push_stmt_edges(out, kind, target, tcols, "", &sources, loc) && !*budget_warned {
+            *budget_warned = true;
+            push_blind_spot(
+                out,
+                "budget_exceeded",
+                loc.to_string(),
+                format!("SQL lineage edge budget ({MAX_SQL_EDGES}) reached"),
+            );
+        }
+        return;
+    };
+    let setop_pos = find_top_level_kw(body, sel_pos + 6, "union")
+        .or_else(|| find_top_level_kw(body, sel_pos + 6, "intersect"))
+        .or_else(|| find_top_level_kw(body, sel_pos + 6, "except"));
+    let from_pos = find_top_level_kw(body, sel_pos + 6, "from");
+    let first_end = setop_pos.unwrap_or(body.len());
+    let select_clause = match from_pos {
+        Some(fp) if fp < first_end => &body[sel_pos + 6..fp],
+        _ => &body[sel_pos + 6..first_end],
+    };
+    if select_clause.to_ascii_lowercase().contains(" from ") {
+        push_blind_spot(
+            out,
+            "scalar_subquery",
+            loc.to_string(),
+            format!(
+                "{kind}:{target} contains a subquery inside SELECT; inner sources may be incomplete"
+            ),
+        );
+    }
+    let (sources, src_trunc, has_subq) = if let Some(fp) = from_pos {
+        if setop_pos.is_some() {
+            extract_from_tables(&body[..first_end], fp)
+        } else {
+            extract_from_tables(body, fp)
+        }
+    } else {
+        (Vec::new(), false, false)
+    };
+    if has_subq {
+        push_blind_spot(
+            out,
+            "subquery_source",
+            loc.to_string(),
+            format!("{kind}:{target} reads from a nested subquery"),
+        );
+    }
+    if src_trunc {
+        push_blind_spot(
+            out,
+            "budget_exceeded",
+            loc.to_string(),
+            format!("source table fan-out exceeded {MAX_SQL_SOURCES_PER_STMT} in {target}"),
+        );
+    }
+    if push_stmt_edges(out, kind, target, tcols, select_clause, &sources, loc) && !*budget_warned {
+        *budget_warned = true;
+        push_blind_spot(
+            out,
+            "budget_exceeded",
+            loc.to_string(),
+            format!("SQL lineage edge budget ({MAX_SQL_EDGES}) reached"),
+        );
+    }
+    if let Some(sp) = setop_pos {
+        push_blind_spot(
+            out,
+            "cte_or_setop",
+            loc.to_string(),
+            format!(
+                "{kind}:{target} uses UNION/INTERSECT/EXCEPT; secondary branch mapped at table level"
+            ),
+        );
+        let (extra_sources, extra_trunc, _) = extract_from_tables(&body[sp..], 0);
+        if extra_trunc {
+            push_blind_spot(
+                out,
+                "budget_exceeded",
+                loc.to_string(),
+                format!("source table fan-out exceeded {MAX_SQL_SOURCES_PER_STMT} in {target}"),
+            );
+        }
+        if push_stmt_edges(out, kind, target, &[], "", &extra_sources, loc) && !*budget_warned {
+            *budget_warned = true;
+            push_blind_spot(
+                out,
+                "budget_exceeded",
+                loc.to_string(),
+                format!("SQL lineage edge budget ({MAX_SQL_EDGES}) reached"),
+            );
+        }
+    }
+}
+
+/// Extract bounded SQL lineage edges (`VIEW`, `MATERIALIZED VIEW`, CTAS, `INSERT ... SELECT`)
+/// and broken-hop blind spots (dynamic SQL, triggers, stored procedures/functions, wildcard selects,
+/// CTE/setops, subqueries, `DO`/`MERGE`/`COPY`, and budget truncations).
+pub fn read_ddl_lineage_str(
+    raw: &str,
+    path_label: &str,
+    store_id: Option<&str>,
+) -> SqlLineageResult {
+    let normalized = normalize_newlines(raw);
+    let sql = strip_comments(&normalized);
+    let stem = Path::new(path_label)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("unnamed");
+    let store = store_id
+        .filter(|s| !s.is_empty())
+        .map_or_else(|| slug(stem), str::to_string);
+    let mut out = SqlLineageResult {
+        store_id: store,
+        edges: Vec::new(),
+        blind_spots: Vec::new(),
+    };
+
+    let bytes = sql.as_bytes();
+    let mut i = 0usize;
+    let mut budget_warned = false;
+    while i < bytes.len() {
+        if !sql.is_char_boundary(i) {
+            i += 1;
+            continue;
+        }
+        let b = bytes[i];
+        if (b == b'c' || b == b'C')
+            && let Some(after_create) = is_keyword_at(&sql, i, "create")
+        {
+            let stmt_end = find_stmt_end(&sql, i);
+            let stmt = &sql[..stmt_end];
+            let loc = format!("{path_label}:{}", line_of(&sql, i));
+            let mut p = skip_ws(stmt, after_create);
+            if let Some(a1) = is_keyword_at(stmt, p, "or")
+                && let Some(a2) = is_keyword_at(stmt, skip_ws(stmt, a1), "replace")
+            {
+                p = skip_ws(stmt, a2);
+            }
+            if let Some(a) =
+                is_keyword_at(stmt, p, "global").or_else(|| is_keyword_at(stmt, p, "local"))
+            {
+                p = skip_ws(stmt, a);
+            }
+            let mut is_mat = false;
+            if let Some(a) = is_keyword_at(stmt, p, "materialized") {
+                is_mat = true;
+                p = skip_ws(stmt, a);
+            } else if let Some(a) = is_keyword_at(stmt, p, "temporary")
+                .or_else(|| is_keyword_at(stmt, p, "temp"))
+                .or_else(|| is_keyword_at(stmt, p, "unlogged"))
+            {
+                p = skip_ws(stmt, a);
+            }
+
+            if is_keyword_at(stmt, p, "trigger").is_some() {
+                push_blind_spot(
+                    &mut out,
+                    "trigger",
+                    loc,
+                    "SQL trigger body is not statically traced".to_string(),
+                );
+                i = stmt_end.saturating_add(1).min(bytes.len());
+                continue;
+            }
+            if is_keyword_at(stmt, p, "procedure").is_some()
+                || is_keyword_at(stmt, p, "function").is_some()
+            {
+                push_blind_spot(
+                    &mut out,
+                    "stored_procedure",
+                    loc,
+                    "SQL stored procedure/function body is not statically traced".to_string(),
+                );
+                i = stmt_end.saturating_add(1).min(bytes.len());
+                continue;
+            }
+
+            let obj_info = if let Some(after_obj) = is_keyword_at(stmt, p, "view") {
+                Some((if is_mat { "materialized_view" } else { "view" }, after_obj))
+            } else {
+                is_keyword_at(stmt, p, "table").map(|after_tbl| ("ctas", after_tbl))
+            };
+            if let Some((kind, after_obj)) = obj_info {
+                let mut q = skip_ws(stmt, after_obj);
+                if let Some(a1) = is_keyword_at(stmt, q, "if")
+                    && let Some(a2) = is_keyword_at(stmt, skip_ws(stmt, a1), "not")
+                    && let Some(a3) = is_keyword_at(stmt, skip_ws(stmt, a2), "exists")
+                {
+                    q = skip_ws(stmt, a3);
+                }
+                if let Some((target, after_name)) = parse_qualified_table(stmt, q) {
+                    let (tcols, after_cols, cols_trunc) = parse_optional_col_list(stmt, after_name);
+                    if cols_trunc {
+                        push_blind_spot(
+                            &mut out,
+                            "budget_exceeded",
+                            loc.clone(),
+                            format!(
+                                "column list exceeded {MAX_SQL_SELECT_ITEMS} items in {target}"
+                            ),
+                        );
+                    }
+                    if let Some(after_as) = is_keyword_at(stmt, skip_ws(stmt, after_cols), "as")
+                        && after_as <= stmt.len()
+                    {
+                        process_select_body(
+                            &mut out,
+                            kind,
+                            &target,
+                            &tcols,
+                            &stmt[after_as..],
+                            &loc,
+                            &mut budget_warned,
+                        );
+                    }
+                }
+                i = stmt_end.saturating_add(1).min(bytes.len());
+                continue;
+            }
+        } else if (b == b'i' || b == b'I')
+            && let Some(after_ins) = is_keyword_at(&sql, i, "insert")
+        {
+            let stmt_end = find_stmt_end(&sql, i);
+            let stmt = &sql[..stmt_end];
+            let loc = format!("{path_label}:{}", line_of(&sql, i));
+            let mut p = skip_ws(stmt, after_ins);
+            if let Some(a1) = is_keyword_at(stmt, p, "or") {
+                let mut p2 = skip_ws(stmt, a1);
+                if let Some(a2) = is_keyword_at(stmt, p2, "replace")
+                    .or_else(|| is_keyword_at(stmt, p2, "ignore"))
+                    .or_else(|| is_keyword_at(stmt, p2, "abort"))
+                    .or_else(|| is_keyword_at(stmt, p2, "fail"))
+                    .or_else(|| is_keyword_at(stmt, p2, "rollback"))
+                {
+                    p2 = skip_ws(stmt, a2);
+                }
+                p = p2;
+            } else if let Some(a) = is_keyword_at(stmt, p, "ignore") {
+                p = skip_ws(stmt, a);
+            }
+            if let Some(a) = is_keyword_at(stmt, p, "into") {
+                p = skip_ws(stmt, a);
+            }
+            if let Some((target, after_name)) = parse_qualified_table(stmt, p) {
+                let (tcols, after_cols, cols_trunc) = parse_optional_col_list(stmt, after_name);
+                if cols_trunc {
+                    push_blind_spot(
+                        &mut out,
+                        "budget_exceeded",
+                        loc.clone(),
+                        format!("column list exceeded {MAX_SQL_SELECT_ITEMS} items in {target}"),
+                    );
+                }
+                if after_cols <= stmt.len() {
+                    process_select_body(
+                        &mut out,
+                        "insert_select",
+                        &target,
+                        &tcols,
+                        &stmt[after_cols..],
+                        &loc,
+                        &mut budget_warned,
+                    );
+                }
+            }
+            i = stmt_end.saturating_add(1).min(bytes.len());
+            continue;
+        } else if (b == b'e' || b == b'E') && is_keyword_at(&sql, i, "execute").is_some()
+            || (b == b'p' || b == b'P') && is_keyword_at(&sql, i, "prepare").is_some()
+        {
+            let loc = format!("{path_label}:{}", line_of(&sql, i));
+            let stmt_end = find_stmt_end(&sql, i);
+            push_blind_spot(
+                &mut out,
+                "dynamic_sql",
+                loc,
+                "dynamic SQL statement (EXECUTE/PREPARE) is not statically traced".to_string(),
+            );
+            i = stmt_end.saturating_add(1).min(bytes.len());
+            continue;
+        } else if (b == b'd' || b == b'D') && is_keyword_at(&sql, i, "do").is_some() {
+            let stmt_end = find_stmt_end(&sql, i);
+            if sql[i..stmt_end].contains("$$") {
+                let loc = format!("{path_label}:{}", line_of(&sql, i));
+                push_blind_spot(
+                    &mut out,
+                    "untraced_sql_stmt",
+                    loc,
+                    "SQL statement (DO) is not statically traced".to_string(),
+                );
+                i = stmt_end.saturating_add(1).min(bytes.len());
+                continue;
+            }
+        } else if (b == b'm' || b == b'M') && is_keyword_at(&sql, i, "merge").is_some()
+            || (b == b'c' || b == b'C') && is_keyword_at(&sql, i, "copy").is_some()
+        {
+            let loc = format!("{path_label}:{}", line_of(&sql, i));
+            let stmt_end = find_stmt_end(&sql, i);
+            push_blind_spot(
+                &mut out,
+                "untraced_sql_stmt",
+                loc,
+                "SQL statement (MERGE/COPY) is not statically traced".to_string(),
+            );
+            i = stmt_end.saturating_add(1).min(bytes.len());
+            continue;
+        }
+        i += 1;
+    }
+
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -770,5 +1692,106 @@ ALTER TABLE ONLY public.users ADD COLUMN IF NOT EXISTS [phone_number] NVARCHAR(4
         let nbsp = read_ddl_str("CREATE\u{00a0}TABLE users (id int);", "a.sql", None);
         assert_eq!(nbsp.columns.len(), 1);
         assert_eq!(nbsp.columns[0].name, "id");
+    }
+
+    #[test]
+    fn extracts_view_ctas_insert_select_and_blind_spots() {
+        let sql = r#"
+CREATE VIEW candidate_emails AS
+  SELECT c.email, c.first_name AS name FROM candidates c;
+CREATE TABLE rejected_archive AS
+  SELECT email FROM candidate_emails;
+INSERT INTO audit_log (email_copy)
+  SELECT email FROM rejected_archive;
+CREATE MATERIALIZED VIEW full_dump AS
+  SELECT * FROM candidates;
+CREATE TRIGGER trg_sync AFTER INSERT ON candidates BEGIN
+  SELECT 1;
+END;
+CREATE FUNCTION sync_fn() RETURNS void AS $$ BEGIN END; $$ LANGUAGE plpgsql;
+EXECUTE 'INSERT INTO shadow SELECT * FROM candidates';
+"#;
+        let res = read_ddl_lineage_str(sql, "schema.sql", Some("hr_db"));
+        assert!(res.edges.iter().any(|e| e.kind == "view"
+            && e.target_table == "candidate_emails"
+            && e.source_table == "candidates"
+            && e.target_column.as_deref() == Some("email")
+            && e.propagated_from == "view:candidate_emails"
+            && e.locator == "schema.sql:2"));
+        assert!(res.edges.iter().any(|e| e.kind == "view"
+            && e.target_column.as_deref() == Some("name")
+            && e.source_column.as_deref() == Some("first_name")));
+        assert!(res.edges.iter().any(|e| e.kind == "ctas"
+            && e.target_table == "rejected_archive"
+            && e.source_table == "candidate_emails"
+            && e.propagated_from == "ctas:rejected_archive"
+            && e.locator == "schema.sql:4"));
+        assert!(res.edges.iter().any(|e| e.kind == "insert_select"
+            && e.target_table == "audit_log"
+            && e.target_column.as_deref() == Some("email_copy")
+            && e.source_table == "rejected_archive"
+            && e.locator == "schema.sql:6"));
+        assert!(res.edges.iter().any(|e| e.kind == "materialized_view"
+            && e.target_table == "full_dump"
+            && e.source_table == "candidates"));
+        let bs_kinds: Vec<&str> = res.blind_spots.iter().map(|b| b.kind).collect();
+        assert!(bs_kinds.contains(&"wildcard_select"));
+        assert!(bs_kinds.contains(&"trigger"));
+        assert!(bs_kinds.contains(&"stored_procedure"));
+        assert!(bs_kinds.contains(&"dynamic_sql"));
+    }
+
+    #[test]
+    fn handles_untrusted_sql_edge_cases_without_panic_or_silent_drop() {
+        // Must not panic when an unclosed `(` precedes `;`.
+        let malformed = "INSERT INTO t (a;\nCREATE TABLE u (id int);";
+        let _ = read_ddl_lineage_str(malformed, "bad.sql", Some("db"));
+
+        let edge_sql = r#"
+CREATE VIEW v_distinct AS SELECT DISTINCT email FROM candidates;
+CREATE VIEW v_expr AS SELECT lower(email) FROM candidates;
+CREATE VIEW v_only_comma AS SELECT email FROM ONLY candidates a, profiles b;
+INSERT OR REPLACE INTO archive_t (email) SELECT email FROM candidates;
+CREATE TRIGGER trg_multi AFTER INSERT ON candidates BEGIN
+  INSERT INTO hidden_log (email) SELECT email FROM candidates;
+  EXECUTE 'SELECT 1';
+END;
+CREATE FUNCTION fn_dollar() RETURNS void AS $$
+  INSERT INTO hidden_fn (email) SELECT email FROM candidates;
+$$ LANGUAGE plpgsql;
+"#;
+        let res = read_ddl_lineage_str(edge_sql, "edge.sql", Some("db"));
+        assert!(res.edges.iter().any(|e| e.target_table == "v_distinct"
+            && e.source_table == "candidates"
+            && e.source_column.as_deref() == Some("email")));
+        assert!(
+            res.edges
+                .iter()
+                .any(|e| e.target_table == "v_expr" && e.source_table == "candidates")
+        );
+        assert!(
+            res.blind_spots
+                .iter()
+                .any(|b| b.kind == "complex_select_expr")
+        );
+        assert!(
+            res.edges
+                .iter()
+                .any(|e| e.target_table == "v_only_comma" && e.source_table == "candidates")
+        );
+        assert!(
+            res.edges
+                .iter()
+                .any(|e| e.target_table == "v_only_comma" && e.source_table == "profiles")
+        );
+        assert!(
+            res.edges
+                .iter()
+                .any(|e| e.target_table == "archive_t" && e.source_table == "candidates")
+        );
+        // Interior statements inside BEGIN...END and $$...$$ must NOT leak as top-level edges.
+        assert!(!res.edges.iter().any(|e| e.target_table == "hidden_log"));
+        assert!(!res.edges.iter().any(|e| e.target_table == "hidden_fn"));
+        assert!(!res.blind_spots.iter().any(|b| b.kind == "dynamic_sql"));
     }
 }

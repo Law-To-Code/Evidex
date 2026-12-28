@@ -211,6 +211,7 @@ name = "discover-rs"
 version = "0.1.0"
 dependencies = [
  "core-data-rs",
+ "libc",
  "record-files-rs",
  "serde_json",
  "sql-ddl-rs",
@@ -262,6 +263,7 @@ dependencies = [
  "history-rs",
  "hmac",
  "html-rs",
+ "libc",
  "pbkdf2",
  "record-files-rs",
  "sarif-rs",
@@ -618,6 +620,7 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "html-rs",
+ "record-files-rs",
  "serde_json",
  "sha2 0.10.9",
  "yaml-rs",
