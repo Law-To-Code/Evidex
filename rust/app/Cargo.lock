@@ -262,6 +262,7 @@ dependencies = [
  "history-rs",
  "hmac",
  "html-rs",
+ "libc",
  "pbkdf2",
  "record-files-rs",
  "sarif-rs",

@@ -302,7 +302,7 @@ pub fn run_review_pack(args: &[OsString], out: &mut impl Write, err: &mut impl W
                 let _ = write_line(err, "evidex review-pack: error: duplicate --diff");
                 return ExitCode::from(2);
             }
-            if v.is_empty() {
+            if v.trim().is_empty() {
                 let _ = write_line(err, "evidex review-pack: error: --diff cannot be empty");
                 return ExitCode::from(2);
             }
@@ -360,7 +360,7 @@ pub fn run_review_pack(args: &[OsString], out: &mut impl Write, err: &mut impl W
     if diff_range.is_some() && diff_file.is_some() {
         let _ = write_line(
             err,
-            "review-pack: --diff and --diff-file are mutually exclusive",
+            "evidex review-pack: error: --diff and --diff-file are mutually exclusive",
         );
         return ExitCode::from(2);
     }

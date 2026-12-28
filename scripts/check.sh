@@ -227,5 +227,24 @@ mx_code=$?
 set -e
 test "$sl_code" -eq 1
 test "$mx_code" -eq 2
+grep -q "evidex review-pack: error: --diff and --diff-file are mutually exclusive" "$TMP/mx.err"
+mkfifo "$TMP/patch.fifo"
+set +e
+run_evidex review-pack --inventory "$TMP/rp-inv.yaml" --diff-file "$TMP/patch.fifo" >"$TMP/ff.out" 2>"$TMP/ff.err"
+ff_code=$?
+run_evidex review-pack --inventory "$TMP/rp-inv.yaml" --diff main..HEAD --diff main..HEAD >"$TMP/dd.out" 2>"$TMP/dd.err"
+dd_code=$?
+run_evidex review-pack --inventory "$TMP/rp-inv.yaml" --diff-file "$TMP/change.patch" --diff-file "$TMP/change.patch" >"$TMP/df.out" 2>"$TMP/df.err"
+df_code=$?
+run_evidex review-pack --inventory "$TMP/rp-inv.yaml" --diff= >"$TMP/de.out" 2>"$TMP/de.err"
+de_code=$?
+run_evidex review-pack --inventory "$TMP/rp-inv.yaml" --diff "   " >"$TMP/dw.out" 2>"$TMP/dw.err"
+dw_code=$?
+set -e
+test "$ff_code" -eq 1
+test "$dd_code" -eq 2
+test "$df_code" -eq 2
+test "$de_code" -eq 2
+test "$dw_code" -eq 2
 
 echo "check ok"

@@ -186,26 +186,10 @@ pub fn read_diff_file(path: &Path) -> Result<String, String> {
     }
     let mut opts = fs::OpenOptions::new();
     opts.read(true);
-    #[cfg(all(
-        any(target_os = "linux", target_os = "android"),
-        any(target_arch = "aarch64", target_arch = "arm")
-    ))]
+    #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
-        opts.custom_flags(0o100_000 | 0o4_000); // O_NOFOLLOW | O_NONBLOCK (arm/aarch64)
-    }
-    #[cfg(all(
-        any(target_os = "linux", target_os = "android"),
-        not(any(target_arch = "aarch64", target_arch = "arm"))
-    ))]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        opts.custom_flags(0o400_000 | 0o4_000); // O_NOFOLLOW | O_NONBLOCK (x86_64/generic)
-    }
-    #[cfg(target_os = "macos")]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        opts.custom_flags(0x0100 | 0x0004); // O_NOFOLLOW | O_NONBLOCK
+        opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
     let file = opts
         .open(path)
@@ -272,6 +256,7 @@ pub fn read_git_diff(source_root: &Path, spec: &str) -> Result<String, String> {
     let mut child = cmd
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_NO_LAZY_FETCH", "1")
         .env("GIT_OPTIONAL_LOCKS", "0")
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_PAGER", "cat")
@@ -279,6 +264,9 @@ pub fn read_git_diff(source_root: &Path, spec: &str) -> Result<String, String> {
         .env("LC_ALL", "C")
         .arg("-C")
         .arg(&root)
+        .arg("--no-pager")
+        .arg("-c")
+        .arg("protocol.allow=never")
         .arg("-c")
         .arg("core.fsmonitor=false")
         .arg("-c")
@@ -293,6 +281,8 @@ pub fn read_git_diff(source_root: &Path, spec: &str) -> Result<String, String> {
         .arg("diff")
         .arg("--no-ext-diff")
         .arg("--no-textconv")
+        .arg("--src-prefix=a/")
+        .arg("--dst-prefix=b/")
         .arg("--unified=3")
         .arg("--no-color")
         .arg("--find-renames")
