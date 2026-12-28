@@ -259,7 +259,7 @@ pub fn semantic_rules_digest(stage1: &[Value], stage2: &[Value]) -> String {
                     .get("action")
                     .and_then(Value::as_str)
                     .map(normalize_token_or_id)
-                    .unwrap_or_else(|| "classify".into());
+                    .unwrap_or_default();
                 let mut m = Map::new();
                 m.insert("pattern".into(), Value::Array(pattern));
                 if let Some(tt) = table_tok {
@@ -1873,6 +1873,23 @@ mod tests {
             doc["stage2_rules"].as_array().unwrap(),
         );
         assert_eq!(d1, d2);
+        // A missing action no longer aliases an explicit "classify" action.
+        let missing_action = json!([
+            { "category": "EMAIL", "pattern": ["WORK", "EMAIL"] }
+        ]);
+        let d_missing = semantic_rules_digest(
+            missing_action.as_array().unwrap(),
+            doc["stage2_rules"].as_array().unwrap(),
+        );
+        assert_ne!(d1, d_missing);
+        let empty_action = json!([
+            { "category": "EMAIL", "pattern": ["WORK", "EMAIL"], "action": "" }
+        ]);
+        let d_empty = semantic_rules_digest(
+            empty_action.as_array().unwrap(),
+            doc["stage2_rules"].as_array().unwrap(),
+        );
+        assert_eq!(d_missing, d_empty);
 
         let cases = vec![HoldoutCase {
             id: "holdout_case.med_note".into(),
