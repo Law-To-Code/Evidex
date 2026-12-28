@@ -27,6 +27,7 @@ pub mod forms;
 pub mod hcl;
 pub mod html;
 pub mod ids;
+pub mod lineage;
 pub mod live;
 pub mod model;
 pub mod models;

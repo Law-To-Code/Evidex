@@ -73,6 +73,8 @@ struct Args {
     detector: String,
     out: String,
     questions: String,
+    briefs: Option<String>,
+    lineage: Option<String>,
     five_op_ir: Option<String>,
 }
 
@@ -98,6 +100,8 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
     let mut detector = "patterns".to_string();
     let mut out = "inventory.yaml".to_string();
     let mut questions = "questions.yaml".to_string();
+    let mut briefs: Option<String> = None;
+    let mut lineage: Option<String> = None;
     let mut five_op_ir: Option<String> = None;
     let mut i = 0usize;
     while i < tokens.len() {
@@ -223,6 +227,17 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
                 }
                 None => return None,
             },
+            "--briefs" => single!(briefs),
+            "--lineage" => match take_value(tokens, &mut i, flag)? {
+                Some(v) => {
+                    if lineage.is_some() {
+                        return None;
+                    }
+                    lineage = Some(v);
+                    i += 1;
+                }
+                None => return None,
+            },
             "--five-op-ir" => match take_value(tokens, &mut i, flag)? {
                 Some(v) => {
                     if five_op_ir.is_some() {
@@ -259,6 +274,8 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
         detector,
         out,
         questions,
+        briefs,
+        lineage,
         five_op_ir,
     })
 }
@@ -278,8 +295,9 @@ fn is_user_answer(item: &Value) -> bool {
         == Some("user_answer")
 }
 
-fn resolve_path_for_guard(path: &Path) -> std::path::PathBuf {
+pub(crate) fn resolve_path_for_guard(path: &Path) -> std::path::PathBuf {
     use std::collections::VecDeque;
+    use std::ffi::OsString;
     use std::path::{Component, PathBuf};
 
     const MAX_SYMLINK_HOPS: usize = 40;
@@ -329,7 +347,7 @@ fn resolve_path_for_guard(path: &Path) -> std::path::PathBuf {
     cur
 }
 
-fn same_existing_inode(a: &Path, b: &Path) -> bool {
+pub(crate) fn same_existing_inode(a: &Path, b: &Path) -> bool {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt as _;
@@ -400,6 +418,26 @@ fn open_file_nofollow_writable(path: &Path) -> std::io::Result<SidecarFileGuard>
     })
 }
 
+pub(crate) fn write_file_nofollow(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut opts = fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    }
+    let mut f = opts.open(path)?;
+    if !f.metadata()?.is_file() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "not a regular file",
+        ));
+    }
+    f.set_len(0)?;
+    f.write_all(bytes)?;
+    f.flush()
+}
+
 pub fn run_discover(
     args: &[OsString],
     out: &mut impl Write,
@@ -444,6 +482,149 @@ pub fn run_discover(
         Some(PatternDetector::new())
     } else {
         None
+    };
+    let briefs_path = match parsed.briefs.as_deref() {
+        Some(raw) => {
+            if raw.is_empty() {
+                let _ = write_line(err, "discover: --briefs: path must not be empty");
+                return Some(ExitCode::from(1));
+            }
+            if raw.ends_with('/') || raw.ends_with(std::path::MAIN_SEPARATOR) {
+                let _ = write_line(
+                    err,
+                    &format!("discover: [Errno 21] Is a directory: '{raw}'"),
+                );
+                return Some(ExitCode::from(1));
+            }
+            let bp = yaml_rs::py::py_path(Path::new(raw));
+            if let Ok(meta) = fs::symlink_metadata(&bp) {
+                if meta.file_type().is_symlink() {
+                    let _ = write_line(err, "discover: --briefs: refusing to write to a symlink");
+                    return Some(ExitCode::from(1));
+                }
+                if meta.is_dir() {
+                    let _ = write_line(
+                        err,
+                        &format!("discover: [Errno 21] Is a directory: '{raw}'"),
+                    );
+                    return Some(ExitCode::from(1));
+                }
+                if !meta.is_file() {
+                    let _ = write_line(err, "discover: --briefs: not a regular file");
+                    return Some(ExitCode::from(1));
+                }
+            }
+            if let Some(parent) = bp.parent()
+                && !parent.as_os_str().is_empty()
+                && !parent.is_dir()
+            {
+                let _ = write_line(
+                    err,
+                    &format!("discover: [Errno 2] No such file or directory: '{raw}'"),
+                );
+                return Some(ExitCode::from(1));
+            }
+            let bp_abs = resolve_path_for_guard(&bp);
+            let out_p = yaml_rs::py::py_path(Path::new(&parsed.out));
+            let q_p = yaml_rs::py::py_path(Path::new(&parsed.questions));
+            if bp_abs == resolve_path_for_guard(&out_p)
+                || bp_abs == resolve_path_for_guard(&q_p)
+                || same_existing_inode(&bp, &out_p)
+                || same_existing_inode(&bp, &q_p)
+            {
+                let _ = write_line(
+                    err,
+                    "discover: --briefs path must differ from --out and --questions",
+                );
+                return Some(ExitCode::from(1));
+            }
+            let has_live =
+                !parsed.postgres.is_empty() || !pg_env_conns.is_empty() || !parsed.site.is_empty();
+            let live_p = yaml_rs::py::py_path(Path::new(&parsed.live_record));
+            if has_live
+                && (bp_abs == resolve_path_for_guard(&live_p) || same_existing_inode(&bp, &live_p))
+            {
+                let _ = write_line(
+                    err,
+                    "discover: --briefs path must differ from --live-record",
+                );
+                return Some(ExitCode::from(1));
+            }
+            Some(bp)
+        }
+        None => None,
+    };
+
+    let lineage_path = match parsed.lineage.as_deref() {
+        Some(raw) => {
+            if raw.is_empty() {
+                let _ = write_line(err, "discover: --lineage: path must not be empty");
+                return Some(ExitCode::from(1));
+            }
+            if raw.ends_with('/') || raw.ends_with(std::path::MAIN_SEPARATOR) {
+                let _ = write_line(
+                    err,
+                    &format!("discover: [Errno 21] Is a directory: '{raw}'"),
+                );
+                return Some(ExitCode::from(1));
+            }
+            let lp = yaml_rs::py::py_path(Path::new(raw));
+            if let Ok(meta) = fs::symlink_metadata(&lp) {
+                if meta.file_type().is_symlink() {
+                    let _ = write_line(err, "discover: --lineage: refusing to write to a symlink");
+                    return Some(ExitCode::from(1));
+                }
+                if meta.is_dir() {
+                    let _ = write_line(
+                        err,
+                        &format!("discover: [Errno 21] Is a directory: '{raw}'"),
+                    );
+                    return Some(ExitCode::from(1));
+                }
+                if !meta.is_file() {
+                    let _ = write_line(err, "discover: --lineage: not a regular file");
+                    return Some(ExitCode::from(1));
+                }
+            }
+            if let Some(parent) = lp.parent()
+                && !parent.as_os_str().is_empty()
+                && !parent.is_dir()
+            {
+                let _ = write_line(
+                    err,
+                    &format!("discover: [Errno 2] No such file or directory: '{raw}'"),
+                );
+                return Some(ExitCode::from(1));
+            }
+            let lp_abs = resolve_path_for_guard(&lp);
+            let out_p = yaml_rs::py::py_path(Path::new(&parsed.out));
+            let q_p = yaml_rs::py::py_path(Path::new(&parsed.questions));
+            if lp_abs == resolve_path_for_guard(&out_p)
+                || lp_abs == resolve_path_for_guard(&q_p)
+                || same_existing_inode(&lp, &out_p)
+                || same_existing_inode(&lp, &q_p)
+            {
+                let _ = write_line(
+                    err,
+                    "discover: --lineage path must differ from --out and --questions",
+                );
+                return Some(ExitCode::from(1));
+            }
+            let has_live =
+                !parsed.postgres.is_empty() || !pg_env_conns.is_empty() || !parsed.site.is_empty();
+            let live_p = yaml_rs::py::py_path(Path::new(&parsed.live_record));
+            if has_live
+                && (lp_abs == resolve_path_for_guard(&live_p) || same_existing_inode(&lp, &live_p))
+            {
+                let _ = write_line(
+                    err,
+                    "discover: --lineage path must differ from --live-record",
+                );
+                return Some(ExitCode::from(1));
+            }
+            Some(lp)
+        }
+        None => None,
     };
     let five_op_ir_path = match parsed.five_op_ir.as_deref() {
         Some(raw) => {
@@ -514,6 +695,21 @@ pub fn run_discover(
                 let _ = write_line(
                     err,
                     "discover: --five-op-ir path must differ from --live-record",
+                );
+                return Some(ExitCode::from(1));
+            }
+            if let Some(ref bp) = briefs_path
+                && (ip_abs == resolve_path_for_guard(bp) || same_existing_inode(&ip, bp))
+            {
+                let _ = write_line(err, "discover: --five-op-ir path must differ from --briefs");
+                return Some(ExitCode::from(1));
+            }
+            if let Some(ref lp) = lineage_path
+                && (ip_abs == resolve_path_for_guard(lp) || same_existing_inode(&ip, lp))
+            {
+                let _ = write_line(
+                    err,
+                    "discover: --five-op-ir path must differ from --lineage",
                 );
                 return Some(ExitCode::from(1));
             }
@@ -589,8 +785,10 @@ pub fn run_discover(
         || !parsed.code.is_empty()
         || !parsed.iac.is_empty()
         || !parsed.ui.is_empty();
+    let want_briefs = parsed.briefs.is_some();
+    let want_lineage = lineage_path.is_some();
     let want_ir = five_op_ir_path.is_some();
-    let (mut inv, mut open_qs, mut five_op_program) = if has_files {
+    let (mut inv, mut open_qs, briefs, lineage_graph, mut five_op_program) = if has_files {
         let src = FileSources {
             name: &parsed.name,
             ddl: &parsed.ddl,
@@ -606,41 +804,40 @@ pub fn run_discover(
             scanned_on: None,
             version: parsed.version.as_deref(),
         };
-        if want_ir {
-            match discover_rs::run::discover_sources_with_ir(&src, &live_collected) {
-                Ok((inv, qs, ir)) => (inv, qs, Some(ir)),
-                Err(DiscoverError::Fallback) => {
-                    let _ = write_line(err, "discover: could not read input sources");
-                    return Some(ExitCode::from(1));
-                }
-                Err(DiscoverError::Message(msg)) => {
-                    let _ = write_line(err, &format!("discover: {msg}"));
-                    return Some(ExitCode::from(1));
-                }
-                Err(DiscoverError::Live(msg)) => {
-                    let _ = write_line(err, &format!("discover: {msg}. Nothing was written."));
-                    return Some(ExitCode::from(1));
-                }
+        match discover_rs::run::discover_sources_all_with_ir(
+            &src,
+            &live_collected,
+            has_site.then_some(&site_findings),
+            want_briefs,
+            want_lineage,
+            want_ir,
+        ) {
+            Ok(v) => v,
+            Err(DiscoverError::Fallback) => {
+                let _ = write_line(err, "discover: could not read input sources");
+                return Some(ExitCode::from(1));
             }
-        } else {
-            match discover_rs::run::discover_sources(&src, &live_collected) {
-                Ok((inv, qs)) => (inv, qs, None),
-                Err(DiscoverError::Fallback) => {
-                    let _ = write_line(err, "discover: could not read input sources");
-                    return Some(ExitCode::from(1));
-                }
-                Err(DiscoverError::Message(msg)) => {
-                    let _ = write_line(err, &format!("discover: {msg}"));
-                    return Some(ExitCode::from(1));
-                }
-                Err(DiscoverError::Live(msg)) => {
-                    let _ = write_line(err, &format!("discover: {msg}. Nothing was written."));
-                    return Some(ExitCode::from(1));
-                }
+            Err(DiscoverError::Message(msg)) => {
+                let _ = write_line(err, &format!("discover: {msg}"));
+                return Some(ExitCode::from(1));
+            }
+            Err(DiscoverError::Live(msg)) => {
+                let _ = write_line(err, &format!("discover: {msg}. Nothing was written."));
+                return Some(ExitCode::from(1));
             }
         }
     } else if !live_collected.is_empty() || has_site {
         let ir = want_ir.then(|| discover_rs::five_op::from_collected(&live_collected));
+        let briefs = if want_briefs {
+            let mut all = Vec::new();
+            for c in &live_collected {
+                all.extend(discover_rs::evidence_brief::build_evidence_briefs(c));
+            }
+            discover_rs::run::sort_evidence_briefs(&mut all);
+            all
+        } else {
+            Vec::new()
+        };
         let mut inv = discover_rs::build::build_inventory(
             &parsed.name,
             &live_collected,
@@ -666,8 +863,11 @@ pub fn run_discover(
                 );
             }
         }
+        let lg = want_lineage.then(|| {
+            discover_rs::lineage::build_lineage_graph(&live_collected, &site_findings, &[])
+        });
         let qs = discover_rs::questions::questions(&inv);
-        (inv, qs, ir)
+        (inv, qs, briefs, lg, ir)
     } else {
         let _ = write_line(
             err,
@@ -863,6 +1063,52 @@ pub fn run_discover(
     if let Err(e) = fs::write(&q_path, q_dump.as_bytes()) {
         let _ = write_line(err, &format!("discover: {e}"));
         return Some(ExitCode::from(1));
+    }
+    if let Some(ref bp) = briefs_path {
+        let masked_inv = discover_rs::evidence_brief::UnconfirmedInventory::from_raw(&inv);
+        let briefs_doc = serde_json::json!({
+            "format": "evidex-evidence-briefs/1",
+            "structure_only": true,
+            "system": { "name": parsed.name },
+            "masked_fields": masked_inv.masked_fields(),
+            "briefs": briefs.iter().map(|b| b.to_json()).collect::<Vec<_>>(),
+        });
+        let briefs_json = eval_core_rs::format_json_pretty(&briefs_doc);
+        if let Err(e) = write_file_nofollow(bp, briefs_json.as_bytes()) {
+            let _ = write_line(err, &format!("discover: {e}"));
+            return Some(ExitCode::from(1));
+        }
+    }
+    if let (Some(lp), Some(graph)) = (lineage_path.as_ref(), lineage_graph.as_ref()) {
+        let mut doc = graph.to_json();
+        let flows: Vec<Value> = graph
+            .code_flows()
+            .into_iter()
+            .map(|p| {
+                let mut v = p.to_sarif_code_flow();
+                if let Some(m) = v.as_object_mut() {
+                    m.insert("rule_id".into(), Value::String(p.rule_id));
+                }
+                v
+            })
+            .collect();
+        if let Some(obj) = doc.as_object_mut() {
+            obj.insert("format".into(), Value::String("evidex-lineage/1".into()));
+            obj.insert("system".into(), serde_json::json!({ "name": parsed.name }));
+            obj.insert(
+                "note".into(),
+                Value::String(
+                    "Static lineage graph only — broken hops are recorded as blind_spots; unlisted stores are not proven untouched."
+                        .into(),
+                ),
+            );
+            obj.insert("code_flows".into(), Value::Array(flows));
+        }
+        let text = eval_core_rs::format_json_pretty(&doc);
+        if let Err(e) = write_file_nofollow(lp, text.as_bytes()) {
+            let _ = write_line(err, &format!("discover: {e}"));
+            return Some(ExitCode::from(1));
+        }
     }
     if let (Some(g), Some(program)) = (five_op_handle.as_mut(), five_op_program.as_ref()) {
         let mut doc = program.to_json();
