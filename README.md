@@ -92,14 +92,14 @@ Early test version (pre-alpha). The tool checks five GDPR rules: keeping data no
 ## Repository layout
 
 ```
-src/evidex/       the Python package (the `evidex` command)
+src/evidex/       the Python package (reference implementation of `evidex`)
 packs/            the GDPR rules: eu-gdpr.yaml (rules and quotes) and eu-gdpr.rego (logic)
 crosswalks/       mappings between laws (see docs/crosswalks.md)
 benchmark/        HireFlow, a made-up recruitment app with planted problems, used to test the tool
 examples/         an example inventory
 docs/             guides, reference pages and the design document
 tests/            automated tests
-rust/             pure-Rust CLI (`rust/app`, 25/26 commands) and shadow Rust ports
+rust/             the pure-Rust CLI (`rust/app`: 25 of the 26 Python CLI commands plus `distill`) and its crates
 ```
 
 ## Licensing
@@ -107,7 +107,7 @@ rust/             pure-Rust CLI (`rust/app`, 25/26 commands) and shadow Rust por
 - **Code** under the [MIT License](LICENSE).
 - **Rule packs** (files in `packs/`) under [Creative Commons Attribution 4.0 International](LICENSES/CC-BY-4.0.txt), so others can reuse them with credit.
 
-See [NOTICE](NOTICE). The repository stays private until a second lawyer has reviewed the first GDPR rules.
+See [NOTICE](NOTICE).
 
 ## Contributing
 

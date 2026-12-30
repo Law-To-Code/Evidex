@@ -40,7 +40,7 @@
 
 - [Roadmap](roadmap.md): what is done and what comes next.
 - [Design document](design/design.md): the full design.
-- [Rust migration plan](design/rust-migration.md): why and how the CLI moves to a Rust binary, in waves.
+- [Rust migration plan](design/rust-migration.md): why and how the CLI moved to a Rust binary, in waves.
 - [Meta security & privacy roadmap](design/meta-security-roadmap.md): engineering proposal adapting Meta's Security & Privacy patterns to offline-first Evidex.
 - [Disclaimer](../DISCLAIMER.md): evidence, not legal advice.
 - [Security policy](../SECURITY.md): how to report a security problem.

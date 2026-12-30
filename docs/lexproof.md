@@ -5,14 +5,16 @@ source and hash, a named reviewer's signature over a release, and whether the so
 since. Evidex can export records for its rule packs and hand them, inside a bundle, to the
 `lexproof` verifier.
 
-> Note: Lexproof integration is currently Python-only (`evidex lexproof export` in
-> `src/evidex/lexproof.py`, `evidex bundle --lexproof` and adjacent `lexproof-eu-gdpr/` /
-> `lexproof/` auto-discovery in `src/evidex/bundle.py`, `evidex doctor`'s Lexproof check in
-> `src/evidex/setup.py`, and verification helpers in `src/evidex/lexproof_check.py`). It is
-> not yet ported to the pure-Rust CLI (`rust/app`) or `rust/validation-rs`, and pure-Rust
-> `evidex verify` currently rejects Python-built bundles containing `lexproof/` files because
-> `"lexproof"` is not in `ROLES` in `rust/validation-rs/src/bundle.rs` (reporting both a
-> disallowed manifest entry and an unexpected file on disk).
+> Note: `evidex lexproof export` and the `--lexproof` flag on `evidex bundle` are still
+> Python-only (`src/evidex/lexproof.py`, `src/evidex/bundle.py`). The same goes for the
+> `lexproof-eu-gdpr/` / `lexproof/` auto-discovery beside a report or pack and the Lexproof
+> check in `evidex doctor` (`src/evidex/setup.py`). The pure-Rust CLI has no `lexproof`
+> command, and its `bundle` does not add a Lexproof directory. Pure-Rust `evidex verify`
+> does accept a `lexproof/` directory: it hashes the files, checks `release.json` and its
+> release id against the manifest's `lexproof` block, and takes `--require-lexproof` to
+> require the directory. It does not run the external `lexproof` verifier and says so in
+> its notes; the Python `evidex verify` is the path that does
+> (`src/evidex/lexproof_check.py`).
 
 ## Export
 
@@ -57,5 +59,6 @@ to review, not a signed or reviewed record. See the Lexproof spec for the record
 - `evidex doctor` prints a short trust line (release id, verdict, signers) for records in
   `EVIDEX_LEXPROOF_DIR`, `./lexproof-eu-gdpr/` or `./lexproof/`, or says `no Lexproof records`.
 
-The Rust app should call `lexproof-core` directly for the same checks; the Python path shells out
-to the binary as the seam during the migration. Evidence for a human to check, not legal advice.
+The external `lexproof` check runs from the Python CLI (`src/evidex/lexproof_check.py`); the
+pure-Rust `evidex verify` checks the `lexproof/` directory hashes and release id only. Evidence
+for a human to check, not legal advice.
