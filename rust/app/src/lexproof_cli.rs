@@ -870,6 +870,71 @@ fn provision_for(citation: &Value, ref_str: Option<&str>) -> Option<Provision> {
     })
 }
 
+fn non_empty_str<'a>(val: &'a Value, key: &str) -> Option<&'a str> {
+    val.get(key)
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+}
+
+fn instrument_and_law(pack: &Value) -> (Instrument, String) {
+    let pack_meta = pack.get("pack").unwrap_or(&Value::Null);
+    let regime = pack.get("regime").unwrap_or(&Value::Null);
+    let pack_id = non_empty_str(pack_meta, "id").unwrap_or("eu-gdpr");
+    let is_gdpr = pack_id == "eu-gdpr";
+
+    let jurisdiction = non_empty_str(pack_meta, "jurisdiction")
+        .map(str::to_string)
+        .or_else(|| is_gdpr.then(|| INSTRUMENT_JURISDICTION.to_string()))
+        .or_else(|| {
+            non_empty_str(regime, "jurisdiction").and_then(|rj| {
+                let first = rj.split(',').next().unwrap_or("").trim();
+                (!first.is_empty()).then(|| first.to_string())
+            })
+        })
+        .unwrap_or_else(|| {
+            let prefix = pack_id.split('-').next().unwrap_or("").trim();
+            if prefix.is_empty() {
+                "unknown".to_string()
+            } else {
+                prefix.to_ascii_uppercase()
+            }
+        });
+
+    let title = if is_gdpr {
+        None
+    } else {
+        non_empty_str(pack_meta, "instrument")
+    }
+    .or_else(|| non_empty_str(pack_meta, "title"))
+    .or_else(|| is_gdpr.then_some(INSTRUMENT_TITLE))
+    .unwrap_or(pack_id)
+    .to_string();
+
+    let official_id = non_empty_str(pack_meta, "official_id")
+        .or_else(|| is_gdpr.then_some(INSTRUMENT_OFFICIAL_ID))
+        .map(str::to_string);
+
+    let language = non_empty_str(pack_meta, "language_of_source")
+        .or_else(|| is_gdpr.then_some(INSTRUMENT_LANGUAGE))
+        .map(str::to_string);
+
+    let law_title = non_empty_str(pack_meta, "law_title")
+        .or_else(|| is_gdpr.then_some(LAW_TITLE))
+        .map(str::to_string)
+        .unwrap_or_else(|| title.clone());
+
+    (
+        Instrument {
+            jurisdiction,
+            title,
+            official_id,
+            language,
+        },
+        law_title,
+    )
+}
+
 fn export_citations(
     pack: &Value,
     source_text: &str,
@@ -885,6 +950,7 @@ fn export_citations(
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty())
         .unwrap_or("eu-gdpr");
+    let (instrument, _) = instrument_and_law(pack);
     let mut citations = Vec::new();
     let mut warnings = Vec::new();
     let mut used = BTreeSet::new();
@@ -964,17 +1030,12 @@ fn export_citations(
                 lexproof_version: SPEC_VERSION.into(),
                 kind: "citation".into(),
                 id: cid.clone(),
-                instrument: Instrument {
-                    jurisdiction: INSTRUMENT_JURISDICTION.into(),
-                    title: INSTRUMENT_TITLE.into(),
-                    official_id: Some(INSTRUMENT_OFFICIAL_ID.into()),
-                    language: Some(INSTRUMENT_LANGUAGE.into()),
-                },
+                instrument: instrument.clone(),
                 provision,
                 quote: Quote {
                     text: text.to_string(),
                     sha256: sha256_hex(text.as_bytes()),
-                    language: Some(INSTRUMENT_LANGUAGE.into()),
+                    language: instrument.language.clone(),
                     context_before: None,
                     context_after: None,
                 },
@@ -1042,6 +1103,7 @@ fn build_release(
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty())
         .unwrap_or("eu-gdpr");
+    let (instrument, law_title) = instrument_and_law(pack);
     let law_status = pack_meta.get("law_status").unwrap_or(&Value::Null);
     let status_str = law_status
         .get("status")
@@ -1076,8 +1138,8 @@ fn build_release(
         rules,
         law: Law {
             id: pack_id.to_string(),
-            jurisdiction: INSTRUMENT_JURISDICTION.to_string(),
-            title: LAW_TITLE.to_string(),
+            jurisdiction: instrument.jurisdiction,
+            title: law_title,
             status: parse_law_status(status_str),
             adopted_on: opt_str("adopted_on"),
             applies_from: opt_str("applies_from"),
@@ -1769,5 +1831,56 @@ mod tests {
             );
         }
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn non_gdpr_pack_derives_instrument_and_law_without_gdpr_defaults() {
+        let pack = json!({
+            "pack": {
+                "id": "kh-pdpl",
+                "instrument": "Draft Law on Personal Data Protection (Cambodia)",
+                "language_of_source": "km",
+                "law_status": { "status": "draft" }
+            },
+            "regime": {
+                "jurisdiction": "KH, Kingdom of Cambodia"
+            },
+            "rules": [
+                {
+                    "id": "kh-pdpl/art-1",
+                    "citation": {
+                        "quotes": [{ "ref": "1(1)", "text": "Personal data means any data." }]
+                    }
+                }
+            ]
+        });
+        let source = "Intro. Personal data means any data.";
+        let (citations, warnings) = export_citations(
+            &pack,
+            source,
+            "https://example.org/pdpl",
+            Some(200),
+            &"a".repeat(64),
+            "text",
+            "2026-12-30T00:00:00Z",
+        );
+        assert!(warnings.is_empty(), "{warnings:?}");
+        assert_eq!(citations.len(), 1);
+        assert_eq!(citations[0].instrument.jurisdiction, "KH");
+        assert_eq!(
+            citations[0].instrument.title,
+            "Draft Law on Personal Data Protection (Cambodia)"
+        );
+        assert_eq!(citations[0].instrument.official_id, None);
+        assert_eq!(citations[0].instrument.language.as_deref(), Some("km"));
+        assert_eq!(citations[0].quote.language.as_deref(), Some("km"));
+
+        let release = build_release(&pack, &citations, "0.1.0", "2026-12-30T00:00:00Z").unwrap();
+        assert_eq!(release.law.jurisdiction, "KH");
+        assert_eq!(
+            release.law.title,
+            "Draft Law on Personal Data Protection (Cambodia)"
+        );
+        assert_eq!(release.law.status, LawStatus::Draft);
     }
 }

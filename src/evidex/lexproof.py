@@ -119,6 +119,75 @@ INSTRUMENT = {
     "language": "en",
 }
 LAW_TITLE = "Regulation (EU) 2016/679 (GDPR)"
+
+
+def _non_empty_str(mapping: Any, key: str) -> str | None:
+    if not isinstance(mapping, dict):
+        return None
+    val = mapping.get(key)
+    if isinstance(val, str):
+        s = val.strip()
+        if s:
+            return s
+    return None
+
+
+def _instrument_and_law(pack: dict[str, Any]) -> tuple[dict[str, Any], str]:
+    """Derive citation `instrument` and release `law.title` from pack metadata.
+
+    Keeps the canonical EU GDPR defaults for `eu-gdpr` when fields are omitted;
+    for every other pack, derives values strictly from pack metadata without
+    leaking GDPR fields.
+    """
+    pack_meta = pack.get("pack") or {}
+    regime = pack.get("regime") or {}
+    pack_id = _non_empty_str(pack_meta, "id") or "eu-gdpr"
+    is_gdpr = pack_id == "eu-gdpr"
+
+    jurisdiction = _non_empty_str(pack_meta, "jurisdiction")
+    if jurisdiction is None and is_gdpr:
+        jurisdiction = INSTRUMENT["jurisdiction"]
+    if jurisdiction is None:
+        rj = _non_empty_str(regime, "jurisdiction")
+        if rj:
+            jurisdiction = rj.split(",", 1)[0].strip()
+    if not jurisdiction:
+        prefix = pack_id.split("-", 1)[0].strip()
+        jurisdiction = prefix.upper() if prefix else "unknown"
+
+    title = _non_empty_str(pack_meta, "instrument") if not is_gdpr else None
+    if title is None:
+        title = _non_empty_str(pack_meta, "title")
+    if title is None and is_gdpr:
+        title = INSTRUMENT["title"]
+    if not title:
+        title = pack_id
+
+    official_id = _non_empty_str(pack_meta, "official_id")
+    if official_id is None and is_gdpr:
+        official_id = INSTRUMENT["official_id"]
+
+    language = _non_empty_str(pack_meta, "language_of_source")
+    if language is None and is_gdpr:
+        language = INSTRUMENT["language"]
+
+    law_title = _non_empty_str(pack_meta, "law_title")
+    if law_title is None and is_gdpr:
+        law_title = LAW_TITLE
+    if not law_title:
+        law_title = title
+
+    instrument: dict[str, Any] = {
+        "jurisdiction": jurisdiction,
+        "title": title,
+    }
+    if official_id is not None:
+        instrument["official_id"] = official_id
+    if language is not None:
+        instrument["language"] = language
+    return instrument, law_title
+
+
 DEFAULT_SOURCE_URL = "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng"
 _CITATION_ID = re.compile(r"^[a-z0-9][a-z0-9._/-]{0,127}$")
 _REF = re.compile(r"^(\d+[A-Za-z]?)(?:\(([^()]+)\))?(?:\(([^()]+)\))?$")
@@ -361,6 +430,8 @@ def export_citations(
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Build citation records for the quotes found in `source_text`, plus warnings."""
     pack_id = str((pack.get("pack") or {}).get("id") or "eu-gdpr")
+    instrument, _ = _instrument_and_law(pack)
+    quote_lang = instrument.get("language")
     citations: list[dict[str, Any]] = []
     warnings: list[str] = []
     used: set[str] = set()
@@ -399,18 +470,20 @@ def export_citations(
         }
         if status is not None:
             source["http_status"] = status
+        quote_doc: dict[str, Any] = {
+            "text": text,
+            "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        }
+        if quote_lang is not None:
+            quote_doc["language"] = quote_lang
         citations.append(
             {
                 "lexproof_version": LEXPROOF_VERSION,
                 "kind": "citation",
                 "id": cid,
-                "instrument": dict(INSTRUMENT),
+                "instrument": dict(instrument),
                 "provision": provision,
-                "quote": {
-                    "text": text,
-                    "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
-                    "language": "en",
-                },
+                "quote": quote_doc,
                 "source": source,
                 "match": {
                     "type": "exact" if text in source_text else "normalised",
@@ -434,11 +507,12 @@ def build_release(
     pack: dict[str, Any], citations: list[dict[str, Any]], version: str, now: str
 ) -> dict[str, Any]:
     pack_id = str((pack.get("pack") or {}).get("id") or "eu-gdpr")
+    instrument, law_title = _instrument_and_law(pack)
     law_status = (pack.get("pack") or {}).get("law_status") or {}
     law: dict[str, Any] = {
         "id": pack_id,
-        "jurisdiction": "EU",
-        "title": LAW_TITLE,
+        "jurisdiction": instrument["jurisdiction"],
+        "title": law_title,
         "status": str(law_status.get("status") or "in_force"),
         "checked_by": "computer",
     }
