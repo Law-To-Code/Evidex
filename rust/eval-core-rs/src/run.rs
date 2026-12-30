@@ -1572,6 +1572,7 @@ where
             records: &records_list,
             bundle_seq: None,
             include_pack_currency_digest: false,
+            lexproof: None,
         })?;
         let key_id = signer.as_ref().map(|sk| public_hex(&sk.verifying_key()));
         let bundle_files_n = manifest

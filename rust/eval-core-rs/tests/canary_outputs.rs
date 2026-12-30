@@ -315,6 +315,7 @@ fn planted_canaries_never_appear_across_all_outputs() {
         records: &[],
         bundle_seq: None,
         include_pack_currency_digest: false,
+        lexproof: None,
     })
     .unwrap();
     let manifest_json = serde_json::to_string_pretty(&manifest).unwrap();

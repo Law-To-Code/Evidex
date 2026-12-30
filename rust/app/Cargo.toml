@@ -17,6 +17,7 @@ discover-rs = { path = "../discover-rs" }
 eval-core-rs = { path = "../eval-core-rs" }
 history-rs = { path = "../history-rs" }
 html-rs = { path = "../html-rs" }
+lexproof-core = { path = "../../../lexproof/crates/lexproof-core" }
 record-files-rs = { path = "../record-files-rs" }
 sarif-rs = { path = "../sarif-rs" }
 screen-rs = { path = "../screen-rs" }

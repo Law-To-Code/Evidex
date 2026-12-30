@@ -786,7 +786,7 @@ b4a_lp_code=$?
 set -e
 test "$b4a_lp_code" -eq 1
 
-# Also check unsigned bundle with realistic Lexproof release.json (no literal release_id field)
+# Check stub unsigned Lexproof release.json fails native lexproof-core verification
 mkdir -p "$TMP/b4a-lp-bundle"
 cp -R "$TMP/b4a-bundle/." "$TMP/b4a-lp-bundle/"
 rm -f "$TMP/b4a-lp-bundle/manifest.sig"
@@ -807,7 +807,30 @@ m["files"].append({"role": "lexproof", "name": "lexproof/release.json", "sha256"
 m["lexproof"] = {"dir": "lexproof", "release_id": rel_id}
 (root / "manifest.json").write_text(json.dumps(m, indent=2))
 PY
-run_evidex verify --require-lexproof "$TMP/b4a-lp-bundle" | grep -q "external Lexproof verifier did NOT run"
+set +e
+run_evidex verify --require-lexproof "$TMP/b4a-lp-bundle" >"$TMP/b4a-lp-stub.out" 2>"$TMP/b4a-lp-stub.err"
+b4a_lp_stub_code=$?
+set -e
+test "$b4a_lp_stub_code" -eq 1
+grep -q "lexproof: the verifier could not check it" "$TMP/b4a-lp-stub.out"
+
+# Check native lexproof export -> bundle --lexproof -> verify (reports unsigned/unreviewed INVALID) -> doctor
+cat > "$TMP/lp-src.txt" <<'TXT'
+Where personal data relating to a data subject are collected from the data subject, the controller shall, at the time when personal data are obtained, provide the data subject with all of the following information:
+TXT
+run_evidex lexproof export --pack packs/eu-gdpr.yaml --source-file "$TMP/lp-src.txt" --out "$TMP/lp-dir" | grep -q "1 citation(s) written"
+test -f "$TMP/lp-dir/citations.json"
+test -f "$TMP/lp-dir/release.json"
+run_evidex bundle --report "$TMP/b4a-report.json" --inventory "$TMP/inv.yaml" --pack packs/eu-gdpr.yaml \
+    --history "$TMP/h.jsonl" --lexproof "$TMP/lp-dir" -o "$TMP/b4a-lp-exported" >/dev/null
+set +e
+run_evidex verify --require-lexproof "$TMP/b4a-lp-exported" >"$TMP/b4a-lp-exp.out" 2>"$TMP/b4a-lp-exp.err"
+b4a_lp_exp_code=$?
+set -e
+test "$b4a_lp_exp_code" -eq 1
+grep -q "lexproof: INVALID;" "$TMP/b4a-lp-exp.out"
+EVIDEX_LEXPROOF_DIR="$TMP/lp-dir" run_evidex doctor >"$TMP/b4a-lp-doc.out" 2>&1 || true
+grep -q "Lexproof records:" "$TMP/b4a-lp-doc.out"
 
 run_evidex validate --help | grep -q -- "--check-output-leaks"
 run_evidex verify --help | grep -q -- "--check-output-leaks"

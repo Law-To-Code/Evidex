@@ -324,7 +324,98 @@ pub fn doctor_checks(opa: Option<&str>, max_source_age: Option<i64>) -> Vec<Doct
         detail: "built in (native Rust)".to_string(),
         fix: String::new(),
     });
+    checks.push(lexproof_check());
     checks
+}
+
+pub fn find_lexproof_dir() -> Option<PathBuf> {
+    let mut candidates = Vec::new();
+    if let Some(env_dir) = env::var_os("EVIDEX_LEXPROOF_DIR").filter(|s| !s.is_empty()) {
+        candidates.push(PathBuf::from(env_dir));
+    }
+    if let Ok(cwd) = env::current_dir() {
+        candidates.push(cwd.join("lexproof-eu-gdpr"));
+        candidates.push(cwd.join("lexproof"));
+    }
+    for candidate in candidates {
+        let is_sym = fs::symlink_metadata(&candidate)
+            .map(|m| m.file_type().is_symlink())
+            .unwrap_or(false);
+        if !is_sym && candidate.is_dir() && candidate.join("release.json").is_file() {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+pub fn lexproof_check() -> DoctorCheck {
+    let name = "Lexproof records".to_string();
+    let Some(folder) = find_lexproof_dir() else {
+        return DoctorCheck {
+            name,
+            status: "optional",
+            is_missing: false,
+            detail: "no Lexproof records".to_string(),
+            fix:
+                "Optional: run `evidex lexproof export --source-file FILE --out lexproof-eu-gdpr`."
+                    .to_string(),
+        };
+    };
+    let now = validation_rs::bundle::utc_now_rfc3339();
+    let info = validation_rs::bundle::verify_lexproof_dir(
+        &folder,
+        Some(&now),
+        Some(validation_rs::bundle::DEFAULT_MAX_CURRENCY_DAYS),
+    );
+    let signers = if info.signers.is_empty() {
+        "none".to_string()
+    } else {
+        info.signers.join(", ")
+    };
+    let release_id = info.release_id.as_deref().unwrap_or("unknown");
+    let detail = format!(
+        "{}: release {release_id}; verdict {}; signers: {signers}",
+        folder.display(),
+        info.status
+    );
+    match info.status.as_str() {
+        "verified" => DoctorCheck {
+            name,
+            status: "ok",
+            is_missing: false,
+            detail,
+            fix: String::new(),
+        },
+        "verified_with_warnings" => DoctorCheck {
+            name,
+            status: "warning",
+            is_missing: false,
+            detail,
+            fix: "Run `lexproof pack verify <dir>` to see the warnings.".to_string(),
+        },
+        "invalid" => DoctorCheck {
+            name,
+            status: "invalid",
+            is_missing: true,
+            detail,
+            fix: "Run `lexproof pack verify <dir>` to see what failed.".to_string(),
+        },
+        _ => {
+            let extra = if info.detail.is_empty() {
+                "not checked"
+            } else {
+                info.detail.as_str()
+            };
+            DoctorCheck {
+                name,
+                status: "warning",
+                is_missing: false,
+                detail: format!("{detail} ({extra})"),
+                fix: "Check that release.json, citations.json, reviews.json and keys.json are readable."
+                    .to_string(),
+            }
+        }
+    }
 }
 
 fn currency_check(pack_path: &Path, max_source_age: Option<i64>) -> DoctorCheck {

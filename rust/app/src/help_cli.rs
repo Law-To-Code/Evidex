@@ -45,6 +45,7 @@ commands:
     screen           write one offline page to read a report and answer the open questions, with no terminal
     review-pack      write an offline JSON pack for an external privacy-review agent (no AI calls)
     distill          propose shadow-mode candidate rules from history and verify promotion gates
+    lexproof         work with Lexproof provenance records for a rule pack
 
 Run `evidex COMMAND --help` to see the options for one command. Guide: docs/index.md
 "#;
@@ -116,7 +117,7 @@ pub fn print_subcommand_help(cmd: &str, out: &mut impl Write) -> ExitCode {
             "usage: evidex sarif [-h] [-o OUT] [--source-root DIR] [--lineage FILE] report\n\nturn a report into SARIF, so findings show up in code scanning tools\n"
         }
         "bundle" => {
-            "usage: evidex bundle [-h] --report FILE --inventory FILE [--answers FILE] [--pack FILE] [--live-record FILE] [--acceptances FILE] [--plan FILE] [--incident FILE] [--duties FILE] [--history FILE] [--imports FILE] [--signoff FILE] [--crosswalk FILE] [--retention FILE] [--key FILE] [--bundle-seq N] [--pack-currency-digest] -o DIR\n\nput the report and the files it rests on in one folder, with hashes and an optional signature\n"
+            "usage: evidex bundle [-h] --report FILE --inventory FILE [--answers FILE] [--pack FILE] [--live-record FILE] [--acceptances FILE] [--plan FILE] [--incident FILE] [--duties FILE] [--history FILE] [--imports FILE] [--signoff FILE] [--crosswalk FILE] [--retention FILE] [--key FILE] [--lexproof DIR] [--bundle-seq N] [--pack-currency-digest] -o DIR\n\nput the report and the files it rests on in one folder, with hashes and an optional signature\n"
         }
         "verify" => {
             "usage: evidex verify [-h] [--public-key FILE] [--max-age-days N] [--expect-history-tip HASH] [--require-lexproof] [--check-output-leaks] folder\n\ncheck that a bundle has not changed since it was made\n"
@@ -138,6 +139,9 @@ pub fn print_subcommand_help(cmd: &str, out: &mut impl Write) -> ExitCode {
         }
         "distill" => {
             "usage: evidex distill [-h] {propose,check-promote} ...\n\npropose shadow-mode candidate rules from history and verify promotion gates\n"
+        }
+        "lexproof" => {
+            "usage: evidex lexproof [-h] {export} ...\n\nwork with Lexproof provenance records for a rule pack\n"
         }
         _ => return write_all(out, ROOT_HELP),
     };
@@ -196,6 +200,9 @@ pub fn print_nested_help(cmd: &str, sub: &str, out: &mut impl Write) -> Option<E
         }
         ("distill", "check-promote") => {
             "usage: evidex distill check-promote [-h] --candidate FILE --signoff FILE --history FILE [--holdout-report FILE] [--baseline-rules FILE] [--allow-protection-reduction]\n\nverify holdout recall, semantic precedence, history provenance, and distinct-person signoff\n"
+        }
+        ("lexproof", "export") => {
+            "usage: evidex lexproof export [-h] [--pack FILE] [--source-file FILE] [--online] [--extract {auto,html,text}] [--version VERSION] [--out DIR]\n\nwrite a Lexproof release directory (citations, release) from a rule pack and its source text\n"
         }
         _ => return None,
     };

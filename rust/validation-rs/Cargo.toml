@@ -12,6 +12,7 @@ base64 = "0.23"
 core-data-rs = { path = "../core-data-rs" }
 ed25519-dalek = "3.0.0"
 history-rs = { path = "../history-rs" }
+lexproof-core = { path = "../../../lexproof/crates/lexproof-core" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "arbitrary_precision"] }
 sha2 = "0.10"
 yaml-rs = { path = "../yaml-rs" }

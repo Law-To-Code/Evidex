@@ -783,6 +783,8 @@ pub struct BundleRequest<'a> {
     pub bundle_seq: Option<u64>,
     /// When true, emit `pack_currency_digest` computed from bundled rule-pack files.
     pub include_pack_currency_digest: bool,
+    /// Optional Lexproof release directory to embed as `lexproof/` (auto-discovered beside report/pack when None).
+    pub lexproof: Option<&'a Path>,
 }
 
 pub fn make_bundle(req: &BundleRequest<'_>) -> Result<Value, String> {
@@ -980,6 +982,7 @@ fn build_bundle(
         }
     }
 
+    let lexproof_meta = build_manifest_lexproof(work, req, &mut used, &mut files)?;
     let (rows, open_) = confirmations(&inv, &answer_docs);
     let made_on = req
         .made_on
@@ -1017,6 +1020,7 @@ fn build_bundle(
     }
     manifest.insert("confirmations".into(), Value::Array(rows));
     manifest.insert("facts_not_confirmed".into(), json!(open_));
+    finish_manifest_lexproof(&mut manifest, lexproof_meta);
     manifest.insert(
         "note".into(),
         json!("Hashes show whether a file changed after this bundle was made. They do not show that the facts are true. Evidence for a person to review, not legal advice."),
@@ -1038,4 +1042,166 @@ fn build_bundle(
         fs::write(work.join(SIGNATURE), format!("{b64}\n")).map_err(|e| e.to_string())?;
     }
     Ok(manifest_val)
+}
+fn find_lexproof_beside(report: &Path, packs: &[PathBuf]) -> Option<PathBuf> {
+    let mut bases = Vec::with_capacity(1 + packs.len());
+    if let Some(p) = report.parent() {
+        bases.push(if p.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            p
+        });
+    }
+    for pack in packs {
+        if let Some(p) = pack.parent() {
+            bases.push(if p.as_os_str().is_empty() {
+                Path::new(".")
+            } else {
+                p
+            });
+        }
+    }
+    for base in bases {
+        for name in ["lexproof-eu-gdpr", "lexproof"] {
+            let candidate = base.join(name);
+            let is_sym = fs::symlink_metadata(&candidate)
+                .map(|m| m.file_type().is_symlink())
+                .unwrap_or(false);
+            if !is_sym && candidate.is_dir() && candidate.join("release.json").is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+    None
+}
+
+fn collect_regular_files_sorted(cur: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
+    let mut entries: Vec<PathBuf> = fs::read_dir(cur)
+        .map_err(|e| format!("{}: {e}", cur.display()))?
+        .map(|res| res.map(|e| e.path()).map_err(|e| e.to_string()))
+        .collect::<Result<_, _>>()?;
+    entries.sort();
+    for path in entries {
+        let meta = fs::symlink_metadata(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        if meta.file_type().is_symlink() {
+            return Err(format!(
+                "{}: a link, not a file in the Lexproof release",
+                path.display()
+            ));
+        }
+        if meta.is_dir() {
+            collect_regular_files_sorted(&path, out)?;
+        } else if meta.is_file() {
+            out.push(path);
+        }
+    }
+    Ok(())
+}
+
+fn copy_lexproof(
+    src: &Path,
+    work: &Path,
+    used: &mut BTreeSet<String>,
+    files: &mut Vec<Value>,
+) -> Result<Value, String> {
+    let src_meta = fs::symlink_metadata(src)
+        .map_err(|_| format!("{}: not a Lexproof release directory", src.display()))?;
+    if src_meta.file_type().is_symlink() || !src_meta.is_dir() {
+        return Err(format!(
+            "{}: not a Lexproof release directory",
+            src.display()
+        ));
+    }
+    let rel_path = src.join("release.json");
+    let rel_meta = fs::symlink_metadata(&rel_path).map_err(|_| {
+        format!(
+            "{}: release.json is missing from the Lexproof release directory",
+            src.display()
+        )
+    })?;
+    if rel_meta.file_type().is_symlink() || !rel_meta.is_file() {
+        return Err(format!(
+            "{}: release.json is missing from the Lexproof release directory",
+            src.display()
+        ));
+    }
+    let raw_rel = fs::read_to_string(&rel_path).map_err(|_| {
+        format!(
+            "{}: release.json cannot be read as a Lexproof release",
+            src.display()
+        )
+    })?;
+    let rel_doc: Value = serde_json::from_str(&raw_rel).map_err(|_| {
+        format!(
+            "{}: release.json cannot be read as a Lexproof release",
+            src.display()
+        )
+    })?;
+    let Some(rid) = validation_rs::bundle::compute_lexproof_release_id(&rel_doc) else {
+        return Err(format!(
+            "{}: release.json cannot be read as a Lexproof release",
+            src.display()
+        ));
+    };
+
+    let mut paths = Vec::new();
+    collect_regular_files_sorted(src, &mut paths)?;
+    paths.sort();
+    let mut copied = 0usize;
+    for path in paths {
+        let rel = path
+            .strip_prefix(src)
+            .map_err(|e| e.to_string())?
+            .to_string_lossy()
+            .replace('\\', "/");
+        let name = format!("lexproof/{rel}");
+        if !used.insert(name.clone()) {
+            return Err(format!("two lexproof files are both named {rel}"));
+        }
+        let dest = work.join(&name);
+        if let Some(parent) = dest.parent() {
+            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        fs::copy(&path, &dest).map_err(|e| e.to_string())?;
+        let size = fs::metadata(&dest).map_err(|e| e.to_string())?.len();
+        files.push(json!({
+            "role": "lexproof",
+            "name": name,
+            "sha256": sha256_file(&dest)?,
+            "bytes": size,
+        }));
+        copied += 1;
+    }
+    if copied == 0 {
+        return Err(format!(
+            "{}: the Lexproof release directory is empty",
+            src.display()
+        ));
+    }
+    Ok(json!({
+        "dir": "lexproof",
+        "release_id": rid,
+    }))
+}
+
+fn build_manifest_lexproof(
+    work: &Path,
+    req: &BundleRequest<'_>,
+    used: &mut BTreeSet<String>,
+    files: &mut Vec<Value>,
+) -> Result<Option<Value>, String> {
+    let chosen = req
+        .lexproof
+        .map(Path::to_path_buf)
+        .or_else(|| find_lexproof_beside(req.report, req.packs));
+    match chosen {
+        Some(src) => copy_lexproof(&src, work, used, files).map(Some),
+        None => Ok(None),
+    }
+}
+
+fn finish_manifest_lexproof(manifest: &mut Map<String, Value>, meta: Option<Value>) {
+    if let Some(m) = meta {
+        manifest.insert("lexproof".into(), m);
+    }
 }

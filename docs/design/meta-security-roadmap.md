@@ -8,7 +8,7 @@
 
 ## 1. Executive Summary & Non-Negotiable Guardrails
 
-Evidex has crossed a major milestone: the pure-Rust CLI ([`rust/app`](../../rust/app)) now serves 25 commands with no Python fallback (25 of 26 Python commands; `lexproof` remains Python-only) (`f7d1a17`), `serde_yaml_ng` / `unsafe-libyaml` have been removed from every lockfile, and code is licensed under MIT (`a247307`) with rule packs under CC-BY-4.0.
+Evidex has crossed a major milestone: the pure-Rust CLI ([`rust/app`](../../rust/app)) now serves 26 commands with no Python fallback (26 of 26 Python commands, including `lexproof` via `lexproof-core` path dependency while co-developing) (`f7d1a17`), `serde_yaml_ng` / `unsafe-libyaml` have been removed from every lockfile, and code is licensed under MIT (`a247307`) with rule packs under CC-BY-4.0.
 
 Meta Engineering's 2024–2026 Security & Privacy publications converge on one thesis that fits Evidex unusually well: **privacy reliability comes from deterministic, context-rich, replayable infrastructure with strict separation between hypothesis generation, independent evaluation, and human sign-off — not from bigger prompts or black-box automation.**
 
@@ -201,7 +201,7 @@ flowchart LR
 ### Workstream 10 — Pure-Rust Parity Hygiene *(mostly completed in PR #21)*
 1. **Stale docs (`README.md:102`, `CONTRIBUTING.md:28`, `rust/README.md`, `rust/DECISIONS.md:473`)** — updated in PR #21.
 2. **Untracked crate `target/` dirs** (`core-data-rs`, `diff-rs`, `git-blame-rs`, `html-rs`, `sarif-rs`, `sql-ddl-rs`) — ignored via `rust/.gitignore` (`/*/target/`) in PR #21.
-3. **`lexproof` Python-only status & `ROLES` rejection** — documented in [`docs/lexproof.md`](../lexproof.md) in PR #21; decision to port `lexproof` into `rust/app` / `rust/validation-rs` remains open.
+3. **`lexproof` Python-only status & `ROLES` rejection** — resolved: `lexproof export`, `bundle --lexproof`, `verify` (calling `lexproof_core::verify_dir_at`), and `doctor` are now implemented in Rust via a local `lexproof-core` path dependency (see [`docs/lexproof.md`](../lexproof.md)); distribution/CI dependency decision remains open.
 4. **Crate license metadata** — `license = "MIT"` added across all 46 `rust/*/Cargo.toml` in PR #21 (packs under `packs/` remain CC-BY-4.0 and are not embedded in Rust crates).
 5. **Minor demo YAML anchor parity check** — confirm whether any `demo [inventory.yaml]` YAML anchor formatting difference between PyYAML and `rust/yaml-rs` (`emitter.rs`) is accepted or should be normalized.
 
@@ -222,7 +222,7 @@ flowchart LR
 - Full Rust gates (`cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`) for touched crates.
 - `./scripts/check.sh` prints `check ok` and exits 0, exercising every new CLI flag/artifact end-to-end and reading generated files back.
 - Disclaimers and `"rules not yet checked by a lawyer"` wording preserved byte-for-byte.
-- No network access outside `get-opa`, `plan sync-github --apply`, `discover --site`, and `discover --postgres` in the Rust CLI (and Python's `lexproof export --online`, scoped to the pack's source host).
+- No network access outside `get-opa`, `plan sync-github --apply`, `discover --site`, `discover --postgres`, and `lexproof export --online` (scoped to the pack's source origin).
 
 ---
 
@@ -239,7 +239,7 @@ flowchart LR
 
 ## 7. Resolved & Open Decisions
 
-1. **`lexproof` Rust port (decided):** Add `"lexproof"` to `ROLES` / `evidex verify` (including `--require-lexproof`) in Phase 4A; keep `lexproof export`, `bundle --lexproof`, and `doctor`'s Lexproof check Python-only for now.
+1. **`lexproof` Rust port (implemented via path dependency; distribution decision open):** `lexproof export`, `bundle --lexproof` (with beside-report/pack auto-discovery), `verify` calling `lexproof_core::verify_dir_at` (keeping `--require-lexproof`), and `doctor` Lexproof trust line are all wired in Rust. `lexproof-core` is currently `publish = false` in private `Law-To-Code/lexproof`; choose crates.io + tag, git dependency once public, or vendored copy before merging for CI.
 2. **`evidence_brief` CLI wiring (Step 0):** Exposed opt-in via `evidex discover --briefs FILE` (structure-only JSON sidecar), with typed `UnconfirmedInventory` / `ConfirmedInventory` wrappers in `rust/discover-rs/src/evidence_brief.rs`.
 3. **Demo YAML anchor parity (decided):** PyYAML vs. `rust/yaml-rs` (`emitter.rs`) anchor formatting differences on `demo` `inventory.yaml` are accepted as non-semantic YAML formatting differences.
 4. **Deeper reference reads (decided):** Full *PrivacyLib* and *JiTTesting* articles fetched and reviewed prior to locking Phase 2/3 specs.

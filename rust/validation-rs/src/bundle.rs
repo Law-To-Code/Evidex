@@ -48,6 +48,24 @@ pub struct VerifyOptions<'a> {
     pub today_override: Option<(i32, u32, u32)>,
 }
 
+pub const DEFAULT_MAX_CURRENCY_DAYS: i64 = 180;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LexproofCheckSummary {
+    pub name: String,
+    pub status: String,
+    pub messages: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LexproofReport {
+    pub status: String,
+    pub release_id: Option<String>,
+    pub signers: Vec<String>,
+    pub detail: String,
+    pub checks: Vec<LexproofCheckSummary>,
+}
+
 #[derive(Debug, Default)]
 pub struct Verification {
     pub ok: bool,
@@ -55,6 +73,7 @@ pub struct Verification {
     pub notes: Vec<String>,
     pub signed: bool,
     pub signature_checked: bool,
+    pub lexproof: Option<LexproofReport>,
 }
 
 impl Verification {
@@ -209,23 +228,156 @@ pub fn domain_separated_message(algorithm: &str, canonical_manifest: &[u8]) -> V
     msg
 }
 
-/// Compute a Lexproof release ID matching `src/evidex/lexproof_check.py`:
-/// lowercase hex SHA-256 of canonical JSON bytes of `release.json` with `"signature"` removed.
+/// Compute a Lexproof release ID using RFC 8785 JCS via `lexproof-core`:
+/// lowercase hex SHA-256 of JCS(`release.json` with top-level `"signature"` removed).
 pub fn compute_lexproof_release_id(release_doc: &Value) -> Option<String> {
-    let obj = release_doc.as_object()?;
-    let mut body = serde_json::Map::with_capacity(obj.len());
-    for (k, v) in obj {
-        if k != "signature" {
-            body.insert(k.clone(), v.clone());
+    release_doc.as_object()?;
+    let bytes = lexproof_core::canonical_without_signature(release_doc).ok()?;
+    Some(lexproof_core::sha256_hex(&bytes))
+}
+
+/// Format current UTC time as `YYYY-MM-DDTHH:MM:SSZ` for Lexproof currency staleness checks.
+pub fn utc_now_rfc3339() -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let days = secs.div_euclid(86_400);
+    let sod = secs.rem_euclid(86_400);
+    let (y, m, d) = civil_from_days(days);
+    let hour = sod / 3_600;
+    let minute = (sod % 3_600) / 60;
+    let second = sod % 60;
+    format!("{y:04}-{m:02}-{d:02}T{hour:02}:{minute:02}:{second:02}Z")
+}
+
+/// Verify a Lexproof release directory offline using `lexproof_core::verify_dir` / `verify_dir_at`.
+pub fn verify_lexproof_dir(
+    dir: &Path,
+    now: Option<&str>,
+    max_currency_days: Option<i64>,
+) -> LexproofReport {
+    let verdict = match (now, max_currency_days) {
+        (Some(_), Some(_)) => lexproof_core::verify_dir_at(dir, now, max_currency_days),
+        _ => lexproof_core::verify_dir(dir),
+    };
+    let verdict = match verdict {
+        Ok(v) => v,
+        Err(e) => {
+            return LexproofReport {
+                status: "error".into(),
+                release_id: None,
+                signers: Vec::new(),
+                detail: e.to_string(),
+                checks: Vec::new(),
+            };
+        }
+    };
+    let status = match verdict.status {
+        lexproof_core::VerdictStatus::Verified => "verified",
+        lexproof_core::VerdictStatus::VerifiedWithWarnings => "verified_with_warnings",
+        lexproof_core::VerdictStatus::Invalid => "invalid",
+    }
+    .to_string();
+    let checks: Vec<LexproofCheckSummary> = verdict
+        .checks
+        .iter()
+        .map(|c| LexproofCheckSummary {
+            name: c.name.clone(),
+            status: match c.status {
+                lexproof_core::CheckStatus::Pass => "pass",
+                lexproof_core::CheckStatus::Warn => "warn",
+                lexproof_core::CheckStatus::Fail => "fail",
+            }
+            .to_string(),
+            messages: c.messages.clone(),
+        })
+        .collect();
+    let signers = collect_approved_signers(dir);
+    let detail = if status == "invalid" {
+        let fails: Vec<String> = checks
+            .iter()
+            .filter(|c| c.status == "fail")
+            .map(|c| {
+                let msgs = c.messages.join("; ");
+                if msgs.is_empty() {
+                    c.name.clone()
+                } else {
+                    format!("{}: {msgs}", c.name)
+                }
+            })
+            .collect();
+        let joined = fails.join("; ");
+        let trimmed: String = joined.chars().take(500).collect();
+        if trimmed.is_empty() {
+            "the release did not verify".into()
+        } else {
+            trimmed
+        }
+    } else if status == "verified_with_warnings" {
+        let warns: Vec<String> = checks
+            .iter()
+            .filter(|c| c.status == "warn")
+            .map(|c| {
+                let msgs = c.messages.join("; ");
+                if msgs.is_empty() {
+                    c.name.clone()
+                } else {
+                    format!("{}: {msgs}", c.name)
+                }
+            })
+            .collect();
+        warns.join("; ").chars().take(500).collect()
+    } else {
+        String::new()
+    };
+    LexproofReport {
+        status,
+        release_id: verdict.release_id,
+        signers,
+        detail,
+        checks,
+    }
+}
+
+fn collect_approved_signers(dir: &Path) -> Vec<String> {
+    let Ok(bundle) = lexproof_core::load_release_dir(dir) else {
+        return Vec::new();
+    };
+    let mut signers = Vec::new();
+    for review in &bundle.reviews {
+        if !review.decision.is_approval() {
+            continue;
+        }
+        let name = review.reviewer.name.trim();
+        if !name.is_empty() && !signers.iter().any(|s: &String| s == name) {
+            signers.push(name.to_string());
         }
     }
-    let digest = Sha256::digest(canonical_bytes(&Value::Object(body)));
-    let mut out = String::with_capacity(64);
-    for byte in digest {
-        use std::fmt::Write as _;
-        let _ = write!(out, "{byte:02x}");
+    signers
+}
+
+/// One plain line reporting the Lexproof verdict, release id, and signers.
+pub fn format_lexproof_verdict_line(info: &LexproofReport) -> String {
+    let signers = if info.signers.is_empty() {
+        "none".to_string()
+    } else {
+        info.signers.join(", ")
+    };
+    let release_id = info.release_id.as_deref().unwrap_or("unknown");
+    let head = match info.status.as_str() {
+        "verified" => "verified",
+        "verified_with_warnings" => "verified with warnings",
+        "invalid" => "INVALID",
+        "skipped" => "skipped",
+        _ => "could not verify",
+    };
+    let mut line = format!("lexproof: {head}; release {release_id}; signers: {signers}");
+    if info.status != "verified" && !info.detail.is_empty() {
+        line.push_str("; ");
+        line.push_str(&info.detail);
     }
-    Some(out)
+    line
 }
 
 fn pack_currency_digest_from_docs(pack_docs: &[(String, Value)]) -> Result<String, String> {
@@ -1081,10 +1233,40 @@ pub fn verify_bundle_with_options(folder: &Path, opts: &VerifyOptions<'_>) -> Ve
             lp_release_ok = true;
         }
         if !lp_failed && lp_release_ok && !verified_lexproof_files.is_empty() {
-            v.notes.push(
-                "lexproof: directory hashes and release_id checked; external Lexproof verifier did NOT run (run Python `evidex verify` to invoke it)"
-                    .into(),
-            );
+            let now = match opts.today_override {
+                Some((y, m, d)) => format!("{y:04}-{m:02}-{d:02}T00:00:00Z"),
+                None => utc_now_rfc3339(),
+            };
+            let info = verify_lexproof_dir(&lp_dir, Some(&now), Some(DEFAULT_MAX_CURRENCY_DAYS));
+            match info.status.as_str() {
+                "verified" => {
+                    v.notes.push("lexproof: verified".into());
+                }
+                "verified_with_warnings" => {
+                    v.notes.push("lexproof: verified with warnings".into());
+                }
+                "invalid" => {
+                    lp_failed = true;
+                    let detail = if info.detail.is_empty() {
+                        "invalid"
+                    } else {
+                        info.detail.as_str()
+                    };
+                    v.fail(format!("lexproof: the release does NOT verify: {detail}"));
+                }
+                _ => {
+                    lp_failed = true;
+                    let detail = if info.detail.is_empty() {
+                        "error"
+                    } else {
+                        info.detail.as_str()
+                    };
+                    v.fail(format!(
+                        "lexproof: the verifier could not check it: {detail}"
+                    ));
+                }
+            }
+            v.lexproof = Some(info);
         }
     }
     if opts.require_lexproof
@@ -1316,6 +1498,247 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
+    fn write_signed_lexproof_release(dir: &Path, revoke_reviewer: bool) -> String {
+        use lexproof_core::crypto::{encode_public_key, generate_signing_key, sign_record};
+        use lexproof_core::{
+            Checked, CitationRecord, Compatibility, Decision, Digests, Extraction, Instrument,
+            KeyRecord, Law, LawStatus, Licences, MatchInfo, Provision, Quote, ReleaseRecord,
+            ReviewRecord, Reviewer, SPEC_VERSION, Signature, Source, Tests, citations_digest,
+            domains, release_id, sha256_hex,
+        };
+
+        let publisher = generate_signing_key().unwrap();
+        let reviewer = generate_signing_key().unwrap();
+        let quote_text = "Where personal data relating to a data subject are collected from the data subject, the controller shall provide information.";
+        let citation = CitationRecord {
+            lexproof_version: SPEC_VERSION.into(),
+            kind: "citation".into(),
+            id: "eu-gdpr/a13/13-1".into(),
+            instrument: Instrument {
+                jurisdiction: "EU".into(),
+                title: "GDPR".into(),
+                official_id: Some("CELEX:32016R0679".into()),
+                language: Some("en".into()),
+            },
+            provision: Provision {
+                article: "13".into(),
+                paragraph: Some("1".into()),
+                point: None,
+                annex: None,
+                language: Some("en".into()),
+            },
+            quote: Quote {
+                text: quote_text.into(),
+                sha256: sha256_hex(quote_text.as_bytes()),
+                language: Some("en".into()),
+                context_before: None,
+                context_after: None,
+            },
+            source: Source {
+                url: "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng".into(),
+                retrieved_at: "2026-12-25T10:00:00Z".into(),
+                http_status: Some(200),
+                content_type: Some("text/html".into()),
+                content_sha256: "0".repeat(64),
+                extraction: Extraction {
+                    method: "html_text".into(),
+                    tool: "evidex lexproof export".into(),
+                    page: None,
+                    anchor: None,
+                },
+                snapshot: None,
+            },
+            match_info: MatchInfo {
+                match_type: "exact".into(),
+                normalisation: "lp-norm-v1".into(),
+                offset: Some(0),
+                occurrences: Some(1),
+            },
+            checked: Checked {
+                by: "tool".into(),
+                at: "2026-12-25T10:00:00Z".into(),
+                tool: "evidex lexproof export".into(),
+            },
+            notes: String::new(),
+        };
+        let citations = vec![citation];
+        let tests = Tests {
+            suite: "benchmark/hireflow".into(),
+            cases: 29,
+            metrics: None,
+            digest: None,
+        };
+        let tests_sha = lexproof_core::sha256_of_canonical(&tests).unwrap();
+        let mut release = ReleaseRecord {
+            lexproof_version: SPEC_VERSION.into(),
+            kind: "release".into(),
+            pack: "eu-gdpr".into(),
+            version: "0.1.0".into(),
+            created_at: "2026-12-25T12:00:00Z".into(),
+            rules: vec!["eu-gdpr/A13".into()],
+            law: Law {
+                id: "eu-gdpr".into(),
+                jurisdiction: "EU".into(),
+                title: "Regulation (EU) 2016/679 (GDPR)".into(),
+                status: LawStatus::InForce,
+                adopted_on: Some("2016-04-27".into()),
+                applies_from: Some("2018-05-25".into()),
+                repealed_on: None,
+                checked_on: Some("2026-12-18".into()),
+                checked_by: "computer".into(),
+            },
+            digests: Digests {
+                citations_sha256: citations_digest(&citations).unwrap(),
+                tests_sha256: Some(tests_sha),
+            },
+            tests: Some(tests),
+            changelog: "test".into(),
+            licences: Licences {
+                code: "MIT".into(),
+                pack: "CC-BY-4.0".into(),
+            },
+            compatibility: Compatibility {
+                lexproof: "0.1".into(),
+                evidex_pack_schema: Some("1".into()),
+            },
+            signature: None,
+        };
+        let rid = release_id(&release).unwrap();
+        let mut review = ReviewRecord {
+            lexproof_version: SPEC_VERSION.into(),
+            kind: "review".into(),
+            id: "eu-gdpr@0.1.0/review/1".into(),
+            pack: "eu-gdpr".into(),
+            pack_version: "0.1.0".into(),
+            pack_sha256: rid.clone(),
+            scope: vec!["eu-gdpr/A13".into()],
+            decision: Decision::Approved,
+            notes: None,
+            reviewer: Reviewer {
+                name: "A. Reviewer".into(),
+                role: "Lawyer".into(),
+                jurisdiction: "EU".into(),
+                organisation: None,
+                key: encode_public_key(&reviewer.verifying_key()),
+                credentials: "self-attested".into(),
+            },
+            reviewed_at: "2026-12-25T12:00:00Z".into(),
+            signature: Signature {
+                alg: "Ed25519".into(),
+                key: encode_public_key(&reviewer.verifying_key()),
+                domain: domains::REVIEW.into(),
+                value: String::new(),
+            },
+        };
+        let rev_val = serde_json::to_value(&review).unwrap();
+        review.signature.value = sign_record(&reviewer, domains::REVIEW, &rev_val).unwrap();
+        let pub_sig = sign_record(
+            &publisher,
+            domains::RELEASE,
+            &serde_json::to_value(&release).unwrap(),
+        )
+        .unwrap();
+        release.signature = Some(Signature {
+            alg: "Ed25519".into(),
+            key: encode_public_key(&publisher.verifying_key()),
+            domain: domains::RELEASE.into(),
+            value: pub_sig,
+        });
+        let keys = vec![
+            KeyRecord {
+                lexproof_version: SPEC_VERSION.into(),
+                kind: "key".into(),
+                key: encode_public_key(&publisher.verifying_key()),
+                name: "Publisher".into(),
+                role: "Publisher".into(),
+                jurisdiction: "EU".into(),
+                organisation: None,
+                contact: None,
+                created_at: "2026-12-01T00:00:00Z".into(),
+                revoked_at: None,
+                credentials: "self-attested".into(),
+            },
+            KeyRecord {
+                lexproof_version: SPEC_VERSION.into(),
+                kind: "key".into(),
+                key: encode_public_key(&reviewer.verifying_key()),
+                name: "A. Reviewer".into(),
+                role: "Lawyer".into(),
+                jurisdiction: "EU".into(),
+                organisation: None,
+                contact: None,
+                created_at: "2026-12-01T00:00:00Z".into(),
+                revoked_at: revoke_reviewer.then(|| "2026-12-10T00:00:00Z".into()),
+                credentials: "self-attested".into(),
+            },
+        ];
+        fs::create_dir_all(dir).unwrap();
+        fs::write(
+            dir.join("release.json"),
+            serde_json::to_string_pretty(&release).unwrap(),
+        )
+        .unwrap();
+        fs::write(
+            dir.join("citations.json"),
+            serde_json::to_string_pretty(&citations).unwrap(),
+        )
+        .unwrap();
+        fs::write(
+            dir.join("reviews.json"),
+            serde_json::to_string_pretty(&vec![review]).unwrap(),
+        )
+        .unwrap();
+        fs::write(
+            dir.join("keys.json"),
+            serde_json::to_string_pretty(&keys).unwrap(),
+        )
+        .unwrap();
+        rid
+    }
+
+    fn register_lexproof_files(bundle_dir: &Path, release_id: &str) {
+        let mut m: Value =
+            serde_json::from_str(&fs::read_to_string(bundle_dir.join(MANIFEST)).unwrap()).unwrap();
+        m["files"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|f| f.get("role").and_then(Value::as_str) != Some("lexproof"));
+        for name in [
+            "release.json",
+            "citations.json",
+            "reviews.json",
+            "keys.json",
+        ] {
+            let path = bundle_dir.join("lexproof").join(name);
+            m["files"].as_array_mut().unwrap().push(serde_json::json!({
+                "role": "lexproof",
+                "name": format!("lexproof/{name}"),
+                "sha256": sha256_file(&path).unwrap()
+            }));
+        }
+        m["lexproof"] = serde_json::json!({"dir": "lexproof", "release_id": release_id});
+        fs::write(
+            bundle_dir.join(MANIFEST),
+            serde_json::to_string_pretty(&m).unwrap(),
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn compute_lexproof_release_id_uses_rfc8785_jcs() {
+        let doc = serde_json::json!({
+            "b": "é",
+            "a": 1,
+            "signature": {"alg": "Ed25519", "value": "ignored"}
+        });
+        let got = compute_lexproof_release_id(&doc).unwrap();
+        // RFC 8785 JCS preserves non-ASCII UTF-8 bytes directly (`"é"` not `"\u00e9"`),
+        // unlike Python `json.dumps(ensure_ascii=True)`.
+        let expected_jcs = r#"{"a":1,"b":"é"}"#;
+        let expected = lexproof_core::sha256_hex(expected_jcs.as_bytes());
+        assert_eq!(got, expected);
+    }
+
     #[test]
     fn lexproof_role_and_require_lexproof() {
         let dir = temp_dir("lp");
@@ -1331,17 +1754,12 @@ mod tests {
         };
         assert!(!v.ok);
 
+        // Stub release.json without citations/reviews/keys must fail lexproof_core verification.
         fs::create_dir_all(dir.join("lexproof")).unwrap();
         let rel_path = dir.join("lexproof/release.json");
         let rel_doc = serde_json::json!({"pack": "eu-gdpr", "version": "1", "signature": "sig"});
         fs::write(&rel_path, serde_json::to_string(&rel_doc).unwrap()).unwrap();
-        let rel_id = compute_lexproof_release_id(&rel_doc).unwrap();
-        let rel_doc_no_sig = serde_json::json!({"pack": "eu-gdpr", "version": "1"});
-        assert_eq!(
-            rel_id,
-            compute_lexproof_release_id(&rel_doc_no_sig).unwrap()
-        );
-
+        let stub_id = compute_lexproof_release_id(&rel_doc).unwrap();
         let mut m: Value =
             serde_json::from_str(&fs::read_to_string(dir.join(MANIFEST)).unwrap()).unwrap();
         m["files"].as_array_mut().unwrap().push(serde_json::json!({
@@ -1349,7 +1767,7 @@ mod tests {
             "name": "lexproof/release.json",
             "sha256": sha256_file(&rel_path).unwrap()
         }));
-        // Missing manifest.lexproof must fail --require-lexproof.
+        m["lexproof"] = serde_json::json!({"dir": "lexproof", "release_id": stub_id});
         fs::write(
             dir.join(MANIFEST),
             serde_json::to_string_pretty(&m).unwrap(),
@@ -1365,31 +1783,36 @@ mod tests {
             panic!("expected Checked");
         };
         assert!(!v.ok);
+        assert!(
+            v.problems
+                .iter()
+                .any(|p| p.contains("lexproof: the verifier could not check it"))
+        );
 
-        // Matching computed release_id passes and emits truthful note.
-        m["lexproof"] = serde_json::json!({"dir": "lexproof", "release_id": rel_id});
-        fs::write(
-            dir.join(MANIFEST),
-            serde_json::to_string_pretty(&m).unwrap(),
-        )
-        .unwrap();
+        // Full signed Lexproof release verifies cleanly via lexproof_core::verify_dir_at.
+        let _ = fs::remove_dir_all(dir.join("lexproof"));
+        let rel_id = write_signed_lexproof_release(&dir.join("lexproof"), false);
+        register_lexproof_files(&dir, &rel_id);
         let VerifyOutcome::Checked(v) = verify_bundle_with_options(
             &dir,
             &VerifyOptions {
                 require_lexproof: true,
+                today_override: Some((2026, 12, 30)),
                 ..Default::default()
             },
         ) else {
             panic!("expected Checked");
         };
         assert!(v.ok, "problems: {:?}", v.problems);
-        assert!(
-            v.notes
-                .iter()
-                .any(|n| n.contains("external Lexproof verifier did NOT run"))
-        );
+        assert!(v.notes.iter().any(|n| n == "lexproof: verified"));
+        let lp = v.lexproof.expect("expected lexproof report");
+        assert_eq!(lp.status, "verified");
+        assert_eq!(lp.release_id.as_deref(), Some(rel_id.as_str()));
+        assert_eq!(lp.signers, vec!["A. Reviewer"]);
 
         // Bad dir in manifest.lexproof must fail.
+        let mut m: Value =
+            serde_json::from_str(&fs::read_to_string(dir.join(MANIFEST)).unwrap()).unwrap();
         m["lexproof"] = serde_json::json!({"dir": "../evil", "release_id": rel_id});
         fs::write(
             dir.join(MANIFEST),
@@ -1424,11 +1847,48 @@ mod tests {
             panic!("expected Checked");
         };
         assert!(!v.ok);
+        assert!(!v.notes.iter().any(|n| n.contains("lexproof: verified")));
+
+        // Tampered quote inside citations.json (even after re-hashing manifest!) must fail verification.
+        let cit_path = dir.join("lexproof/citations.json");
+        let mut cits: Value =
+            serde_json::from_str(&fs::read_to_string(&cit_path).unwrap()).unwrap();
+        cits[0]["quote"]["text"] = Value::String("Tampered legal quote text.".into());
+        fs::write(&cit_path, serde_json::to_string_pretty(&cits).unwrap()).unwrap();
+        register_lexproof_files(&dir, &rel_id);
+        let VerifyOutcome::Checked(v) = verify_bundle_with_options(
+            &dir,
+            &VerifyOptions {
+                require_lexproof: true,
+                today_override: Some((2026, 12, 30)),
+                ..Default::default()
+            },
+        ) else {
+            panic!("expected Checked");
+        };
+        assert!(!v.ok);
         assert!(
-            !v.notes
+            v.problems
                 .iter()
-                .any(|n| n.contains("external Lexproof verifier did NOT run"))
+                .any(|p| p.contains("lexproof: the release does NOT verify"))
         );
+
+        // Revoked reviewer key (even with valid bundle file hashes) must fail verification.
+        let _ = fs::remove_dir_all(dir.join("lexproof"));
+        let revoked_id = write_signed_lexproof_release(&dir.join("lexproof"), true);
+        register_lexproof_files(&dir, &revoked_id);
+        let VerifyOutcome::Checked(v) = verify_bundle_with_options(
+            &dir,
+            &VerifyOptions {
+                require_lexproof: true,
+                today_override: Some((2026, 12, 30)),
+                ..Default::default()
+            },
+        ) else {
+            panic!("expected Checked");
+        };
+        assert!(!v.ok);
+        assert!(v.problems.iter().any(|p| p.contains("revoked")));
         let _ = fs::remove_dir_all(&dir);
     }
 

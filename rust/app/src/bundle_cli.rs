@@ -126,6 +126,7 @@ pub fn run_bundle(args: &[OsString], out: &mut impl Write, err: &mut impl Write)
     let mut records: Vec<(String, PathBuf)> = Vec::new();
     let mut bundle_seq: Option<u64> = None;
     let mut include_pack_currency_digest = false;
+    let mut lexproof: Option<PathBuf> = None;
 
     let mut i = 0;
     while i < tokens.len() {
@@ -226,6 +227,19 @@ pub fn run_bundle(args: &[OsString], out: &mut impl Write, err: &mut impl Write)
         } {
             key = Some(PathBuf::from(v));
             matched = true;
+        } else if let Some(v) = match take_opt(&tokens, &mut i, "--lexproof") {
+            Ok(x) => x,
+            Err(e) => {
+                let _ = write_line(err, &format!("evidex bundle: error: {e}"));
+                return ExitCode::from(2);
+            }
+        } {
+            if lexproof.is_some() {
+                let _ = write_line(err, "evidex bundle: error: duplicate --lexproof");
+                return ExitCode::from(2);
+            }
+            lexproof = Some(PathBuf::from(v));
+            matched = true;
         } else if let Some(v) = match take_opt(&tokens, &mut i, "-o") {
             Ok(Some(v)) => Some(v),
             Ok(None) => match take_opt(&tokens, &mut i, "--out") {
@@ -302,6 +316,7 @@ pub fn run_bundle(args: &[OsString], out: &mut impl Write, err: &mut impl Write)
         records: &records,
         bundle_seq,
         include_pack_currency_digest,
+        lexproof: lexproof.as_deref(),
     };
     match make_bundle(&req) {
         Ok(m) => {
