@@ -1083,6 +1083,7 @@ const MAX_LEXPROOF_TOTAL_BYTES: u64 = 100 * 1024 * 1024;
 fn collect_regular_files_sorted(
     cur: &Path,
     depth: usize,
+    seen_entries: &mut usize,
     total_bytes: &mut u64,
     out: &mut Vec<PathBuf>,
 ) -> Result<(), String> {
@@ -1098,12 +1099,13 @@ fn collect_regular_files_sorted(
         .collect::<Result<_, _>>()?;
     entries.sort();
     for path in entries {
-        if out.len() >= MAX_LEXPROOF_ENTRIES {
+        if *seen_entries >= MAX_LEXPROOF_ENTRIES {
             return Err(format!(
-                "{}: Lexproof release directory exceeds {MAX_LEXPROOF_ENTRIES} files",
+                "{}: Lexproof release directory exceeds {MAX_LEXPROOF_ENTRIES} entries",
                 cur.display()
             ));
         }
+        *seen_entries += 1;
         let meta = fs::symlink_metadata(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         if meta.file_type().is_symlink() {
             return Err(format!(
@@ -1112,7 +1114,7 @@ fn collect_regular_files_sorted(
             ));
         }
         if meta.is_dir() {
-            collect_regular_files_sorted(&path, depth + 1, total_bytes, out)?;
+            collect_regular_files_sorted(&path, depth + 1, seen_entries, total_bytes, out)?;
         } else if meta.is_file() {
             let len = meta.len();
             if len > MAX_LEXPROOF_FILE_BYTES {
@@ -1240,8 +1242,9 @@ fn copy_lexproof(
     };
 
     let mut paths = Vec::new();
+    let mut seen_entries = 0usize;
     let mut total_bytes = 0u64;
-    collect_regular_files_sorted(src, 0, &mut total_bytes, &mut paths)?;
+    collect_regular_files_sorted(src, 0, &mut seen_entries, &mut total_bytes, &mut paths)?;
     paths.sort();
     let mut copied = 0usize;
     let mut copied_total = 0u64;
@@ -1413,10 +1416,25 @@ mod lexproof_bundle_tests {
                 assert!(err.contains("not a regular file or directory"), "{err}");
             }
         }
+        let mut seen = 0usize;
         let mut total = MAX_LEXPROOF_TOTAL_BYTES;
         let mut out_paths = Vec::new();
-        let err = collect_regular_files_sorted(&dir, 0, &mut total, &mut out_paths);
+        let err = collect_regular_files_sorted(&dir, 0, &mut seen, &mut total, &mut out_paths);
         assert!(err.is_err(), "expected total byte cap error");
+
+        let mut seen_full = MAX_LEXPROOF_ENTRIES;
+        let mut total_ok = 0u64;
+        let mut out_dirs = Vec::new();
+        let empty_dirs = dir.join("empty-dirs");
+        fs::create_dir_all(empty_dirs.join("sub")).unwrap();
+        let err = collect_regular_files_sorted(
+            &empty_dirs,
+            0,
+            &mut seen_full,
+            &mut total_ok,
+            &mut out_dirs,
+        );
+        assert!(err.is_err(), "expected entry cap error on subdirectory");
         let _ = fs::remove_dir_all(&dir);
     }
 }

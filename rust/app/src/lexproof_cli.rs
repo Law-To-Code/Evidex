@@ -491,12 +491,13 @@ pub fn html_to_text(html: &str) -> String {
             Some(b) => (true, b.trim()),
             None => (false, raw_tag),
         };
-        let is_self_closing = !is_end && body.ends_with('/');
         let name: String = body
             .bytes()
             .take_while(|b| b.is_ascii_alphanumeric() || *b == b'-' || *b == b':')
             .map(|b| (b as char).to_ascii_lowercase())
             .collect();
+        let is_self_closing =
+            !is_end && !HTML_SKIP_TAGS.contains(&name.as_str()) && body.ends_with('/');
         if name.is_empty() {
             continue;
         }
@@ -1109,6 +1110,12 @@ fn write_release(
     citations: &[CitationRecord],
     release: &ReleaseRecord,
 ) -> Result<Vec<String>, String> {
+    if out.as_os_str() == "." || out.file_name().is_none() {
+        return Err(format!(
+            "{}: pass a named subdirectory for --out; nothing written",
+            out.display()
+        ));
+    }
     if let Ok(meta) = fs::symlink_metadata(out)
         && (meta.file_type().is_symlink() || !meta.is_dir())
     {
@@ -1185,6 +1192,18 @@ fn write_release(
                 "reviews.json",
                 "keys.json",
             ];
+            for file_name in FILES {
+                let target = out.join(file_name);
+                if let Ok(tmeta) = fs::symlink_metadata(&target)
+                    && tmeta.file_type().is_symlink()
+                {
+                    let _ = fs::remove_dir_all(&stage);
+                    return Err(format!(
+                        "{}: refusing to overwrite symlink; nothing written",
+                        target.display()
+                    ));
+                }
+            }
             let backup = parent.join(format!(".{name}.bak.{nonce}"));
             fs::create_dir(&backup).map_err(|e| {
                 let _ = fs::remove_dir_all(&stage);
@@ -1195,7 +1214,7 @@ fn write_release(
             for file_name in FILES {
                 let target = out.join(file_name);
                 if let Ok(tmeta) = fs::symlink_metadata(&target)
-                    && (tmeta.is_file() || tmeta.file_type().is_symlink())
+                    && tmeta.is_file()
                 {
                     if let Err(e) = fs::rename(&target, backup.join(file_name)) {
                         for prev in &backed_up {
@@ -1668,7 +1687,87 @@ mod tests {
             out_str.contains("existing currency.json was kept"),
             "{out_str}"
         );
-        assert!(out_dir.join("release.json").is_file());
+        let rel_text = fs::read_to_string(out_dir.join("release.json")).unwrap();
+        assert_ne!(rel_text, "old");
+        let rel_json: Value = serde_json::from_str(&rel_text).unwrap();
+        assert_eq!(rel_json["kind"], "release");
+        assert_eq!(
+            fs::read_to_string(out_dir.join("currency.json")).unwrap(),
+            "{}"
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn html_to_text_does_not_self_close_skip_tags() {
+        let html = concat!(
+            "<p>Before</p>",
+            "<script/>alert(1)</script>",
+            "<script src=https://example.com/a/>code()</script>",
+            "<template/>hidden</template>",
+            "<p>After</p>"
+        );
+        let text = html_to_text(html);
+        assert!(text.contains("Before"), "{text:?}");
+        assert!(text.contains("After"), "{text:?}");
+        assert!(!text.contains("alert(1)"), "{text:?}");
+        assert!(!text.contains("code()"), "{text:?}");
+        assert!(!text.contains("hidden"), "{text:?}");
+    }
+
+    #[test]
+    fn export_refuses_dot_and_symlink_record_file() {
+        let dir = temp_dir("dot-and-sym");
+        let source = dir.join("source.txt");
+        fs::write(&source, format!("Preamble.\n{QUOTE_13_1}\n")).unwrap();
+        let mut stdout = Vec::new();
+        let mut stderr = Vec::new();
+        let code = run_lexproof(
+            &[
+                "export".into(),
+                "--pack".into(),
+                gdpr_pack_path().into_os_string(),
+                "--source-file".into(),
+                source.clone().into_os_string(),
+                "--out".into(),
+                ".".into(),
+            ],
+            &mut stdout,
+            &mut stderr,
+        );
+        assert_eq!(code, ExitCode::from(1));
+
+        #[cfg(unix)]
+        {
+            let out_dir = dir.join("rel");
+            let real = dir.join("real.json");
+            fs::create_dir_all(&out_dir).unwrap();
+            fs::write(&real, "keep-target").unwrap();
+            std::os::unix::fs::symlink(&real, out_dir.join("release.json")).unwrap();
+            let mut stdout2 = Vec::new();
+            let mut stderr2 = Vec::new();
+            let code = run_lexproof(
+                &[
+                    "export".into(),
+                    "--pack".into(),
+                    gdpr_pack_path().into_os_string(),
+                    "--source-file".into(),
+                    source.into_os_string(),
+                    "--out".into(),
+                    out_dir.clone().into_os_string(),
+                ],
+                &mut stdout2,
+                &mut stderr2,
+            );
+            assert_eq!(code, ExitCode::from(1));
+            assert_eq!(fs::read_to_string(&real).unwrap(), "keep-target");
+            assert!(
+                fs::symlink_metadata(out_dir.join("release.json"))
+                    .unwrap()
+                    .file_type()
+                    .is_symlink()
+            );
+        }
         let _ = fs::remove_dir_all(&dir);
     }
 }
