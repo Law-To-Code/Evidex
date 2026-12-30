@@ -243,6 +243,7 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 [[package]]
 name = "lexproof-core"
 version = "0.1.0-dev"
+source = "git+https://github.com/Law-To-Code/lexproof?rev=91d8a12daa8e95951e5e3b380763d8ee020e1389#91d8a12daa8e95951e5e3b380763d8ee020e1389"
 dependencies = [
  "base64",
  "ed25519-dalek",

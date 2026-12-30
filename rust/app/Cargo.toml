@@ -17,7 +17,7 @@ discover-rs = { path = "../discover-rs" }
 eval-core-rs = { path = "../eval-core-rs" }
 history-rs = { path = "../history-rs" }
 html-rs = { path = "../html-rs" }
-lexproof-core = { path = "../../../lexproof/crates/lexproof-core" }
+lexproof-core = { git = "https://github.com/Law-To-Code/lexproof", rev = "91d8a12daa8e95951e5e3b380763d8ee020e1389" }
 record-files-rs = { path = "../record-files-rs" }
 sarif-rs = { path = "../sarif-rs" }
 screen-rs = { path = "../screen-rs" }

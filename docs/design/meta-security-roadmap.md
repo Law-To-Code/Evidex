@@ -201,7 +201,7 @@ flowchart LR
 ### Workstream 10 — Pure-Rust Parity Hygiene *(mostly completed in PR #21)*
 1. **Stale docs (`README.md:102`, `CONTRIBUTING.md:28`, `rust/README.md`, `rust/DECISIONS.md:473`)** — updated in PR #21.
 2. **Untracked crate `target/` dirs** (`core-data-rs`, `diff-rs`, `git-blame-rs`, `html-rs`, `sarif-rs`, `sql-ddl-rs`) — ignored via `rust/.gitignore` (`/*/target/`) in PR #21.
-3. **`lexproof` Python-only status & `ROLES` rejection** — resolved: `lexproof export`, `bundle --lexproof`, `verify` (calling `lexproof_core::verify_dir_at`), and `doctor` are now implemented in Rust via a local `lexproof-core` path dependency (see [`docs/lexproof.md`](../lexproof.md)); distribution/CI dependency decision remains open.
+3. **`lexproof` Python-only status & `ROLES` rejection** — resolved: `lexproof export`, `bundle --lexproof`, `verify` (calling `lexproof_core::verify_dir_with_signers_at`), and `doctor` are now implemented in Rust via `lexproof-core` pinned from public `Law-To-Code/lexproof` (see [`docs/lexproof.md`](../lexproof.md)).
 4. **Crate license metadata** — `license = "MIT"` added across all 46 `rust/*/Cargo.toml` in PR #21 (packs under `packs/` remain CC-BY-4.0 and are not embedded in Rust crates).
 5. **Minor demo YAML anchor parity check** — confirm whether any `demo [inventory.yaml]` YAML anchor formatting difference between PyYAML and `rust/yaml-rs` (`emitter.rs`) is accepted or should be normalized.
 
@@ -239,7 +239,7 @@ flowchart LR
 
 ## 7. Resolved & Open Decisions
 
-1. **`lexproof` Rust port (implemented via path dependency; distribution decision open):** `lexproof export`, `bundle --lexproof` (with beside-report/pack auto-discovery), `verify` calling `lexproof_core::verify_dir_at` (keeping `--require-lexproof`), and `doctor` Lexproof trust line are all wired in Rust. `lexproof-core` is currently `publish = false` in private `Law-To-Code/lexproof`; choose crates.io + tag, git dependency once public, or vendored copy before merging for CI.
+1. **`lexproof` Rust port (resolved via pinned public git dependency):** `lexproof export`, `bundle --lexproof` (with beside-report/pack auto-discovery), `verify` calling `lexproof_core::verify_dir_with_signers_at` (keeping `--require-lexproof`), and `doctor` Lexproof trust line are wired in Rust using `lexproof-core` pinned from public `Law-To-Code/lexproof` at `91d8a12daa8e95951e5e3b380763d8ee020e1389`.
 2. **`evidence_brief` CLI wiring (Step 0):** Exposed opt-in via `evidex discover --briefs FILE` (structure-only JSON sidecar), with typed `UnconfirmedInventory` / `ConfirmedInventory` wrappers in `rust/discover-rs/src/evidence_brief.rs`.
 3. **Demo YAML anchor parity (decided):** PyYAML vs. `rust/yaml-rs` (`emitter.rs`) anchor formatting differences on `demo` `inventory.yaml` are accepted as non-semantic YAML formatting differences.
 4. **Deeper reference reads (decided):** Full *PrivacyLib* and *JiTTesting* articles fetched and reviewed prior to locking Phase 2/3 specs.

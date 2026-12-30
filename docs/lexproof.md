@@ -9,12 +9,11 @@ since. Evidex can export records for its rule packs and hand them, inside a bund
 > `src/evidex/bundle.py`, `src/evidex/setup.py`) and the pure-Rust CLI (`rust/app`,
 > `rust/validation-rs`, `rust/eval-core-rs`) now implement `evidex lexproof export`,
 > `evidex bundle --lexproof DIR` (with `lexproof-eu-gdpr/` / `lexproof/` auto-discovery beside a
-> report or pack), `evidex verify` (calling `lexproof_core::verify_dir_at` directly in Rust and
+> report or pack), `evidex verify` (calling `lexproof_core::verify_dir_with_signers_at` directly in Rust and
 > supporting `--require-lexproof`), and the Lexproof trust line in `evidex doctor`.
-> `lexproof-core` is currently `publish = false` in the private `Law-To-Code/lexproof`
-> repository, so the Rust crates use a local path dependency (`../../../lexproof/crates/lexproof-core`)
-> while co-developing. Evidex's `canon-rs` remains untouched; all Lexproof digests and release
-> IDs in Rust use RFC 8785 JCS via `lexproof-core`.
+> The Rust crates depend on `lexproof-core` from the public `Law-To-Code/lexproof` repository
+> pinned to commit `91d8a12daa8e95951e5e3b380763d8ee020e1389`. Evidex's `canon-rs` remains
+> untouched; all Lexproof digests and release IDs use RFC 8785 JCS.
 
 ## Export
 
