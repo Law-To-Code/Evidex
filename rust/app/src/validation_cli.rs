@@ -6,8 +6,8 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use validation_rs::bundle::{
-    MAX_AGE_DAYS_LIMIT, VerifyOptions, VerifyOutcome, is_valid_sha256_digest,
-    verify_bundle_with_options,
+    MAX_AGE_DAYS_LIMIT, VerifyOptions, VerifyOutcome, format_lexproof_verdict_line,
+    is_valid_sha256_digest, verify_bundle_with_options,
 };
 use validation_rs::leak_lint::{
     format_report as format_leak_report, scan_path as scan_output_leaks,
@@ -318,6 +318,11 @@ pub fn run_verify(
         if !write_line(out, &format!("note: {note}")) {
             return Some(ExitCode::FAILURE);
         }
+    }
+    if let Some(ref lp) = v.lexproof
+        && !write_line(out, &format_lexproof_verdict_line(lp))
+    {
+        return Some(ExitCode::FAILURE);
     }
     let mut failed = !v.ok;
     if v.ok {

@@ -6,6 +6,7 @@ mod discover_cli;
 mod distill_cli;
 mod eval_cli;
 mod help_cli;
+mod lexproof_cli;
 mod live_postgres;
 mod live_site;
 mod native;
@@ -55,7 +56,7 @@ pub fn dispatch_pure_rust(
     if is_known_command(&cmd) && wants_help(rest) {
         if matches!(
             cmd.as_ref(),
-            "plan" | "signoff" | "history" | "import-findings" | "distill"
+            "plan" | "signoff" | "history" | "import-findings" | "distill" | "lexproof"
         ) && let Some(sub) = rest.first().and_then(|s| s.to_str())
             && let Some(code) = help_cli::print_nested_help(&cmd, sub, out)
         {
@@ -75,6 +76,7 @@ pub fn dispatch_pure_rust(
         "review-pack" => return eval_cli::run_review_pack(rest, out, err),
         "bundle" => return bundle_cli::run_bundle(rest, out, err),
         "keygen" => return bundle_cli::run_keygen(rest, out, err),
+        "lexproof" => return lexproof_cli::run_lexproof(rest, out, err),
         _ => {}
     }
     if let Some(code) = native::dispatch_io(argv, out, err) {
@@ -123,6 +125,7 @@ fn is_known_command(cmd: &str) -> bool {
             | "screen"
             | "review-pack"
             | "distill"
+            | "lexproof"
     )
 }
 

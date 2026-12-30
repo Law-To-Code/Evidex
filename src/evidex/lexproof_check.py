@@ -15,7 +15,7 @@ import subprocess  # nosec B404 - runs the lexproof verifier with fixed argument
 from pathlib import Path
 from typing import Any
 
-from evidex._canon import canonical_bytes
+from evidex.lexproof import jcs_bytes
 
 
 def find_lexproof_bin() -> str | None:
@@ -54,7 +54,7 @@ def read_release_dir(path: str | Path) -> dict[str, Any] | None:
             if isinstance(name, str) and name.strip() and name.strip() not in signers:
                 signers.append(name.strip())
     return {
-        "release_id": hashlib.sha256(canonical_bytes(body)).hexdigest(),
+        "release_id": hashlib.sha256(jcs_bytes(body)).hexdigest(),
         "pack": release.get("pack"),
         "version": release.get("version"),
         "signed": "signature" in release,
@@ -108,6 +108,8 @@ def verify_lexproof_dir(path: str | Path, binary: str | None = None) -> dict[str
         return info
     status = str(verdict["status"])
     info["status"] = status if status in ("verified", "verified_with_warnings", "invalid") else "error"
+    if info["status"] in ("invalid", "error"):
+        info["signers"] = []
     if isinstance(verdict.get("release_id"), str) and verdict["release_id"]:
         info["release_id"] = verdict["release_id"]
     checks = verdict.get("checks")
@@ -153,12 +155,11 @@ def format_verdict_line(info: dict[str, Any]) -> str:
 
 def find_lexproof_dir() -> Path | None:
     """The Lexproof release directory doctor checks: EVIDEX_LEXPROOF_DIR, else the default."""
-    candidates: list[Path] = []
     env = os.environ.get("EVIDEX_LEXPROOF_DIR")
     if env:
-        candidates.append(Path(env))
-    candidates.extend([Path.cwd() / "lexproof-eu-gdpr", Path.cwd() / "lexproof"])
-    for candidate in candidates:
+        candidate = Path(env)
+        return candidate if candidate.is_dir() and (candidate / "release.json").is_file() else None
+    for candidate in (Path.cwd() / "lexproof-eu-gdpr", Path.cwd() / "lexproof"):
         if candidate.is_dir() and (candidate / "release.json").is_file():
             return candidate
     return None

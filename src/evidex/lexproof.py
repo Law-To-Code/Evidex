@@ -25,8 +25,90 @@ from typing import Any
 from urllib.parse import urlparse
 
 from evidex import __version__
-from evidex._canon import canonical_bytes
 from evidex.packs import load_pack
+
+
+def _jcs_format_float(value: float) -> str:
+    """Format a finite float per RFC 8785 §3.2.2.3 (ECMA-262 Number::toString)."""
+    import math
+
+    if not math.isfinite(value):
+        raise ValueError(f"RFC 8785 JCS does not allow non-finite number: {value!r}")
+    if value == 0.0:
+        return "0"
+    sign = "-" if value < 0 else ""
+    s = repr(abs(value))
+    if "e" in s or "E" in s:
+        mant, exp_str = s.lower().split("e", 1)
+        exp = int(exp_str)
+    else:
+        mant, exp = s, 0
+    if "." in mant:
+        int_part, frac_part = mant.split(".", 1)
+        digits = int_part + frac_part
+        exp -= len(frac_part)
+    else:
+        digits = mant
+    digits = digits.lstrip("0")
+    # Now value = int(digits) * 10**exp; strip trailing zeros while updating exp.
+    stripped = digits.rstrip("0")
+    exp += len(digits) - len(stripped)
+    digits = stripped
+    k = len(digits)
+    n = exp + k  # decimal point sits n places after the start of digits
+    if k <= n <= 21:
+        body = digits + "0" * (n - k)
+    elif 0 < n <= 21:
+        body = digits[:n] + "." + digits[n:]
+    elif -6 < n <= 0:
+        body = "0." + "0" * (-n) + digits
+    elif k == 1:
+        e = n - 1
+        body = f"{digits}e{'+' if e >= 0 else '-'}{abs(e)}"
+    else:
+        e = n - 1
+        body = f"{digits[0]}.{digits[1:]}e{'+' if e >= 0 else '-'}{abs(e)}"
+    return sign + body
+
+
+def _jcs_write(value: Any, parts: list[str]) -> None:
+    if value is None:
+        parts.append("null")
+    elif isinstance(value, bool):
+        parts.append("true" if value else "false")
+    elif isinstance(value, int):
+        parts.append(str(value))
+    elif isinstance(value, float):
+        parts.append(_jcs_format_float(value))
+    elif isinstance(value, str):
+        parts.append(json.dumps(value, ensure_ascii=False, separators=(",", ":")))
+    elif isinstance(value, (list, tuple)):
+        parts.append("[")
+        for i, item in enumerate(value):
+            if i:
+                parts.append(",")
+            _jcs_write(item, parts)
+        parts.append("]")
+    elif isinstance(value, dict):
+        parts.append("{")
+        items = sorted(value.items(), key=lambda kv: str(kv[0]).encode("utf-16-be"))
+        for i, (k, v) in enumerate(items):
+            if i:
+                parts.append(",")
+            parts.append(json.dumps(str(k), ensure_ascii=False, separators=(",", ":")))
+            parts.append(":")
+            _jcs_write(v, parts)
+        parts.append("}")
+    else:
+        raise TypeError(f"unsupported JSON value for RFC 8785 JCS: {type(value).__name__}")
+
+
+def jcs_bytes(value: Any) -> bytes:
+    """RFC 8785 JSON Canonicalization Scheme bytes (UTF-8, UTF-16 code-unit key order)."""
+    parts: list[str] = []
+    _jcs_write(value, parts)
+    return "".join(parts).encode("utf-8")
+
 
 LEXPROOF_VERSION = "0.1"
 EXPORT_TOOL = "evidex lexproof export"
@@ -38,6 +120,75 @@ INSTRUMENT = {
     "language": "en",
 }
 LAW_TITLE = "Regulation (EU) 2016/679 (GDPR)"
+
+
+def _non_empty_str(mapping: Any, key: str) -> str | None:
+    if not isinstance(mapping, dict):
+        return None
+    val = mapping.get(key)
+    if isinstance(val, str):
+        s = val.strip()
+        if s:
+            return s
+    return None
+
+
+def _instrument_and_law(pack: dict[str, Any]) -> tuple[dict[str, Any], str]:
+    """Derive citation `instrument` and release `law.title` from pack metadata.
+
+    Keeps the canonical EU GDPR defaults for `eu-gdpr` when fields are omitted;
+    for every other pack, derives values strictly from pack metadata without
+    leaking GDPR fields.
+    """
+    pack_meta = pack.get("pack") or {}
+    regime = pack.get("regime") or {}
+    pack_id = _non_empty_str(pack_meta, "id") or "eu-gdpr"
+    is_gdpr = pack_id == "eu-gdpr"
+
+    jurisdiction = _non_empty_str(pack_meta, "jurisdiction")
+    if jurisdiction is None and is_gdpr:
+        jurisdiction = INSTRUMENT["jurisdiction"]
+    if jurisdiction is None:
+        rj = _non_empty_str(regime, "jurisdiction")
+        if rj:
+            jurisdiction = rj.split(",", 1)[0].strip()
+    if not jurisdiction:
+        prefix = pack_id.split("-", 1)[0].strip()
+        jurisdiction = prefix.upper() if prefix else "unknown"
+
+    title = _non_empty_str(pack_meta, "instrument") if not is_gdpr else None
+    if title is None:
+        title = _non_empty_str(pack_meta, "title")
+    if title is None and is_gdpr:
+        title = INSTRUMENT["title"]
+    if not title:
+        title = pack_id
+
+    official_id = _non_empty_str(pack_meta, "official_id")
+    if official_id is None and is_gdpr:
+        official_id = INSTRUMENT["official_id"]
+
+    language = _non_empty_str(pack_meta, "language_of_source")
+    if language is None and is_gdpr:
+        language = INSTRUMENT["language"]
+
+    law_title = _non_empty_str(pack_meta, "law_title")
+    if law_title is None and is_gdpr:
+        law_title = LAW_TITLE
+    if not law_title:
+        law_title = title
+
+    instrument: dict[str, Any] = {
+        "jurisdiction": jurisdiction,
+        "title": title,
+    }
+    if official_id is not None:
+        instrument["official_id"] = official_id
+    if language is not None:
+        instrument["language"] = language
+    return instrument, law_title
+
+
 DEFAULT_SOURCE_URL = "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng"
 _CITATION_ID = re.compile(r"^[a-z0-9][a-z0-9._/-]{0,127}$")
 _REF = re.compile(r"^(\d+[A-Za-z]?)(?:\(([^()]+)\))?(?:\(([^()]+)\))?$")
@@ -280,6 +431,8 @@ def export_citations(
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Build citation records for the quotes found in `source_text`, plus warnings."""
     pack_id = str((pack.get("pack") or {}).get("id") or "eu-gdpr")
+    instrument, _ = _instrument_and_law(pack)
+    quote_lang = instrument.get("language")
     citations: list[dict[str, Any]] = []
     warnings: list[str] = []
     used: set[str] = set()
@@ -318,18 +471,20 @@ def export_citations(
         }
         if status is not None:
             source["http_status"] = status
+        quote_doc: dict[str, Any] = {
+            "text": text,
+            "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        }
+        if quote_lang is not None:
+            quote_doc["language"] = quote_lang
         citations.append(
             {
                 "lexproof_version": LEXPROOF_VERSION,
                 "kind": "citation",
                 "id": cid,
-                "instrument": dict(INSTRUMENT),
+                "instrument": dict(instrument),
                 "provision": provision,
-                "quote": {
-                    "text": text,
-                    "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
-                    "language": "en",
-                },
+                "quote": quote_doc,
                 "source": source,
                 "match": {
                     "type": "exact" if text in source_text else "normalised",
@@ -353,11 +508,12 @@ def build_release(
     pack: dict[str, Any], citations: list[dict[str, Any]], version: str, now: str
 ) -> dict[str, Any]:
     pack_id = str((pack.get("pack") or {}).get("id") or "eu-gdpr")
+    instrument, law_title = _instrument_and_law(pack)
     law_status = (pack.get("pack") or {}).get("law_status") or {}
     law: dict[str, Any] = {
         "id": pack_id,
-        "jurisdiction": "EU",
-        "title": LAW_TITLE,
+        "jurisdiction": instrument["jurisdiction"],
+        "title": law_title,
         "status": str(law_status.get("status") or "in_force"),
         "checked_by": "computer",
     }
@@ -367,7 +523,7 @@ def build_release(
     if law_status.get("repealed_on") is not None:
         law["repealed_on"] = _iso(law_status["repealed_on"])
     ordered = sorted(citations, key=lambda c: c["id"])
-    digest = hashlib.sha256(canonical_bytes(ordered)).hexdigest()
+    digest = hashlib.sha256(jcs_bytes(ordered)).hexdigest()
     rules = sorted(str(r["id"]) for r in pack.get("rules") or [] if isinstance(r, dict) and r.get("id"))
     return {
         "lexproof_version": LEXPROOF_VERSION,
@@ -385,9 +541,9 @@ def build_release(
 
 
 def release_id(release: dict[str, Any]) -> str:
-    """SHA-256 of the canonical JSON bytes of the release without `signature`."""
+    """SHA-256 of the RFC 8785 JCS bytes of the release without `signature`."""
     body = {k: v for k, v in release.items() if k != "signature"}
-    return hashlib.sha256(canonical_bytes(body)).hexdigest()
+    return hashlib.sha256(jcs_bytes(body)).hexdigest()
 
 
 def write_release(out: Path, citations: list[dict[str, Any]], release: dict[str, Any]) -> None:

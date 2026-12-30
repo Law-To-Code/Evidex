@@ -281,7 +281,7 @@ Open technical decisions:
   component-by-component symlink checks, UTC date formatting, and count/time budgets.
 - **`rust/app`** (historical Wave 0 note: originally generated as a 6-command clap front door
   with `RUST_ANYTHING_MODE=old` Python fallback). **Current status:** `rust/app` now serves
-  25/26 commands natively with no Python fallback (`lexproof` remains Python-only);
+  26/26 commands natively with no Python fallback (including `lexproof` via `lexproof-core` pinned from `Law-To-Code/lexproof`);
   `RUST_ANYTHING_UNIT_*` / `RUST_ANYTHING_MODE` fallback was removed. `rust/app-cases/` stays
   out of the PR (regenerate with `rust-anything app record`).
   PyYAML vs. `rust/yaml-rs` (`emitter.rs`) anchor formatting differences on `demo`

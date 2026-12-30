@@ -324,7 +324,121 @@ pub fn doctor_checks(opa: Option<&str>, max_source_age: Option<i64>) -> Vec<Doct
         detail: "built in (native Rust)".to_string(),
         fix: String::new(),
     });
+    checks.push(lexproof_check());
     checks
+}
+
+fn is_lexproof_dir(candidate: &Path) -> bool {
+    let is_sym = fs::symlink_metadata(candidate)
+        .map(|m| m.file_type().is_symlink())
+        .unwrap_or(false);
+    !is_sym && candidate.is_dir() && candidate.join("release.json").is_file()
+}
+
+fn find_lexproof_dir_for(env_dir: Option<&std::ffi::OsStr>, cwd: Option<&Path>) -> Option<PathBuf> {
+    if let Some(dir) = env_dir.filter(|s| !s.is_empty()) {
+        let candidate = PathBuf::from(dir);
+        return is_lexproof_dir(&candidate).then_some(candidate);
+    }
+    if let Some(cwd) = cwd {
+        for name in ["lexproof-eu-gdpr", "lexproof"] {
+            let candidate = cwd.join(name);
+            if is_lexproof_dir(&candidate) {
+                return Some(candidate);
+            }
+        }
+    }
+    None
+}
+
+pub fn find_lexproof_dir() -> Option<PathBuf> {
+    let env_dir = env::var_os("EVIDEX_LEXPROOF_DIR");
+    let cwd = env::current_dir().ok();
+    find_lexproof_dir_for(env_dir.as_deref(), cwd.as_deref())
+}
+
+fn lexproof_check_for(env_dir: Option<&std::ffi::OsStr>, cwd: Option<&Path>) -> DoctorCheck {
+    let name = "Lexproof records".to_string();
+    let env_set = env_dir.filter(|s| !s.is_empty());
+    let Some(folder) = find_lexproof_dir_for(env_set, cwd) else {
+        if let Some(dir) = env_set {
+            return DoctorCheck {
+                name,
+                status: "invalid",
+                is_missing: true,
+                detail: format!(
+                    "EVIDEX_LEXPROOF_DIR={} is missing or has no release.json",
+                    Path::new(dir).display()
+                ),
+                fix: "Point EVIDEX_LEXPROOF_DIR at a Lexproof release directory, or unset it."
+                    .to_string(),
+            };
+        }
+        return DoctorCheck {
+            name,
+            status: "optional",
+            is_missing: false,
+            detail: "no Lexproof records".to_string(),
+            fix:
+                "Optional: run `evidex lexproof export --source-file FILE --out lexproof-eu-gdpr`."
+                    .to_string(),
+        };
+    };
+    let now = validation_rs::bundle::utc_now_rfc3339();
+    let info = validation_rs::bundle::verify_lexproof_dir(
+        &folder,
+        Some(&now),
+        Some(validation_rs::bundle::DEFAULT_MAX_CURRENCY_DAYS),
+    );
+    let signers = if info.signers.is_empty() {
+        "none".to_string()
+    } else {
+        info.signers.join(", ")
+    };
+    let release_id = info.release_id.as_deref().unwrap_or("unknown");
+    let detail = format!(
+        "{}: release {release_id}; verdict {}; signers: {signers}",
+        folder.display(),
+        info.status
+    );
+    match info.status.as_str() {
+        "verified" => DoctorCheck {
+            name,
+            status: "ok",
+            is_missing: false,
+            detail,
+            fix: String::new(),
+        },
+        "verified_with_warnings" => DoctorCheck {
+            name,
+            status: "warning",
+            is_missing: false,
+            detail,
+            fix: "Run `lexproof pack verify <dir>` to see the warnings.".to_string(),
+        },
+        "invalid" => DoctorCheck {
+            name,
+            status: "invalid",
+            is_missing: true,
+            detail,
+            fix: "Run `lexproof pack verify <dir>` to see what failed.".to_string(),
+        },
+        _ => {
+            let extra = if info.detail.is_empty() {
+                "not checked"
+            } else {
+                info.detail.as_str()
+            };
+            DoctorCheck {
+                name,
+                status: "warning",
+                is_missing: false,
+                detail: format!("{detail} ({extra})"),
+                fix: "Check that release.json, citations.json, reviews.json and keys.json are readable."
+                    .to_string(),
+            }
+        }
+    }
 }
 
 fn currency_check(pack_path: &Path, max_source_age: Option<i64>) -> DoctorCheck {
@@ -393,4 +507,41 @@ fn currency_check(pack_path: &Path, max_source_age: Option<i64>) -> DoctorCheck 
 
 fn null_placeholder() -> Value {
     Value::Null
+}
+
+pub fn lexproof_check() -> DoctorCheck {
+    let env_dir = env::var_os("EVIDEX_LEXPROOF_DIR");
+    let cwd = env::current_dir().ok();
+    lexproof_check_for(env_dir.as_deref(), cwd.as_deref())
+}
+
+#[cfg(test)]
+mod lexproof_setup_tests {
+    use super::*;
+
+    #[test]
+    fn explicit_env_dir_does_not_fall_through_to_cwd_default() {
+        let dir = std::env::temp_dir().join(format!(
+            "evidex-setup-lp-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        let default_lp = dir.join("lexproof-eu-gdpr");
+        fs::create_dir_all(&default_lp).unwrap();
+        fs::write(default_lp.join("release.json"), "{}").unwrap();
+        let missing = dir.join("does-not-exist");
+
+        let check = lexproof_check_for(Some(missing.as_os_str()), Some(&dir));
+        assert_eq!(check.status, "invalid");
+        assert!(check.is_missing);
+        assert!(check.detail.contains("EVIDEX_LEXPROOF_DIR="));
+        assert!(!check.detail.contains("lexproof-eu-gdpr"));
+
+        let fallback = lexproof_check_for(None, Some(&dir));
+        assert!(fallback.detail.contains("lexproof-eu-gdpr"));
+        let _ = fs::remove_dir_all(&dir);
+    }
 }
