@@ -794,13 +794,12 @@ mkdir -p "$TMP/b4a-lp-bundle/lexproof"
 printf '{"pack":"eu-gdpr","version":"1"}\n' > "$TMP/b4a-lp-bundle/lexproof/release.json"
 "$PY" - "$TMP/b4a-lp-bundle" <<'PY'
 import hashlib, json, pathlib, sys
-from evidex._canon import canonical_bytes
+from evidex.lexproof import release_id as compute_release_id
 root = pathlib.Path(sys.argv[1])
 rel = root / "lexproof" / "release.json"
 sha = "sha256:" + hashlib.sha256(rel.read_bytes()).hexdigest()
 rel_doc = json.loads(rel.read_text())
-body = {k: v for k, v in rel_doc.items() if k != "signature"}
-rel_id = hashlib.sha256(canonical_bytes(body)).hexdigest()
+rel_id = compute_release_id(rel_doc)
 m = json.loads((root / "manifest.json").read_text())
 m.pop("signature", None)
 m["files"].append({"role": "lexproof", "name": "lexproof/release.json", "sha256": sha})

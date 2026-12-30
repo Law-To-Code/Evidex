@@ -328,29 +328,52 @@ pub fn doctor_checks(opa: Option<&str>, max_source_age: Option<i64>) -> Vec<Doct
     checks
 }
 
-pub fn find_lexproof_dir() -> Option<PathBuf> {
-    let mut candidates = Vec::new();
-    if let Some(env_dir) = env::var_os("EVIDEX_LEXPROOF_DIR").filter(|s| !s.is_empty()) {
-        candidates.push(PathBuf::from(env_dir));
+fn is_lexproof_dir(candidate: &Path) -> bool {
+    let is_sym = fs::symlink_metadata(candidate)
+        .map(|m| m.file_type().is_symlink())
+        .unwrap_or(false);
+    !is_sym && candidate.is_dir() && candidate.join("release.json").is_file()
+}
+
+fn find_lexproof_dir_for(env_dir: Option<&std::ffi::OsStr>, cwd: Option<&Path>) -> Option<PathBuf> {
+    if let Some(dir) = env_dir.filter(|s| !s.is_empty()) {
+        let candidate = PathBuf::from(dir);
+        return is_lexproof_dir(&candidate).then_some(candidate);
     }
-    if let Ok(cwd) = env::current_dir() {
-        candidates.push(cwd.join("lexproof-eu-gdpr"));
-        candidates.push(cwd.join("lexproof"));
-    }
-    for candidate in candidates {
-        let is_sym = fs::symlink_metadata(&candidate)
-            .map(|m| m.file_type().is_symlink())
-            .unwrap_or(false);
-        if !is_sym && candidate.is_dir() && candidate.join("release.json").is_file() {
-            return Some(candidate);
+    if let Some(cwd) = cwd {
+        for name in ["lexproof-eu-gdpr", "lexproof"] {
+            let candidate = cwd.join(name);
+            if is_lexproof_dir(&candidate) {
+                return Some(candidate);
+            }
         }
     }
     None
 }
 
-pub fn lexproof_check() -> DoctorCheck {
+pub fn find_lexproof_dir() -> Option<PathBuf> {
+    let env_dir = env::var_os("EVIDEX_LEXPROOF_DIR");
+    let cwd = env::current_dir().ok();
+    find_lexproof_dir_for(env_dir.as_deref(), cwd.as_deref())
+}
+
+fn lexproof_check_for(env_dir: Option<&std::ffi::OsStr>, cwd: Option<&Path>) -> DoctorCheck {
     let name = "Lexproof records".to_string();
-    let Some(folder) = find_lexproof_dir() else {
+    let env_set = env_dir.filter(|s| !s.is_empty());
+    let Some(folder) = find_lexproof_dir_for(env_set, cwd) else {
+        if let Some(dir) = env_set {
+            return DoctorCheck {
+                name,
+                status: "warning",
+                is_missing: false,
+                detail: format!(
+                    "EVIDEX_LEXPROOF_DIR={} is missing or has no release.json",
+                    Path::new(dir).display()
+                ),
+                fix: "Point EVIDEX_LEXPROOF_DIR at a Lexproof release directory, or unset it."
+                    .to_string(),
+            };
+        }
         return DoctorCheck {
             name,
             status: "optional",
@@ -484,4 +507,40 @@ fn currency_check(pack_path: &Path, max_source_age: Option<i64>) -> DoctorCheck 
 
 fn null_placeholder() -> Value {
     Value::Null
+}
+
+pub fn lexproof_check() -> DoctorCheck {
+    let env_dir = env::var_os("EVIDEX_LEXPROOF_DIR");
+    let cwd = env::current_dir().ok();
+    lexproof_check_for(env_dir.as_deref(), cwd.as_deref())
+}
+
+#[cfg(test)]
+mod lexproof_setup_tests {
+    use super::*;
+
+    #[test]
+    fn explicit_env_dir_does_not_fall_through_to_cwd_default() {
+        let dir = std::env::temp_dir().join(format!(
+            "evidex-setup-lp-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        let default_lp = dir.join("lexproof-eu-gdpr");
+        fs::create_dir_all(&default_lp).unwrap();
+        fs::write(default_lp.join("release.json"), "{}").unwrap();
+        let missing = dir.join("does-not-exist");
+
+        let check = lexproof_check_for(Some(missing.as_os_str()), Some(&dir));
+        assert_eq!(check.status, "warning");
+        assert!(check.detail.contains("EVIDEX_LEXPROOF_DIR="));
+        assert!(!check.detail.contains("lexproof-eu-gdpr"));
+
+        let fallback = lexproof_check_for(None, Some(&dir));
+        assert!(fallback.detail.contains("lexproof-eu-gdpr"));
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

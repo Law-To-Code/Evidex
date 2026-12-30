@@ -259,7 +259,7 @@ pub fn run_doctor(args: &[OsString], out: &mut impl Write, err: &mut impl Write)
     if any_missing {
         let _ = write_line(
             out,
-            "\nFix the items marked missing, then run `evidex doctor` again.",
+            "\nFix the items marked missing or invalid, then run `evidex doctor` again.",
         );
         ExitCode::from(1)
     } else {

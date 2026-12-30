@@ -251,28 +251,27 @@ pub fn utc_now_rfc3339() -> String {
     format!("{y:04}-{m:02}-{d:02}T{hour:02}:{minute:02}:{second:02}Z")
 }
 
-/// Verify a Lexproof release directory offline using `lexproof_core::verify_dir` / `verify_dir_at`.
+/// Verify a Lexproof release directory offline in a single read using
+/// `lexproof_core::verify_dir_with_signers_at`. Only approvals that pass schema, binding,
+/// signature, and revocation-before-review checks appear in `signers`.
 pub fn verify_lexproof_dir(
     dir: &Path,
     now: Option<&str>,
     max_currency_days: Option<i64>,
 ) -> LexproofReport {
-    let verdict = match (now, max_currency_days) {
-        (Some(_), Some(_)) => lexproof_core::verify_dir_at(dir, now, max_currency_days),
-        _ => lexproof_core::verify_dir(dir),
-    };
-    let verdict = match verdict {
-        Ok(v) => v,
-        Err(e) => {
-            return LexproofReport {
-                status: "error".into(),
-                release_id: None,
-                signers: Vec::new(),
-                detail: e.to_string(),
-                checks: Vec::new(),
-            };
-        }
-    };
+    let (verdict, signers) =
+        match lexproof_core::verify_dir_with_signers_at(dir, now, max_currency_days) {
+            Ok(pair) => pair,
+            Err(e) => {
+                return LexproofReport {
+                    status: "error".into(),
+                    release_id: None,
+                    signers: Vec::new(),
+                    detail: e.to_string(),
+                    checks: Vec::new(),
+                };
+            }
+        };
     let status = match verdict.status {
         lexproof_core::VerdictStatus::Verified => "verified",
         lexproof_core::VerdictStatus::VerifiedWithWarnings => "verified_with_warnings",
@@ -293,7 +292,6 @@ pub fn verify_lexproof_dir(
             messages: c.messages.clone(),
         })
         .collect();
-    let signers = collect_approved_signers(dir);
     let detail = if status == "invalid" {
         let fails: Vec<String> = checks
             .iter()
@@ -338,23 +336,6 @@ pub fn verify_lexproof_dir(
         detail,
         checks,
     }
-}
-
-fn collect_approved_signers(dir: &Path) -> Vec<String> {
-    let Ok(bundle) = lexproof_core::load_release_dir(dir) else {
-        return Vec::new();
-    };
-    let mut signers = Vec::new();
-    for review in &bundle.reviews {
-        if !review.decision.is_approval() {
-            continue;
-        }
-        let name = review.reviewer.name.trim();
-        if !name.is_empty() && !signers.iter().any(|s: &String| s == name) {
-            signers.push(name.to_string());
-        }
-    }
-    signers
 }
 
 /// One plain line reporting the Lexproof verdict, release id, and signers.
@@ -1889,6 +1870,12 @@ mod tests {
         };
         assert!(!v.ok);
         assert!(v.problems.iter().any(|p| p.contains("revoked")));
+        let lp = v.lexproof.expect("expected lexproof report");
+        assert!(
+            lp.signers.is_empty(),
+            "revoked reviewer must not appear in signers: {:?}",
+            lp.signers
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 

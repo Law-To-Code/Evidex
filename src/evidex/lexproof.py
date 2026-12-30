@@ -25,8 +25,55 @@ from typing import Any
 from urllib.parse import urlparse
 
 from evidex import __version__
-from evidex._canon import canonical_bytes
 from evidex.packs import load_pack
+
+
+def _jcs_write(value: Any, parts: list[str]) -> None:
+    if value is None:
+        parts.append("null")
+    elif isinstance(value, bool):
+        parts.append("true" if value else "false")
+    elif isinstance(value, int):
+        parts.append(str(value))
+    elif isinstance(value, float):
+        import math
+
+        if not math.isfinite(value):
+            raise ValueError(f"RFC 8785 JCS does not allow non-finite number: {value!r}")
+        if value == 0.0:
+            parts.append("0")
+        elif value.is_integer() and abs(value) < 1e21:
+            parts.append(str(int(value)))
+        else:
+            parts.append(json.dumps(value, ensure_ascii=False, allow_nan=False))
+    elif isinstance(value, str):
+        parts.append(json.dumps(value, ensure_ascii=False, separators=(",", ":")))
+    elif isinstance(value, (list, tuple)):
+        parts.append("[")
+        for i, item in enumerate(value):
+            if i:
+                parts.append(",")
+            _jcs_write(item, parts)
+        parts.append("]")
+    elif isinstance(value, dict):
+        parts.append("{")
+        items = sorted(value.items(), key=lambda kv: str(kv[0]).encode("utf-16-be"))
+        for i, (k, v) in enumerate(items):
+            if i:
+                parts.append(",")
+            parts.append(json.dumps(str(k), ensure_ascii=False, separators=(",", ":")))
+            parts.append(":")
+            _jcs_write(v, parts)
+        parts.append("}")
+    else:
+        raise TypeError(f"unsupported JSON value for RFC 8785 JCS: {type(value).__name__}")
+
+
+def jcs_bytes(value: Any) -> bytes:
+    """RFC 8785 JSON Canonicalization Scheme bytes (UTF-8, UTF-16 code-unit key order)."""
+    parts: list[str] = []
+    _jcs_write(value, parts)
+    return "".join(parts).encode("utf-8")
 
 LEXPROOF_VERSION = "0.1"
 EXPORT_TOOL = "evidex lexproof export"
@@ -367,7 +414,7 @@ def build_release(
     if law_status.get("repealed_on") is not None:
         law["repealed_on"] = _iso(law_status["repealed_on"])
     ordered = sorted(citations, key=lambda c: c["id"])
-    digest = hashlib.sha256(canonical_bytes(ordered)).hexdigest()
+    digest = hashlib.sha256(jcs_bytes(ordered)).hexdigest()
     rules = sorted(str(r["id"]) for r in pack.get("rules") or [] if isinstance(r, dict) and r.get("id"))
     return {
         "lexproof_version": LEXPROOF_VERSION,
@@ -385,9 +432,9 @@ def build_release(
 
 
 def release_id(release: dict[str, Any]) -> str:
-    """SHA-256 of the canonical JSON bytes of the release without `signature`."""
+    """SHA-256 of the RFC 8785 JCS bytes of the release without `signature`."""
     body = {k: v for k, v in release.items() if k != "signature"}
-    return hashlib.sha256(canonical_bytes(body)).hexdigest()
+    return hashlib.sha256(jcs_bytes(body)).hexdigest()
 
 
 def write_release(out: Path, citations: list[dict[str, Any]], release: dict[str, Any]) -> None:

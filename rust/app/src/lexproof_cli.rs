@@ -123,25 +123,49 @@ fn parse_export_args(args: &[OsString]) -> Result<ExportArgs, String> {
         out: PathBuf::from("lexproof-eu-gdpr"),
         ..Default::default()
     };
+    let mut seen_extract = false;
+    let mut seen_version = false;
+    let mut seen_out = false;
     let mut i = 0;
     while i < tokens.len() {
         let tok = &tokens[i];
         if tok == "--online" {
+            if parsed.online {
+                return Err("duplicate --online".into());
+            }
             parsed.online = true;
         } else if let Some(v) = take_opt(&tokens, &mut i, "--pack")? {
+            if parsed.pack.is_some() {
+                return Err("duplicate --pack".into());
+            }
             parsed.pack = Some(PathBuf::from(v));
         } else if let Some(v) = take_opt(&tokens, &mut i, "--source-file")? {
+            if parsed.source_file.is_some() {
+                return Err("duplicate --source-file".into());
+            }
             parsed.source_file = Some(PathBuf::from(v));
         } else if let Some(v) = take_opt(&tokens, &mut i, "--extract")? {
+            if seen_extract {
+                return Err("duplicate --extract".into());
+            }
             if !matches!(v.as_str(), "auto" | "html" | "text") {
                 return Err(format!(
                     "argument --extract: invalid choice: '{v}' (choose from 'auto', 'html', 'text')"
                 ));
             }
+            seen_extract = true;
             parsed.extract = v;
         } else if let Some(v) = take_opt(&tokens, &mut i, "--version")? {
+            if seen_version {
+                return Err("duplicate --version".into());
+            }
+            seen_version = true;
             parsed.version = v;
         } else if let Some(v) = take_opt(&tokens, &mut i, "--out")? {
+            if seen_out {
+                return Err("duplicate --out".into());
+            }
+            seen_out = true;
             parsed.out = PathBuf::from(v);
         } else {
             return Err(format!("unrecognized arguments: {tok}"));
@@ -357,15 +381,51 @@ fn unescape_html(input: &str) -> String {
     out
 }
 
+fn find_tag_end(s: &str) -> Option<usize> {
+    let mut quote: Option<u8> = None;
+    for (idx, b) in s.bytes().enumerate() {
+        match quote {
+            Some(q) if b == q => quote = None,
+            Some(_) => {}
+            None if b == b'"' || b == b'\'' => quote = Some(b),
+            None if b == b'>' => return Some(idx),
+            None => {}
+        }
+    }
+    None
+}
+
+fn find_raw_closing_tag<'a>(mut s: &'a str, tag_name: &str) -> &'a str {
+    while let Some(pos) = s.find("</") {
+        let after = &s[pos + 2..];
+        let trimmed = after.trim_start();
+        let name: String = trimmed
+            .bytes()
+            .take_while(|b| b.is_ascii_alphanumeric() || *b == b'-' || *b == b':')
+            .map(|b| (b as char).to_ascii_lowercase())
+            .collect();
+        if name == tag_name {
+            let tail = &trimmed[name.len()..];
+            if tail
+                .bytes()
+                .next()
+                .is_some_and(|b| b == b'>' || b.is_ascii_whitespace() || b == b'/')
+                && let Some(gt) = find_tag_end(tail)
+            {
+                return &tail[gt + 1..];
+            }
+        }
+        s = after;
+    }
+    ""
+}
+
 /// Extract text from HTML, breaking lines on block elements and skipping script/style/noscript/template.
 pub fn html_to_text(html: &str) -> String {
     let mut out = String::new();
-    let mut skip_depth = 0usize;
     let mut rest = html;
     while let Some(lt) = rest.find('<') {
-        if skip_depth == 0 {
-            out.push_str(&unescape_html(&rest[..lt]));
-        }
+        out.push_str(&unescape_html(&rest[..lt]));
         let after_lt = &rest[lt + 1..];
         if let Some(comment) = after_lt.strip_prefix("!--") {
             match comment.find("-->") {
@@ -376,10 +436,8 @@ pub fn html_to_text(html: &str) -> String {
                 None => return out,
             }
         }
-        let Some(gt) = after_lt.find('>') else {
-            if skip_depth == 0 {
-                out.push_str(&unescape_html(&rest[lt..]));
-            }
+        let Some(gt) = find_tag_end(after_lt) else {
+            out.push_str(&unescape_html(&rest[lt..]));
             return out;
         };
         let raw_tag = after_lt[..gt].trim();
@@ -401,18 +459,14 @@ pub fn html_to_text(html: &str) -> String {
             continue;
         }
         if HTML_SKIP_TAGS.contains(&name.as_str()) {
-            if is_end {
-                skip_depth = skip_depth.saturating_sub(1);
-            } else if !is_self_closing {
-                skip_depth += 1;
+            if !is_end && !is_self_closing {
+                rest = find_raw_closing_tag(rest, &name);
             }
-        } else if skip_depth == 0 && HTML_BLOCK_TAGS.contains(&name.as_str()) {
+        } else if HTML_BLOCK_TAGS.contains(&name.as_str()) {
             out.push('\n');
         }
     }
-    if skip_depth == 0 {
-        out.push_str(&unescape_html(rest));
-    }
+    out.push_str(&unescape_html(rest));
     out
 }
 
@@ -478,6 +532,44 @@ struct FetchedSource {
     body: Vec<u8>,
 }
 
+fn resolve_redirect_url(current: &str, origin: &UrlOrigin, loc: &str) -> Result<String, String> {
+    if loc.starts_with("//") {
+        return Err(format!(
+            "{current}: protocol-relative redirect ({loc}) is not allowed; nothing written"
+        ));
+    }
+    if loc.contains("://") {
+        let next_origin = parse_url_origin(loc)?;
+        if next_origin != *origin {
+            return Err(format!(
+                "{current}: redirect left the allowed host ({}); nothing written",
+                origin.host
+            ));
+        }
+        return Ok(loc.to_string());
+    }
+    let default_port = if origin.scheme == "https" { 443 } else { 80 };
+    let base_origin = if origin.port == default_port {
+        format!("{}://{}", origin.scheme, origin.host)
+    } else {
+        format!("{}://{}:{}", origin.scheme, origin.host, origin.port)
+    };
+    if loc.starts_with('/') {
+        return Ok(format!("{base_origin}{loc}"));
+    }
+    let path_part = current
+        .split_once("://")
+        .map(|(_, r)| r)
+        .and_then(|r| r.find('/').map(|idx| &r[idx..]))
+        .unwrap_or("/");
+    let path_no_q = path_part.split(['?', '#']).next().unwrap_or("/");
+    let dir = match path_no_q.rfind('/') {
+        Some(idx) => &path_no_q[..=idx],
+        None => "/",
+    };
+    Ok(format!("{base_origin}{dir}{loc}"))
+}
+
 /// Fetch one URL: 30s timeout, 20 MiB cap, redirects limited to the same origin (scheme, host, port).
 fn fetch_source(url: &str) -> Result<FetchedSource, String> {
     let origin = parse_url_origin(url)?;
@@ -517,17 +609,7 @@ fn fetch_source(url: &str) -> Result<FetchedSource, String> {
                 .get("location")
                 .and_then(|v| v.to_str().ok())
                 .ok_or_else(|| format!("{url}: redirect without Location header"))?;
-            let next = if loc.starts_with('/') {
-                let default_port = if origin.scheme == "https" { 443 } else { 80 };
-                if origin.port == default_port {
-                    format!("{}://{}{loc}", origin.scheme, origin.host)
-                } else {
-                    format!("{}://{}:{}{loc}", origin.scheme, origin.host, origin.port)
-                }
-            } else {
-                loc.to_string()
-            };
-            current = next;
+            current = resolve_redirect_url(&current, &origin, loc)?;
             redirects += 1;
             continue;
         }
@@ -943,22 +1025,72 @@ fn write_release(
     citations: &[CitationRecord],
     release: &ReleaseRecord,
 ) -> Result<(), String> {
-    fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
-    let write_json = |name: &str, value: &Value| -> Result<(), String> {
+    if let Ok(meta) = fs::symlink_metadata(out)
+        && (meta.file_type().is_symlink() || !meta.is_dir())
+    {
+        return Err(format!(
+            "{}: exists and is not a directory; nothing written",
+            out.display()
+        ));
+    }
+    let parent = out
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+    let name = out
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("lexproof");
+    let stage = parent.join(format!(
+        ".{name}.tmp.{}.{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0)
+    ));
+    fs::create_dir(&stage).map_err(|e| format!("{}: {e}", stage.display()))?;
+    let write_json = |file_name: &str, value: &Value| -> Result<(), String> {
         let mut s = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
         s.push('\n');
-        fs::write(out.join(name), s).map_err(|e| format!("{}: {e}", out.join(name).display()))
+        fs::write(stage.join(file_name), s)
+            .map_err(|e| format!("{}: {e}", stage.join(file_name).display()))
     };
-    write_json(
-        "citations.json",
-        &serde_json::to_value(citations).map_err(|e| e.to_string())?,
-    )?;
-    write_json(
-        "release.json",
-        &serde_json::to_value(release).map_err(|e| e.to_string())?,
-    )?;
-    write_json("reviews.json", &json!([]))?;
-    write_json("keys.json", &json!([]))?;
+    let res = (|| {
+        write_json(
+            "citations.json",
+            &serde_json::to_value(citations).map_err(|e| e.to_string())?,
+        )?;
+        write_json(
+            "release.json",
+            &serde_json::to_value(release).map_err(|e| e.to_string())?,
+        )?;
+        write_json("reviews.json", &json!([]))?;
+        write_json("keys.json", &json!([]))?;
+        Ok::<(), String>(())
+    })();
+    if let Err(e) = res {
+        let _ = fs::remove_dir_all(&stage);
+        return Err(e);
+    }
+    if out.exists() {
+        for file_name in [
+            "citations.json",
+            "release.json",
+            "reviews.json",
+            "keys.json",
+        ] {
+            if let Err(e) = fs::rename(stage.join(file_name), out.join(file_name)) {
+                let _ = fs::remove_dir_all(&stage);
+                return Err(format!("{}: {e}", out.join(file_name).display()));
+            }
+        }
+        let _ = fs::remove_dir(&stage);
+    } else if let Err(e) = fs::rename(&stage, out) {
+        let _ = fs::remove_dir_all(&stage);
+        return Err(format!("{}: {e}", out.display()));
+    }
     Ok(())
 }
 
@@ -1198,5 +1330,99 @@ mod tests {
         assert_eq!(o.port, 443);
         assert!(parse_url_origin("file:///etc/passwd").is_err());
         assert!(parse_url_origin("https://user@example.com/").is_err());
+    }
+
+    #[test]
+    fn html_to_text_handles_quoted_gt_and_raw_script_string() {
+        let html =
+            r#"<p title="a > b">Hello</p><script>const s = "<script>";</script><p>World</p>"#;
+        let text = html_to_text(html);
+        assert!(text.contains("Hello"), "{text:?}");
+        assert!(text.contains("World"), "{text:?}");
+        assert!(!text.contains("b\""), "{text:?}");
+        assert!(!text.contains("const s"), "{text:?}");
+    }
+
+    #[test]
+    fn resolve_redirect_url_blocks_protocol_relative_and_resolves_relative() {
+        let origin = parse_url_origin("https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng").unwrap();
+        assert!(
+            resolve_redirect_url(
+                "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng",
+                &origin,
+                "//evil.example/x"
+            )
+            .is_err()
+        );
+        assert!(
+            resolve_redirect_url(
+                "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng",
+                &origin,
+                "https://evil.example/x"
+            )
+            .is_err()
+        );
+        assert_eq!(
+            resolve_redirect_url(
+                "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng",
+                &origin,
+                "next.html"
+            )
+            .unwrap(),
+            "https://eur-lex.europa.eu/eli/reg/2016/679/oj/next.html"
+        );
+        assert_eq!(
+            resolve_redirect_url(
+                "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng",
+                &origin,
+                "/legal-content/EN/TXT/"
+            )
+            .unwrap(),
+            "https://eur-lex.europa.eu/legal-content/EN/TXT/"
+        );
+    }
+
+    #[test]
+    fn parse_export_args_rejects_duplicates() {
+        assert!(
+            parse_export_args(&["--out".into(), "a".into(), "--out".into(), "b".into()]).is_err()
+        );
+        assert!(parse_export_args(&["--online".into(), "--online".into()]).is_err());
+        assert!(
+            parse_export_args(&[
+                "--extract".into(),
+                "html".into(),
+                "--extract".into(),
+                "text".into()
+            ])
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn export_refuses_file_target_without_clobbering() {
+        let dir = temp_dir("file-target");
+        let source = dir.join("source.txt");
+        let file_out = dir.join("already-a-file");
+        fs::write(&source, format!("Preamble.\n{QUOTE_13_1}\n")).unwrap();
+        fs::write(&file_out, "keep-me").unwrap();
+        let mut stdout = Vec::new();
+        let mut stderr = Vec::new();
+        let code = run_lexproof(
+            &[
+                "export".into(),
+                "--pack".into(),
+                gdpr_pack_path().into_os_string(),
+                "--source-file".into(),
+                source.into_os_string(),
+                "--out".into(),
+                file_out.clone().into_os_string(),
+            ],
+            &mut stdout,
+            &mut stderr,
+        );
+        assert_eq!(code, ExitCode::from(1));
+        assert_eq!(fs::read_to_string(&file_out).unwrap(), "keep-me");
+        let _ = fs::remove_dir_all(&dir);
     }
 }

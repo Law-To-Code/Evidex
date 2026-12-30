@@ -1075,13 +1075,33 @@ fn find_lexproof_beside(report: &Path, packs: &[PathBuf]) -> Option<PathBuf> {
     None
 }
 
-fn collect_regular_files_sorted(cur: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
+const MAX_LEXPROOF_DEPTH: usize = 16;
+const MAX_LEXPROOF_ENTRIES: usize = 1_000;
+const MAX_LEXPROOF_FILE_BYTES: u64 = 20 * 1024 * 1024;
+
+fn collect_regular_files_sorted(
+    cur: &Path,
+    depth: usize,
+    out: &mut Vec<PathBuf>,
+) -> Result<(), String> {
+    if depth > MAX_LEXPROOF_DEPTH {
+        return Err(format!(
+            "{}: Lexproof release directory nesting exceeds {MAX_LEXPROOF_DEPTH} levels",
+            cur.display()
+        ));
+    }
     let mut entries: Vec<PathBuf> = fs::read_dir(cur)
         .map_err(|e| format!("{}: {e}", cur.display()))?
         .map(|res| res.map(|e| e.path()).map_err(|e| e.to_string()))
         .collect::<Result<_, _>>()?;
     entries.sort();
     for path in entries {
+        if out.len() >= MAX_LEXPROOF_ENTRIES {
+            return Err(format!(
+                "{}: Lexproof release directory exceeds {MAX_LEXPROOF_ENTRIES} files",
+                cur.display()
+            ));
+        }
         let meta = fs::symlink_metadata(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         if meta.file_type().is_symlink() {
             return Err(format!(
@@ -1090,12 +1110,37 @@ fn collect_regular_files_sorted(cur: &Path, out: &mut Vec<PathBuf>) -> Result<()
             ));
         }
         if meta.is_dir() {
-            collect_regular_files_sorted(&path, out)?;
+            collect_regular_files_sorted(&path, depth + 1, out)?;
         } else if meta.is_file() {
+            if meta.len() > MAX_LEXPROOF_FILE_BYTES {
+                return Err(format!(
+                    "{}: file exceeds {MAX_LEXPROOF_FILE_BYTES} byte limit",
+                    path.display()
+                ));
+            }
             out.push(path);
         }
     }
     Ok(())
+}
+
+fn read_bounded_utf8_file(path: &Path, limit: u64) -> Result<String, String> {
+    let meta = fs::symlink_metadata(path).map_err(|e| e.to_string())?;
+    if meta.file_type().is_symlink() || !meta.is_file() {
+        return Err("not a regular file".into());
+    }
+    if meta.len() > limit {
+        return Err(format!("file exceeds {limit} byte limit"));
+    }
+    let file = fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut buf = Vec::new();
+    file.take(limit + 1)
+        .read_to_end(&mut buf)
+        .map_err(|e| e.to_string())?;
+    if buf.len() as u64 > limit {
+        return Err(format!("file exceeds {limit} byte limit"));
+    }
+    String::from_utf8(buf).map_err(|e| e.to_string())
 }
 
 fn copy_lexproof(
@@ -1125,9 +1170,9 @@ fn copy_lexproof(
             src.display()
         ));
     }
-    let raw_rel = fs::read_to_string(&rel_path).map_err(|_| {
+    let raw_rel = read_bounded_utf8_file(&rel_path, MAX_LEXPROOF_FILE_BYTES).map_err(|e| {
         format!(
-            "{}: release.json cannot be read as a Lexproof release",
+            "{}: release.json cannot be read as a Lexproof release ({e})",
             src.display()
         )
     })?;
@@ -1145,7 +1190,7 @@ fn copy_lexproof(
     };
 
     let mut paths = Vec::new();
-    collect_regular_files_sorted(src, &mut paths)?;
+    collect_regular_files_sorted(src, 0, &mut paths)?;
     paths.sort();
     let mut copied = 0usize;
     for path in paths {
@@ -1203,5 +1248,92 @@ fn build_manifest_lexproof(
 fn finish_manifest_lexproof(manifest: &mut Map<String, Value>, meta: Option<Value>) {
     if let Some(m) = meta {
         manifest.insert("lexproof".into(), m);
+    }
+}
+
+#[cfg(test)]
+mod lexproof_bundle_tests {
+    use super::*;
+
+    fn temp_dir(tag: &str) -> PathBuf {
+        let p = std::env::temp_dir().join(format!(
+            "evidex-eval-core-lp-{tag}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        fs::create_dir_all(&p).unwrap();
+        p
+    }
+
+    #[test]
+    fn find_lexproof_beside_discovers_report_and_pack_siblings() {
+        let dir = temp_dir("beside");
+        let rep = dir.join("rep/report.json");
+        let pack = dir.join("packs/eu-gdpr.yaml");
+        fs::create_dir_all(rep.parent().unwrap()).unwrap();
+        fs::create_dir_all(pack.parent().unwrap()).unwrap();
+        assert!(find_lexproof_beside(&rep, std::slice::from_ref(&pack)).is_none());
+
+        let pack_lp = dir.join("packs/lexproof");
+        fs::create_dir_all(&pack_lp).unwrap();
+        fs::write(pack_lp.join("release.json"), "{}").unwrap();
+        assert_eq!(
+            find_lexproof_beside(&rep, std::slice::from_ref(&pack)).as_deref(),
+            Some(pack_lp.as_path())
+        );
+
+        let rep_lp = dir.join("rep/lexproof-eu-gdpr");
+        fs::create_dir_all(&rep_lp).unwrap();
+        fs::write(rep_lp.join("release.json"), "{}").unwrap();
+        assert_eq!(
+            find_lexproof_beside(&rep, std::slice::from_ref(&pack)).as_deref(),
+            Some(rep_lp.as_path())
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn copy_lexproof_copies_files_computes_jcs_id_and_rejects_bad_inputs() {
+        let dir = temp_dir("copy");
+        let src = dir.join("lp-src");
+        let work = dir.join("work");
+        fs::create_dir_all(&src).unwrap();
+        fs::create_dir_all(&work).unwrap();
+
+        let mut used = BTreeSet::new();
+        let mut files = Vec::new();
+        assert!(copy_lexproof(&src, &work, &mut used, &mut files).is_err());
+
+        let rel = json!({"pack": "eu-gdpr", "version": "0.1.0", "note": "é"});
+        fs::write(
+            src.join("release.json"),
+            serde_json::to_string(&rel).unwrap(),
+        )
+        .unwrap();
+        fs::write(src.join("citations.json"), "[]").unwrap();
+        let meta = copy_lexproof(&src, &work, &mut used, &mut files).unwrap();
+        assert_eq!(meta["dir"], "lexproof");
+        assert_eq!(
+            meta["release_id"].as_str(),
+            validation_rs::bundle::compute_lexproof_release_id(&rel).as_deref()
+        );
+        assert_eq!(files.len(), 2);
+        assert!(work.join("lexproof/release.json").is_file());
+        assert!(work.join("lexproof/citations.json").is_file());
+
+        #[cfg(unix)]
+        {
+            let target = dir.join("secret.txt");
+            fs::write(&target, "secret").unwrap();
+            std::os::unix::fs::symlink(&target, src.join("extra")).unwrap();
+            let mut used2 = BTreeSet::new();
+            let mut files2 = Vec::new();
+            let err = copy_lexproof(&src, &dir.join("work2"), &mut used2, &mut files2).unwrap_err();
+            assert!(err.contains("a link"), "{err}");
+        }
+        let _ = fs::remove_dir_all(&dir);
     }
 }
