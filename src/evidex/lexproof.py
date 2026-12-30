@@ -109,6 +109,7 @@ def jcs_bytes(value: Any) -> bytes:
     _jcs_write(value, parts)
     return "".join(parts).encode("utf-8")
 
+
 LEXPROOF_VERSION = "0.1"
 EXPORT_TOOL = "evidex lexproof export"
 MAX_SOURCE_BYTES = 20 * 1024 * 1024
