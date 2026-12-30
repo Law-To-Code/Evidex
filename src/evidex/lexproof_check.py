@@ -108,6 +108,8 @@ def verify_lexproof_dir(path: str | Path, binary: str | None = None) -> dict[str
         return info
     status = str(verdict["status"])
     info["status"] = status if status in ("verified", "verified_with_warnings", "invalid") else "error"
+    if info["status"] in ("invalid", "error"):
+        info["signers"] = []
     if isinstance(verdict.get("release_id"), str) and verdict["release_id"]:
         info["release_id"] = verdict["release_id"]
     checks = verdict.get("checks")

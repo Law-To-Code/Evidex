@@ -28,6 +28,49 @@ from evidex import __version__
 from evidex.packs import load_pack
 
 
+def _jcs_format_float(value: float) -> str:
+    """Format a finite float per RFC 8785 §3.2.2.3 (ECMA-262 Number::toString)."""
+    import math
+
+    if not math.isfinite(value):
+        raise ValueError(f"RFC 8785 JCS does not allow non-finite number: {value!r}")
+    if value == 0.0:
+        return "0"
+    sign = "-" if value < 0 else ""
+    s = repr(abs(value))
+    if "e" in s or "E" in s:
+        mant, exp_str = s.lower().split("e", 1)
+        exp = int(exp_str)
+    else:
+        mant, exp = s, 0
+    if "." in mant:
+        int_part, frac_part = mant.split(".", 1)
+        digits = int_part + frac_part
+        exp -= len(frac_part)
+    else:
+        digits = mant
+    digits = digits.lstrip("0")
+    # Now value = int(digits) * 10**exp; strip trailing zeros while updating exp.
+    stripped = digits.rstrip("0")
+    exp += len(digits) - len(stripped)
+    digits = stripped
+    k = len(digits)
+    n = exp + k  # decimal point sits n places after the start of digits
+    if k <= n <= 21:
+        body = digits + "0" * (n - k)
+    elif 0 < n <= 21:
+        body = digits[:n] + "." + digits[n:]
+    elif -6 < n <= 0:
+        body = "0." + "0" * (-n) + digits
+    elif k == 1:
+        e = n - 1
+        body = f"{digits}e{'+' if e >= 0 else '-'}{abs(e)}"
+    else:
+        e = n - 1
+        body = f"{digits[0]}.{digits[1:]}e{'+' if e >= 0 else '-'}{abs(e)}"
+    return sign + body
+
+
 def _jcs_write(value: Any, parts: list[str]) -> None:
     if value is None:
         parts.append("null")
@@ -36,16 +79,7 @@ def _jcs_write(value: Any, parts: list[str]) -> None:
     elif isinstance(value, int):
         parts.append(str(value))
     elif isinstance(value, float):
-        import math
-
-        if not math.isfinite(value):
-            raise ValueError(f"RFC 8785 JCS does not allow non-finite number: {value!r}")
-        if value == 0.0:
-            parts.append("0")
-        elif value.is_integer() and abs(value) < 1e21:
-            parts.append(str(int(value)))
-        else:
-            parts.append(json.dumps(value, ensure_ascii=False, allow_nan=False))
+        parts.append(_jcs_format_float(value))
     elif isinstance(value, str):
         parts.append(json.dumps(value, ensure_ascii=False, separators=(",", ":")))
     elif isinstance(value, (list, tuple)):

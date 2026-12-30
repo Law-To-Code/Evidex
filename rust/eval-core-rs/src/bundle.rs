@@ -1078,10 +1078,12 @@ fn find_lexproof_beside(report: &Path, packs: &[PathBuf]) -> Option<PathBuf> {
 const MAX_LEXPROOF_DEPTH: usize = 16;
 const MAX_LEXPROOF_ENTRIES: usize = 1_000;
 const MAX_LEXPROOF_FILE_BYTES: u64 = 20 * 1024 * 1024;
+const MAX_LEXPROOF_TOTAL_BYTES: u64 = 100 * 1024 * 1024;
 
 fn collect_regular_files_sorted(
     cur: &Path,
     depth: usize,
+    total_bytes: &mut u64,
     out: &mut Vec<PathBuf>,
 ) -> Result<(), String> {
     if depth > MAX_LEXPROOF_DEPTH {
@@ -1110,15 +1112,28 @@ fn collect_regular_files_sorted(
             ));
         }
         if meta.is_dir() {
-            collect_regular_files_sorted(&path, depth + 1, out)?;
+            collect_regular_files_sorted(&path, depth + 1, total_bytes, out)?;
         } else if meta.is_file() {
-            if meta.len() > MAX_LEXPROOF_FILE_BYTES {
+            let len = meta.len();
+            if len > MAX_LEXPROOF_FILE_BYTES {
                 return Err(format!(
                     "{}: file exceeds {MAX_LEXPROOF_FILE_BYTES} byte limit",
                     path.display()
                 ));
             }
+            *total_bytes = total_bytes.saturating_add(len);
+            if *total_bytes > MAX_LEXPROOF_TOTAL_BYTES {
+                return Err(format!(
+                    "{}: Lexproof release directory exceeds {MAX_LEXPROOF_TOTAL_BYTES} byte total limit",
+                    cur.display()
+                ));
+            }
             out.push(path);
+        } else {
+            return Err(format!(
+                "{}: not a regular file or directory in the Lexproof release",
+                path.display()
+            ));
         }
     }
     Ok(())
@@ -1133,6 +1148,14 @@ fn read_bounded_utf8_file(path: &Path, limit: u64) -> Result<String, String> {
         return Err(format!("file exceeds {limit} byte limit"));
     }
     let file = fs::File::open(path).map_err(|e| e.to_string())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let opened = file.metadata().map_err(|e| e.to_string())?;
+        if !opened.is_file() || opened.dev() != meta.dev() || opened.ino() != meta.ino() {
+            return Err("file changed while opening".into());
+        }
+    }
     let mut buf = Vec::new();
     file.take(limit + 1)
         .read_to_end(&mut buf)
@@ -1141,6 +1164,33 @@ fn read_bounded_utf8_file(path: &Path, limit: u64) -> Result<String, String> {
         return Err(format!("file exceeds {limit} byte limit"));
     }
     String::from_utf8(buf).map_err(|e| e.to_string())
+}
+
+fn copy_lexproof_file(src: &Path, dest: &Path, limit: u64) -> Result<u64, String> {
+    let meta = fs::symlink_metadata(src).map_err(|e| e.to_string())?;
+    if meta.file_type().is_symlink() || !meta.is_file() {
+        return Err(format!("{}: not a regular file", src.display()));
+    }
+    let mut reader = fs::File::open(src).map_err(|e| e.to_string())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let opened = reader.metadata().map_err(|e| e.to_string())?;
+        if !opened.is_file() || opened.dev() != meta.dev() || opened.ino() != meta.ino() {
+            return Err(format!("{}: file changed while opening", src.display()));
+        }
+    }
+    let mut writer = fs::File::create(dest).map_err(|e| e.to_string())?;
+    let mut limited = reader.by_ref().take(limit + 1);
+    let copied = std::io::copy(&mut limited, &mut writer).map_err(|e| e.to_string())?;
+    if copied > limit {
+        let _ = fs::remove_file(dest);
+        return Err(format!(
+            "{}: file exceeds {limit} byte limit",
+            src.display()
+        ));
+    }
+    Ok(copied)
 }
 
 fn copy_lexproof(
@@ -1190,9 +1240,11 @@ fn copy_lexproof(
     };
 
     let mut paths = Vec::new();
-    collect_regular_files_sorted(src, 0, &mut paths)?;
+    let mut total_bytes = 0u64;
+    collect_regular_files_sorted(src, 0, &mut total_bytes, &mut paths)?;
     paths.sort();
     let mut copied = 0usize;
+    let mut copied_total = 0u64;
     for path in paths {
         let rel = path
             .strip_prefix(src)
@@ -1207,8 +1259,15 @@ fn copy_lexproof(
         if let Some(parent) = dest.parent() {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
-        fs::copy(&path, &dest).map_err(|e| e.to_string())?;
-        let size = fs::metadata(&dest).map_err(|e| e.to_string())?.len();
+        let size = copy_lexproof_file(&path, &dest, MAX_LEXPROOF_FILE_BYTES)?;
+        copied_total = copied_total.saturating_add(size);
+        if copied_total > MAX_LEXPROOF_TOTAL_BYTES {
+            let _ = fs::remove_file(&dest);
+            return Err(format!(
+                "{}: Lexproof release directory exceeds {MAX_LEXPROOF_TOTAL_BYTES} byte total limit",
+                src.display()
+            ));
+        }
         files.push(json!({
             "role": "lexproof",
             "name": name,
@@ -1333,7 +1392,31 @@ mod lexproof_bundle_tests {
             let mut files2 = Vec::new();
             let err = copy_lexproof(&src, &dir.join("work2"), &mut used2, &mut files2).unwrap_err();
             assert!(err.contains("a link"), "{err}");
+
+            let fifo_src = dir.join("fifo-src");
+            fs::create_dir_all(&fifo_src).unwrap();
+            fs::write(
+                fifo_src.join("release.json"),
+                serde_json::to_string(&rel).unwrap(),
+            )
+            .unwrap();
+            let ok = std::process::Command::new("mkfifo")
+                .arg(fifo_src.join("pipe"))
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false);
+            if ok {
+                let mut used3 = BTreeSet::new();
+                let mut files3 = Vec::new();
+                let err = copy_lexproof(&fifo_src, &dir.join("work3"), &mut used3, &mut files3)
+                    .unwrap_err();
+                assert!(err.contains("not a regular file or directory"), "{err}");
+            }
         }
+        let mut total = MAX_LEXPROOF_TOTAL_BYTES;
+        let mut out_paths = Vec::new();
+        let err = collect_regular_files_sorted(&dir, 0, &mut total, &mut out_paths);
+        assert!(err.is_err(), "expected total byte cap error");
         let _ = fs::remove_dir_all(&dir);
     }
 }

@@ -364,8 +364,8 @@ fn lexproof_check_for(env_dir: Option<&std::ffi::OsStr>, cwd: Option<&Path>) -> 
         if let Some(dir) = env_set {
             return DoctorCheck {
                 name,
-                status: "warning",
-                is_missing: false,
+                status: "invalid",
+                is_missing: true,
                 detail: format!(
                     "EVIDEX_LEXPROOF_DIR={} is missing or has no release.json",
                     Path::new(dir).display()
@@ -535,7 +535,8 @@ mod lexproof_setup_tests {
         let missing = dir.join("does-not-exist");
 
         let check = lexproof_check_for(Some(missing.as_os_str()), Some(&dir));
-        assert_eq!(check.status, "warning");
+        assert_eq!(check.status, "invalid");
+        assert!(check.is_missing);
         assert!(check.detail.contains("EVIDEX_LEXPROOF_DIR="));
         assert!(!check.detail.contains("lexproof-eu-gdpr"));
 

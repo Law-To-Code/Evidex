@@ -252,7 +252,9 @@ fn export_command(args: &ExportArgs, out: &mut impl Write) -> Result<(), String>
         return Err("no quote in the pack was found in the source text; nothing written".into());
     }
     let release = build_release(&pack, &citations, &args.version, &now)?;
-    write_release(&args.out, &citations, &release)?;
+    for w in write_release(&args.out, &citations, &release)? {
+        let _ = write_line(out, &format!("warning: {w}"));
+    }
     let rid = release_id(&release).map_err(|e| e.to_string())?;
     let _ = write_line(
         out,
@@ -382,14 +384,49 @@ fn unescape_html(input: &str) -> String {
 }
 
 fn find_tag_end(s: &str) -> Option<usize> {
-    let mut quote: Option<u8> = None;
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum AttrState {
+        Normal,
+        AfterEq,
+        Quoted(u8),
+        Unquoted,
+    }
+    let mut state = AttrState::Normal;
     for (idx, b) in s.bytes().enumerate() {
-        match quote {
-            Some(q) if b == q => quote = None,
-            Some(_) => {}
-            None if b == b'"' || b == b'\'' => quote = Some(b),
-            None if b == b'>' => return Some(idx),
-            None => {}
+        match state {
+            AttrState::Quoted(q) => {
+                if b == q {
+                    state = AttrState::Normal;
+                }
+            }
+            AttrState::AfterEq => {
+                if b.is_ascii_whitespace() {
+                    continue;
+                }
+                if b == b'"' || b == b'\'' {
+                    state = AttrState::Quoted(b);
+                } else if b == b'>' {
+                    return Some(idx);
+                } else {
+                    state = AttrState::Unquoted;
+                }
+            }
+            AttrState::Unquoted => {
+                if b == b'>' {
+                    return Some(idx);
+                }
+                if b.is_ascii_whitespace() {
+                    state = AttrState::Normal;
+                }
+            }
+            AttrState::Normal => {
+                if b == b'>' {
+                    return Some(idx);
+                }
+                if b == b'=' {
+                    state = AttrState::AfterEq;
+                }
+            }
         }
     }
     None
@@ -423,9 +460,12 @@ fn find_raw_closing_tag<'a>(mut s: &'a str, tag_name: &str) -> &'a str {
 /// Extract text from HTML, breaking lines on block elements and skipping script/style/noscript/template.
 pub fn html_to_text(html: &str) -> String {
     let mut out = String::new();
+    let mut template_depth = 0usize;
     let mut rest = html;
     while let Some(lt) = rest.find('<') {
-        out.push_str(&unescape_html(&rest[..lt]));
+        if template_depth == 0 {
+            out.push_str(&unescape_html(&rest[..lt]));
+        }
         let after_lt = &rest[lt + 1..];
         if let Some(comment) = after_lt.strip_prefix("!--") {
             match comment.find("-->") {
@@ -437,7 +477,9 @@ pub fn html_to_text(html: &str) -> String {
             }
         }
         let Some(gt) = find_tag_end(after_lt) else {
-            out.push_str(&unescape_html(&rest[lt..]));
+            if template_depth == 0 {
+                out.push_str(&unescape_html(&rest[lt..]));
+            }
             return out;
         };
         let raw_tag = after_lt[..gt].trim();
@@ -458,15 +500,23 @@ pub fn html_to_text(html: &str) -> String {
         if name.is_empty() {
             continue;
         }
-        if HTML_SKIP_TAGS.contains(&name.as_str()) {
+        if name == "template" {
+            if is_end {
+                template_depth = template_depth.saturating_sub(1);
+            } else if !is_self_closing {
+                template_depth += 1;
+            }
+        } else if HTML_SKIP_TAGS.contains(&name.as_str()) {
             if !is_end && !is_self_closing {
                 rest = find_raw_closing_tag(rest, &name);
             }
-        } else if HTML_BLOCK_TAGS.contains(&name.as_str()) {
+        } else if template_depth == 0 && HTML_BLOCK_TAGS.contains(&name.as_str()) {
             out.push('\n');
         }
     }
-    out.push_str(&unescape_html(rest));
+    if template_depth == 0 {
+        out.push_str(&unescape_html(rest));
+    }
     out
 }
 
@@ -532,10 +582,32 @@ struct FetchedSource {
     body: Vec<u8>,
 }
 
+fn has_non_http_scheme(loc: &str) -> bool {
+    let prefix = loc.split(['/', '?', '#']).next().unwrap_or("");
+    if let Some((scheme, _)) = prefix.split_once(':') {
+        !scheme.is_empty()
+            && scheme
+                .bytes()
+                .next()
+                .is_some_and(|b| b.is_ascii_alphabetic())
+            && scheme
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'-' | b'.'))
+    } else {
+        false
+    }
+}
+
 fn resolve_redirect_url(current: &str, origin: &UrlOrigin, loc: &str) -> Result<String, String> {
-    if loc.starts_with("//") {
+    let loc = loc.trim();
+    if loc.is_empty() {
         return Err(format!(
-            "{current}: protocol-relative redirect ({loc}) is not allowed; nothing written"
+            "{current}: empty redirect Location header; nothing written"
+        ));
+    }
+    if loc.starts_with("//") || loc.starts_with('\\') || loc.starts_with("/\\") {
+        return Err(format!(
+            "{current}: protocol-relative or ambiguous redirect ({loc}) is not allowed; nothing written"
         ));
     }
     if loc.contains("://") {
@@ -547,6 +619,11 @@ fn resolve_redirect_url(current: &str, origin: &UrlOrigin, loc: &str) -> Result<
             ));
         }
         return Ok(loc.to_string());
+    }
+    if has_non_http_scheme(loc) {
+        return Err(format!(
+            "{current}: redirect scheme is not allowed ({loc}); nothing written"
+        ));
     }
     let default_port = if origin.scheme == "https" { 443 } else { 80 };
     let base_origin = if origin.port == default_port {
@@ -562,7 +639,14 @@ fn resolve_redirect_url(current: &str, origin: &UrlOrigin, loc: &str) -> Result<
         .map(|(_, r)| r)
         .and_then(|r| r.find('/').map(|idx| &r[idx..]))
         .unwrap_or("/");
+    if loc.starts_with('#') {
+        let before_hash = path_part.split('#').next().unwrap_or("/");
+        return Ok(format!("{base_origin}{before_hash}{loc}"));
+    }
     let path_no_q = path_part.split(['?', '#']).next().unwrap_or("/");
+    if loc.starts_with('?') {
+        return Ok(format!("{base_origin}{path_no_q}{loc}"));
+    }
     let dir = match path_no_q.rfind('/') {
         Some(idx) => &path_no_q[..=idx],
         None => "/",
@@ -1024,7 +1108,7 @@ fn write_release(
     out: &Path,
     citations: &[CitationRecord],
     release: &ReleaseRecord,
-) -> Result<(), String> {
+) -> Result<Vec<String>, String> {
     if let Ok(meta) = fs::symlink_metadata(out)
         && (meta.file_type().is_symlink() || !meta.is_dir())
     {
@@ -1042,14 +1126,15 @@ fn write_release(
         .file_name()
         .and_then(|s| s.to_str())
         .unwrap_or("lexproof");
-    let stage = parent.join(format!(
-        ".{name}.tmp.{}.{}",
+    let nonce = format!(
+        "{}.{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0)
-    ));
+    );
+    let stage = parent.join(format!(".{name}.tmp.{nonce}"));
     fs::create_dir(&stage).map_err(|e| format!("{}: {e}", stage.display()))?;
     let write_json = |file_name: &str, value: &Value| -> Result<(), String> {
         let mut s = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
@@ -1074,24 +1159,81 @@ fn write_release(
         let _ = fs::remove_dir_all(&stage);
         return Err(e);
     }
-    if out.exists() {
-        for file_name in [
-            "citations.json",
-            "release.json",
-            "reviews.json",
-            "keys.json",
-        ] {
-            if let Err(e) = fs::rename(stage.join(file_name), out.join(file_name)) {
+    let mut warnings = Vec::new();
+    match fs::symlink_metadata(out) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            if let Err(e) = fs::rename(&stage, out) {
                 let _ = fs::remove_dir_all(&stage);
-                return Err(format!("{}: {e}", out.join(file_name).display()));
+                return Err(format!("{}: {e}", out.display()));
             }
         }
-        let _ = fs::remove_dir(&stage);
-    } else if let Err(e) = fs::rename(&stage, out) {
-        let _ = fs::remove_dir_all(&stage);
-        return Err(format!("{}: {e}", out.display()));
+        Err(e) => {
+            let _ = fs::remove_dir_all(&stage);
+            return Err(format!("{}: {e}", out.display()));
+        }
+        Ok(meta) => {
+            if meta.file_type().is_symlink() || !meta.is_dir() {
+                let _ = fs::remove_dir_all(&stage);
+                return Err(format!(
+                    "{}: exists and is not a directory; nothing written",
+                    out.display()
+                ));
+            }
+            const FILES: [&str; 4] = [
+                "citations.json",
+                "release.json",
+                "reviews.json",
+                "keys.json",
+            ];
+            let backup = parent.join(format!(".{name}.bak.{nonce}"));
+            fs::create_dir(&backup).map_err(|e| {
+                let _ = fs::remove_dir_all(&stage);
+                format!("{}: {e}", backup.display())
+            })?;
+            let mut backed_up: Vec<&str> = Vec::new();
+            let mut replaced: Vec<&str> = Vec::new();
+            for file_name in FILES {
+                let target = out.join(file_name);
+                if let Ok(tmeta) = fs::symlink_metadata(&target)
+                    && (tmeta.is_file() || tmeta.file_type().is_symlink())
+                {
+                    if let Err(e) = fs::rename(&target, backup.join(file_name)) {
+                        for prev in &backed_up {
+                            let _ = fs::rename(backup.join(prev), out.join(prev));
+                        }
+                        let _ = fs::remove_dir_all(&backup);
+                        let _ = fs::remove_dir_all(&stage);
+                        return Err(format!("{}: {e}", target.display()));
+                    }
+                    backed_up.push(file_name);
+                }
+            }
+            for file_name in FILES {
+                let target = out.join(file_name);
+                if let Err(e) = fs::rename(stage.join(file_name), &target) {
+                    for prev in &replaced {
+                        let _ = fs::remove_file(out.join(prev));
+                    }
+                    for prev in &backed_up {
+                        let _ = fs::rename(backup.join(prev), out.join(prev));
+                    }
+                    let _ = fs::remove_dir_all(&backup);
+                    let _ = fs::remove_dir_all(&stage);
+                    return Err(format!("{}: {e}", target.display()));
+                }
+                replaced.push(file_name);
+            }
+            let _ = fs::remove_dir_all(&backup);
+            let _ = fs::remove_dir(&stage);
+            if fs::symlink_metadata(out.join("currency.json")).is_ok() {
+                warnings.push(
+                    "existing currency.json was kept in the output directory; re-run currency check for this export"
+                        .to_string(),
+                );
+            }
+        }
     }
-    Ok(())
+    Ok(warnings)
 }
 
 #[cfg(test)]
@@ -1423,6 +1565,110 @@ mod tests {
         );
         assert_eq!(code, ExitCode::from(1));
         assert_eq!(fs::read_to_string(&file_out).unwrap(), "keep-me");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn html_to_text_handles_nested_template_and_unquoted_apostrophe() {
+        let html = concat!(
+            "<p>Before</p>",
+            "<template><template>inner</template>still-hidden",
+            "<script>const x = \"</template>\";</script></template>",
+            "<a title=Bob's page>Article 13</a>",
+            "<p>After</p>"
+        );
+        let text = html_to_text(html);
+        assert!(text.contains("Before"), "{text:?}");
+        assert!(text.contains("Article 13"), "{text:?}");
+        assert!(text.contains("After"), "{text:?}");
+        assert!(!text.contains("inner"), "{text:?}");
+        assert!(!text.contains("still-hidden"), "{text:?}");
+        assert!(!text.contains("const x"), "{text:?}");
+    }
+
+    #[test]
+    fn resolve_redirect_url_handles_query_fragment_and_rejects_bad_schemes() {
+        let origin = parse_url_origin("https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng").unwrap();
+        assert_eq!(
+            resolve_redirect_url(
+                "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng?a=1#old",
+                &origin,
+                " ?page=2 "
+            )
+            .unwrap(),
+            "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng?page=2"
+        );
+        assert_eq!(
+            resolve_redirect_url(
+                "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng?a=1#old",
+                &origin,
+                "#sec-13"
+            )
+            .unwrap(),
+            "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng?a=1#sec-13"
+        );
+        assert!(
+            resolve_redirect_url(
+                "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng",
+                &origin,
+                "https:evil.example"
+            )
+            .is_err()
+        );
+        assert!(
+            resolve_redirect_url(
+                "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng",
+                &origin,
+                "data:text/html,hi"
+            )
+            .is_err()
+        );
+        assert!(
+            resolve_redirect_url(
+                "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng",
+                &origin,
+                "/\\evil.example"
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn export_warns_when_currency_json_exists_in_target_dir() {
+        let dir = temp_dir("existing-currency");
+        let source = dir.join("source.txt");
+        let out_dir = dir.join("rel");
+        fs::create_dir_all(&out_dir).unwrap();
+        fs::write(&source, format!("Preamble.\n{QUOTE_13_1}\n")).unwrap();
+        fs::write(out_dir.join("currency.json"), "{}").unwrap();
+        fs::write(out_dir.join("release.json"), "old").unwrap();
+        let mut stdout = Vec::new();
+        let mut stderr = Vec::new();
+        let code = run_lexproof(
+            &[
+                "export".into(),
+                "--pack".into(),
+                gdpr_pack_path().into_os_string(),
+                "--source-file".into(),
+                source.into_os_string(),
+                "--out".into(),
+                out_dir.clone().into_os_string(),
+            ],
+            &mut stdout,
+            &mut stderr,
+        );
+        assert_eq!(
+            code,
+            ExitCode::SUCCESS,
+            "{}",
+            String::from_utf8_lossy(&stderr)
+        );
+        let out_str = String::from_utf8_lossy(&stdout);
+        assert!(
+            out_str.contains("existing currency.json was kept"),
+            "{out_str}"
+        );
+        assert!(out_dir.join("release.json").is_file());
         let _ = fs::remove_dir_all(&dir);
     }
 }
