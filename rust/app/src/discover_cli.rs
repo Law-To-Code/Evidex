@@ -76,6 +76,7 @@ struct Args {
     briefs: Option<String>,
     lineage: Option<String>,
     five_op_ir: Option<String>,
+    pack: Option<String>,
     trace: Option<String>,
 }
 
@@ -104,6 +105,7 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
     let mut briefs: Option<String> = None;
     let mut lineage: Option<String> = None;
     let mut five_op_ir: Option<String> = None;
+    let mut pack: Option<String> = None;
     let mut trace: Option<String> = None;
     let mut i = 0usize;
     while i < tokens.len() {
@@ -250,6 +252,16 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
                 }
                 None => return None,
             },
+            "--pack" => match take_value(tokens, &mut i, flag)? {
+                Some(v) => {
+                    if pack.is_some() || v.is_empty() || v.starts_with('-') {
+                        return None;
+                    }
+                    pack = Some(v);
+                    i += 1;
+                }
+                None => return None,
+            },
             "--trace" => single!(trace),
             _ => return None,
         }
@@ -280,6 +292,7 @@ fn parse_args(tokens: &[String]) -> Option<Args> {
         briefs,
         lineage,
         five_op_ir,
+        pack,
         trace,
     })
 }
@@ -490,6 +503,78 @@ pub(crate) fn write_file_nofollow(path: &Path, bytes: &[u8]) -> std::io::Result<
     f.flush()
 }
 
+pub(crate) const MAX_PACK_BYTES: u64 = 20_000_000;
+
+pub(crate) fn file_sha256_nofollow(path: &Path, max_bytes: u64) -> Result<String, String> {
+    use std::io::Read as _;
+
+    let raw = path.to_string_lossy();
+    if raw.ends_with('/') || raw.ends_with(std::path::MAIN_SEPARATOR) {
+        return Err(format!("{}: Is a directory", path.display()));
+    }
+    let pre = fs::symlink_metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    if pre.file_type().is_symlink() {
+        return Err(format!("{}: refusing to read symlink", path.display()));
+    }
+    if pre.is_dir() {
+        return Err(format!("{}: Is a directory", path.display()));
+    }
+    if !pre.file_type().is_file() {
+        return Err(format!("{}: not a regular file", path.display()));
+    }
+    if pre.len() > max_bytes {
+        return Err(format!(
+            "{}: exceeds {max_bytes}-byte limit",
+            path.display()
+        ));
+    }
+    let mut opts = fs::OpenOptions::new();
+    opts.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    }
+    let mut file = opts
+        .open(path)
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    let post = file
+        .metadata()
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    if !post.file_type().is_file() {
+        return Err(format!("{}: not a regular file", path.display()));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt as _;
+        if pre.dev() != post.dev() || pre.ino() != post.ino() {
+            return Err(format!(
+                "{}: file changed during open (possible symlink swap)",
+                path.display()
+            ));
+        }
+    }
+    let mut bytes = Vec::new();
+    std::io::Read::by_ref(&mut file)
+        .take(max_bytes + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    if (bytes.len() as u64) > max_bytes {
+        return Err(format!(
+            "{}: exceeds {max_bytes}-byte limit",
+            path.display()
+        ));
+    }
+    let sum = ring::digest::digest(&ring::digest::SHA256, &bytes);
+    let mut out = String::with_capacity(7 + 64);
+    out.push_str("sha256:");
+    for b in sum.as_ref() {
+        use std::fmt::Write as _;
+        let _ = write!(out, "{b:02x}");
+    }
+    Ok(out)
+}
+
 pub fn run_discover(
     args: &[OsString],
     out: &mut impl Write,
@@ -497,6 +582,67 @@ pub fn run_discover(
 ) -> Option<ExitCode> {
     let tokens = text_args(args)?;
     let parsed = parse_args(&tokens)?;
+    if let Some(ref pack_raw) = parsed.pack {
+        let pack_p = Path::new(pack_raw);
+        let pack_abs = match resolve_path_for_guard(pack_p) {
+            Ok(p) => p,
+            Err(e) => {
+                let _ = write_line(err, &format!("discover: {e}"));
+                return Some(ExitCode::from(1));
+            }
+        };
+        let mut output_paths: Vec<(&str, std::path::PathBuf)> = vec![
+            ("--out", yaml_rs::py::py_path(Path::new(&parsed.out))),
+            (
+                "--questions",
+                yaml_rs::py::py_path(Path::new(&parsed.questions)),
+            ),
+        ];
+        for (flag, raw) in [
+            ("--briefs", parsed.briefs.as_deref()),
+            ("--lineage", parsed.lineage.as_deref()),
+            ("--five-op-ir", parsed.five_op_ir.as_deref()),
+            ("--trace", parsed.trace.as_deref()),
+        ]
+        .into_iter()
+        {
+            if let Some(r) = raw.filter(|s| !s.is_empty()) {
+                output_paths.push((flag, yaml_rs::py::py_path(Path::new(r))));
+            }
+        }
+        output_paths.push((
+            "--live-record",
+            yaml_rs::py::py_path(Path::new(&parsed.live_record)),
+        ));
+        for (flag, out_p) in &output_paths {
+            let out_abs = match resolve_path_for_guard(out_p) {
+                Ok(p) => p,
+                Err(e) => {
+                    let _ = write_line(err, &format!("discover: {e}"));
+                    return Some(ExitCode::from(1));
+                }
+            };
+            if paths_alias_ignore_ascii_case(&pack_abs, &out_abs)
+                || same_existing_inode(pack_p, out_p)
+            {
+                let _ = write_line(
+                    err,
+                    &format!("discover: --pack path must differ from {flag}"),
+                );
+                return Some(ExitCode::from(1));
+            }
+        }
+    }
+    let pack_sha256 = match parsed.pack.as_deref() {
+        Some(raw) => match file_sha256_nofollow(Path::new(raw), MAX_PACK_BYTES) {
+            Ok(h) => Some(h),
+            Err(e) => {
+                let _ = write_line(err, &format!("discover: --pack: {e}"));
+                return Some(ExitCode::from(1));
+            }
+        },
+        None => None,
+    };
     let mut pg_env_conns: Vec<String> = Vec::new();
     for env_name in &parsed.postgres_env {
         match std::env::var(env_name) {
@@ -1054,7 +1200,7 @@ pub fn run_discover(
     let want_ir = five_op_ir_path.is_some();
     let trace_versions = trace_path_opt
         .as_ref()
-        .map(|_| discover_rs::trace::TraceVersions::new(crate::EVIDEX_VERSION, None));
+        .map(|_| discover_rs::trace::TraceVersions::new(crate::EVIDEX_VERSION, pack_sha256));
     let (mut inv, mut open_qs, briefs, lineage_graph, mut five_op_program, trace_doc) = if has_files
     {
         let src = FileSources {
@@ -1691,4 +1837,305 @@ fn print_live(out: &mut impl Write, rec: &Value, path: &str) -> bool {
         }
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn tmp_dir(name: &str) -> std::path::PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!(
+            "evidex-discover-cli-test-{}-{}-{name}",
+            std::process::id(),
+            nanos
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn os(xs: &[&str]) -> Vec<OsString> {
+        xs.iter().map(OsString::from).collect()
+    }
+
+    #[test]
+    fn pack_flag_validation_and_trace_sha256() {
+        let dir = tmp_dir("pack");
+        let ddl = dir.join("schema.sql");
+        fs::write(&ddl, "CREATE TABLE users (id INT, email TEXT);\n").unwrap();
+        let pack = dir.join("pack.yaml");
+        let pack_bytes = b"pack: 1\nname: test\n";
+        fs::write(&pack, pack_bytes).unwrap();
+        let expected_sha = file_sha256_nofollow(&pack, MAX_PACK_BYTES).unwrap();
+        assert!(expected_sha.starts_with("sha256:") && expected_sha.len() == 71);
+
+        // Omitted --pack: versions.pack_sha256 is null
+        let inv0 = dir.join("inv0.yaml");
+        let q0 = dir.join("q0.yaml");
+        let tr0 = dir.join("tr0.json");
+        let mut out = Vec::new();
+        let mut err = Vec::new();
+        assert_eq!(
+            run_discover(
+                &os(&[
+                    "--name",
+                    "T",
+                    "--ddl",
+                    ddl.to_str().unwrap(),
+                    "-o",
+                    inv0.to_str().unwrap(),
+                    "--questions",
+                    q0.to_str().unwrap(),
+                    "--trace",
+                    tr0.to_str().unwrap(),
+                ]),
+                &mut out,
+                &mut err
+            ),
+            Some(ExitCode::SUCCESS)
+        );
+        let t0: Value = serde_json::from_slice(&fs::read(&tr0).unwrap()).unwrap();
+        assert!(t0["versions"]["pack_sha256"].is_null());
+
+        // --pack FILE sets real sha256 and leaves inventory byte-identical
+        let inv1 = dir.join("inv1.yaml");
+        let q1 = dir.join("q1.yaml");
+        let tr1 = dir.join("tr1.json");
+        out.clear();
+        err.clear();
+        assert_eq!(
+            run_discover(
+                &os(&[
+                    "--name",
+                    "T",
+                    "--ddl",
+                    ddl.to_str().unwrap(),
+                    "--pack",
+                    pack.to_str().unwrap(),
+                    "-o",
+                    inv1.to_str().unwrap(),
+                    "--questions",
+                    q1.to_str().unwrap(),
+                    "--trace",
+                    tr1.to_str().unwrap(),
+                ]),
+                &mut out,
+                &mut err
+            ),
+            Some(ExitCode::SUCCESS)
+        );
+        assert_eq!(fs::read(&inv0).unwrap(), fs::read(&inv1).unwrap());
+        let t1: Value = serde_json::from_slice(&fs::read(&tr1).unwrap()).unwrap();
+        assert_eq!(
+            t1["versions"]["pack_sha256"].as_str(),
+            Some(expected_sha.as_str())
+        );
+
+        // --pack=FILE form also works
+        let inv2 = dir.join("inv2.yaml");
+        let q2 = dir.join("q2.yaml");
+        let tr2 = dir.join("tr2.json");
+        let pack_eq = format!("--pack={}", pack.display());
+        out.clear();
+        err.clear();
+        assert_eq!(
+            run_discover(
+                &os(&[
+                    "--name",
+                    "T",
+                    "--ddl",
+                    ddl.to_str().unwrap(),
+                    &pack_eq,
+                    "-o",
+                    inv2.to_str().unwrap(),
+                    "--questions",
+                    q2.to_str().unwrap(),
+                    "--trace",
+                    tr2.to_str().unwrap(),
+                ]),
+                &mut out,
+                &mut err
+            ),
+            Some(ExitCode::SUCCESS)
+        );
+        assert_eq!(fs::read(&tr1).unwrap(), fs::read(&tr2).unwrap());
+
+        // Duplicates, empty, and dash-prefixed values return None (exit 2)
+        for bad in [
+            vec![
+                "--name",
+                "T",
+                "--pack",
+                pack.to_str().unwrap(),
+                "--pack",
+                pack.to_str().unwrap(),
+            ],
+            vec!["--name", "T", "--pack="],
+            vec!["--name", "T", "--pack", ""],
+            vec!["--name", "T", "--pack", "-foo"],
+            vec!["--name", "T", "--pack=-foo"],
+            vec!["--name", "T", "--pack", "-"],
+            vec!["--name", "T", "--pack", "-1"],
+        ] {
+            out.clear();
+            err.clear();
+            assert_eq!(run_discover(&os(&bad), &mut out, &mut err), None, "{bad:?}");
+        }
+
+        // Directory rejected
+        out.clear();
+        err.clear();
+        assert_eq!(
+            run_discover(
+                &os(&[
+                    "--name",
+                    "T",
+                    "--ddl",
+                    ddl.to_str().unwrap(),
+                    "--pack",
+                    dir.to_str().unwrap(),
+                ]),
+                &mut out,
+                &mut err
+            ),
+            Some(ExitCode::from(1))
+        );
+
+        // Symlink rejected (and fails early before writing outputs)
+        #[cfg(unix)]
+        {
+            let link = dir.join("pack-link.yaml");
+            std::os::unix::fs::symlink(&pack, &link).unwrap();
+            let inv_s = dir.join("inv_s.yaml");
+            let q_s = dir.join("q_s.yaml");
+            out.clear();
+            err.clear();
+            assert_eq!(
+                run_discover(
+                    &os(&[
+                        "--name",
+                        "T",
+                        "--ddl",
+                        ddl.to_str().unwrap(),
+                        "--pack",
+                        link.to_str().unwrap(),
+                        "-o",
+                        inv_s.to_str().unwrap(),
+                        "--questions",
+                        q_s.to_str().unwrap(),
+                    ]),
+                    &mut out,
+                    &mut err
+                ),
+                Some(ExitCode::from(1))
+            );
+            assert!(String::from_utf8_lossy(&err).contains("symlink"));
+            assert!(!inv_s.exists());
+            assert!(!q_s.exists());
+        }
+
+        // Oversized rejected
+        assert!(
+            file_sha256_nofollow(&pack, 4)
+                .unwrap_err()
+                .contains("limit")
+        );
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn pack_flag_rejects_output_path_collisions() {
+        let dir = tmp_dir("pack-collision");
+        let ddl = dir.join("schema.sql");
+        fs::write(&ddl, "CREATE TABLE users (id INT, email TEXT);\n").unwrap();
+        let pack = dir.join("pack.yaml");
+        fs::write(&pack, "pack: 1\nname: test\n").unwrap();
+        let pack_before = fs::read(&pack).unwrap();
+        let other_out = dir.join("inv.yaml");
+        let other_q = dir.join("q.yaml");
+
+        for flag in [
+            "-o",
+            "--questions",
+            "--briefs",
+            "--lineage",
+            "--five-op-ir",
+            "--trace",
+            "--live-record",
+        ] {
+            let mut args: Vec<OsString> = vec![
+                OsString::from("--name"),
+                OsString::from("T"),
+                OsString::from("--ddl"),
+                OsString::from(ddl.to_str().unwrap()),
+                OsString::from("--pack"),
+                OsString::from(pack.to_str().unwrap()),
+            ];
+            if flag == "-o" {
+                args.push(OsString::from("--questions"));
+                args.push(OsString::from(other_q.to_str().unwrap()));
+            } else if flag == "--questions" {
+                args.push(OsString::from("-o"));
+                args.push(OsString::from(other_out.to_str().unwrap()));
+            }
+            args.push(OsString::from(flag));
+            args.push(OsString::from(pack.to_str().unwrap()));
+            let mut out = Vec::new();
+            let mut err = Vec::new();
+            assert_eq!(
+                run_discover(&args, &mut out, &mut err),
+                Some(ExitCode::from(1)),
+                "{flag}"
+            );
+            let stderr = String::from_utf8_lossy(&err);
+            assert!(
+                stderr.contains("--pack path must differ from"),
+                "{flag}: {stderr}"
+            );
+            assert_eq!(fs::read(&pack).unwrap(), pack_before, "{flag}");
+        }
+        assert!(!other_out.exists());
+        assert!(!other_q.exists());
+
+        // Hardlink and symlink aliases are rejected too.
+        #[cfg(unix)]
+        {
+            let hard = dir.join("pack-hard.yaml");
+            fs::hard_link(&pack, &hard).unwrap();
+            let link = dir.join("pack-link.yaml");
+            std::os::unix::fs::symlink(&pack, &link).unwrap();
+            for alias in [&hard, &link] {
+                let mut out = Vec::new();
+                let mut err = Vec::new();
+                assert_eq!(
+                    run_discover(
+                        &os(&[
+                            "--name",
+                            "T",
+                            "--ddl",
+                            ddl.to_str().unwrap(),
+                            "--pack",
+                            pack.to_str().unwrap(),
+                            "--trace",
+                            alias.to_str().unwrap(),
+                        ]),
+                        &mut out,
+                        &mut err
+                    ),
+                    Some(ExitCode::from(1))
+                );
+                assert_eq!(fs::read(&pack).unwrap(), pack_before);
+                assert!(
+                    String::from_utf8_lossy(&err).contains("--pack path must differ from --trace")
+                );
+            }
+        }
+
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

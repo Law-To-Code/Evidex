@@ -153,7 +153,7 @@ impl TraceEntry {
     }
 }
 
-fn by_name_with_trace(column: &Column) -> Vec<(String, String, String, Vec<String>)> {
+pub(crate) fn by_name_with_trace(column: &Column) -> Vec<(String, String, String, Vec<String>)> {
     let toks = tokens(&column.name);
     let mut best_len = 0usize;
     let mut best: Vec<(String, Vec<String>)> = Vec::new();
@@ -202,7 +202,7 @@ fn by_name_with_trace(column: &Column) -> Vec<(String, String, String, Vec<Strin
     out
 }
 
-fn value_categories_with_trace(
+pub(crate) fn value_categories_with_trace(
     hits: &BTreeMap<String, u64>,
     sampled: u64,
 ) -> Vec<(String, String, Vec<String>, Vec<String>)> {
@@ -464,5 +464,105 @@ mod tests {
                 .unwrap()
                 .starts_with("sha256:")
         );
+    }
+
+    #[test]
+    fn classify_and_trace_parity_across_edge_cases() {
+        use crate::classify::by_name;
+
+        let col = |table: &str, name: &str, loc: &str| {
+            Column::new(table, name, "text", loc, "ddl", "sql-ddl", "pg")
+        };
+
+        // Weak single-token match vs multi-token longest match
+        let weak_col = col("candidates", "notes", "s.sql:1");
+        assert_eq!(
+            by_name(&weak_col),
+            vec![("interview_notes".into(), "low".into())]
+        );
+        let long_col = col("candidates", "interview_notes", "s.sql:2");
+        assert_eq!(
+            by_name(&long_col),
+            vec![("interview_notes".into(), "medium".into())]
+        );
+
+        // PEOPLE_TABLES `name` vs non-people table `name`
+        let people_name = col("candidates", "name", "s.sql:3");
+        assert_eq!(
+            by_name(&people_name),
+            vec![("name".into(), "medium".into())]
+        );
+        let other_name = col("widgets", "name", "s.sql:4");
+        assert!(by_name(&other_name).is_empty());
+
+        // Tie ordering across two categories matching single-token patterns
+        let tie_col = col("candidates", "dob_email", "s.sql:5");
+        let tie_plain = by_name(&tie_col);
+        let tie_traced = by_name_with_trace(&tie_col);
+        assert_eq!(tie_plain.len(), 2);
+        assert_eq!(tie_plain[0], ("contact_details".into(), "medium".into()));
+        assert_eq!(tie_plain[1], ("date_of_birth".into(), "medium".into()));
+        assert_eq!(
+            tie_plain,
+            tie_traced
+                .iter()
+                .map(|(cat, conf, _, _)| (cat.clone(), conf.clone()))
+                .collect::<Vec<_>>()
+        );
+
+        // Full classify vs classify_with_trace parity including noisy entity below & above 0.5
+        let mut c = Collected::new("pg", "relational_database", "s.sql", "ddl", "sql-ddl");
+        c.columns.extend([
+            tie_col,
+            weak_col,
+            long_col,
+            people_name,
+            other_name,
+            col("misc", "noisy_below", "s.sql:6"),
+            col("misc", "noisy_equal", "s.sql:7"),
+            col("misc", "noisy_above", "s.sql:8"),
+        ]);
+        c.sampled.insert(("misc".into(), "noisy_below".into()), 10);
+        c.entity_hits
+            .entry(("misc".into(), "noisy_below".into()))
+            .or_default()
+            .insert("PERSON".into(), 4);
+        c.sampled.insert(("misc".into(), "noisy_equal".into()), 10);
+        c.entity_hits
+            .entry(("misc".into(), "noisy_equal".into()))
+            .or_default()
+            .insert("PERSON".into(), 5);
+        c.sampled.insert(("misc".into(), "noisy_above".into()), 10);
+        c.entity_hits
+            .entry(("misc".into(), "noisy_above".into()))
+            .or_default()
+            .insert("LOCATION".into(), 7);
+
+        let plain = classify(&c);
+        let (traced, entries) = classify_with_trace(&c);
+        assert_eq!(plain.len(), traced.len());
+        for (a, b) in plain.iter().zip(traced.iter()) {
+            assert_eq!(a.column.table, b.column.table);
+            assert_eq!(a.column.name, b.column.name);
+            assert_eq!(a.category, b.category);
+            assert_eq!(a.confidence, b.confidence);
+            assert_eq!(a.basis, b.basis);
+        }
+        assert!(!entries.iter().any(|e| e.column == "noisy_below"));
+        assert!(
+            entries.iter().any(|e| e.column == "noisy_equal"
+                && e.category == "name"
+                && e.confidence == "high")
+        );
+        assert!(
+            entries
+                .iter()
+                .any(|e| e.column == "noisy_above" && e.confidence == "high")
+        );
+
+        // Verify entries are sorted by trace_sort_key
+        let mut sorted = entries.clone();
+        sorted.sort_by(|a, b| trace_sort_key(a).cmp(&trace_sort_key(b)));
+        assert_eq!(entries, sorted);
     }
 }
